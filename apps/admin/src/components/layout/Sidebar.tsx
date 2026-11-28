@@ -26,6 +26,7 @@ import {
   ForkKnife,
   Tag,
   Barcode,
+  MapPinLine,
 } from '@phosphor-icons/react';
 
 interface SidebarProps {
@@ -46,6 +47,8 @@ interface SidebarProps {
   isRestaurant: boolean;
   isDeliveryActive: boolean;
   hasCarteraCobro: boolean;
+  canSeePreventa?: boolean;
+  isPreventista?: boolean;
 }
 
 interface NavItem {
@@ -54,6 +57,7 @@ interface NavItem {
   icon: React.ElementType;
   show: boolean;
   end?: boolean;
+  activePrefix?: string;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -74,6 +78,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isRestaurant,
   isDeliveryActive,
   hasCarteraCobro,
+  canSeePreventa = false,
+  isPreventista = false,
 }) => {
   const location = useLocation();
 
@@ -156,7 +162,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       to: '/finances',
       label: 'Finanzas',
       icon: HandCoins,
-      show: Boolean(hasCarteraCobro && isPosManager),
+      show: Boolean(!isPreventista && hasCarteraCobro && isPosManager),
+    },
+    // 6b. Preventa (solo ENCARGADO / SUPERADMIN si el negocio tiene PREVENTA)
+    {
+      to: '/preventa/vendedores',
+      activePrefix: '/preventa',
+      label: 'Preventa',
+      icon: MapPinLine,
+      show: Boolean(!isPreventista && canSeePreventa && isPosManager),
     },
     // 7. Clientes (directorio /customers)
     {
@@ -243,8 +257,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
-  const visiblePosItems = posNavItems.filter((i) => i.show);
-  const visibleDeliveryItems = deliveryNavItems.filter((i) => i.show);
+  // Bloque explícito para PREVENTISTA: menú propio sin nada del POS ni Delivery
+  const preventistaNavItems: NavItem[] = [
+    {
+      to: '/preventa/inicio',
+      label: 'Inicio',
+      icon: MapPinLine,
+      show: isPreventista,
+    },
+  ];
+
+  const visiblePosItems = isPreventista
+    ? preventistaNavItems
+    : posNavItems.filter((i) => i.show);
+  const visibleDeliveryItems = isPreventista
+    ? []
+    : deliveryNavItems.filter((i) => i.show);
 
   const getNavLinkClass = (isActive: boolean, collapsed: boolean) =>
     `flex items-center ${
@@ -261,7 +289,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         const Icon = item.icon;
         const isActive = item.end
           ? location.pathname === item.to
-          : location.pathname.startsWith(item.to);
+          : location.pathname.startsWith(item.activePrefix || item.to);
 
         return (
           <NavLink

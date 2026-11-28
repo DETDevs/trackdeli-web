@@ -5,9 +5,14 @@ export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface BusinessProductItem {
   id?: string;
-  productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS';
+  productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
   status: BusinessProductStatus;
   maxMobileDevices?: number;
+  preventaMonthlyFee?: number | null;
+  maxRouteSellers?: number | null;
+  routeSellersUsed?: number;
+  activatedAt?: string | null;
+  deactivatedAt?: string | null;
   [key: string]: any;
 }
 
@@ -19,11 +24,12 @@ export interface MyProductsResponse {
     POS?: BusinessProductItem | null;
     CARTERA_COBRO?: BusinessProductItem | null;
     CITAS?: BusinessProductItem | null;
+    PREVENTA?: BusinessProductItem | null;
   };
 }
 
 export function useMyProducts(enabled: boolean = true) {
-  return useQuery<MyProductsResponse>({
+  const query = useQuery<MyProductsResponse>({
     queryKey: ['businesses', 'me', 'products'],
     queryFn: async () => {
       const res = await apiClient.get<MyProductsResponse>('/businesses/me/products');
@@ -33,4 +39,20 @@ export function useMyProducts(enabled: boolean = true) {
     staleTime: 30000,
     retry: 1,
   });
+
+  const preventaSub = query.data?.products?.PREVENTA;
+  const hasPreventa = preventaSub?.status === 'ACTIVE';
+  const hasPreventaHistory = Boolean(
+    preventaSub?.activatedAt ||
+      preventaSub?.deactivatedAt ||
+      (preventaSub?.routeSellersUsed ?? 0) > 0,
+  );
+  const isPreventaReadOnly = Boolean(!hasPreventa && hasPreventaHistory);
+
+  return {
+    ...query,
+    hasPreventa,
+    hasPreventaHistory,
+    isPreventaReadOnly,
+  };
 }

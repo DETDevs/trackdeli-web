@@ -285,7 +285,11 @@ export function resolveBusinessBillingInfo(
     const delFee = Number(productsData.products.DELIVERY?.deliveryMonthlyFee || 0);
     const carteraFee = Number(productsData.products.CARTERA_COBRO?.carteraMonthlyFee || 0);
     const citasFee = Number(productsData.products.CITAS?.citasMonthlyFee || 0);
-    planAmount = posFee + delFee + carteraFee + citasFee;
+    const preventaFee =
+      productsData.products.PREVENTA?.status === 'ACTIVE'
+        ? Number(productsData.products.PREVENTA?.preventaMonthlyFee ?? 30)
+        : 0;
+    planAmount = posFee + delFee + carteraFee + citasFee + preventaFee;
     if (planAmount === 0 && posFee > 0) planAmount = posFee;
   }
   if (planAmount === 0 && business?.posMonthlyFee) {

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../lib/apiClient';
 import toast from 'react-hot-toast';
 
-export type BusinessProductType = 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS';
+export type BusinessProductType = 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
 export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
 export type PosVertical = 'RESTAURANTE' | 'RETAIL';
 
@@ -16,6 +16,8 @@ export function getProductLabel(productType: BusinessProductType): string {
       return 'Finanzas';
     case 'CITAS':
       return 'Citas';
+    case 'PREVENTA':
+      return 'Preventa';
     default:
       return productType;
   }
@@ -102,6 +104,23 @@ export interface BusinessProductCitasSub {
   updatedAt?: string;
 }
 
+export interface BusinessProductPreventaSub {
+  id?: string;
+  productType: 'PREVENTA';
+  status: BusinessProductStatus;
+  autoRenew?: boolean;
+  renewalCanceledAt?: string | null;
+  preventaMonthlyFee?: number | null;
+  maxRouteSellers?: number | null;
+  routeSellersUsed?: number;
+  activatedAt?: string | null;
+  activatedBy?: string | null;
+  deactivatedAt?: string | null;
+  deactivatedBy?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface BusinessProductsResponse {
   businessId: string;
   businessName: string;
@@ -110,6 +129,7 @@ export interface BusinessProductsResponse {
     POS: BusinessProductPosSub;
     CARTERA_COBRO?: BusinessProductCarteraSub;
     CITAS?: BusinessProductCitasSub;
+    PREVENTA?: BusinessProductPreventaSub;
   };
 }
 
@@ -123,6 +143,8 @@ export interface ActivateProductDto {
   posMonthlyFee?: number;
   carteraMonthlyFee?: number;
   citasMonthlyFee?: number;
+  preventaMonthlyFee?: number;
+  maxRouteSellers?: number;
   reason?: string;
 }
 

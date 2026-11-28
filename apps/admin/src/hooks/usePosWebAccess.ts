@@ -9,14 +9,22 @@ export function usePosWebAccess() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const isSuperAdmin = user?.role === 'SUPERADMIN';
   const isVendedor = user?.role === 'VENDEDOR';
+  const isPreventista = user?.role === 'PREVENTISTA';
 
-  const { data: productsData } = useMyProducts(!isSuperAdmin);
+  const {
+    data: productsData,
+    hasPreventa: productHasPreventa,
+    hasPreventaHistory,
+    isPreventaReadOnly,
+  } = useMyProducts(!isSuperAdmin);
 
   const isDeliveryActive =
     isSuperAdmin || productsData?.products?.DELIVERY?.status === 'ACTIVE';
 
   const isPosActive =
     isSuperAdmin || productsData?.products?.POS?.status === 'ACTIVE';
+
+  const hasPreventa = isSuperAdmin || productHasPreventa;
 
   const [isAccessDisabledByEvent, setIsAccessDisabledByEvent] = useState(false);
 
@@ -31,11 +39,13 @@ export function usePosWebAccess() {
     };
   }, []);
 
-  // Para negocios con solo Delivery (isPosActive = false) o rol VENDEDOR (sin permiso en web-billing/status), no se ejecuta la consulta
+  // Para negocios con solo Delivery (isPosActive = false), VENDEDOR o PREVENTISTA (sin permiso en web-billing/status), no se ejecuta la consulta
   const query = useQuery<WebBillingStatusResponse>({
     queryKey: ['pos', 'web-billing', 'status'],
     queryFn: () => getWebBillingStatus(),
-    enabled: Boolean(isAuthenticated && isPosActive && !isSuperAdmin && !isVendedor),
+    enabled: Boolean(
+      isAuthenticated && isPosActive && !isSuperAdmin && !isVendedor && !isPreventista,
+    ),
     staleTime: 30000,
     refetchOnWindowFocus: true,
     retry: 1,
@@ -43,6 +53,7 @@ export function usePosWebAccess() {
 
   const isErrorCodeDisabled =
     !isVendedor &&
+    !isPreventista &&
     ((query.error as any)?.response?.data?.code === 'WEB_ACCESS_DISABLED' ||
       (query.error as any)?.response?.status === 403);
 
@@ -52,6 +63,9 @@ export function usePosWebAccess() {
   if (isSuperAdmin) {
     webAdminEnabled = true;
     webBillingEnabled = true;
+  } else if (isPreventista) {
+    webAdminEnabled = false;
+    webBillingEnabled = false;
   } else if (!isPosActive) {
     webAdminEnabled = false;
     webBillingEnabled = false;
@@ -66,22 +80,27 @@ export function usePosWebAccess() {
     webBillingEnabled = query.data.enabled ?? false;
   }
 
-  // Roles autorizados para cobrar: SUPERADMIN, ENCARGADO, CAJERO (no REPARTIDOR)
+  // Roles autorizados para cobrar: SUPERADMIN, ENCARGADO, CAJERO (no REPARTIDOR, VENDEDOR ni PREVENTISTA)
   const canCobrar = Boolean(
-    isSuperAdmin ||
-      user?.role === 'ENCARGADO' ||
-      user?.role === 'CAJERO' ||
-      user?.role === 'ADMIN' ||
-      !user?.role
+    !isPreventista &&
+      (isSuperAdmin ||
+        user?.role === 'ENCARGADO' ||
+        user?.role === 'CAJERO' ||
+        user?.role === 'ADMIN' ||
+        !user?.role),
   );
 
   return {
     isPosActive,
     isDeliveryActive,
+    hasPreventa,
+    hasPreventaHistory,
+    isPreventaReadOnly: isSuperAdmin ? false : isPreventaReadOnly,
     webAdminEnabled,
     webBillingEnabled,
     canCobrar,
-    isLoading: isPosActive && !isSuperAdmin && !isVendedor ? query.isLoading : false,
+    isLoading:
+      isPosActive && !isSuperAdmin && !isVendedor && !isPreventista ? query.isLoading : false,
     statusData: query.data,
     refetch: query.refetch,
   };

@@ -811,6 +811,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                     ? 'POS'
                                     : prod.productType === 'CITAS'
                                     ? 'Citas'
+                                    : prod.productType === 'PREVENTA'
+                                    ? 'Preventa'
                                     : prod.name;
                                 return (
                                   <span

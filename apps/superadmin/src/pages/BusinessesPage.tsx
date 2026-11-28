@@ -478,6 +478,8 @@ export const BusinessesPage = () => {
                   ? 'Finanzas'
                   : p.type === 'DELIVERY'
                   ? 'Delivery'
+                  : p.type === 'PREVENTA'
+                  ? 'Preventa'
                   : p.name || p.type;
 
               return (

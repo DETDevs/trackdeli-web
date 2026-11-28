@@ -42,8 +42,15 @@ export const LoginPage = () => {
       await login(email, password);
       toast.success('¡Bienvenido de vuelta!');
       navigate('/');
-    } catch (err) {
-      setError('Credenciales incorrectas.');
+    } catch (err: any) {
+      const apiCode = err?.response?.data?.code;
+      const apiMsg = err?.response?.data?.message;
+      const readableMsg = Array.isArray(apiMsg) ? apiMsg.join('. ') : typeof apiMsg === 'string' ? apiMsg : '';
+      if (apiCode === 'PREVENTA_INACTIVE' || (err?.response?.status === 403 && readableMsg)) {
+        setError(readableMsg || 'El módulo de preventa no está activo en este negocio. Hablá con tu encargado.');
+      } else {
+        setError('Credenciales incorrectas.');
+      }
     }
   };
 

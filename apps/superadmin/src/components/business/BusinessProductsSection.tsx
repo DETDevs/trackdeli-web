@@ -104,6 +104,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   const posSub = productsData?.products?.POS;
   const carteraSub = productsData?.products?.CARTERA_COBRO;
   const citasSub = productsData?.products?.CITAS;
+  const preventaSub = productsData?.products?.PREVENTA;
 
   const isNonBilling = accountType === 'DEMO' || accountType === 'INTERNO';
 
@@ -190,6 +191,19 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
         : citasSub?.citasMonthlyFee
         ? `$${Number(citasSub.citasMonthlyFee).toFixed(2)} / mes`
         : 'Sin cuota fija',
+    },
+    {
+      type: 'PREVENTA',
+      label: 'Preventa',
+      shortAddLabel: 'Preventa',
+      isActive: preventaSub?.status === 'ACTIVE',
+      activatedAt: preventaSub?.activatedAt,
+      autoRenew: preventaSub?.autoRenew ?? true,
+      isMembershipProduct: true,
+      detail: `${preventaSub?.routeSellersUsed ?? 0} / ${preventaSub?.maxRouteSellers ?? 4} vendedores`,
+      feeLabel: isNonBilling
+        ? `$${Number(preventaSub?.preventaMonthlyFee ?? 30).toFixed(2)} / mes · Sin cobro`
+        : `$${Number(preventaSub?.preventaMonthlyFee ?? 30).toFixed(2)} / mes`,
     },
   ];
 
@@ -414,6 +428,10 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
           }}
           currentCitasConfig={{
             citasMonthlyFee: citasSub?.citasMonthlyFee,
+          }}
+          currentPreventaConfig={{
+            preventaMonthlyFee: preventaSub?.preventaMonthlyFee,
+            maxRouteSellers: preventaSub?.maxRouteSellers,
           }}
         />
       )}

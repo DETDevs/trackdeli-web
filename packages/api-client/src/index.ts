@@ -12,3 +12,4 @@ export * from './endpoints/pos';
 export * from './endpoints/quotes';
 export * from './endpoints/notifications';
 export * from './endpoints/organizations';
+export * from './endpoints/preventa';

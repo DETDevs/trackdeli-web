@@ -120,7 +120,7 @@ export interface BusinessItem {
   };
   productSubscriptions?: Array<{
     id?: string;
-    productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS';
+    productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
     status: 'ACTIVE' | 'INACTIVE';
     deliveryMonthlyFee?: number | null;
     posVertical?: 'RESTAURANTE' | 'RETAIL' | null;
@@ -137,6 +137,9 @@ export interface BusinessItem {
     posMonthlyFee?: number | null;
     carteraMonthlyFee?: number | null;
     citasMonthlyFee?: number | null;
+    preventaMonthlyFee?: number | null;
+    maxRouteSellers?: number | null;
+    routeSellersUsed?: number;
   }>;
   industry?: {
     id: string;
@@ -146,6 +149,10 @@ export interface BusinessItem {
   hasTrackDeli?: boolean;
   hasCarteraCobro?: boolean;
   hasCitas?: boolean;
+  hasPreventa?: boolean;
+  preventaMonthlyFee?: number | null;
+  maxRouteSellers?: number | null;
+  routeSellersUsed?: number;
   salonProfile?: 'RESTAURANTE' | 'TALLER' | null;
   maxDevices?: number | null;
   webAdminEnabled?: boolean;

@@ -65,7 +65,7 @@ export const AppLayout = () => {
   const { data: business, isLoading: isLoadingBusiness } = useQuery({
     queryKey: ['business', 'me'],
     queryFn: getMyBusiness,
-    enabled: user?.role !== 'VENDEDOR',
+    enabled: user?.role !== 'VENDEDOR' && user?.role !== 'PREVENTISTA',
     staleTime: 60000,
     retry: false,
   });
@@ -154,6 +154,8 @@ export const AppLayout = () => {
   const {
     data: productsData,
     isLoading: isLoadingProducts,
+    hasPreventa: productHasPreventa,
+    hasPreventaHistory,
   } = useMyProducts(!isSuperAdmin);
 
   const {
@@ -161,6 +163,12 @@ export const AppLayout = () => {
     canCobrar,
     isLoading: isLoadingPosAccess,
   } = usePosWebAccess();
+
+  const isPreventista = user?.role === 'PREVENTISTA';
+  const hasPreventa = isSuperAdmin || productHasPreventa;
+  const canSeePreventaMenu = Boolean(
+    isPosManager && (hasPreventa || hasPreventaHistory),
+  );
 
   const isDeliveryActive =
     isSuperAdmin ||
@@ -182,7 +190,7 @@ export const AppLayout = () => {
   );
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || isPreventista) return;
     const notifCtx = {
       hasPos: isPosActive,
       hasCartera: hasCarteraCobro,
@@ -224,6 +232,7 @@ export const AppLayout = () => {
     ENCARGADO: 'Encargado',
     CAJERO: 'Cajero',
     VENDEDOR: 'Vendedor',
+    PREVENTISTA: 'Preventista',
     REPARTIDOR: 'Repartidor',
     SUPERADMIN: 'Super Admin',
   };
@@ -246,8 +255,20 @@ export const AppLayout = () => {
     );
   }
 
-  // Si no tiene activo ni Delivery ni POS, bloquear acceso
-  if (!isDeliveryActive && !isPosActive) {
+  // 0. Bloque explícito para PREVENTISTA (sin encabezado de escritorio ni menú del POS)
+  if (isPreventista) {
+    if (!location.pathname.startsWith('/preventa/inicio')) {
+      return <Navigate to="/preventa/inicio" replace />;
+    }
+    return (
+      <div className="min-h-[100dvh] w-full bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
+        <Outlet />
+      </div>
+    );
+  }
+
+  // Si no tiene activo ni Delivery ni POS ni Preventa, bloquear acceso
+  if (!isDeliveryActive && !isPosActive && !hasPreventa && !hasPreventaHistory) {
     return (
       <DeliveryAccessBlocked
         businessName={business?.name || productsData?.businessName}
@@ -283,6 +304,11 @@ export const AppLayout = () => {
     return <Navigate to="/pos/quotes" replace />;
   }
 
+  // Rutas /preventa/* solo visibles para ENCARGADO/SUPERADMIN cuando el negocio tiene (o tuvo) PREVENTA
+  if (location.pathname.startsWith('/preventa') && !canSeePreventaMenu) {
+    return <Navigate to={isPosActive ? '/pos/dashboard' : '/dashboard'} replace />;
+  }
+
   // Salón (/pos/tables) solo abre en negocios de rubro restaurante (y no taller)
   if (location.pathname.startsWith('/pos/tables') && !isLoadingBusiness && !isRestaurant) {
     return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
@@ -298,7 +324,12 @@ export const AppLayout = () => {
   }
 
   // Si el negocio solo tiene POS y el acceso web básico está apagado
-  if (isPosActive && !isDeliveryActive && !webAdminEnabled) {
+  if (
+    isPosActive &&
+    !isDeliveryActive &&
+    !webAdminEnabled &&
+    !location.pathname.startsWith('/preventa')
+  ) {
     return (
       <WebAccessDisabledView
         isFullScreen={true}
@@ -376,6 +407,8 @@ export const AppLayout = () => {
           isRestaurant={isRestaurant}
           isDeliveryActive={isDeliveryActive}
           hasCarteraCobro={hasCarteraCobro}
+          canSeePreventa={canSeePreventaMenu}
+          isPreventista={isPreventista}
         />
 
         <main

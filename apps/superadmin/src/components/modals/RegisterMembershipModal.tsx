@@ -253,6 +253,21 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       });
     }
 
+    if (productsData.products.PREVENTA?.id) {
+      const sub = productsData.products.PREVENTA;
+      const fee = sub.preventaMonthlyFee ?? 30;
+      list.push({
+        id: sub.id!,
+        productType: 'PREVENTA',
+        name: 'Preventa',
+        subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
+        fee: fee ? Number(fee) : null,
+        icon: <Receipt size={18} weight="duotone" className="text-indigo-600 shrink-0" />,
+        activeColor: 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/30',
+        isCurrentlyActive: sub.status === 'ACTIVE',
+      });
+    }
+
     return list;
   }, [productsData, businessType]);
 

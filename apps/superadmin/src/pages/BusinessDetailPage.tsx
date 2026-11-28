@@ -1453,7 +1453,13 @@ export const BusinessDetailPage = () => {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4 pt-3 border-t border-gray-100 text-xs">
+                  <div
+                    className={`grid gap-4 pt-3 border-t border-gray-100 text-xs ${
+                      productsData?.products?.PREVENTA?.status === 'ACTIVE' || business.hasPreventa
+                        ? 'grid-cols-2 sm:grid-cols-4'
+                        : 'grid-cols-3'
+                    }`}
+                  >
                     <div>
                       <p className="text-[13px] text-gray-500">Computadoras</p>
                       <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
@@ -1474,6 +1480,20 @@ export const BusinessDetailPage = () => {
                         {deviceCounts.mobile} / {maxMobileAllowed}
                       </p>
                     </div>
+                    {(productsData?.products?.PREVENTA?.status === 'ACTIVE' || business.hasPreventa) && (
+                      <div>
+                        <p className="text-[13px] text-gray-500">Vendedores de preventa</p>
+                        <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                          {productsData?.products?.PREVENTA?.routeSellersUsed ??
+                            business.routeSellersUsed ??
+                            0}{' '}
+                          /{' '}
+                          {productsData?.products?.PREVENTA?.maxRouteSellers ??
+                            business.maxRouteSellers ??
+                            4}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

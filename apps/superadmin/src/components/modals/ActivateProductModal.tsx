@@ -44,6 +44,10 @@ interface ActivateProductModalProps {
   currentCitasConfig?: {
     citasMonthlyFee?: number | null;
   };
+  currentPreventaConfig?: {
+    preventaMonthlyFee?: number | null;
+    maxRouteSellers?: number | null;
+  };
 }
 
 export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
@@ -57,6 +61,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   currentPosConfig,
   currentCarteraConfig,
   currentCitasConfig,
+  currentPreventaConfig,
 }) => {
   const activateMutation = useActivateProduct();
 
@@ -72,6 +77,8 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
   const [carteraMonthlyFee, setCarteraMonthlyFee] = useState('');
   const [citasMonthlyFee, setCitasMonthlyFee] = useState('');
+  const [preventaMonthlyFee, setPreventaMonthlyFee] = useState('30');
+  const [maxRouteSellers, setMaxRouteSellers] = useState('4');
 
   const [reason, setReason] = useState('');
 
@@ -120,10 +127,23 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             ? String(currentCitasConfig.citasMonthlyFee)
             : ''
         );
+      } else if (productType === 'PREVENTA') {
+        setPreventaMonthlyFee(
+          currentPreventaConfig?.preventaMonthlyFee !== null &&
+            currentPreventaConfig?.preventaMonthlyFee !== undefined
+            ? String(currentPreventaConfig.preventaMonthlyFee)
+            : '30'
+        );
+        setMaxRouteSellers(
+          currentPreventaConfig?.maxRouteSellers !== null &&
+            currentPreventaConfig?.maxRouteSellers !== undefined
+            ? String(currentPreventaConfig.maxRouteSellers)
+            : '4'
+        );
       }
       setReason('');
     }
-  }, [isOpen, productType, currentDeliveryConfig, currentPosConfig, currentCarteraConfig, currentCitasConfig]);
+  }, [isOpen, productType, currentDeliveryConfig, currentPosConfig, currentCarteraConfig, currentCitasConfig, currentPreventaConfig]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,6 +186,13 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             carteraMonthlyFee: carteraMonthlyFee ? Number(carteraMonthlyFee) : undefined,
             reason: reason.trim() || undefined,
           }
+        : productType === 'PREVENTA'
+        ? {
+            preventaMonthlyFee:
+              preventaMonthlyFee.trim() !== '' ? Number(preventaMonthlyFee) : 30,
+            maxRouteSellers: Math.max(1, parseInt(maxRouteSellers, 10) || 4),
+            reason: reason.trim() || undefined,
+          }
         : {
             citasMonthlyFee: citasMonthlyFee ? Number(citasMonthlyFee) : undefined,
             reason: reason.trim() || undefined,
@@ -189,6 +216,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   const isPos = productType === 'POS';
   const isCartera = productType === 'CARTERA_COBRO';
   const isCitas = productType === 'CITAS';
+  const isPreventa = productType === 'PREVENTA';
   const title = `${isCurrentlyActive ? 'Configurar' : 'Activar'} ${getProductLabel(productType)}`;
 
   return (
@@ -208,6 +236,8 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
               <Receipt size={18} />
             ) : isCartera ? (
               <Wallet size={18} />
+            ) : isPreventa ? (
+              <ShoppingBag size={18} />
             ) : (
               <CalendarBlank size={18} />
             )}
@@ -215,20 +245,24 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           <div>
             <p className="text-xs font-semibold text-gray-900">
               {isDelivery
-                ? 'Plataforma de Despacho y Asignación de Repartidores'
+                ? 'Plataforma de despacho y asignación de repartidores'
                 : isPos
-                ? 'Punto de Venta para Operaciones en Local'
+                ? 'Punto de venta para operaciones en local'
                 : isCartera
-                ? 'Módulo de Créditos a Clientes y Cuentas por Cobrar'
-                : 'Plataforma de Reservas Online y Gestión de Citas'}
+                ? 'Módulo de créditos a clientes y cuentas por cobrar'
+                : isPreventa
+                ? 'Preventa y levantamiento de pedidos en ruta'
+                : 'Plataforma de reservas online y gestión de citas'}
             </p>
-            <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
               {isDelivery
                 ? 'Permite a los repartidores recibir órdenes, calcular comisiones y gestionar rutas.'
                 : isPos
                 ? 'Habilita comanderas, apertura de cajas, gestión de mesas y emisión de tickets/facturas.'
                 : isCartera
                 ? 'Permite ventas a crédito en terminales POS, registro de abonos parciales, seguimiento de saldos y control de cartera vencida.'
+                : isPreventa
+                ? 'Habilita vendedores en ruta desde el teléfono (sin consumir cupo de navegadores), administración de preventistas y configuración del módulo.'
                 : 'Habilita la página pública de reservas para clientes, sincronización de agenda por barbero/profesional y confirmaciones automáticas.'}
             </p>
           </div>
@@ -525,7 +559,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           <div className="space-y-3.5">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Tarifa Mensual Citas en USD (opcional)
+                Tarifa mensual Citas en USD (opcional)
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
@@ -541,8 +575,53 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                 />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1">
+              <p className="text-xs text-gray-500 mt-1">
                 Dejar vacío si no se aplica tarifa fija mensual para este servicio.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {isPreventa && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Tarifa mensual Preventa en USD
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
+                  $
+                </span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={preventaMonthlyFee}
+                  onChange={(e) => setPreventaMonthlyFee(e.target.value)}
+                  placeholder="30.00"
+                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Por defecto $30.00 al mes (en cuentas Demo o Interno no se cobra).
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-gray-700 mb-1">
+                Cupo máximo de vendedores
+              </label>
+              <input
+                type="number"
+                step="1"
+                min="1"
+                value={maxRouteSellers}
+                onChange={(e) => setMaxRouteSellers(e.target.value)}
+                placeholder="4"
+                className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Cantidad de vendedores de ruta activos permitidos (4 por defecto).
               </p>
             </div>
           </div>
