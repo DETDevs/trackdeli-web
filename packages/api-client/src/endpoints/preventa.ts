@@ -130,3 +130,457 @@ export const updatePreventaSettings = async (
   });
   return res.data;
 };
+
+// ─── 321a: Clientes de ruta, rutas, Mi ruta de hoy y visitas sin pedido ───
+
+export type PreventaPriceTier = 'RETAIL' | 'WHOLESALE';
+export type PreventaPaymentCondition = 'CONTADO' | 'CREDITO';
+export type PreventaVisitFrequency = 'WEEKLY' | 'BIWEEKLY';
+export type PreventaNoOrderReason =
+  | 'CLOSED'
+  | 'HAS_STOCK'
+  | 'NO_MONEY'
+  | 'OWNER_ABSENT'
+  | 'OTHER';
+
+export interface PreventaCreditSummary {
+  balance: number;
+  creditLimit: number | null;
+  available: number | null;
+  overdueCount: number;
+  overdueAmount: number;
+}
+
+export interface PreventaRouteSummary {
+  id: string;
+  name: string;
+  sellerId: string;
+  visitDays: number[];
+  visitFrequency: PreventaVisitFrequency | string;
+  biweeklyAnchorDate: string | null;
+  isActive: boolean;
+}
+
+export interface PreventaCustomer {
+  id: string;
+  businessId: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  ruc: string | null;
+  email: string | null;
+  address: string | null;
+  lastAddressText: string | null;
+  municipality: string | null;
+  department: string | null;
+  reference: string | null;
+  deliveryReference: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  notes: string | null;
+  routeId: string | null;
+  route: PreventaRouteSummary | null;
+  visitOrder: number | null;
+  assignedSellerId: string | null;
+  effectiveSellerId: string | null;
+  effectiveSellerName: string | null;
+  priceTier: PreventaPriceTier | string;
+  paymentCondition: PreventaPaymentCondition | string;
+  creditLimit: number | null;
+  creditTermDays: number | null;
+  isPendingReview: boolean;
+  createdById: string | null;
+  isActive: boolean;
+  creditSummary: PreventaCreditSummary | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListPreventaCustomersParams {
+  routeId?: string;
+  sellerId?: string;
+  pendingReview?: boolean;
+  search?: string;
+  page?: number;
+  limit?: number;
+  businessId?: string;
+}
+
+export interface ListPreventaCustomersResponse {
+  items: PreventaCustomer[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface CreatePreventaCustomerDto {
+  name: string;
+  contactName?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  ruc?: string | null;
+  email?: string | null;
+  address?: string | null;
+  municipality?: string | null;
+  department?: string | null;
+  reference?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
+  routeId?: string | null;
+  visitOrder?: number | null;
+  assignedSellerId?: string | null;
+  priceTier?: PreventaPriceTier;
+  paymentCondition?: PreventaPaymentCondition;
+  creditLimit?: number | null;
+  creditTermDays?: number | null;
+  isActive?: boolean;
+}
+
+export interface UpdatePreventaCustomerDto {
+  name?: string;
+  contactName?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  ruc?: string | null;
+  email?: string | null;
+  address?: string | null;
+  municipality?: string | null;
+  department?: string | null;
+  reference?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
+  routeId?: string | null;
+  visitOrder?: number | null;
+  assignedSellerId?: string | null;
+  priceTier?: PreventaPriceTier;
+  paymentCondition?: PreventaPaymentCondition;
+  creditLimit?: number | null;
+  creditTermDays?: number | null;
+  isActive?: boolean;
+}
+
+export interface ApprovePreventaCustomerDto {
+  routeId?: string | null;
+  visitOrder?: number | null;
+  assignedSellerId?: string | null;
+  priceTier?: PreventaPriceTier;
+  paymentCondition?: PreventaPaymentCondition;
+  creditLimit?: number | null;
+  creditTermDays?: number | null;
+}
+
+export interface PreventaRoute {
+  id: string;
+  businessId: string;
+  name: string;
+  sellerId: string;
+  sellerName: string | null;
+  visitDays: number[];
+  visitFrequency: PreventaVisitFrequency | string;
+  biweeklyAnchorDate: string | null;
+  isActive: boolean;
+  notes: string | null;
+  customersCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListPreventaRoutesResponse {
+  routes: PreventaRoute[];
+}
+
+export interface CreatePreventaRouteDto {
+  name: string;
+  sellerId: string;
+  visitDays: number[];
+  visitFrequency?: PreventaVisitFrequency;
+  biweeklyAnchorDate?: string | null;
+  notes?: string | null;
+}
+
+export interface UpdatePreventaRouteDto {
+  name?: string;
+  sellerId?: string;
+  visitDays?: number[];
+  visitFrequency?: PreventaVisitFrequency;
+  biweeklyAnchorDate?: string | null;
+  notes?: string | null;
+}
+
+export interface SetRouteCustomersResponse {
+  routeId: string;
+  routeName: string;
+  customersCount: number;
+  customers: Array<{
+    id: string;
+    name: string;
+    contactName: string | null;
+    phone: string | null;
+    visitOrder: number | null;
+    isActive: boolean;
+  }>;
+}
+
+export interface ReassignRouteSellerDto {
+  fromSellerId: string;
+  toSellerId: string;
+}
+
+export interface ReassignRouteSellerResponse {
+  fromSellerId: string;
+  toSellerId: string;
+  routesMoved: number;
+  customersMoved: number;
+}
+
+export interface PreventaVisitSummary {
+  id: string;
+  outcome: 'ORDER' | 'NO_ORDER' | string;
+  noOrderReason: PreventaNoOrderReason | string | null;
+  noOrderNotes: string | null;
+  visitedAt: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface MyRouteCustomer {
+  id: string;
+  name: string;
+  contactName: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  municipality: string | null;
+  department: string | null;
+  reference: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  visitOrder: number | null;
+  priceTier: PreventaPriceTier | string;
+  paymentCondition: PreventaPaymentCondition | string;
+  isPendingReview: boolean;
+  creditSummary: PreventaCreditSummary | null;
+  status: 'PENDING' | 'NO_ORDER' | 'ORDER' | string;
+  visit: PreventaVisitSummary | null;
+}
+
+export interface MyRouteItem {
+  id: string;
+  name: string;
+  visitDays: number[];
+  visitFrequency: PreventaVisitFrequency | string;
+  biweeklyAnchorDate: string | null;
+  customers: MyRouteCustomer[];
+}
+
+export interface MyRouteResponse {
+  date: string;
+  timeZone: string;
+  dayOfWeek: number;
+  sellerId: string;
+  summary: {
+    total: number;
+    visited: number;
+    pending: number;
+  };
+  routes: MyRouteItem[];
+}
+
+export interface CreateNoOrderVisitDto {
+  customerId: string;
+  noOrderReason: PreventaNoOrderReason;
+  noOrderNotes?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  visitDate?: string;
+  clientRequestId: string;
+}
+
+export interface NoOrderVisitResponse {
+  id: string;
+  businessId: string;
+  routeId: string | null;
+  customerId: string;
+  sellerId: string;
+  visitDate: string;
+  outcome: string;
+  noOrderReason: PreventaNoOrderReason | string | null;
+  noOrderNotes: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  visitedAt: string;
+  clientRequestId: string;
+  idempotentReplay: boolean;
+}
+
+export const getPreventaCustomers = async (
+  params?: ListPreventaCustomersParams,
+): Promise<ListPreventaCustomersResponse> => {
+  const query: Record<string, any> = {};
+  if (params?.routeId) query.routeId = params.routeId;
+  if (params?.sellerId) query.sellerId = params.sellerId;
+  if (params?.pendingReview !== undefined) {
+    query.pendingReview = String(params.pendingReview);
+  }
+  if (params?.search) query.search = params.search;
+  if (params?.page) query.page = params.page;
+  if (params?.limit) query.limit = params.limit;
+  if (params?.businessId) query.businessId = params.businessId;
+
+  const res = await apiClient.get<ListPreventaCustomersResponse>('/pos/preventa/customers', {
+    params: query,
+  });
+  return res.data;
+};
+
+export const getPreventaCustomerById = async (
+  id: string,
+  businessId?: string,
+): Promise<PreventaCustomer> => {
+  const res = await apiClient.get<PreventaCustomer>(`/pos/preventa/customers/${id}`, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const createPreventaCustomer = async (
+  dto: CreatePreventaCustomerDto,
+  businessId?: string,
+): Promise<PreventaCustomer> => {
+  const res = await apiClient.post<PreventaCustomer>('/pos/preventa/customers', dto, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const updatePreventaCustomer = async (
+  id: string,
+  dto: UpdatePreventaCustomerDto,
+  businessId?: string,
+): Promise<PreventaCustomer> => {
+  const res = await apiClient.patch<PreventaCustomer>(`/pos/preventa/customers/${id}`, dto, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const approvePreventaCustomer = async (
+  id: string,
+  dto: ApprovePreventaCustomerDto,
+  businessId?: string,
+): Promise<PreventaCustomer> => {
+  const res = await apiClient.post<PreventaCustomer>(
+    `/pos/preventa/customers/${id}/approve`,
+    dto,
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const getPreventaRoutes = async (
+  params?: { sellerId?: string; includeInactive?: boolean; businessId?: string },
+): Promise<ListPreventaRoutesResponse> => {
+  const query: Record<string, any> = {};
+  if (params?.sellerId) query.sellerId = params.sellerId;
+  if (params?.includeInactive) query.includeInactive = 'true';
+  if (params?.businessId) query.businessId = params.businessId;
+
+  const res = await apiClient.get<ListPreventaRoutesResponse>('/pos/preventa/routes', {
+    params: query,
+  });
+  return res.data;
+};
+
+export const createPreventaRoute = async (
+  dto: CreatePreventaRouteDto,
+  businessId?: string,
+): Promise<PreventaRoute> => {
+  const res = await apiClient.post<PreventaRoute>('/pos/preventa/routes', dto, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const updatePreventaRoute = async (
+  id: string,
+  dto: UpdatePreventaRouteDto,
+  businessId?: string,
+): Promise<PreventaRoute> => {
+  const res = await apiClient.patch<PreventaRoute>(`/pos/preventa/routes/${id}`, dto, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const deactivatePreventaRoute = async (
+  id: string,
+  businessId?: string,
+): Promise<PreventaRoute> => {
+  const res = await apiClient.post<PreventaRoute>(
+    `/pos/preventa/routes/${id}/deactivate`,
+    {},
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const setPreventaRouteCustomers = async (
+  routeId: string,
+  customerIds: string[],
+  businessId?: string,
+): Promise<SetRouteCustomersResponse> => {
+  const res = await apiClient.put<SetRouteCustomersResponse>(
+    `/pos/preventa/routes/${routeId}/customers`,
+    { customerIds },
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const reassignPreventaRouteSeller = async (
+  dto: ReassignRouteSellerDto,
+  businessId?: string,
+): Promise<ReassignRouteSellerResponse> => {
+  const res = await apiClient.post<ReassignRouteSellerResponse>(
+    '/pos/preventa/routes/reassign-seller',
+    dto,
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const getMyPreventaRoute = async (
+  params?: { date?: string; sellerId?: string; businessId?: string },
+): Promise<MyRouteResponse> => {
+  const query: Record<string, any> = {};
+  if (params?.date) query.date = params.date;
+  if (params?.sellerId) query.sellerId = params.sellerId;
+  if (params?.businessId) query.businessId = params.businessId;
+
+  const res = await apiClient.get<MyRouteResponse>('/pos/preventa/my-route', {
+    params: query,
+  });
+  return res.data;
+};
+
+export const createPreventaNoOrderVisit = async (
+  dto: CreateNoOrderVisitDto,
+  businessId?: string,
+): Promise<NoOrderVisitResponse> => {
+  const res = await apiClient.post<NoOrderVisitResponse>('/pos/preventa/visits/no-order', dto, {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};

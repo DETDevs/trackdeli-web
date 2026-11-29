@@ -166,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     // 6b. Preventa (solo ENCARGADO / SUPERADMIN si el negocio tiene PREVENTA)
     {
-      to: '/preventa/vendedores',
+      to: '/preventa/clientes',
       activePrefix: '/preventa',
       label: 'Preventa',
       icon: MapPinLine,

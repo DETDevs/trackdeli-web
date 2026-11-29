@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -15,17 +14,19 @@ import {
   Phone,
   Copy,
   Check,
-  Gear,
   Sparkle,
+  ArrowsLeftRight,
 } from '@phosphor-icons/react';
 import {
   getPreventaSellers,
   createPreventaSeller,
   updatePreventaSeller,
+  reassignPreventaRouteSeller,
   type RouteSeller,
 } from 'api-client';
 import toast from 'react-hot-toast';
 import { usePosWebAccess } from '../../hooks/usePosWebAccess';
+import { PreventaSubNav } from '../../components/preventa/PreventaSubNav';
 
 function extractApiError(err: any, fallback: string): string {
   const raw = err?.response?.data?.message;
@@ -82,11 +83,62 @@ export const PreventaSellersPage: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  const [reassignFromSeller, setReassignFromSeller] = useState<RouteSeller | null>(null);
+  const [reassignToSellerId, setReassignToSellerId] = useState('');
+  const [reassignError, setReassignError] = useState<string | null>(null);
+
   const [actionError, setActionError] = useState<string | null>(null);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ['preventa', 'sellers'] });
+    queryClient.invalidateQueries({ queryKey: ['preventa', 'routes'] });
+    queryClient.invalidateQueries({ queryKey: ['preventa', 'customers'] });
     queryClient.invalidateQueries({ queryKey: ['businesses', 'me', 'products'] });
+  };
+
+  const reassignMutation = useMutation({
+    mutationFn: (payload: { fromSellerId: string; toSellerId: string }) =>
+      reassignPreventaRouteSeller(payload),
+    onSuccess: (res) => {
+      invalidateAll();
+      setReassignFromSeller(null);
+      setReassignToSellerId('');
+      setReassignError(null);
+      toast.success(
+        `Se pasaron ${res.routesMoved} ruta${res.routesMoved === 1 ? '' : 's'} y ${res.customersMoved} cliente${res.customersMoved === 1 ? '' : 's'}`,
+      );
+    },
+    onError: (err: any) => {
+      const msg = extractApiError(err, 'No se pudieron pasar las rutas.');
+      setReassignError(msg);
+      toast.error(msg);
+    },
+  });
+
+  const handleOpenReassign = (seller: RouteSeller) => {
+    setReassignFromSeller(seller);
+    const otherActive = sellers.find((s) => s.id !== seller.id && s.isActive);
+    setReassignToSellerId(otherActive?.id || '');
+    setReassignError(null);
+  };
+
+  const handleConfirmReassign = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reassignFromSeller) return;
+    setReassignError(null);
+    if (!reassignToSellerId) {
+      setReassignError('Elegí el vendedor que va a recibir las rutas.');
+      return;
+    }
+    const target = sellers.find((s) => s.id === reassignToSellerId);
+    const confirmed = window.confirm(
+      `¿Confirmás pasar todas las rutas y clientes asignados de ${reassignFromSeller.name} a ${target?.name || 'el vendedor seleccionado'}?`,
+    );
+    if (!confirmed) return;
+    reassignMutation.mutate({
+      fromSellerId: reassignFromSeller.id,
+      toSellerId: reassignToSellerId,
+    });
   };
 
   const createMutation = useMutation({
@@ -270,59 +322,10 @@ export const PreventaSellersPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto pb-10">
-      {/* Encabezado y subnavegación de Preventa */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
-            Preventa
-          </h1>
-          <p className="text-[13px] text-gray-500 mt-0.5">
-            Administrá tus vendedores en ruta y las reglas del módulo de preventa
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80 self-start sm:self-auto">
-          <NavLink
-            to="/preventa/vendedores"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`
-            }
-          >
-            <Users size={15} />
-            <span>Vendedores</span>
-          </NavLink>
-          <NavLink
-            to="/preventa/configuracion"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`
-            }
-          >
-            <Gear size={15} />
-            <span>Configuración</span>
-          </NavLink>
-        </div>
-      </div>
-
-      {/* Aviso de solo lectura cuando Preventa está vencido o inactivo */}
-      {isPreventaReadOnly && (
-        <div
-          role="status"
-          className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 text-xs"
-        >
-          <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
-          <p className="font-medium leading-relaxed">
-            El módulo de preventa está vencido. Podés ver tu información, pero no hacer cambios.
-          </p>
-        </div>
-      )}
+      <PreventaSubNav
+        subtitle="Administrá tus vendedores en ruta y pasá sus rutas si alguien cambia de zona"
+        isReadOnly={isPreventaReadOnly}
+      />
 
       {/* Cabecera de cupo y botón Agregar vendedor */}
       <div className="bg-white rounded-xl border border-gray-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -455,6 +458,16 @@ export const PreventaSellersPage: React.FC = () => {
                         <Key size={14} />
                         <span>Contraseña</span>
                       </button>
+                      {sellers.some((other) => other.id !== s.id && other.isActive) && (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReassign(s)}
+                          className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ArrowsLeftRight size={14} />
+                          <span>Pasar rutas</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleToggleActive(s)}
@@ -547,6 +560,16 @@ export const PreventaSellersPage: React.FC = () => {
                               <Key size={13} />
                               <span>Contraseña</span>
                             </button>
+                            {sellers.some((other) => other.id !== s.id && other.isActive) && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReassign(s)}
+                                className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <ArrowsLeftRight size={13} />
+                                <span>Pasar rutas a otro vendedor</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleToggleActive(s)}
@@ -890,6 +913,91 @@ export const PreventaSellersPage: React.FC = () => {
                   className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                 >
                   Actualizar contraseña
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Pasar rutas a otro vendedor */}
+      {reassignFromSeller && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-[15px] font-semibold text-gray-900">
+                  Pasar rutas a otro vendedor
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Origen: {reassignFromSeller.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReassignFromSeller(null)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                aria-label="Cerrar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmReassign} className="p-5 space-y-4">
+              {reassignError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                  <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
+                  <span>{reassignError}</span>
+                </div>
+              )}
+
+              <p className="text-[13px] text-gray-600 leading-relaxed">
+                Todas las rutas y clientes asignados a{' '}
+                <span className="font-semibold text-gray-900">{reassignFromSeller.name}</span>{' '}
+                pasarán al vendedor que elijas. El historial anterior no se modifica.
+              </p>
+
+              <div>
+                <label
+                  htmlFor="reassign-target-seller"
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
+                  Vendedor destino *
+                </label>
+                <select
+                  id="reassign-target-seller"
+                  value={reassignToSellerId}
+                  onChange={(e) => setReassignToSellerId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                >
+                  <option value="">Seleccioná un vendedor activo</option>
+                  {sellers
+                    .filter((s) => s.id !== reassignFromSeller.id && s.isActive)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.email})
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setReassignFromSeller(null)}
+                  className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={reassignMutation.isPending || !reassignToSellerId}
+                  className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  {reassignMutation.isPending && (
+                    <CircleNotch size={14} className="animate-spin" />
+                  )}
+                  <span>Confirmar traspaso</span>
                 </button>
               </div>
             </form>

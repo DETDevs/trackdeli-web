@@ -1,9 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Users,
-  Gear,
   Info,
   WarningCircle,
   CircleNotch,
@@ -17,6 +14,7 @@ import {
 } from 'api-client';
 import toast from 'react-hot-toast';
 import { usePosWebAccess } from '../../hooks/usePosWebAccess';
+import { PreventaSubNav } from '../../components/preventa/PreventaSubNav';
 
 function extractApiError(err: any, fallback: string): string {
   const raw = err?.response?.data?.message;
@@ -171,60 +169,11 @@ export const PreventaSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto pb-10">
-      {/* Encabezado y subnavegación */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
-            Preventa
-          </h1>
-          <p className="text-[13px] text-gray-500 mt-0.5">
-            Configurá las reglas para vendedores, créditos y entregas de pedidos en ruta
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80 self-start sm:self-auto">
-          <NavLink
-            to="/preventa/vendedores"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`
-            }
-          >
-            <Users size={15} />
-            <span>Vendedores</span>
-          </NavLink>
-          <NavLink
-            to="/preventa/configuracion"
-            className={({ isActive }) =>
-              `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
-                isActive
-                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`
-            }
-          >
-            <Gear size={15} />
-            <span>Configuración</span>
-          </NavLink>
-        </div>
-      </div>
-
-      {/* Aviso de solo lectura cuando Preventa está vencido */}
-      {isPreventaReadOnly && (
-        <div
-          role="status"
-          className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 text-xs"
-        >
-          <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
-          <p className="font-medium leading-relaxed">
-            El módulo de preventa está vencido. Podés ver tu información, pero no hacer cambios.
-          </p>
-        </div>
-      )}
+    <div className="space-y-5 max-w-6xl mx-auto pb-10">
+      <PreventaSubNav
+        subtitle="Configurá las reglas para vendedores, créditos y entregas de pedidos en ruta"
+        isReadOnly={isPreventaReadOnly}
+      />
 
       {isLoading ? (
         <div className="bg-white rounded-xl border border-gray-200/80 p-10 flex items-center justify-center gap-2 text-xs text-gray-500">

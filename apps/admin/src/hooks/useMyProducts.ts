@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from 'api-client';
+import { useAuthStore } from '../store/auth.store';
 
 export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
 
@@ -29,13 +30,16 @@ export interface MyProductsResponse {
 }
 
 export function useMyProducts(enabled: boolean = true) {
+  const userRole = useAuthStore((s) => s.user?.role);
+  const isPreventista = userRole === 'PREVENTISTA';
+
   const query = useQuery<MyProductsResponse>({
     queryKey: ['businesses', 'me', 'products'],
     queryFn: async () => {
       const res = await apiClient.get<MyProductsResponse>('/businesses/me/products');
       return res.data;
     },
-    enabled,
+    enabled: enabled && !isPreventista,
     staleTime: 30000,
     retry: 1,
   });

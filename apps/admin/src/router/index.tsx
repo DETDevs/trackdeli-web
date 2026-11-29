@@ -32,6 +32,8 @@ import { PosPromotionsPage } from "../pages/pos/PosPromotionsPage";
 import { PosLabelsPage } from "../pages/pos/PosLabelsPage";
 import { FinancesPage } from "../pages/FinancesPage";
 import { PreventaHomePage } from "../pages/preventa/PreventaHomePage";
+import { PreventaClientesPage } from "../pages/preventa/PreventaClientesPage";
+import { PreventaRutasPage } from "../pages/preventa/PreventaRutasPage";
 import { PreventaSellersPage } from "../pages/preventa/PreventaSellersPage";
 import { PreventaSettingsPage } from "../pages/preventa/PreventaSettingsPage";
 import { useMyProducts } from "../hooks/useMyProducts";
@@ -45,8 +47,13 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 const RootIndex = () => {
-  const { data: productsData, isLoading } = useMyProducts();
   const user = useAuthStore((state) => state.user);
+  const { data: productsData, isLoading } = useMyProducts(user?.role !== 'PREVENTISTA');
+
+  // Preventista va directo a su pantalla móvil de preventa (Ticket 320b)
+  if (user?.role === 'PREVENTISTA') {
+    return <Navigate to="/preventa/inicio" replace />;
+  }
 
   if (isLoading) {
     return null;
@@ -60,11 +67,6 @@ const RootIndex = () => {
   // Vendedor va directo a Proformas
   if (user?.role === 'VENDEDOR') {
     return <Navigate to="/pos/quotes" replace />;
-  }
-
-  // Preventista va directo a su pantalla móvil de preventa (Ticket 320b)
-  if (user?.role === 'PREVENTISTA') {
-    return <Navigate to="/preventa/inicio" replace />;
   }
 
   const isDeliveryActive = productsData?.products?.DELIVERY?.status === 'ACTIVE';
@@ -124,9 +126,12 @@ const router = createBrowserRouter([
       { path: "pos/quotes", element: <PosQuotesPage /> },
       { path: "finances", element: <FinancesPage /> },
       { path: "pos/finances", element: <Navigate to="/finances" replace /> },
-      // Módulo Preventa (Ticket 320b — sin usePosWebDevice)
-      { path: "preventa", element: <Navigate to="/preventa/vendedores" replace /> },
+      // Módulo Preventa (Tickets 320b / 321b — sin usePosWebDevice)
+      { path: "preventa", element: <Navigate to="/preventa/clientes" replace /> },
       { path: "preventa/inicio", element: <PreventaHomePage /> },
+      { path: "preventa/clientes", element: <PreventaClientesPage /> },
+      { path: "preventa/rutas", element: <PreventaRutasPage /> },
+      { path: "preventa/rutas/:id", element: <PreventaRutasPage /> },
       { path: "preventa/vendedores", element: <PreventaSellersPage /> },
       { path: "preventa/configuracion", element: <PreventaSettingsPage /> },
     ],

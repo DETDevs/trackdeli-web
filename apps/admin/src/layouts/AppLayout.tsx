@@ -244,18 +244,7 @@ export const AppLayout = () => {
     navigate('/login');
   };
 
-  if (!isSuperAdmin && (isLoadingProducts || (isPosActive && isLoadingPosAccess))) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#FAFAFA]">
-        <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs text-gray-500 font-medium tracking-tight">
-          Verificando suscripciones del negocio...
-        </p>
-      </div>
-    );
-  }
-
-  // 0. Bloque explícito para PREVENTISTA (sin encabezado de escritorio ni menú del POS)
+  // 0. Bloque explícito para PREVENTISTA (sin encabezado de escritorio, sin /businesses/me/products ni menú del POS)
   if (isPreventista) {
     if (!location.pathname.startsWith('/preventa/inicio')) {
       return <Navigate to="/preventa/inicio" replace />;
@@ -263,6 +252,17 @@ export const AppLayout = () => {
     return (
       <div className="min-h-[100dvh] w-full bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
         <Outlet />
+      </div>
+    );
+  }
+
+  if (!isSuperAdmin && (isLoadingProducts || (isPosActive && isLoadingPosAccess))) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#FAFAFA]">
+        <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-gray-500 font-medium tracking-tight">
+          Verificando suscripciones del negocio...
+        </p>
       </div>
     );
   }
