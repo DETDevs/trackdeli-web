@@ -246,7 +246,11 @@ export const AppLayout = () => {
 
   // 0. Bloque explícito para PREVENTISTA (sin encabezado de escritorio, sin /businesses/me/products ni menú del POS)
   if (isPreventista) {
-    if (!location.pathname.startsWith('/preventa/inicio')) {
+    const isAllowedPreventistaRoute =
+      location.pathname.startsWith('/preventa/inicio') ||
+      location.pathname.startsWith('/preventa/pedido') ||
+      location.pathname.startsWith('/preventa/mis-pedidos');
+    if (!isAllowedPreventistaRoute) {
       return <Navigate to="/preventa/inicio" replace />;
     }
     return (

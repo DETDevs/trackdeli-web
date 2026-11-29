@@ -96,6 +96,61 @@ export function getManaguaTodayYmd(): string {
   }).format(new Date());
 }
 
+export function addDaysToYmd(ymd: string, days: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((ymd || '').trim());
+  if (!m) return getManaguaTodayYmd();
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function formatPreorderStatus(status: string | null | undefined): string {
+  switch ((status || '').toUpperCase()) {
+    case 'RAISED':
+      return 'Levantado';
+    case 'PREPARING':
+      return 'En preparación';
+    case 'READY':
+      return 'Listo';
+    case 'DELIVERED':
+      return 'Entregado';
+    case 'NOT_DELIVERED':
+      return 'No entregado';
+    case 'CANCELLED':
+      return 'Cancelado';
+    case 'PENDING_SYNC':
+      return 'Pendiente de enviar';
+    case 'NEEDS_REVIEW':
+      return 'Revisar';
+    default:
+      return status || 'Levantado';
+  }
+}
+
+export function getPreorderStatusTone(status: string | null | undefined): string {
+  switch ((status || '').toUpperCase()) {
+    case 'RAISED':
+      return 'bg-blue-50 text-blue-800 border-blue-200';
+    case 'PREPARING':
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    case 'READY':
+      return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+    case 'DELIVERED':
+      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    case 'NOT_DELIVERED':
+    case 'CANCELLED':
+      return 'bg-gray-100 text-gray-600 border-gray-200';
+    case 'PENDING_SYNC':
+      return 'bg-amber-50 text-amber-800 border-amber-200';
+    case 'NEEDS_REVIEW':
+      return 'bg-red-50 text-red-700 border-red-200';
+    default:
+      return 'bg-gray-100 text-gray-700 border-gray-200';
+  }
+}
+
 export function formatHumanDateYmd(ymd: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((ymd || '').trim());
   if (!m) return ymd;

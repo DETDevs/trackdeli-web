@@ -1,8 +1,9 @@
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
-import type { PosQuote } from 'api-client';
+import type { PosQuote, PreventaOrder } from 'api-client';
 import { formatCalendarDate, getInterestDisplayLabel } from './creditPlan';
 import { generateQuoteReceiptHtml } from './quoteReceiptHtml';
+import { generatePreorderReceiptHtml } from './preorderReceiptHtml';
 import { getSaleCustomerAddress, getSaleCustomerReference } from './customerAddress';
 import { formatReceiptPresentationLine } from './presentationHelpers';
 
@@ -47,8 +48,10 @@ export interface ReceiptSettings {
 }
 
 export interface ReceiptHtmlOptions {
-  mode?: 'sale' | 'proforma';
+  mode?: 'sale' | 'proforma' | 'preorder';
   quote?: PosQuote;
+  preorder?: PreventaOrder;
+  preorderCustomerRuc?: string | null;
   format?: 'ticket' | 'carta';
   paperWidthMm?: number; // 58 | 80 (por defecto 80)
   isReprint?: boolean;
@@ -154,6 +157,13 @@ export const generateReceiptHtml = (
       format: options.format,
       paperWidthMm: options.paperWidthMm,
       currentUser: options.currentUser,
+    });
+  }
+
+  if (options?.mode === 'preorder') {
+    const preorderObj = (options.preorder || saleInput) as PreventaOrder;
+    return generatePreorderReceiptHtml(preorderObj, business, {
+      customerRuc: options.preorderCustomerRuc,
     });
   }
 

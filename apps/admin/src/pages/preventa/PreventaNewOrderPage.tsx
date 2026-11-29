@@ -1,0 +1,1520 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  MagnifyingGlass,
+  WarningCircle,
+  CircleNotch,
+  Plus,
+  Minus,
+  Trash,
+  X,
+  WifiSlash,
+  ShoppingCartSimple,
+  Stack,
+  Check,
+  ClockCounterClockwise,
+} from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
+import {
+  createPreventaOrder,
+  getPreventaCustomerById,
+  getPreventaOrderById,
+  getPreventaSettings,
+  updatePreventaOrder,
+  type PreorderInsufficientStockItem,
+  type PreventaCatalogPresentation,
+  type PreventaCatalogProduct,
+  type PreventaCustomer,
+  type PreventaOrder,
+  type PreventaPaymentCondition,
+} from 'api-client';
+import { useAuthStore } from '../../store/auth.store';
+import {
+  getSavedDraftForCustomer,
+  makeDraftLineKey,
+  usePreventaOrderDraftStore,
+  type PreventaOrderDraft,
+} from '../../store/preventaOrderDraft.store';
+import {
+  readCatalogCache,
+  readPreventaCustomerCache,
+  savePreventaCustomerCache,
+  syncPreventaCatalogCache,
+  type CachedPreventaCatalog,
+} from '../../store/preventaCatalogCache.store';
+import {
+  enqueueOfflineOrder,
+  formatOfflinePendingSummary,
+  isNetworkLikeError,
+  readQueuedOrders,
+  readQueuedVisits,
+  readRouteCache,
+} from '../../store/preventaOfflineQueue.store';
+import {
+  addDaysToYmd,
+  extractPreventaApiError,
+  formatCordobas,
+  formatVisitTime,
+  getManaguaTodayYmd,
+} from '../../utils/preventaFormatters';
+import { PreorderSuccessView } from '../../components/preventa/PreorderSuccessView';
+import { PreorderStockConflictModal } from '../../components/preventa/PreorderStockConflictModal';
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function fmtQty(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(round3(n));
+}
+
+export const PreventaNewOrderPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+
+  const businessId = user?.businessId || '';
+  const userId = user?.id || '';
+  const customerIdParam = searchParams.get('customerId') || '';
+  const editOrderId = searchParams.get('editOrderId') || '';
+
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+
+  // Store propio del borrador (independiente de usePosCartStore)
+  const activeDraft = usePreventaOrderDraftStore((s) => s.activeDraft);
+  const startFreshDraft = usePreventaOrderDraftStore((s) => s.startFreshDraft);
+  const loadSavedDraft = usePreventaOrderDraftStore((s) => s.loadSavedDraft);
+  const discardDraft = usePreventaOrderDraftStore((s) => s.discardDraft);
+  const clearActiveDraft = usePreventaOrderDraftStore((s) => s.clearActiveDraft);
+  const addOrIncrementItem = usePreventaOrderDraftStore((s) => s.addOrIncrementItem);
+  const setItemQuantity = usePreventaOrderDraftStore((s) => s.setItemQuantity);
+  const setItemUnitPrice = usePreventaOrderDraftStore((s) => s.setItemUnitPrice);
+  const removeItem = usePreventaOrderDraftStore((s) => s.removeItem);
+  const setDeliveryDate = usePreventaOrderDraftStore((s) => s.setDeliveryDate);
+  const setPaymentCondition = usePreventaOrderDraftStore((s) => s.setPaymentCondition);
+  const setNotes = usePreventaOrderDraftStore((s) => s.setNotes);
+
+  // Estados de UI
+  const [searchText, setSearchText] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
+  const [selectorProduct, setSelectorProduct] = useState<PreventaCatalogProduct | null>(null);
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
+  const [editingQtyKey, setEditingQtyKey] = useState<string | null>(null);
+  const [editingQtyText, setEditingQtyText] = useState('');
+  const [stockAlert, setStockAlert] = useState<string | null>(null);
+
+  // Borrador pendiente encontrado al entrar
+  const [pendingSavedDraft, setPendingSavedDraft] = useState<PreventaOrderDraft | null>(null);
+  const initializedKeyRef = useRef<string>('');
+
+  // Estado de envío, conflictos y éxito
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<{ code?: string; message: string } | null>(null);
+  const [stockConflicts, setStockConflicts] = useState<PreorderInsufficientStockItem[] | null>(
+    null,
+  );
+  const [confirmedOrder, setConfirmedOrder] = useState<PreventaOrder | null>(null);
+
+  // Catálogo (online o copia offline)
+  const [catalogState, setCatalogState] = useState<{
+    items: PreventaCatalogProduct[];
+    isLoading: boolean;
+    fromCache: boolean;
+    cachedAt: string | null;
+    error: string | null;
+  }>({
+    items: [],
+    isLoading: true,
+    fromCache: false,
+    cachedAt: null,
+    error: null,
+  });
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  // 1. Configuración de preventa (con fallback offline en memoria/default)
+  const { data: settings } = useQuery({
+    queryKey: ['preventa', 'home-check', businessId],
+    queryFn: () => getPreventaSettings(),
+    enabled: Boolean(businessId),
+    retry: false,
+    staleTime: 30000,
+  });
+
+  // 2. Si estamos editando un pedido "Levantado", cargarlo primero
+  const { data: editingOrder, isLoading: isLoadingEditOrder } = useQuery({
+    queryKey: ['preventa', 'order', editOrderId],
+    queryFn: () => getPreventaOrderById(editOrderId),
+    enabled: Boolean(editOrderId),
+    retry: false,
+    staleTime: 0,
+  });
+
+  const resolvedCustomerId = editingOrder?.customerId || customerIdParam;
+
+  // 3. Cliente (online con respaldo offline del caché)
+  const { data: customer, isLoading: isLoadingCustomer } = useQuery<PreventaCustomer | null>({
+    queryKey: ['preventa', 'customer-detail', businessId, resolvedCustomerId],
+    queryFn: async () => {
+      if (!resolvedCustomerId) return null;
+      try {
+        const fresh = await getPreventaCustomerById(resolvedCustomerId);
+        savePreventaCustomerCache(businessId, userId, fresh);
+        return fresh;
+      } catch (err) {
+        const cached = readPreventaCustomerCache(businessId, userId, resolvedCustomerId);
+        if (cached) return cached;
+        // Intentar reconstruir desde caché de ruta de hoy si existe
+        const routeCached = readRouteCache(businessId, userId, getManaguaTodayYmd());
+        const fromRoute = routeCached?.routes
+          ?.flatMap((r) => r.customers)
+          ?.find((c) => c.id === resolvedCustomerId);
+        if (fromRoute) {
+          return {
+            id: fromRoute.id,
+            businessId,
+            name: fromRoute.name,
+            contactName: fromRoute.contactName,
+            phone: fromRoute.phone,
+            whatsapp: fromRoute.whatsapp,
+            ruc: null,
+            email: null,
+            address: fromRoute.address,
+            lastAddressText: fromRoute.address,
+            municipality: fromRoute.municipality,
+            department: fromRoute.department,
+            reference: fromRoute.reference,
+            deliveryReference: fromRoute.reference,
+            latitude: fromRoute.latitude,
+            longitude: fromRoute.longitude,
+            notes: null,
+            routeId: null,
+            route: null,
+            visitOrder: fromRoute.visitOrder,
+            assignedSellerId: userId,
+            effectiveSellerId: userId,
+            effectiveSellerName: user?.name || null,
+            priceTier: fromRoute.priceTier,
+            paymentCondition: fromRoute.paymentCondition,
+            creditLimit: fromRoute.creditSummary?.creditLimit ?? null,
+            creditTermDays: null,
+            isPendingReview: fromRoute.isPendingReview,
+            createdById: null,
+            isActive: true,
+            creditSummary: fromRoute.creditSummary,
+            createdAt: '',
+            updatedAt: '',
+          };
+        }
+        throw err;
+      }
+    },
+    enabled: Boolean(businessId && resolvedCustomerId),
+    retry: false,
+    staleTime: 15000,
+    placeholderData: () =>
+      resolvedCustomerId
+        ? readPreventaCustomerCache(businessId, userId, resolvedCustomerId) ?? undefined
+        : undefined,
+  });
+
+  const todayYmd = getManaguaTodayYmd();
+  const suggestedDeliveryDate = addDaysToYmd(
+    todayYmd,
+    settings?.defaultDeliveryDaysOffset ?? 2,
+  );
+
+  // 4. Inicializar borrador (o detectar borrador sin terminar para este cliente)
+  useEffect(() => {
+    if (!businessId || !userId || !customer) return;
+    const initKey = editOrderId
+      ? `edit:${editOrderId}:${editingOrder?.updatedAt || ''}`
+      : `new:${customer.id}`;
+    if (initializedKeyRef.current === initKey) return;
+
+    if (editOrderId) {
+      if (!editingOrder) return;
+      initializedKeyRef.current = initKey;
+      setPendingSavedDraft(null);
+      startFreshDraft({
+        businessId,
+        userId,
+        customerId: customer.id,
+        customerName: customer.name,
+        deliveryDate: editingOrder.deliveryDate || suggestedDeliveryDate,
+        paymentCondition:
+          editingOrder.paymentCondition === 'CREDITO' ? 'CREDITO' : 'CONTADO',
+        editingOrderId: editingOrder.id,
+        editingOrderNumber: editingOrder.orderNumber,
+        notes: editingOrder.notes || '',
+        items: editingOrder.items.map((it) => ({
+          key: makeDraftLineKey(it.productId, it.presentationId),
+          existingItemId: it.id,
+          productId: it.productId,
+          presentationId: it.presentationId,
+          productName: it.productName,
+          unitName: it.unitName,
+          unitsPerPresentation: it.unitsPerPresentation,
+          quantity: it.orderedQty,
+          unitPrice: it.unitPrice,
+          catalogUnitPrice: it.unitPrice,
+          priceTierApplied: it.priceTierApplied,
+          trackStock: it.reservedBaseQty > 0,
+          availableBase: null,
+        })),
+        persistNow: false,
+      });
+      return;
+    }
+
+    initializedKeyRef.current = initKey;
+    const saved = getSavedDraftForCustomer(businessId, userId, customer.id);
+    if (saved && saved.items.length > 0 && !saved.editingOrderId) {
+      // Cargar en memoria para vista inmediata pero preguntar si seguir o descartar
+      loadSavedDraft(businessId, userId, customer.id);
+      setPendingSavedDraft(saved);
+    } else {
+      setPendingSavedDraft(null);
+      startFreshDraft({
+        businessId,
+        userId,
+        customerId: customer.id,
+        customerName: customer.name,
+        deliveryDate: suggestedDeliveryDate,
+        paymentCondition: 'CONTADO',
+      });
+    }
+  }, [
+    businessId,
+    userId,
+    customer,
+    editOrderId,
+    editingOrder,
+    suggestedDeliveryDate,
+    startFreshDraft,
+    loadSavedDraft,
+  ]);
+
+  // 5. Cargar catálogo online o desde copia guardada
+  const priceTier =
+    (customer?.priceTier || 'RETAIL').toUpperCase() === 'WHOLESALE'
+      ? 'WHOLESALE'
+      : 'RETAIL';
+
+  useEffect(() => {
+    if (!businessId || !userId || !customer) return;
+    let cancelled = false;
+
+    const loadCatalog = async () => {
+      const cached: CachedPreventaCatalog | null = readCatalogCache(
+        businessId,
+        userId,
+        priceTier,
+      );
+
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (!cancelled) {
+          setCatalogState({
+            items: cached?.items || [],
+            isLoading: false,
+            fromCache: true,
+            cachedAt: cached?.savedAt || cached?.serverNow || null,
+            error: cached ? null : 'No tenés una copia local del catálogo todavía.',
+          });
+        }
+        return;
+      }
+
+      if (cached) {
+        setCatalogState((prev) => ({
+          ...prev,
+          items: cached.items,
+          isLoading: false,
+        }));
+      } else {
+        setCatalogState((prev) => ({ ...prev, isLoading: true, error: null }));
+      }
+
+      try {
+        const synced = await syncPreventaCatalogCache({
+          businessId,
+          userId,
+          customerId: customer.id,
+          priceTier,
+          incremental: false,
+        });
+        if (!cancelled) {
+          setCatalogState({
+            items: synced.items,
+            isLoading: false,
+            fromCache: false,
+            cachedAt: synced.savedAt,
+            error: null,
+          });
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          if (cached) {
+            setCatalogState({
+              items: cached.items,
+              isLoading: false,
+              fromCache: true,
+              cachedAt: cached.savedAt || cached.serverNow,
+              error: null,
+            });
+          } else {
+            setCatalogState({
+              items: [],
+              isLoading: false,
+              fromCache: false,
+              cachedAt: null,
+              error: extractPreventaApiError(err, 'No se pudo cargar el catálogo.'),
+            });
+          }
+        }
+      }
+    };
+
+    loadCatalog();
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, userId, customer, priceTier, isOnline]);
+
+  // Reserva original si estamos editando un pedido RAISED (para calcular límite máximo real)
+  const originalReservedByProduct = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!editingOrder) return map;
+    for (const it of editingOrder.items) {
+      map.set(
+        it.productId,
+        round3((map.get(it.productId) || 0) + Number(it.reservedBaseQty || 0)),
+      );
+    }
+    return map;
+  }, [editingOrder]);
+
+  const catalogById = useMemo(
+    () => new Map(catalogState.items.map((p) => [p.id, p])),
+    [catalogState.items],
+  );
+
+  const categories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of catalogState.items) {
+      if (p.categoryId && p.categoryName) {
+        map.set(p.categoryId, p.categoryName);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }, [catalogState.items]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return catalogState.items.filter((p) => {
+      if (selectedCategory !== 'ALL' && p.categoryId !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.sku && p.sku.toLowerCase().includes(q))
+      );
+    });
+  }, [catalogState.items, searchText, selectedCategory]);
+
+  const draftItems = activeDraft?.items || [];
+
+  const draftTotal = useMemo(
+    () =>
+      round2(
+        draftItems.reduce((acc, it) => acc + round2(it.quantity * it.unitPrice), 0),
+      ),
+    [draftItems],
+  );
+
+  const draftProductCount = draftItems.length;
+  const draftUnitsCount = useMemo(
+    () => round3(draftItems.reduce((acc, it) => acc + it.quantity, 0)),
+    [draftItems],
+  );
+
+  const getProductMaxBase = (prod: PreventaCatalogProduct | undefined): number | null => {
+    if (!prod || !prod.trackStock || prod.available === null) return null;
+    const ownReserved = originalReservedByProduct.get(prod.id) || 0;
+    return round3(prod.available + ownReserved);
+  };
+
+  const getDraftBaseUsedForProduct = (productId: string, excludeKey?: string): number => {
+    let sum = 0;
+    for (const it of draftItems) {
+      if (it.productId === productId && it.key !== excludeKey) {
+        sum += it.quantity * it.unitsPerPresentation;
+      }
+    }
+    return round3(sum);
+  };
+
+  const showOnlyAvailableMessage = (maxInUnit: number) => {
+    const cleanMax = Math.max(0, maxInUnit);
+    const msg =
+      cleanMax <= 0
+        ? 'No hay existencias disponibles.'
+        : `Solo hay ${fmtQty(cleanMax)} disponibles.`;
+    setStockAlert(msg);
+    toast.error(msg);
+  };
+
+  const tryAddProductLine = (
+    prod: PreventaCatalogProduct,
+    presentation: PreventaCatalogPresentation | null,
+  ) => {
+    setStockAlert(null);
+    const factor = presentation ? presentation.unitsPerPresentation || presentation.factor || 1 : 1;
+    const maxBase = getProductMaxBase(prod);
+
+    if (maxBase !== null) {
+      const currentUsedBase = getDraftBaseUsedForProduct(prod.id);
+      const neededBase = round3(currentUsedBase + factor);
+      if (neededBase > maxBase + 1e-6) {
+        const remainingForThisUnit = presentation
+          ? Math.floor(maxBase / factor)
+          : maxBase;
+        showOnlyAvailableMessage(remainingForThisUnit);
+        return false;
+      }
+    }
+
+    const unitPrice = presentation ? presentation.effectivePrice : prod.effectivePrice;
+    const unitName = presentation ? presentation.name : prod.unit || 'UND';
+
+    addOrIncrementItem({
+      productId: prod.id,
+      presentationId: presentation ? presentation.id : null,
+      productName: prod.name,
+      unitName,
+      unitsPerPresentation: factor,
+      quantity: 1,
+      unitPrice,
+      catalogUnitPrice: unitPrice,
+      priceTierApplied: prod.priceTierApplied || priceTier,
+      trackStock: prod.trackStock,
+      availableBase: maxBase,
+    });
+    return true;
+  };
+
+  const trySetLineQuantity = (lineKey: string, nextQty: number) => {
+    setStockAlert(null);
+    const line = draftItems.find((it) => it.key === lineKey);
+    if (!line) return;
+    if (nextQty <= 0) {
+      removeItem(lineKey);
+      return;
+    }
+
+    const prod = catalogById.get(line.productId);
+    const maxBase =
+      prod !== undefined
+        ? getProductMaxBase(prod)
+        : line.trackStock
+          ? line.availableBase
+          : null;
+
+    if (maxBase !== null) {
+      const otherBase = getDraftBaseUsedForProduct(line.productId, lineKey);
+      const freeForLineBase = Math.max(0, round3(maxBase - otherBase));
+      const requestedBase = round3(nextQty * line.unitsPerPresentation);
+      if (requestedBase > freeForLineBase + 1e-6) {
+        const maxAllowedInUnit =
+          line.presentationId !== null
+            ? Math.floor(freeForLineBase / line.unitsPerPresentation)
+            : freeForLineBase;
+        showOnlyAvailableMessage(maxAllowedInUnit);
+        return;
+      }
+    }
+
+    setItemQuantity(lineKey, nextQty);
+  };
+
+  const handleProductTap = (prod: PreventaCatalogProduct) => {
+    setStockAlert(null);
+    if (prod.presentations && prod.presentations.length > 0) {
+      setSelectorProduct(prod);
+      return;
+    }
+    const ok = tryAddProductLine(prod, null);
+    if (ok) {
+      toast.success(`Agregado: ${prod.name}`, { duration: 1200 });
+    }
+  };
+
+  const canUseCredit = Boolean(
+    customer &&
+      customer.paymentCondition === 'CREDITO' &&
+      customer.creditSummary !== null,
+  );
+  const allowSellerPriceEdit = Boolean(settings?.allowSellerPriceEdit);
+
+  // Confirmar pedido (online o cola offline)
+  const submitOrder = async (overridePaymentCondition?: PreventaPaymentCondition) => {
+    if (!activeDraft || !customer) return;
+    setSubmitError(null);
+    setStockAlert(null);
+
+    if (activeDraft.items.length === 0) {
+      setSubmitError({ message: 'Agregá al menos un producto al pedido.' });
+      return;
+    }
+
+    const delivery = activeDraft.deliveryDate || suggestedDeliveryDate;
+    if (delivery < todayYmd) {
+      setSubmitError({ message: 'La fecha de entrega no puede estar en el pasado.' });
+      return;
+    }
+
+    const paymentCond: PreventaPaymentCondition =
+      overridePaymentCondition ||
+      (canUseCredit && activeDraft.paymentCondition === 'CREDITO' ? 'CREDITO' : 'CONTADO');
+
+    // Si estamos editando un pedido ya levantado
+    if (activeDraft.editingOrderId) {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setSubmitError({ message: 'Necesitás conexión para editar un pedido ya enviado.' });
+        return;
+      }
+      setIsSubmitting(true);
+      try {
+        const updated = await updatePreventaOrder(activeDraft.editingOrderId, {
+          deliveryDate: delivery,
+          paymentCondition: paymentCond,
+          notes: activeDraft.notes.trim() || null,
+          items: activeDraft.items.map((it) => ({
+            ...(it.existingItemId ? { id: it.existingItemId } : {}),
+            productId: it.productId,
+            presentationId: it.presentationId,
+            quantity: it.quantity,
+            ...(allowSellerPriceEdit ? { unitPrice: it.unitPrice } : {}),
+          })),
+        });
+        clearActiveDraft();
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+        setIsReviewOpen(false);
+        setStockConflicts(null);
+        setConfirmedOrder(updated);
+      } catch (err: any) {
+        handleOrderSubmitError(err);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // Pedido nuevo
+    const payload = {
+      clientRequestId: activeDraft.clientRequestId,
+      customerId: customer.id,
+      deliveryDate: delivery,
+      paymentCondition: paymentCond,
+      notes: activeDraft.notes.trim() || null,
+      items: activeDraft.items.map((it) => ({
+        productId: it.productId,
+        presentationId: it.presentationId,
+        quantity: it.quantity,
+        ...(allowSellerPriceEdit ? { unitPrice: it.unitPrice } : {}),
+      })),
+    };
+
+    const queueLocally = () => {
+      enqueueOfflineOrder(businessId, userId, {
+        clientRequestId: activeDraft.clientRequestId,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerPhone: customer.phone || customer.whatsapp,
+        customerAddress: customer.address,
+        deliveryDate: delivery,
+        paymentCondition: paymentCond,
+        notes: activeDraft.notes.trim() || null,
+        latitude: null,
+        longitude: null,
+        items: activeDraft.items.map((it) => ({
+          productId: it.productId,
+          presentationId: it.presentationId,
+          productName: it.productName,
+          unitName: it.unitName,
+          unitsPerPresentation: it.unitsPerPresentation,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          lineTotal: round2(it.quantity * it.unitPrice),
+        })),
+        total: draftTotal,
+        queuedAt: new Date().toISOString(),
+        syncStatus: 'PENDING',
+      });
+      discardDraft(businessId, userId, customer.id);
+      toast('Sin señal. El pedido quedó pendiente de enviar.');
+      navigate('/preventa/inicio', { replace: true });
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      queueLocally();
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const created = await createPreventaOrder(payload);
+      discardDraft(businessId, userId, customer.id);
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+      setIsReviewOpen(false);
+      setStockConflicts(null);
+      setConfirmedOrder(created);
+    } catch (err: any) {
+      if (isNetworkLikeError(err)) {
+        queueLocally();
+      } else {
+        handleOrderSubmitError(err);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOrderSubmitError = (err: any) => {
+    const data = err?.response?.data || {};
+    const code = String(data.code || '');
+    const msg = extractPreventaApiError(err, 'No se pudo confirmar el pedido.');
+
+    if (code === 'INSUFFICIENT_STOCK' && Array.isArray(data.items) && data.items.length > 0) {
+      setStockConflicts(data.items);
+      return;
+    }
+    if (code === 'PREORDER_LOCKED') {
+      toast.error(msg);
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      navigate('/preventa/mis-pedidos', { replace: true });
+      return;
+    }
+    setSubmitError({ code, message: msg });
+  };
+
+  // Pantalla de éxito tras confirmar o editar
+  if (confirmedOrder) {
+    return (
+      <PreorderSuccessView
+        order={confirmedOrder}
+        business={{ name: (user as any)?.business?.name || 'Tu negocio' }}
+        customerRuc={customer?.ruc}
+        wasEdited={Boolean(editOrderId)}
+        onBackToRoute={() =>
+          navigate(editOrderId ? '/preventa/mis-pedidos' : '/preventa/inicio', { replace: true })
+        }
+      />
+    );
+  }
+
+  if (!resolvedCustomerId && !editOrderId) {
+    return (
+      <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-5 text-center space-y-3">
+        <p className="text-sm font-semibold text-gray-900">Elegí un cliente desde tu ruta</p>
+        <button
+          type="button"
+          onClick={() => navigate('/preventa/inicio', { replace: true })}
+          className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+        >
+          Volver a mi ruta
+        </button>
+      </div>
+    );
+  }
+
+  if ((isLoadingCustomer && !customer) || (editOrderId && isLoadingEditOrder)) {
+    return (
+      <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-gray-500">
+        <CircleNotch size={24} className="animate-spin text-gray-700 mb-3" />
+        <p className="text-xs font-medium">Preparando el pedido…</p>
+      </div>
+    );
+  }
+
+  const pendingOrdersCount = readQueuedOrders(businessId, userId).filter(
+    (o) => o.syncStatus === 'PENDING',
+  ).length;
+  const pendingVisitsCount = readQueuedVisits(businessId, userId).length;
+  const offlineSummaryText = formatOfflinePendingSummary(
+    pendingOrdersCount,
+    pendingVisitsCount,
+    isOnline,
+  );
+
+  const hasOverdue = (customer?.creditSummary?.overdueCount ?? 0) > 0;
+  const cachedTimeStr = catalogState.cachedAt ? formatVisitTime(catalogState.cachedAt) : '';
+
+  return (
+    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
+      {/* Encabezado fijo con cliente, tipo de precio y crédito */}
+      <div className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-2xs">
+        <div className="px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 space-y-2 max-w-md mx-auto">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                navigate(editOrderId ? '/preventa/mis-pedidos' : '/preventa/inicio')
+              }
+              aria-label="Volver"
+              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+            >
+              <ArrowLeft size={20} weight="bold" />
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h1 className="text-sm font-semibold text-gray-900 truncate leading-tight">
+                  {customer?.name || 'Cliente'}
+                </h1>
+                {activeDraft?.editingOrderNumber && (
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                    Editando {activeDraft.editingOrderNumber}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">
+                  {priceTier === 'WHOLESALE' ? 'Precio mayor' : 'Precio detalle'}
+                </span>
+                {customer?.creditSummary && (
+                  <span className="text-xs text-gray-600">
+                    Saldo {formatCordobas(customer.creditSummary.balance)}
+                    {customer.creditSummary.available !== null
+                      ? ` · Disp. ${formatCordobas(customer.creditSummary.available)}`
+                      : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {hasOverdue && (
+            <div className="px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center gap-1.5">
+              <WarningCircle size={15} weight="fill" className="shrink-0" />
+              <span>
+                {customer?.creditSummary?.overdueCount} factura
+                {customer?.creditSummary?.overdueCount === 1 ? '' : 's'} vencida
+                {customer?.creditSummary?.overdueCount === 1 ? '' : 's'} (
+                {formatCordobas(customer?.creditSummary?.overdueAmount)})
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Banner de sin conexión */}
+        {offlineSummaryText && !isOnline && (
+          <div
+            role="status"
+            className="px-3.5 py-2 bg-amber-50 border-t border-amber-200 text-xs font-medium text-amber-900 flex items-center gap-2"
+          >
+            <WifiSlash size={15} weight="bold" className="text-amber-700 shrink-0" />
+            <span>{offlineSummaryText}</span>
+          </div>
+        )}
+
+        {/* Aviso de copia guardada sin señal */}
+        {(catalogState.fromCache || !isOnline) && (
+          <div className="px-3.5 py-2 bg-blue-50 border-t border-blue-200 text-xs font-medium text-blue-900">
+            Precios y existencias{cachedTimeStr ? ` de las ${cachedTimeStr}` : ' guardados'}. Se
+            confirman al enviar.
+          </div>
+        )}
+      </div>
+
+      {/* Contenido principal */}
+      <main className="flex-1 px-3.5 py-3 space-y-3 max-w-md w-full mx-auto">
+        {/* Aviso de borrador sin terminar */}
+        {pendingSavedDraft && !editOrderId && (
+          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+            <div className="flex items-start gap-2">
+              <ClockCounterClockwise
+                size={18}
+                weight="bold"
+                className="text-amber-700 shrink-0 mt-0.5"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-amber-950">
+                  Tenés un pedido sin terminar para este cliente
+                </p>
+                <p className="text-xs text-amber-800 mt-0.5">
+                  {pendingSavedDraft.items.length}{' '}
+                  {pendingSavedDraft.items.length === 1 ? 'producto' : 'productos'} guardados
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingSavedDraft(null);
+                  setIsReviewOpen(true);
+                }}
+                className="min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+              >
+                Seguir
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!customer) return;
+                  discardDraft(businessId, userId, customer.id);
+                  startFreshDraft({
+                    businessId,
+                    userId,
+                    customerId: customer.id,
+                    customerName: customer.name,
+                    deliveryDate: suggestedDeliveryDate,
+                    paymentCondition: 'CONTADO',
+                  });
+                  setPendingSavedDraft(null);
+                  toast('Borrador descartado');
+                }}
+                className="min-h-[44px] px-3 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-semibold cursor-pointer"
+              >
+                Descartar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Alerta inline de stock insuficiente al agregar */}
+        {stockAlert && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center justify-between gap-2"
+          >
+            <span className="flex items-center gap-1.5">
+              <WarningCircle size={16} weight="fill" className="shrink-0" />
+              <span>{stockAlert}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setStockAlert(null)}
+              aria-label="Cerrar alerta"
+              className="p-1 text-red-700 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        {/* Buscador del catálogo */}
+        <div className="relative">
+          <MagnifyingGlass
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Buscar producto por nombre o código…"
+            className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+          />
+          {searchText && (
+            <button
+              type="button"
+              onClick={() => setSearchText('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 cursor-pointer"
+            >
+              <X size={15} />
+            </button>
+          )}
+        </div>
+
+        {/* Chips de categorías */}
+        {categories.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-0.5 px-0.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('ALL')}
+              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
+                selectedCategory === 'ALL'
+                  ? 'bg-gray-900 text-white border-gray-900'
+                  : 'bg-white text-gray-700 border-gray-200'
+              }`}
+            >
+              Todas
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
+                  selectedCategory === cat.id
+                    ? 'bg-gray-900 text-white border-gray-900'
+                    : 'bg-white text-gray-700 border-gray-200'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Lista densa de una columna */}
+        {catalogState.isLoading ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+            <CircleNotch size={18} className="animate-spin" />
+            <span>Cargando catálogo…</span>
+          </div>
+        ) : catalogState.error ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-2">
+            <p className="text-xs text-red-600">{catalogState.error}</p>
+          </div>
+        ) : filteredProducts.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-500">
+            No encontramos productos con esa búsqueda.
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-gray-200/90 divide-y divide-gray-100 overflow-hidden">
+            {filteredProducts.map((prod) => {
+              const maxBase = getProductMaxBase(prod);
+              const outOfStock = maxBase !== null && maxBase <= 0;
+              const qtyInDraft = draftItems
+                .filter((it) => it.productId === prod.id)
+                .reduce((acc, it) => acc + it.quantity, 0);
+              const hasPresentations = prod.presentations && prod.presentations.length > 0;
+
+              return (
+                <button
+                  key={prod.id}
+                  type="button"
+                  onClick={() => handleProductTap(prod)}
+                  className={`w-full text-left px-3.5 py-3 min-h-[60px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    outOfStock ? 'opacity-60 bg-gray-50/70' : 'hover:bg-gray-50 active:bg-gray-100'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-sm font-semibold text-gray-900 leading-snug">
+                        {prod.name}
+                      </span>
+                      {qtyInDraft > 0 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                          ×{fmtQty(qtyInDraft)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
+                      <span
+                        className={
+                          outOfStock ? 'text-red-600 font-semibold' : 'text-gray-600 font-medium'
+                        }
+                      >
+                        {maxBase === null
+                          ? 'Disponible'
+                          : outOfStock
+                            ? 'Agotado'
+                            : `Disponible: ${fmtQty(maxBase)} ${prod.unit}`}
+                      </span>
+
+                      {hasPresentations && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium">
+                          <Stack size={12} />
+                          <span>
+                            {prod.presentations.map((pr) => pr.name).join(' · ')}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-bold text-gray-900">
+                      {formatCordobas(prod.effectivePrice)}
+                    </p>
+                    <p className="text-xs text-gray-500">{prod.unit}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* Barra inferior fija */}
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 px-3.5 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-lg">
+        <div className="max-w-md mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-gray-500">
+              {draftProductCount} {draftProductCount === 1 ? 'producto' : 'productos'} (
+              {fmtQty(draftUnitsCount)} u)
+            </p>
+            <p className="text-base font-bold text-gray-900 leading-tight">
+              {formatCordobas(draftTotal)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={draftProductCount === 0}
+            onClick={() => {
+              setSubmitError(null);
+              setIsReviewOpen(true);
+            }}
+            className="min-h-[48px] px-5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+          >
+            <ShoppingCartSimple size={18} weight="bold" />
+            <span>Ver pedido</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Hoja selector de formas de venta */}
+      {selectorProduct && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Formas de venta de ${selectorProduct.name}`}
+        >
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-gray-100 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-gray-900 truncate">
+                  {selectorProduct.name}
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">Elegí la forma de venta</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectorProduct(null)}
+                aria-label="Cerrar selector"
+                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-2.5 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              {(() => {
+                const maxBase = getProductMaxBase(selectorProduct);
+                const usedBase = getDraftBaseUsedForProduct(selectorProduct.id);
+                const freeBase =
+                  maxBase !== null ? Math.max(0, round3(maxBase - usedBase)) : null;
+
+                return (
+                  <>
+                    {/* Unidad base (suelto) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = tryAddProductLine(selectorProduct, null);
+                        if (ok) {
+                          toast.success(`Agregado: ${selectorProduct.name}`, { duration: 1200 });
+                          setSelectorProduct(null);
+                        }
+                      }}
+                      className="w-full min-h-[56px] p-3.5 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-gray-900">
+                          {selectorProduct.unit || 'Unidad'} (suelto)
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {freeBase !== null
+                            ? `Disponible: ${fmtQty(freeBase)} ${selectorProduct.unit}`
+                            : 'Disponible'}
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold text-gray-900 shrink-0">
+                        {formatCordobas(selectorProduct.effectivePrice)}
+                      </span>
+                    </button>
+
+                    {/* Formas de venta (presentaciones) */}
+                    {selectorProduct.presentations.map((pr) => {
+                      const factor = pr.unitsPerPresentation || pr.factor || 1;
+                      const availPres =
+                        freeBase !== null ? Math.floor(freeBase / factor) : null;
+                      return (
+                        <button
+                          key={pr.id}
+                          type="button"
+                          onClick={() => {
+                            const ok = tryAddProductLine(selectorProduct, pr);
+                            if (ok) {
+                              toast.success(`Agregado: ${pr.name} de ${selectorProduct.name}`, {
+                                duration: 1200,
+                              });
+                              setSelectorProduct(null);
+                            }
+                          }}
+                          className="w-full min-h-[56px] p-3.5 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-between gap-3 text-left cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-900">{pr.name}</p>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              {fmtQty(factor)} {selectorProduct.unit}
+                              {availPres !== null
+                                ? ` · Disponible: ${fmtQty(availPres)}`
+                                : ''}
+                            </p>
+                          </div>
+                          <span className="text-sm font-bold text-gray-900 shrink-0">
+                            {formatCordobas(pr.effectivePrice)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Hoja inferior "Revisar pedido" */}
+      {isReviewOpen && activeDraft && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Revisar pedido"
+        >
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Revisar pedido</h2>
+                <p className="text-xs text-gray-500 mt-0.5">{customer?.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsReviewOpen(false)}
+                aria-label="Cerrar revisión"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {stockAlert && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-start gap-2">
+                  <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
+                  <span>{stockAlert}</span>
+                </div>
+              )}
+
+              {submitError && (
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-2.5">
+                  <div className="flex items-start gap-2">
+                    <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-red-600" />
+                    <span className="font-medium leading-snug">{submitError.message}</span>
+                  </div>
+                  {(submitError.code === 'CREDIT_BLOCKED' ||
+                    submitError.code === 'CREDIT_NOT_ALLOWED') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentCondition('CONTADO');
+                        setSubmitError(null);
+                      }}
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Cambiar a Contado
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Líneas del pedido */}
+              {draftItems.length === 0 ? (
+                <div className="p-6 text-center text-xs text-gray-500 bg-gray-50 rounded-2xl">
+                  No tenés productos en este pedido.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {draftItems.map((line) => {
+                    const lineTotal = round2(line.quantity * line.unitPrice);
+                    const isEditingThisQty = editingQtyKey === line.key;
+
+                    return (
+                      <div
+                        key={line.key}
+                        className="p-3 rounded-2xl border border-gray-200 bg-white space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-gray-900 leading-snug">
+                              {line.productName}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              {line.unitName} · {formatCordobas(line.unitPrice)}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeItem(line.key)}
+                            aria-label={`Quitar ${line.productName}`}
+                            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                          >
+                            <Trash size={17} />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => trySetLineQuantity(line.key, line.quantity - 1)}
+                              aria-label={`Restar ${line.productName}`}
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-900 inline-flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus size={16} weight="bold" />
+                            </button>
+
+                            {isEditingThisQty ? (
+                              <div className="inline-flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  min={0}
+                                  step="any"
+                                  value={editingQtyText}
+                                  onChange={(e) => setEditingQtyText(e.target.value)}
+                                  onBlur={() => {
+                                    const parsed = Number(editingQtyText);
+                                    if (Number.isFinite(parsed)) {
+                                      trySetLineQuantity(line.key, parsed);
+                                    }
+                                    setEditingQtyKey(null);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      const parsed = Number(editingQtyText);
+                                      if (Number.isFinite(parsed)) {
+                                        trySetLineQuantity(line.key, parsed);
+                                      }
+                                      setEditingQtyKey(null);
+                                    }
+                                  }}
+                                  autoFocus
+                                  className="w-16 min-h-[44px] px-2 rounded-xl border border-gray-900 text-center text-sm font-bold text-gray-900"
+                                />
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingQtyKey(line.key);
+                                  setEditingQtyText(String(line.quantity));
+                                }}
+                                aria-label={`Escribir cantidad de ${line.productName}`}
+                                className="min-h-[44px] min-w-[52px] px-2 rounded-xl border border-gray-200 bg-white text-sm font-bold text-gray-900 cursor-pointer"
+                              >
+                                {fmtQty(line.quantity)}
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => trySetLineQuantity(line.key, line.quantity + 1)}
+                              aria-label={`Sumar ${line.productName}`}
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-900 inline-flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus size={16} weight="bold" />
+                            </button>
+                          </div>
+
+                          <span className="text-sm font-bold text-gray-900">
+                            {formatCordobas(lineTotal)}
+                          </span>
+                        </div>
+
+                        {/* Control de precio SOLO si allowSellerPriceEdit está activo */}
+                        {allowSellerPriceEdit && (
+                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+                            <label
+                              htmlFor={`price-${line.key}`}
+                              className="text-xs font-medium text-gray-600"
+                            >
+                              Precio unitario (C$)
+                            </label>
+                            <input
+                              id={`price-${line.key}`}
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              step="0.01"
+                              value={line.unitPrice}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                if (Number.isFinite(val) && val >= 0) {
+                                  setItemUnitPrice(line.key, val);
+                                }
+                              }}
+                              className="w-28 min-h-[44px] px-2.5 rounded-xl border border-gray-200 text-right text-xs font-semibold text-gray-900 focus:outline-none focus:border-gray-900"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Fecha de entrega */}
+              <div>
+                <label
+                  htmlFor="preorder-delivery-date"
+                  className="block text-xs font-semibold text-gray-700 mb-1"
+                >
+                  Fecha de entrega
+                </label>
+                <input
+                  id="preorder-delivery-date"
+                  type="date"
+                  min={todayYmd}
+                  value={activeDraft.deliveryDate || suggestedDeliveryDate}
+                  onChange={(e) => {
+                    if (e.target.value) setDeliveryDate(e.target.value);
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+                />
+              </div>
+
+              {/* Condición de pago (Crédito solo si el cliente tiene crédito y Finanzas activa) */}
+              <div>
+                <span className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  Condición de pago
+                </span>
+                {canUseCredit ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: 'CONTADO', label: 'Contado' },
+                        { id: 'CREDITO', label: 'Crédito' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = activeDraft.paymentCondition === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPaymentCondition(opt.id)}
+                          className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                            active
+                              ? 'bg-gray-900 text-white border-gray-900'
+                              : 'bg-white text-gray-700 border-gray-200'
+                          }`}
+                        >
+                          {active && <Check size={14} weight="bold" />}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-gray-50 flex items-center text-xs font-semibold text-gray-800">
+                    Contado
+                  </div>
+                )}
+              </div>
+
+              {/* Notas */}
+              <div>
+                <label
+                  htmlFor="preorder-notes"
+                  className="block text-xs font-semibold text-gray-700 mb-1"
+                >
+                  Notas (opcional)
+                </label>
+                <textarea
+                  id="preorder-notes"
+                  rows={2}
+                  maxLength={1000}
+                  value={activeDraft.notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Indicaciones de entrega o empaque…"
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900 resize-none"
+                />
+              </div>
+            </div>
+
+            {/* Pie de revisión: total + confirmar */}
+            <div className="p-4 border-t border-gray-100 bg-white space-y-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold text-gray-700">Total</span>
+                <span className="text-lg font-bold text-gray-900">
+                  {formatCordobas(draftTotal)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                disabled={isSubmitting || draftItems.length === 0}
+                onClick={() => submitOrder()}
+                className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-45 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isSubmitting && <CircleNotch size={16} className="animate-spin" />}
+                <span>
+                  {activeDraft.editingOrderId ? 'Guardar cambios' : 'Confirmar pedido'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pantalla de conflicto INSUFFICIENT_STOCK */}
+      <PreorderStockConflictModal
+        isOpen={Boolean(stockConflicts)}
+        customerName={customer?.name}
+        conflictItems={stockConflicts || []}
+        currentLines={draftItems}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError?.message}
+        onAdjustLine={(productId, presentationId, nextQty) => {
+          const key = makeDraftLineKey(productId, presentationId);
+          setItemQuantity(key, nextQty);
+        }}
+        onRemoveLine={(productId, presentationId) => {
+          const key = makeDraftLineKey(productId, presentationId);
+          removeItem(key);
+        }}
+        onResend={() => {
+          setSubmitError(null);
+          submitOrder();
+        }}
+        onClose={() => setStockConflicts(null)}
+      />
+    </div>
+  );
+};

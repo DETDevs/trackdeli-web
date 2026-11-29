@@ -12,6 +12,7 @@ import {
   WarningCircle,
   MapPin,
   Check,
+  ClockCounterClockwise,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import {
@@ -20,6 +21,7 @@ import {
   type MyRouteCustomer,
   type PreventaCustomer,
   type PreventaNoOrderReason,
+  type PreventaOrder,
 } from 'api-client';
 import {
   NO_ORDER_REASON_OPTIONS,
@@ -35,7 +37,9 @@ import {
   generateClientRequestId,
   isNetworkLikeError,
   type QueuedNoOrderVisit,
+  type QueuedPreorder,
 } from '../../store/preventaOfflineQueue.store';
+import type { PreventaOrderDraft } from '../../store/preventaOrderDraft.store';
 
 export interface SellerCustomerViewModel {
   id: string;
@@ -76,9 +80,15 @@ export function fromPreventaCustomer(c: PreventaCustomer): SellerCustomerViewMod
 interface SellerCustomerDetailSheetProps {
   customer: SellerCustomerViewModel | null;
   queuedVisit: QueuedNoOrderVisit | null;
+  queuedOrder?: QueuedPreorder | null;
+  todayOrder?: PreventaOrder | null;
+  unfinishedDraft?: PreventaOrderDraft | null;
   visitDate: string;
   requireGpsOnVisit: boolean;
   onClose: () => void;
+  onStartOrder: (customer: SellerCustomerViewModel) => void;
+  onDiscardDraft?: (customerId: string) => void;
+  onReviewQueuedOrder?: (queuedOrder: QueuedPreorder) => void;
   onVisitRecorded: () => void;
   onVisitQueuedOffline: (queued: QueuedNoOrderVisit) => void;
   onCustomerUpdated: (updated: SellerCustomerViewModel) => void;
@@ -106,9 +116,15 @@ function requestCurrentPosition(): Promise<{ latitude: number; longitude: number
 export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps> = ({
   customer,
   queuedVisit,
+  queuedOrder = null,
+  todayOrder = null,
+  unfinishedDraft = null,
   visitDate,
   requireGpsOnVisit,
   onClose,
+  onStartOrder,
+  onDiscardDraft,
+  onReviewQueuedOrder,
   onVisitRecorded,
   onVisitQueuedOffline,
   onCustomerUpdated,
@@ -327,12 +343,72 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
         <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {subView === 'detail' && (
             <>
-              {/* Estado de visita hoy si existe */}
-              {queuedVisit ? (
+              {/* Borrador sin terminar para este cliente */}
+              {unfinishedDraft && unfinishedDraft.items.length > 0 && (
+                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                  <div className="flex items-start gap-2 text-xs text-amber-950">
+                    <ClockCounterClockwise
+                      size={16}
+                      weight="bold"
+                      className="text-amber-700 shrink-0 mt-0.5"
+                    />
+                    <span className="font-semibold">
+                      Tenés un pedido sin terminar para este cliente ({unfinishedDraft.items.length}{' '}
+                      {unfinishedDraft.items.length === 1 ? 'producto' : 'productos'})
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onStartOrder(customer)}
+                      className="min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      Seguir
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDiscardDraft?.(customer.id)}
+                      className="min-h-[44px] px-3 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-semibold cursor-pointer"
+                    >
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Estado de pedido o visita hoy si existe */}
+              {queuedOrder ? (
+                <div
+                  className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                    queuedOrder.syncStatus === 'NEEDS_REVIEW'
+                      ? 'bg-red-50 border-red-200 text-red-900'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <span>
+                    {queuedOrder.syncStatus === 'NEEDS_REVIEW'
+                      ? `Pedido por revisar · ${formatCordobas(queuedOrder.total)}`
+                      : `Pedido pendiente de enviar · ${formatCordobas(queuedOrder.total)}`}
+                  </span>
+                  {queuedOrder.syncStatus === 'NEEDS_REVIEW' && onReviewQueuedOrder && (
+                    <button
+                      type="button"
+                      onClick={() => onReviewQueuedOrder(queuedOrder)}
+                      className="min-h-[36px] px-2.5 rounded-lg bg-red-600 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                    >
+                      Revisar
+                    </button>
+                  )}
+                </div>
+              ) : todayOrder ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold">
+                  Con pedido · {todayOrder.orderNumber} · {formatCordobas(todayOrder.total)}
+                </div>
+              ) : queuedVisit ? (
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
                   Sin pedido · pendiente de enviar ({formatNoOrderReason(queuedVisit.noOrderReason)})
                 </div>
-              ) : customer.visit ? (
+              ) : customer.visit && customer.visit.outcome === 'NO_ORDER' ? (
                 <div className="p-3 rounded-xl bg-gray-100 border border-gray-200 text-xs text-gray-800 font-medium">
                   Sin pedido · {formatNoOrderReason(customer.visit.noOrderReason)}
                   {customer.visit.visitedAt ? ` · ${formatVisitTime(customer.visit.visitedAt)}` : ''}
@@ -482,16 +558,11 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
               <div className="space-y-2.5 pt-1">
                 <button
                   type="button"
-                  disabled
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-gray-100 border border-gray-200 text-gray-500 flex items-center justify-between gap-2 cursor-not-allowed"
+                  onClick={() => onStartOrder(customer)}
+                  className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                    <ShoppingBag size={18} />
-                    <span>Levantar pedido</span>
-                  </span>
-                  <span className="text-xs font-medium bg-white px-2.5 py-0.5 rounded-full border border-gray-200 text-gray-500">
-                    Disponible pronto
-                  </span>
+                  <ShoppingBag size={18} weight="bold" />
+                  <span>{todayOrder ? 'Levantar otro pedido' : 'Levantar pedido'}</span>
                 </button>
 
                 <button
@@ -500,7 +571,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     setVisitError(null);
                     setSubView('no-order');
                   }}
-                  className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[48px] px-4 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Prohibit size={18} weight="bold" />
                   <span>Visitado sin pedido</span>

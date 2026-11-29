@@ -1,0 +1,911 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Storefront,
+  SignOut,
+  CircleNotch,
+  WifiSlash,
+  CloudArrowUp,
+  CaretRight,
+  WarningCircle,
+  X,
+  PencilSimple,
+  Prohibit,
+  WhatsappLogo,
+  ShareNetwork,
+  FilePdf,
+  Clock,
+  Receipt,
+} from '@phosphor-icons/react';
+import toast from 'react-hot-toast';
+import {
+  cancelPreventaOrder,
+  createPreventaOrder,
+  getPreventaOrderById,
+  getPreventaOrders,
+  type PreventaOrder,
+} from 'api-client';
+import { useAuthStore } from '../../store/auth.store';
+import {
+  formatOfflinePendingSummary,
+  readQueuedOrders,
+  readQueuedVisits,
+  removeQueuedOrder,
+  syncQueuedNoOrderVisits,
+  syncQueuedPreorders,
+  updateQueuedOrder,
+  type QueuedNoOrderVisit,
+  type QueuedPreorder,
+} from '../../store/preventaOfflineQueue.store';
+import {
+  addDaysToYmd,
+  extractPreventaApiError,
+  formatCordobas,
+  formatHumanDateYmd,
+  formatPaymentCondition,
+  formatPreorderStatus,
+  formatVisitTime,
+  getManaguaTodayYmd,
+  getPreorderStatusTone,
+} from '../../utils/preventaFormatters';
+import {
+  buildPreorderWhatsAppUrl,
+  ensurePreorderShareLink,
+  sharePreorderPdfFile,
+} from '../../utils/preorderReceiptHtml';
+import { SellerMobileBottomNav } from '../../components/preventa/SellerMobileBottomNav';
+import { PreorderStockConflictModal } from '../../components/preventa/PreorderStockConflictModal';
+import { PreorderPdfPreviewModal } from '../../components/preventa/PreorderPdfPreviewModal';
+
+type DateRangeFilter = 'TODAY' | 'WEEK' | 'ALL';
+type StatusFilter =
+  | 'ALL'
+  | 'RAISED'
+  | 'PREPARING'
+  | 'READY'
+  | 'DELIVERED'
+  | 'CANCELLED'
+  | 'PENDING_SYNC';
+
+const STATUS_CHIPS: Array<{ id: StatusFilter; label: string }> = [
+  { id: 'ALL', label: 'Todos' },
+  { id: 'RAISED', label: 'Levantado' },
+  { id: 'PREPARING', label: 'En preparación' },
+  { id: 'READY', label: 'Listo' },
+  { id: 'DELIVERED', label: 'Entregado' },
+  { id: 'CANCELLED', label: 'Cancelado' },
+  { id: 'PENDING_SYNC', label: 'Pendiente de enviar' },
+];
+
+function fmtQty(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
+}
+
+export const PreventaMisPedidosPage: React.FC = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+
+  const businessId = user?.businessId || '';
+  const userId = user?.id || '';
+  const businessName = (user as any)?.business?.name || 'Tu negocio';
+
+  const [rangeFilter, setRangeFilter] = useState<DateRangeFilter>('TODAY');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [queuedOrders, setQueuedOrders] = useState<QueuedPreorder[]>(() =>
+    readQueuedOrders(businessId, userId),
+  );
+  const [queuedVisits, setQueuedVisits] = useState<QueuedNoOrderVisit[]>(() =>
+    readQueuedVisits(businessId, userId),
+  );
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  // Detalle de pedido servidor
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [isCancelPromptOpen, setIsCancelPromptOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [previewOrder, setPreviewOrder] = useState<PreventaOrder | null>(null);
+
+  // Revisión de pedido local en conflicto (INSUFFICIENT_STOCK)
+  const [reviewingQueued, setReviewingQueued] = useState<QueuedPreorder | null>(null);
+  const [isResendingQueued, setIsResendingQueued] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setQueuedOrders(readQueuedOrders(businessId, userId));
+    setQueuedVisits(readQueuedVisits(businessId, userId));
+  }, [businessId, userId]);
+
+  const dateBounds = useMemo(() => {
+    const today = getManaguaTodayYmd();
+    if (rangeFilter === 'TODAY') {
+      return {
+        from: `${today}T00:00:00-06:00`,
+        to: `${today}T23:59:59-06:00`,
+      };
+    }
+    if (rangeFilter === 'WEEK') {
+      const startWeek = addDaysToYmd(today, -6);
+      return {
+        from: `${startWeek}T00:00:00-06:00`,
+        to: `${today}T23:59:59-06:00`,
+      };
+    }
+    return { from: undefined, to: undefined };
+  }, [rangeFilter]);
+
+  const {
+    data: ordersData,
+    isLoading: isLoadingOrders,
+    refetch: refetchOrders,
+  } = useQuery({
+    queryKey: ['preventa', 'orders', businessId, rangeFilter, statusFilter],
+    queryFn: () =>
+      getPreventaOrders({
+        status:
+          statusFilter !== 'ALL' && statusFilter !== 'PENDING_SYNC'
+            ? statusFilter
+            : undefined,
+        from: dateBounds.from,
+        to: dateBounds.to,
+        limit: 50,
+      }),
+    enabled: Boolean(businessId && statusFilter !== 'PENDING_SYNC' && isOnline),
+    staleTime: 10000,
+    retry: false,
+  });
+
+  const {
+    data: orderDetail,
+    isLoading: isLoadingDetail,
+    refetch: refetchDetail,
+  } = useQuery({
+    queryKey: ['preventa', 'order', selectedOrderId],
+    queryFn: () => getPreventaOrderById(selectedOrderId!),
+    enabled: Boolean(selectedOrderId),
+    staleTime: 0,
+    retry: false,
+  });
+
+  const flushQueues = useCallback(async () => {
+    if (!businessId || !userId) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+
+    const currentOrders = readQueuedOrders(businessId, userId);
+    const currentVisits = readQueuedVisits(businessId, userId);
+    const hasPendingOrders = currentOrders.some((o) => o.syncStatus === 'PENDING');
+    if (!hasPendingOrders && currentVisits.length === 0) return;
+
+    setIsSyncing(true);
+    try {
+      const [visitsRes, ordersRes] = await Promise.all([
+        syncQueuedNoOrderVisits(businessId, userId),
+        syncQueuedPreorders(businessId, userId),
+      ]);
+      setQueuedVisits(visitsRes.remaining);
+      setQueuedOrders(ordersRes.remaining);
+
+      if (ordersRes.syncedOrders.length > 0) {
+        const nums = ordersRes.syncedOrders.map((o) => o.orderNumber).join(', ');
+        toast.success(
+          ordersRes.syncedOrders.length === 1
+            ? `Pedido ${nums} enviado`
+            : `Pedidos enviados: ${nums}`,
+        );
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+        refetchOrders();
+      }
+      if (ordersRes.conflictOrders.length > 0) {
+        const firstConflict = ordersRes.conflictOrders[0];
+        if (firstConflict.stockConflictItems && firstConflict.stockConflictItems.length > 0) {
+          setReviewingQueued(firstConflict);
+        } else if (firstConflict.lastErrorMessage) {
+          toast.error(firstConflict.lastErrorMessage);
+        }
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [businessId, userId, queryClient, refetchOrders]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      flushQueues();
+    };
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    if (typeof navigator === 'undefined' || navigator.onLine) {
+      flushQueues();
+    }
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, [flushQueues]);
+
+  const cancelMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      cancelPreventaOrder(id, reason),
+    onSuccess: (cancelled) => {
+      toast.success(`Pedido ${cancelled.orderNumber} cancelado`);
+      setIsCancelPromptOpen(false);
+      setCancelReason('');
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'order', cancelled.id] });
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+      refetchOrders();
+      refetchDetail();
+    },
+    onError: (err: any) => {
+      const code = err?.response?.data?.code;
+      const msg = extractPreventaApiError(err, 'No se pudo cancelar el pedido.');
+      toast.error(msg);
+      if (code === 'PREORDER_LOCKED') {
+        setIsCancelPromptOpen(false);
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+        refetchOrders();
+        refetchDetail();
+      }
+    },
+  });
+
+  const handleConfirmCancel = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orderDetail) return;
+    const ok = window.confirm(
+      `¿Confirmás cancelar el pedido ${orderDetail.orderNumber}? Se liberarán las existencias reservadas.`,
+    );
+    if (!ok) return;
+    cancelMutation.mutate({
+      id: orderDetail.id,
+      reason: cancelReason.trim() || undefined,
+    });
+  };
+
+  // Reenvío de un pedido local tras ajustar conflicto de stock (mismo clientRequestId)
+  const handleResendQueuedOrder = async () => {
+    if (!reviewingQueued) return;
+    setResendError(null);
+    setIsResendingQueued(true);
+    try {
+      const created = await createPreventaOrder({
+        clientRequestId: reviewingQueued.clientRequestId,
+        customerId: reviewingQueued.customerId,
+        deliveryDate: reviewingQueued.deliveryDate,
+        paymentCondition: reviewingQueued.paymentCondition,
+        notes: reviewingQueued.notes,
+        latitude: reviewingQueued.latitude,
+        longitude: reviewingQueued.longitude,
+        items: reviewingQueued.items.map((it) => ({
+          productId: it.productId,
+          presentationId: it.presentationId,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+        })),
+      });
+      const nextQueue = removeQueuedOrder(
+        businessId,
+        userId,
+        reviewingQueued.clientRequestId,
+      );
+      setQueuedOrders(nextQueue);
+      setReviewingQueued(null);
+      toast.success(`Pedido ${created.orderNumber} enviado`);
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+      refetchOrders();
+    } catch (err: any) {
+      const data = err?.response?.data || {};
+      if (data.code === 'INSUFFICIENT_STOCK' && Array.isArray(data.items)) {
+        const updated = {
+          ...reviewingQueued,
+          stockConflictItems: data.items,
+          lastErrorMessage: data.message,
+        };
+        setReviewingQueued(updated);
+        setQueuedOrders(
+          updateQueuedOrder(businessId, userId, reviewingQueued.clientRequestId, () => updated),
+        );
+      } else {
+        setResendError(extractPreventaApiError(err, 'No se pudo enviar el pedido.'));
+      }
+    } finally {
+      setIsResendingQueued(false);
+    }
+  };
+
+  const handleShareWhatsApp = async (order: PreventaOrder) => {
+    let url: string | null = null;
+    try {
+      const link = await ensurePreorderShareLink(order, { name: businessName });
+      url = link.url;
+    } catch {
+      // Fallback sin enlace
+    }
+    window.open(buildPreorderWhatsAppUrl(order, businessName, url), '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSharePdf = async (order: PreventaOrder) => {
+    try {
+      const res = await sharePreorderPdfFile(order, { name: businessName });
+      if (res.downloaded) toast.success('PDF descargado');
+    } catch {
+      toast.error('No se pudo generar el PDF.');
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const pendingOrdersCount = queuedOrders.filter((o) => o.syncStatus === 'PENDING').length;
+  const needsReviewCount = queuedOrders.filter((o) => o.syncStatus === 'NEEDS_REVIEW').length;
+  const offlineBannerText = formatOfflinePendingSummary(
+    pendingOrdersCount,
+    queuedVisits.length,
+    isOnline,
+  );
+
+  const visibleQueuedOrders =
+    statusFilter === 'ALL' || statusFilter === 'PENDING_SYNC' ? queuedOrders : [];
+  const serverOrders = statusFilter === 'PENDING_SYNC' ? [] : ordersData?.items || [];
+
+  return (
+    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
+      {/* Encabezado fijo + banner sin conexión */}
+      <div className="sticky top-0 z-30 shrink-0">
+        <header className="bg-white border-b border-gray-200 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+              <Storefront size={18} weight="bold" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">
+                Mis pedidos
+              </p>
+              <p className="text-xs text-gray-500 truncate leading-tight mt-0.5">
+                {businessName} · {user?.name || 'Vendedor'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <SignOut size={15} />
+            <span>Salir</span>
+          </button>
+        </header>
+
+        {offlineBannerText && (
+          <div
+            role="status"
+            className={`px-3.5 py-2.5 border-b text-xs font-medium flex items-center justify-between gap-2.5 ${
+              !isOnline
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-blue-50 border-blue-200 text-blue-900'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {!isOnline ? (
+                <WifiSlash size={16} weight="bold" className="text-amber-700 shrink-0" />
+              ) : (
+                <CloudArrowUp size={16} weight="bold" className="text-blue-700 shrink-0" />
+              )}
+              <span className="leading-snug">
+                {isSyncing ? 'Enviando pedidos pendientes…' : offlineBannerText}
+              </span>
+            </div>
+            {isOnline && !isSyncing && pendingOrdersCount > 0 && (
+              <button
+                type="button"
+                onClick={flushQueues}
+                className="min-h-[36px] px-2.5 rounded-lg bg-blue-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+              >
+                Enviar
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Cuerpo */}
+      <main className="flex-1 px-3.5 py-3.5 flex flex-col gap-3 max-w-md w-full mx-auto">
+        {/* Filtros de período: Hoy / Esta semana / Todos */}
+        <div className="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+          {(
+            [
+              { id: 'TODAY', label: 'Hoy' },
+              { id: 'WEEK', label: 'Esta semana' },
+              { id: 'ALL', label: 'Todos' },
+            ] as const
+          ).map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setRangeFilter(r.id)}
+              className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                rangeFilter === r.id
+                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Chips por estado */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {STATUS_CHIPS.map((chip) => {
+            const active = statusFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setStatusFilter(chip.id)}
+                className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-gray-900 text-white border-gray-900'
+                    : 'bg-white text-gray-700 border-gray-200'
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Pedidos locales (Pendiente de enviar / Revisar) */}
+        {visibleQueuedOrders.length > 0 && (
+          <div className="space-y-2.5">
+            {visibleQueuedOrders.map((qo) => {
+              const needsReview = qo.syncStatus === 'NEEDS_REVIEW';
+              return (
+                <div
+                  key={qo.clientRequestId}
+                  className={`bg-white rounded-2xl border p-3.5 space-y-2.5 ${
+                    needsReview ? 'border-red-300 bg-red-50/30' : 'border-amber-200'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold text-gray-900">
+                          {qo.customerName}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
+                            needsReview ? 'NEEDS_REVIEW' : 'PENDING_SYNC',
+                          )}`}
+                        >
+                          {needsReview ? (
+                            <WarningCircle size={12} weight="fill" />
+                          ) : (
+                            <Clock size={12} weight="bold" />
+                          )}
+                          <span>{needsReview ? 'Revisar' : 'Pendiente de enviar'}</span>
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Entrega: {formatHumanDateYmd(qo.deliveryDate)} · {qo.items.length}{' '}
+                        {qo.items.length === 1 ? 'producto' : 'productos'}
+                      </p>
+                    </div>
+                    <span className="text-sm font-bold text-gray-900 shrink-0">
+                      {formatCordobas(qo.total)}
+                    </span>
+                  </div>
+
+                  {needsReview && qo.lastErrorMessage && (
+                    <p className="text-xs font-medium text-red-700">{qo.lastErrorMessage}</p>
+                  )}
+
+                  {needsReview && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResendError(null);
+                          setReviewingQueued(qo);
+                        }}
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        Revisar y ajustar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const ok = window.confirm('¿Descartar este pedido pendiente?');
+                          if (!ok) return;
+                          setQueuedOrders(
+                            removeQueuedOrder(businessId, userId, qo.clientRequestId),
+                          );
+                        }}
+                        className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Pedidos del servidor */}
+        {isLoadingOrders && statusFilter !== 'PENDING_SYNC' ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+            <CircleNotch size={18} className="animate-spin" />
+            <span>Cargando tus pedidos…</span>
+          </div>
+        ) : serverOrders.length === 0 && visibleQueuedOrders.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-2">
+            <div className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+              <Receipt size={22} />
+            </div>
+            <p className="text-sm font-semibold text-gray-900">No hay pedidos en este filtro</p>
+            <p className="text-xs text-gray-500">
+              Los pedidos que levantés desde tu ruta van a aparecer aquí.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {serverOrders.map((order) => (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => {
+                  setIsCancelPromptOpen(false);
+                  setCancelReason('');
+                  setSelectedOrderId(order.id);
+                }}
+                className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-bold text-gray-900">{order.orderNumber}</span>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
+                          order.status,
+                        )}`}
+                      >
+                        {formatPreorderStatus(order.status)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-gray-700 truncate mt-0.5">
+                      {order.customer?.name || 'Cliente'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span className="text-sm font-bold text-gray-900">
+                      {formatCordobas(order.total)}
+                    </span>
+                    <CaretRight size={16} className="text-gray-400" />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-100">
+                  <span>Entrega: {formatHumanDateYmd(order.deliveryDate)}</span>
+                  <span>{formatPaymentCondition(order.paymentCondition)}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Navegación inferior del vendedor */}
+      <SellerMobileBottomNav
+        pendingOrdersCount={pendingOrdersCount}
+        needsReviewCount={needsReviewCount}
+      />
+
+      {/* Hoja de detalle de pedido */}
+      {selectedOrderId && (
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detalle del pedido"
+        >
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-gray-100 flex items-start justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-base font-bold text-gray-900">
+                    {orderDetail?.orderNumber || 'Pedido'}
+                  </h2>
+                  {orderDetail && (
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
+                        orderDetail.status,
+                      )}`}
+                    >
+                      {formatPreorderStatus(orderDetail.status)}
+                    </span>
+                  )}
+                </div>
+                {orderDetail?.customer?.name && (
+                  <p className="text-xs text-gray-500 truncate mt-0.5">
+                    {orderDetail.customer.name}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrderId(null)}
+                aria-label="Cerrar detalle"
+                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+              {isLoadingDetail || !orderDetail ? (
+                <div className="p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+                  <CircleNotch size={18} className="animate-spin" />
+                  <span>Cargando detalle…</span>
+                </div>
+              ) : (
+                <>
+                  {/* Resumen */}
+                  <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3.5 space-y-1.5 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Total</span>
+                      <span className="text-sm font-bold text-gray-900">
+                        {formatCordobas(orderDetail.total)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Fecha de entrega</span>
+                      <span className="font-semibold text-gray-900">
+                        {formatHumanDateYmd(orderDetail.deliveryDate)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Condición</span>
+                      <span className="font-semibold text-gray-900">
+                        {formatPaymentCondition(orderDetail.paymentCondition)}
+                      </span>
+                    </div>
+                    {orderDetail.notes && (
+                      <div className="pt-1.5 border-t border-gray-200/80 text-gray-700">
+                        <span className="font-semibold">Notas: </span>
+                        {orderDetail.notes}
+                      </div>
+                    )}
+                    {orderDetail.cancelReason && (
+                      <div className="pt-1.5 border-t border-gray-200/80 text-red-700">
+                        <span className="font-semibold">Motivo de cancelación: </span>
+                        {orderDetail.cancelReason}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Líneas */}
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-semibold text-gray-700">
+                      Productos ({orderDetail.items.length})
+                    </h3>
+                    <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+                      {orderDetail.items.map((it) => (
+                        <div
+                          key={it.id}
+                          className="p-3 flex items-start justify-between gap-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-semibold text-gray-900">{it.productName}</p>
+                            <p className="text-gray-500 mt-0.5">
+                              {fmtQty(it.orderedQty)} {it.unitName} × {formatCordobas(it.unitPrice)}
+                            </p>
+                          </div>
+                          <span className="font-bold text-gray-900 shrink-0">
+                            {formatCordobas(it.lineTotal)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Historial de eventos */}
+                  {orderDetail.events && orderDetail.events.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-semibold text-gray-700">Historial</h3>
+                      <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3 space-y-2.5">
+                        {orderDetail.events.map((ev) => (
+                          <div key={ev.id} className="text-xs space-y-0.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-gray-900">
+                                {formatPreorderStatus(ev.toStatus)}
+                              </span>
+                              <span className="text-gray-500">
+                                {formatVisitTime(ev.createdAt)}
+                              </span>
+                            </div>
+                            <p className="text-gray-600">
+                              {ev.note || 'Actualización'} · {ev.actorName}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Compartir (si no está cancelado) */}
+                  {orderDetail.status !== 'CANCELLED' && (
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleShareWhatsApp(orderDetail)}
+                        className="min-h-[44px] px-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                      >
+                        <WhatsappLogo size={17} weight="fill" />
+                        <span>WhatsApp</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSharePdf(orderDetail)}
+                        className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white text-gray-900 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                      >
+                        <ShareNetwork size={17} weight="bold" />
+                        <span>Compartir PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewOrder(orderDetail)}
+                        className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white text-gray-900 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                      >
+                        <FilePdf size={17} />
+                        <span>Ver PDF</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Editar / Cancelar SOLO si está "Levantado" (RAISED) */}
+                  {orderDetail.status === 'RAISED' && !isCancelPromptOpen && (
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedOrderId(null);
+                          navigate(`/preventa/pedido/nuevo?editOrderId=${orderDetail.id}`);
+                        }}
+                        className="min-h-[48px] px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <PencilSimple size={16} weight="bold" />
+                        <span>Editar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsCancelPromptOpen(true)}
+                        className="min-h-[48px] px-3 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Prohibit size={16} weight="bold" />
+                        <span>Cancelar pedido</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {orderDetail.status === 'RAISED' && isCancelPromptOpen && (
+                    <form
+                      onSubmit={handleConfirmCancel}
+                      className="p-3.5 rounded-2xl bg-red-50 border border-red-200 space-y-3"
+                    >
+                      <p className="text-xs font-semibold text-red-900">
+                        ¿Por qué cancelás {orderDetail.orderNumber}?
+                      </p>
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        value={cancelReason}
+                        onChange={(e) => setCancelReason(e.target.value)}
+                        placeholder="Ej.: El cliente pidió anularlo…"
+                        className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 resize-none"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsCancelPromptOpen(false)}
+                          className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 cursor-pointer"
+                        >
+                          Volver
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={cancelMutation.isPending}
+                          className="min-h-[44px] px-3 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {cancelMutation.isPending && (
+                            <CircleNotch size={14} className="animate-spin" />
+                          )}
+                          <span>Confirmar cancelación</span>
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Conflicto INSUFFICIENT_STOCK para pedidos locales al volver la señal */}
+      <PreorderStockConflictModal
+        isOpen={Boolean(reviewingQueued)}
+        customerName={reviewingQueued?.customerName}
+        conflictItems={reviewingQueued?.stockConflictItems || []}
+        currentLines={reviewingQueued?.items || []}
+        isSubmitting={isResendingQueued}
+        errorMessage={resendError}
+        onAdjustLine={(productId, presentationId, nextQty) => {
+          if (!reviewingQueued) return;
+          const nextItems = reviewingQueued.items.map((it) =>
+            it.productId === productId && (it.presentationId ?? null) === presentationId
+              ? {
+                  ...it,
+                  quantity: nextQty,
+                  lineTotal: Math.round(nextQty * it.unitPrice * 100) / 100,
+                }
+              : it,
+          );
+          const nextTotal =
+            Math.round(nextItems.reduce((a, b) => a + b.lineTotal, 0) * 100) / 100;
+          const updated: QueuedPreorder = {
+            ...reviewingQueued,
+            items: nextItems,
+            total: nextTotal,
+          };
+          setReviewingQueued(updated);
+          setQueuedOrders(
+            updateQueuedOrder(businessId, userId, reviewingQueued.clientRequestId, () => updated),
+          );
+        }}
+        onRemoveLine={(productId, presentationId) => {
+          if (!reviewingQueued) return;
+          const nextItems = reviewingQueued.items.filter(
+            (it) => !(it.productId === productId && (it.presentationId ?? null) === presentationId),
+          );
+          const nextTotal =
+            Math.round(nextItems.reduce((a, b) => a + b.lineTotal, 0) * 100) / 100;
+          const updated: QueuedPreorder = {
+            ...reviewingQueued,
+            items: nextItems,
+            total: nextTotal,
+          };
+          setReviewingQueued(updated);
+          setQueuedOrders(
+            updateQueuedOrder(businessId, userId, reviewingQueued.clientRequestId, () => updated),
+          );
+        }}
+        onResend={handleResendQueuedOrder}
+        onClose={() => setReviewingQueued(null)}
+      />
+
+      <PreorderPdfPreviewModal
+        isOpen={Boolean(previewOrder)}
+        order={previewOrder}
+        business={{ name: businessName }}
+        onClose={() => setPreviewOrder(null)}
+      />
+    </div>
+  );
+};

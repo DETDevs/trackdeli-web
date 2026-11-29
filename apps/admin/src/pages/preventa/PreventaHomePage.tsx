@@ -18,14 +18,18 @@ import {
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import {
+  createPreventaOrder,
   getPreventaSettings,
   getMyPreventaRoute,
   getPreventaCustomers,
+  getPreventaOrders,
   type MyRouteCustomer,
   type MyRouteResponse,
+  type PreventaOrder,
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
 import {
+  extractPreventaApiError,
   formatCordobas,
   formatHumanDateYmd,
   formatNoOrderReason,
@@ -34,26 +38,51 @@ import {
 } from '../../utils/preventaFormatters';
 import {
   enqueueOfflineVisit,
+  formatOfflinePendingSummary,
+  readQueuedOrders,
   readQueuedVisits,
   readRouteCache,
+  removeQueuedOrder,
   saveRouteCache,
   syncQueuedNoOrderVisits,
+  syncQueuedPreorders,
+  updateQueuedOrder,
   type QueuedNoOrderVisit,
+  type QueuedPreorder,
 } from '../../store/preventaOfflineQueue.store';
+import {
+  getSavedDraftForCustomer,
+  usePreventaOrderDraftStore,
+} from '../../store/preventaOrderDraft.store';
+import { syncPreventaCatalogCache } from '../../store/preventaCatalogCache.store';
 import {
   SellerCustomerDetailSheet,
   fromPreventaCustomer,
   type SellerCustomerViewModel,
 } from '../../components/preventa/SellerCustomerDetailSheet';
 import { SellerNewCustomerSheet } from '../../components/preventa/SellerNewCustomerSheet';
+import { SellerMobileBottomNav } from '../../components/preventa/SellerMobileBottomNav';
+import { PreorderStockConflictModal } from '../../components/preventa/PreorderStockConflictModal';
 
 type RouteTab = 'ALL' | 'PENDING' | 'VISITED';
+
+function getManaguaYmdFromIso(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Managua',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(dt);
+}
 
 export const PreventaHomePage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
+  const discardDraft = usePreventaOrderDraftStore((s) => s.discardDraft);
 
   const businessId = user?.businessId || '';
   const userId = user?.id || '';
@@ -68,13 +97,23 @@ export const PreventaHomePage: React.FC = () => {
   const [queuedVisits, setQueuedVisits] = useState<QueuedNoOrderVisit[]>(() =>
     readQueuedVisits(businessId, userId),
   );
+  const [queuedOrders, setQueuedOrders] = useState<QueuedPreorder[]>(() =>
+    readQueuedOrders(businessId, userId),
+  );
   const [isSyncingQueue, setIsSyncingQueue] = useState(false);
 
   const [selectedCustomer, setSelectedCustomer] = useState<SellerCustomerViewModel | null>(null);
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
+  const [draftVersion, setDraftVersion] = useState(0);
+
+  // Revisión de pedido local en conflicto INSUFFICIENT_STOCK al reconectar
+  const [reviewingQueuedOrder, setReviewingQueuedOrder] = useState<QueuedPreorder | null>(null);
+  const [isResendingQueued, setIsResendingQueued] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
 
   useEffect(() => {
     setQueuedVisits(readQueuedVisits(businessId, userId));
+    setQueuedOrders(readQueuedOrders(businessId, userId));
   }, [businessId, userId]);
 
   useEffect(() => {
@@ -82,7 +121,7 @@ export const PreventaHomePage: React.FC = () => {
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  // Configuración de Preventa (también valida que PREVENTA siga activo, sin usePosWebDevice)
+  // Configuración de Preventa (valida que PREVENTA siga activo, sin usePosWebDevice)
   const {
     data: settings,
     isLoading: isLoadingSettings,
@@ -119,6 +158,29 @@ export const PreventaHomePage: React.FC = () => {
     placeholderData: () => readRouteCache(businessId, userId, selectedDate) ?? undefined,
   });
 
+  // Pedidos recientes del vendedor (para mostrar "Con pedido · PV-0001 · C$1,250" en la ruta)
+  const { data: recentOrdersData, refetch: refetchRecentOrders } = useQuery({
+    queryKey: ['preventa', 'orders', 'route-overlay', businessId, selectedDate],
+    queryFn: () =>
+      getPreventaOrders({
+        limit: 50,
+      }),
+    enabled: Boolean(businessId && userId && isOnline),
+    retry: false,
+    staleTime: 10000,
+  });
+
+  // Precarga silenciosa del catálogo offline (RETAIL) cuando hay señal
+  useEffect(() => {
+    if (!businessId || !userId || !isOnline) return;
+    syncPreventaCatalogCache({
+      businessId,
+      userId,
+      priceTier: 'RETAIL',
+      incremental: true,
+    }).catch(() => {});
+  }, [businessId, userId, isOnline]);
+
   // Búsqueda "Buscar otro cliente tuyo"
   const { data: searchCustomersData, isFetching: isSearchingCustomers } = useQuery({
     queryKey: ['preventa', 'seller-search', businessId, debouncedSearch],
@@ -129,33 +191,64 @@ export const PreventaHomePage: React.FC = () => {
 
   const flushOfflineQueue = useCallback(async () => {
     if (!businessId || !userId) return;
-    const pendingNow = readQueuedVisits(businessId, userId);
-    if (pendingNow.length === 0) {
-      setQueuedVisits([]);
+    const pendingVisitsNow = readQueuedVisits(businessId, userId);
+    const pendingOrdersNow = readQueuedOrders(businessId, userId);
+    const hasPendingOrders = pendingOrdersNow.some((o) => o.syncStatus === 'PENDING');
+
+    if (pendingVisitsNow.length === 0 && !hasPendingOrders) {
+      setQueuedVisits(pendingVisitsNow);
+      setQueuedOrders(pendingOrdersNow);
       return;
     }
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setQueuedVisits(pendingNow);
+      setQueuedVisits(pendingVisitsNow);
+      setQueuedOrders(pendingOrdersNow);
       return;
     }
 
     setIsSyncingQueue(true);
     try {
-      const result = await syncQueuedNoOrderVisits(businessId, userId);
-      setQueuedVisits(result.remaining);
-      if (result.synced > 0) {
+      const [visitsResult, ordersResult] = await Promise.all([
+        syncQueuedNoOrderVisits(businessId, userId),
+        syncQueuedPreorders(businessId, userId),
+      ]);
+      setQueuedVisits(visitsResult.remaining);
+      setQueuedOrders(ordersResult.remaining);
+
+      if (visitsResult.synced > 0) {
         toast.success(
-          result.synced === 1
+          visitsResult.synced === 1
             ? 'Se envió 1 visita pendiente'
-            : `Se enviaron ${result.synced} visitas pendientes`,
+            : `Se enviaron ${visitsResult.synced} visitas pendientes`,
         );
+      }
+      if (ordersResult.syncedOrders.length > 0) {
+        const nums = ordersResult.syncedOrders.map((o) => o.orderNumber).join(', ');
+        toast.success(
+          ordersResult.syncedOrders.length === 1
+            ? `Pedido ${nums} enviado`
+            : `Pedidos enviados: ${nums}`,
+        );
+      }
+      if (visitsResult.synced > 0 || ordersResult.syncedOrders.length > 0) {
         queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
         refetchMyRoute();
+        refetchRecentOrders();
+      }
+      if (ordersResult.conflictOrders.length > 0) {
+        const firstConflict = ordersResult.conflictOrders[0];
+        if (firstConflict.stockConflictItems && firstConflict.stockConflictItems.length > 0) {
+          setResendError(null);
+          setReviewingQueuedOrder(firstConflict);
+        } else if (firstConflict.lastErrorMessage) {
+          toast.error(firstConflict.lastErrorMessage);
+        }
       }
     } finally {
       setIsSyncingQueue(false);
     }
-  }, [businessId, userId, queryClient, refetchMyRoute]);
+  }, [businessId, userId, queryClient, refetchMyRoute, refetchRecentOrders]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -169,7 +262,6 @@ export const PreventaHomePage: React.FC = () => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    // Sincronizar al montar si hay visitas guardadas y hay conexión
     if (typeof navigator === 'undefined' || navigator.onLine) {
       flushOfflineQueue();
     }
@@ -191,7 +283,7 @@ export const PreventaHomePage: React.FC = () => {
 
   const businessName = (user as any)?.business?.name || 'Tu negocio';
 
-  // Mapa de visitas pendientes en cola local para la fecha seleccionada
+  // Mapas de visitas y pedidos locales pendientes
   const queuedByCustomerId = useMemo(() => {
     const map = new Map<string, QueuedNoOrderVisit>();
     for (const q of queuedVisits) {
@@ -201,6 +293,54 @@ export const PreventaHomePage: React.FC = () => {
     }
     return map;
   }, [queuedVisits, selectedDate]);
+
+  const queuedOrderByCustomerId = useMemo(() => {
+    const map = new Map<string, QueuedPreorder>();
+    for (const qo of queuedOrders) {
+      if (!map.has(qo.customerId)) {
+        map.set(qo.customerId, qo);
+      }
+    }
+    return map;
+  }, [queuedOrders]);
+
+  // Mapas de pedidos del servidor (por id y por cliente para la fecha seleccionada)
+  const { orderById, orderByCustomerForDate } = useMemo(() => {
+    const byId = new Map<string, PreventaOrder>();
+    const byCustomer = new Map<string, PreventaOrder>();
+    const list = recentOrdersData?.items || [];
+    for (const o of list) {
+      byId.set(o.id, o);
+      if (o.status !== 'CANCELLED') {
+        const createdYmd = getManaguaYmdFromIso(o.createdAt);
+        if (
+          (createdYmd === selectedDate || selectedDate === getManaguaTodayYmd()) &&
+          !byCustomer.has(o.customerId)
+        ) {
+          byCustomer.set(o.customerId, o);
+        }
+      }
+    }
+    return { orderById: byId, orderByCustomerForDate: byCustomer };
+  }, [recentOrdersData, selectedDate]);
+
+  const getCustomerOrderForRoute = useCallback(
+    (c: MyRouteCustomer): PreventaOrder | null => {
+      if (c.visit?.preorderId) {
+        const direct = orderById.get(c.visit.preorderId);
+        if (direct && direct.status !== 'CANCELLED') return direct;
+      }
+      if (c.visit?.outcome === 'WITH_ORDER') {
+        return orderByCustomerForDate.get(c.id) || null;
+      }
+      const fromToday = orderByCustomerForDate.get(c.id);
+      if (fromToday && getManaguaYmdFromIso(fromToday.createdAt) === selectedDate) {
+        return fromToday;
+      }
+      return null;
+    },
+    [orderById, orderByCustomerForDate, selectedDate],
+  );
 
   // Lista aplanada de clientes de ruta para el día seleccionado (en orden)
   const routeCustomers = useMemo(() => {
@@ -230,8 +370,10 @@ export const PreventaHomePage: React.FC = () => {
     let visited = 0;
     for (const c of routeCustomers) {
       const hasServerVisit = Boolean(c.visit || (c.status && c.status !== 'PENDING'));
-      const hasQueued = queuedByCustomerId.has(c.id);
-      if (hasServerVisit || hasQueued) {
+      const hasOrder = Boolean(getCustomerOrderForRoute(c));
+      const hasQueuedVisit = queuedByCustomerId.has(c.id);
+      const hasQueuedOrder = queuedOrderByCustomerId.has(c.id);
+      if (hasServerVisit || hasOrder || hasQueuedVisit || hasQueuedOrder) {
         visited += 1;
       }
     }
@@ -240,18 +382,28 @@ export const PreventaHomePage: React.FC = () => {
       visited,
       pending: Math.max(0, total - visited),
     };
-  }, [routeCustomers, queuedByCustomerId]);
+  }, [routeCustomers, queuedByCustomerId, queuedOrderByCustomerId, getCustomerOrderForRoute]);
 
   const filteredRouteCustomers = useMemo(() => {
     return routeCustomers.filter((c) => {
       const isVisited = Boolean(
-        c.visit || (c.status && c.status !== 'PENDING') || queuedByCustomerId.has(c.id),
+        c.visit ||
+          (c.status && c.status !== 'PENDING') ||
+          getCustomerOrderForRoute(c) ||
+          queuedByCustomerId.has(c.id) ||
+          queuedOrderByCustomerId.has(c.id),
       );
       if (activeTab === 'PENDING') return !isVisited;
       if (activeTab === 'VISITED') return isVisited;
       return true;
     });
-  }, [routeCustomers, activeTab, queuedByCustomerId]);
+  }, [
+    routeCustomers,
+    activeTab,
+    queuedByCustomerId,
+    queuedOrderByCustomerId,
+    getCustomerOrderForRoute,
+  ]);
 
   const handleVisitQueuedOffline = (item: QueuedNoOrderVisit) => {
     const next = enqueueOfflineVisit(businessId, userId, item);
@@ -269,6 +421,76 @@ export const PreventaHomePage: React.FC = () => {
     queryClient.invalidateQueries({ queryKey: ['preventa', 'seller-search'] });
     refetchMyRoute();
   };
+
+  const handleResendQueuedOrder = async () => {
+    if (!reviewingQueuedOrder) return;
+    setResendError(null);
+    setIsResendingQueued(true);
+    try {
+      const created = await createPreventaOrder({
+        clientRequestId: reviewingQueuedOrder.clientRequestId,
+        customerId: reviewingQueuedOrder.customerId,
+        deliveryDate: reviewingQueuedOrder.deliveryDate,
+        paymentCondition: reviewingQueuedOrder.paymentCondition,
+        notes: reviewingQueuedOrder.notes,
+        latitude: reviewingQueuedOrder.latitude,
+        longitude: reviewingQueuedOrder.longitude,
+        items: reviewingQueuedOrder.items.map((it) => ({
+          productId: it.productId,
+          presentationId: it.presentationId,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+        })),
+      });
+      const next = removeQueuedOrder(
+        businessId,
+        userId,
+        reviewingQueuedOrder.clientRequestId,
+      );
+      setQueuedOrders(next);
+      setReviewingQueuedOrder(null);
+      toast.success(`Pedido ${created.orderNumber} enviado`);
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      refetchMyRoute();
+      refetchRecentOrders();
+    } catch (err: any) {
+      const data = err?.response?.data || {};
+      if (data.code === 'INSUFFICIENT_STOCK' && Array.isArray(data.items)) {
+        const updated = {
+          ...reviewingQueuedOrder,
+          stockConflictItems: data.items,
+          lastErrorMessage: data.message,
+        };
+        setReviewingQueuedOrder(updated);
+        setQueuedOrders(
+          updateQueuedOrder(
+            businessId,
+            userId,
+            reviewingQueuedOrder.clientRequestId,
+            () => updated,
+          ),
+        );
+      } else {
+        setResendError(extractPreventaApiError(err, 'No se pudo enviar el pedido.'));
+      }
+    } finally {
+      setIsResendingQueued(false);
+    }
+  };
+
+  const selectedUnfinishedDraft = useMemo(() => {
+    void draftVersion;
+    if (!selectedCustomer) return null;
+    return getSavedDraftForCustomer(businessId, userId, selectedCustomer.id);
+  }, [selectedCustomer, businessId, userId, draftVersion]);
+
+  const selectedCustomerTodayOrder = useMemo(() => {
+    if (!selectedCustomer) return null;
+    const matchInRoute = routeCustomers.find((c) => c.id === selectedCustomer.id);
+    if (matchInRoute) return getCustomerOrderForRoute(matchInRoute);
+    return orderByCustomerForDate.get(selectedCustomer.id) || null;
+  }, [selectedCustomer, routeCustomers, getCustomerOrderForRoute, orderByCustomerForDate]);
 
   if (isLoadingSettings && !myRouteData) {
     return (
@@ -309,12 +531,18 @@ export const PreventaHomePage: React.FC = () => {
     );
   }
 
-  const pendingQueueCount = queuedVisits.length;
-  const showOfflineBanner = !isOnline || pendingQueueCount > 0;
+  const pendingOrdersCount = queuedOrders.filter((o) => o.syncStatus === 'PENDING').length;
+  const needsReviewOrders = queuedOrders.filter((o) => o.syncStatus === 'NEEDS_REVIEW');
+  const pendingVisitsCount = queuedVisits.length;
+  const offlineBannerText = formatOfflinePendingSummary(
+    pendingOrdersCount,
+    pendingVisitsCount,
+    isOnline,
+  );
   const allowSellerCreateCustomers = settings?.allowSellerCreateCustomers !== false;
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col">
+    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
       {/* Encabezado compacto móvil + banner sin conexión siempre visible */}
       <div className="sticky top-0 z-30 shrink-0">
         <header className="bg-white border-b border-gray-200 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
@@ -342,8 +570,8 @@ export const PreventaHomePage: React.FC = () => {
           </button>
         </header>
 
-        {/* Banner de sin conexión / visitas pendientes de enviar */}
-        {showOfflineBanner && (
+        {/* Banner combinado de sin conexión / pedidos y visitas pendientes */}
+        {offlineBannerText && (
           <div
             role="status"
             className={`px-3.5 py-2.5 border-b text-xs font-medium flex items-center justify-between gap-2.5 ${
@@ -359,17 +587,11 @@ export const PreventaHomePage: React.FC = () => {
                 <CloudArrowUp size={16} weight="bold" className="text-blue-700 shrink-0" />
               )}
               <span className="leading-snug">
-                {!isOnline
-                  ? pendingQueueCount > 0
-                    ? `Sin conexión. ${pendingQueueCount} ${pendingQueueCount === 1 ? 'visita pendiente' : 'visitas pendientes'} de enviar.`
-                    : 'Sin conexión. Las visitas que registrés se guardan y se envían al volver la señal.'
-                  : isSyncingQueue
-                    ? `Enviando ${pendingQueueCount} ${pendingQueueCount === 1 ? 'visita pendiente' : 'visitas pendientes'}…`
-                    : `${pendingQueueCount} ${pendingQueueCount === 1 ? 'visita pendiente' : 'visitas pendientes'} de enviar.`}
+                {isSyncingQueue ? 'Enviando pendientes…' : offlineBannerText}
               </span>
             </div>
 
-            {isOnline && pendingQueueCount > 0 && !isSyncingQueue && (
+            {isOnline && (pendingOrdersCount > 0 || pendingVisitsCount > 0) && !isSyncingQueue && (
               <button
                 type="button"
                 onClick={flushOfflineQueue}
@@ -380,10 +602,34 @@ export const PreventaHomePage: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* Alerta de pedidos pendientes que volvieron con conflicto de stock */}
+        {needsReviewOrders.length > 0 && (
+          <div className="px-3.5 py-2.5 border-b bg-red-50 border-red-200 text-xs font-medium text-red-900 flex items-center justify-between gap-2.5">
+            <span className="flex items-center gap-2 min-w-0">
+              <WarningCircle size={16} weight="fill" className="text-red-600 shrink-0" />
+              <span className="truncate">
+                {needsReviewOrders.length === 1
+                  ? `Revisá el pedido de ${needsReviewOrders[0].customerName}`
+                  : `Tenés ${needsReviewOrders.length} pedidos por revisar`}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setResendError(null);
+                setReviewingQueuedOrder(needsReviewOrders[0]);
+              }}
+              className="min-h-[36px] px-3 rounded-lg bg-red-600 text-white text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              Revisar
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Cuerpo principal optimizado para 360 px */}
-      <main className="flex-1 px-3.5 py-3.5 flex flex-col gap-3.5 max-w-md w-full mx-auto pb-8">
+      <main className="flex-1 px-3.5 py-3.5 flex flex-col gap-3.5 max-w-md w-full mx-auto">
         {/* Cabecera de fecha, ruta y progreso */}
         <section className="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -603,25 +849,47 @@ export const PreventaHomePage: React.FC = () => {
             ) : (
               <div className="space-y-2.5">
                 {filteredRouteCustomers.map((c) => {
-                  const queued = queuedByCustomerId.get(c.id) || null;
+                  const queuedVisit = queuedByCustomerId.get(c.id) || null;
+                  const queuedOrder = queuedOrderByCustomerId.get(c.id) || null;
+                  const todayOrder = getCustomerOrderForRoute(c);
                   const hasServerVisit = Boolean(c.visit || (c.status && c.status !== 'PENDING'));
-                  const isVisited = hasServerVisit || Boolean(queued);
+                  const isVisited = Boolean(
+                    hasServerVisit || todayOrder || queuedVisit || queuedOrder,
+                  );
 
                   let statusText = 'Pendiente';
                   let statusTone = 'bg-gray-100 text-gray-700 border-gray-200';
-                  if (!hasServerVisit && queued) {
+                  let statusIcon: 'clock' | 'check' | 'warn' | null = null;
+
+                  if (queuedOrder) {
+                    if (queuedOrder.syncStatus === 'NEEDS_REVIEW') {
+                      statusText = 'Pedido por revisar';
+                      statusTone = 'bg-red-50 text-red-700 border-red-200';
+                      statusIcon = 'warn';
+                    } else {
+                      statusText = `Con pedido · pendiente de enviar`;
+                      statusTone = 'bg-amber-50 text-amber-800 border-amber-200';
+                      statusIcon = 'clock';
+                    }
+                  } else if (todayOrder) {
+                    statusText = `Con pedido · ${todayOrder.orderNumber} · ${formatCordobas(todayOrder.total)}`;
+                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusIcon = 'check';
+                  } else if (c.visit && c.visit.outcome === 'WITH_ORDER') {
+                    statusText = 'Con pedido';
+                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusIcon = 'check';
+                  } else if (!hasServerVisit && queuedVisit) {
                     statusText = 'Sin pedido · pendiente de enviar';
                     statusTone = 'bg-amber-50 text-amber-800 border-amber-200';
+                    statusIcon = 'clock';
                   } else if (c.visit && c.visit.outcome === 'NO_ORDER') {
                     const timeStr = formatVisitTime(c.visit.visitedAt);
                     statusText = `Sin pedido · ${formatNoOrderReason(c.visit.noOrderReason)}${
                       timeStr ? ` · ${timeStr}` : ''
                     }`;
                     statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
-                  } else if (c.visit) {
-                    const timeStr = formatVisitTime(c.visit.visitedAt);
-                    statusText = `Visitado${timeStr ? ` · ${timeStr}` : ''}`;
-                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusIcon = 'check';
                   }
 
                   const hasOverdue = (c.creditSummary?.overdueCount ?? 0) > 0;
@@ -667,11 +935,9 @@ export const PreventaHomePage: React.FC = () => {
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${statusTone}`}
                         >
-                          {!hasServerVisit && queued ? (
-                            <Clock size={12} weight="bold" />
-                          ) : hasServerVisit ? (
-                            <CheckCircle size={12} weight="fill" />
-                          ) : null}
+                          {statusIcon === 'clock' && <Clock size={12} weight="bold" />}
+                          {statusIcon === 'check' && <CheckCircle size={12} weight="fill" />}
+                          {statusIcon === 'warn' && <WarningCircle size={12} weight="fill" />}
                           <span>{statusText}</span>
                         </span>
 
@@ -701,15 +967,40 @@ export const PreventaHomePage: React.FC = () => {
         )}
       </main>
 
+      {/* Navegación inferior del vendedor */}
+      <SellerMobileBottomNav
+        pendingOrdersCount={pendingOrdersCount}
+        needsReviewCount={needsReviewOrders.length}
+      />
+
       {/* Ficha del cliente */}
       <SellerCustomerDetailSheet
         customer={selectedCustomer}
         queuedVisit={
           selectedCustomer ? queuedByCustomerId.get(selectedCustomer.id) || null : null
         }
+        queuedOrder={
+          selectedCustomer ? queuedOrderByCustomerId.get(selectedCustomer.id) || null : null
+        }
+        todayOrder={selectedCustomerTodayOrder}
+        unfinishedDraft={selectedUnfinishedDraft}
         visitDate={selectedDate}
         requireGpsOnVisit={Boolean(settings?.requireGpsOnVisit)}
         onClose={() => setSelectedCustomer(null)}
+        onStartOrder={(c) => {
+          setSelectedCustomer(null);
+          navigate(`/preventa/pedido/nuevo?customerId=${encodeURIComponent(c.id)}`);
+        }}
+        onDiscardDraft={(custId) => {
+          discardDraft(businessId, userId, custId);
+          setDraftVersion((v) => v + 1);
+          toast('Borrador descartado');
+        }}
+        onReviewQueuedOrder={(qo) => {
+          setSelectedCustomer(null);
+          setResendError(null);
+          setReviewingQueuedOrder(qo);
+        }}
         onVisitRecorded={handleVisitRecorded}
         onVisitQueuedOffline={handleVisitQueuedOffline}
         onCustomerUpdated={handleCustomerUpdated}
@@ -723,6 +1014,68 @@ export const PreventaHomePage: React.FC = () => {
           queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
           queryClient.invalidateQueries({ queryKey: ['preventa', 'seller-search'] });
         }}
+      />
+
+      {/* Conflicto INSUFFICIENT_STOCK al sincronizar pedido offline */}
+      <PreorderStockConflictModal
+        isOpen={Boolean(reviewingQueuedOrder)}
+        customerName={reviewingQueuedOrder?.customerName}
+        conflictItems={reviewingQueuedOrder?.stockConflictItems || []}
+        currentLines={reviewingQueuedOrder?.items || []}
+        isSubmitting={isResendingQueued}
+        errorMessage={resendError}
+        onAdjustLine={(productId, presentationId, nextQty) => {
+          if (!reviewingQueuedOrder) return;
+          const nextItems = reviewingQueuedOrder.items.map((it) =>
+            it.productId === productId && (it.presentationId ?? null) === presentationId
+              ? {
+                  ...it,
+                  quantity: nextQty,
+                  lineTotal: Math.round(nextQty * it.unitPrice * 100) / 100,
+                }
+              : it,
+          );
+          const nextTotal =
+            Math.round(nextItems.reduce((a, b) => a + b.lineTotal, 0) * 100) / 100;
+          const updated: QueuedPreorder = {
+            ...reviewingQueuedOrder,
+            items: nextItems,
+            total: nextTotal,
+          };
+          setReviewingQueuedOrder(updated);
+          setQueuedOrders(
+            updateQueuedOrder(
+              businessId,
+              userId,
+              reviewingQueuedOrder.clientRequestId,
+              () => updated,
+            ),
+          );
+        }}
+        onRemoveLine={(productId, presentationId) => {
+          if (!reviewingQueuedOrder) return;
+          const nextItems = reviewingQueuedOrder.items.filter(
+            (it) => !(it.productId === productId && (it.presentationId ?? null) === presentationId),
+          );
+          const nextTotal =
+            Math.round(nextItems.reduce((a, b) => a + b.lineTotal, 0) * 100) / 100;
+          const updated: QueuedPreorder = {
+            ...reviewingQueuedOrder,
+            items: nextItems,
+            total: nextTotal,
+          };
+          setReviewingQueuedOrder(updated);
+          setQueuedOrders(
+            updateQueuedOrder(
+              businessId,
+              userId,
+              reviewingQueuedOrder.clientRequestId,
+              () => updated,
+            ),
+          );
+        }}
+        onResend={handleResendQueuedOrder}
+        onClose={() => setReviewingQueuedOrder(null)}
       />
     </div>
   );
