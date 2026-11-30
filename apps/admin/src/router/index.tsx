@@ -38,6 +38,7 @@ import { PreventaClientesPage } from "../pages/preventa/PreventaClientesPage";
 import { PreventaRutasPage } from "../pages/preventa/PreventaRutasPage";
 import { PreventaBodegaPage } from "../pages/preventa/PreventaBodegaPage";
 import { PreventaEntregasPage } from "../pages/preventa/PreventaEntregasPage";
+import { PreventaReportesPage } from "../pages/preventa/PreventaReportesPage";
 import { PreventaSellersPage } from "../pages/preventa/PreventaSellersPage";
 import { PreventaSettingsPage } from "../pages/preventa/PreventaSettingsPage";
 import { useMyProducts } from "../hooks/useMyProducts";
@@ -140,6 +141,7 @@ const router = createBrowserRouter([
       { path: "preventa/rutas/:id", element: <PreventaRutasPage /> },
       { path: "preventa/bodega", element: <PreventaBodegaPage /> },
       { path: "preventa/entregas", element: <PreventaEntregasPage /> },
+      { path: "preventa/reportes", element: <PreventaReportesPage /> },
       { path: "preventa/vendedores", element: <PreventaSellersPage /> },
       { path: "preventa/configuracion", element: <PreventaSettingsPage /> },
     ],

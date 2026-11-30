@@ -5,6 +5,7 @@ import {
   MapPinLine,
   Package,
   Truck,
+  ChartBar,
   UserCircleGear,
   Gear,
   WarningCircle,
@@ -20,6 +21,7 @@ const NAV_ITEMS = [
   { to: '/preventa/rutas', label: 'Rutas', icon: MapPinLine },
   { to: '/preventa/bodega', label: 'Bodega', icon: Package },
   { to: '/preventa/entregas', label: 'Entregas', icon: Truck },
+  { to: '/preventa/reportes', label: 'Reportes', icon: ChartBar },
   { to: '/preventa/vendedores', label: 'Vendedores', icon: UserCircleGear },
   { to: '/preventa/configuracion', label: 'Configuración', icon: Gear },
 ];

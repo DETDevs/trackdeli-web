@@ -56,6 +56,7 @@ import {
   sharePreorderPdfFile,
 } from '../../utils/preorderReceiptHtml';
 import { SellerMobileBottomNav } from '../../components/preventa/SellerMobileBottomNav';
+import { SellerMySummaryCard } from '../../components/preventa/SellerMySummaryCard';
 import { PreorderStockConflictModal } from '../../components/preventa/PreorderStockConflictModal';
 import { PreorderPdfPreviewModal } from '../../components/preventa/PreorderPdfPreviewModal';
 
@@ -428,6 +429,13 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
       {/* Cuerpo */}
       <main className="flex-1 px-3.5 py-3.5 flex flex-col gap-3 max-w-md w-full mx-auto">
+        {/* Tarjeta Mi resumen (Hoy / Esta semana / Este mes) */}
+        <SellerMySummaryCard
+          businessId={businessId}
+          userId={userId}
+          isOnline={isOnline}
+        />
+
         {/* Filtros de período: Hoy / Esta semana / Todos */}
         <div className="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
           {(

@@ -1187,3 +1187,394 @@ export const markPreventaOrderNotDelivered = async (
   );
   return res.data;
 };
+
+// ─── 324a: Reportes de preventa (JSON y Excel .xlsx) ───
+
+export interface PreventaReportPeriod {
+  from: string;
+  to: string;
+}
+
+export interface PreventaReportQueryParams {
+  from: string;
+  to: string;
+  sellerId?: string;
+  routeId?: string;
+  detail?: boolean;
+  limit?: number;
+  businessId?: string;
+}
+
+export interface PreventaSellerOrderDetail {
+  orderId: string;
+  orderNumber: string;
+  date: string;
+  deliveryDate: string;
+  customerId: string;
+  customerName: string;
+  routeId: string | null;
+  routeName: string | null;
+  status: PreorderStatus;
+  statusLabel: string;
+  paymentCondition: PreventaPaymentCondition | string;
+  raisedAmount: number;
+  deliveredGrossAmount: number;
+  deliveredNetAmount: number;
+  voidedOrReturnedAmount: number;
+  invoiceNumber: string | null;
+  saleStatus: string | null;
+  saleAdjustmentFlag: 'VOIDED' | 'RETURNED' | 'PARTIALLY_RETURNED' | null;
+  saleAdjustmentLabel: string | null;
+}
+
+export interface PreventaBySellerRow {
+  sellerId: string;
+  sellerName: string;
+  ordersRaised: number;
+  raisedAmount: number;
+  ordersDelivered: number;
+  ordersDeliveredComplete: number;
+  ordersDeliveredPartial: number;
+  deliveredGrossAmount: number;
+  voidedOrReturnedAmount: number;
+  deliveredNetAmount: number;
+  voidedSalesCount: number;
+  returnedSalesCount: number;
+  ordersNotDelivered: number;
+  ordersCancelled: number;
+  ordersPending: number;
+  effectiveness: number;
+  effectivenessPct: number;
+  customersServed: number;
+  orders?: PreventaSellerOrderDetail[];
+}
+
+export interface PreventaBySellerReportResponse {
+  period: PreventaReportPeriod;
+  filters: {
+    sellerId: string | null;
+    routeId: string | null;
+    detail: boolean;
+  };
+  totals: {
+    ordersRaised: number;
+    raisedAmount: number;
+    ordersDelivered: number;
+    ordersDeliveredComplete: number;
+    ordersDeliveredPartial: number;
+    deliveredGrossAmount: number;
+    voidedOrReturnedAmount: number;
+    deliveredNetAmount: number;
+    voidedSalesCount: number;
+    returnedSalesCount: number;
+    ordersNotDelivered: number;
+    ordersCancelled: number;
+    ordersPending: number;
+    effectiveness: number;
+    effectivenessPct: number;
+    customersServed: number;
+  };
+  sellers: PreventaBySellerRow[];
+}
+
+export interface PreventaVisitsNotVisitedCustomer {
+  customerId: string;
+  customerName: string;
+  routeId: string;
+  routeName: string;
+}
+
+export interface PreventaVisitsDayRow {
+  date: string;
+  scheduled: number;
+  visitedWithOrder: number;
+  visitedNoOrder: number;
+  noOrderByReason: Record<string, number>;
+  notVisited: number;
+  notVisitedCustomers: PreventaVisitsNotVisitedCustomer[];
+}
+
+export interface PreventaVisitsSellerRow {
+  sellerId: string;
+  sellerName: string;
+  totals: {
+    scheduled: number;
+    visitedWithOrder: number;
+    visitedNoOrder: number;
+    noOrderByReason: Record<string, number>;
+    notVisited: number;
+    compliancePct: number;
+  };
+  days: PreventaVisitsDayRow[];
+}
+
+export interface PreventaVisitsReportResponse {
+  period: PreventaReportPeriod;
+  filters: {
+    sellerId: string | null;
+    routeId: string | null;
+  };
+  totals: {
+    scheduled: number;
+    visitedWithOrder: number;
+    visitedNoOrder: number;
+    noOrderByReason: Record<string, number>;
+    notVisited: number;
+    compliancePct: number;
+  };
+  sellers: PreventaVisitsSellerRow[];
+}
+
+export interface PreventaCustomerRouteCustomerRow {
+  customerId: string;
+  customerName: string;
+  phone: string | null;
+  ordersCount: number;
+  raisedAmount: number;
+  deliveredNetAmount: number;
+  lastVisitDate: string | null;
+  lastOrderDate: string | null;
+  currentBalance: number | null;
+}
+
+export interface PreventaCustomerRouteGroup {
+  routeId: string | null;
+  routeName: string;
+  sellerId: string | null;
+  sellerName: string | null;
+  customersCount: number;
+  ordersCount: number;
+  raisedAmount: number;
+  deliveredNetAmount: number;
+  currentBalance: number | null;
+  customers: PreventaCustomerRouteCustomerRow[];
+}
+
+export interface PreventaByCustomerRouteReportResponse {
+  period: PreventaReportPeriod;
+  filters: {
+    sellerId: string | null;
+    routeId: string | null;
+  };
+  hasCartera: boolean;
+  totals: {
+    routesCount: number;
+    customersCount: number;
+    ordersCount: number;
+    raisedAmount: number;
+    deliveredNetAmount: number;
+    currentBalance: number | null;
+  };
+  routes: PreventaCustomerRouteGroup[];
+}
+
+export interface PreventaTopProductRow {
+  productId: string;
+  productName: string;
+  barcode: string | null;
+  sku: string | null;
+  baseUnit: string;
+  orderedBaseQty: number;
+  orderedEquivalent: string;
+  deliveredBaseQty: number;
+  deliveredEquivalent: string;
+  deliveredAmount: number;
+  customersCount: number;
+  mostUsedPresentation: {
+    unitName: string;
+    unitsPerPresentation: number;
+  } | null;
+}
+
+export interface PreventaTopProductsReportResponse {
+  period: PreventaReportPeriod;
+  filters: {
+    sellerId: string | null;
+    routeId: string | null;
+    limit: number;
+  };
+  totals: {
+    productsCount: number;
+    orderedBaseQty: number;
+    deliveredBaseQty: number;
+    deliveredAmount: number;
+  };
+  products: PreventaTopProductRow[];
+}
+
+export interface PreventaShortageOrderDetail {
+  orderId: string;
+  orderNumber: string;
+  date: string;
+  customerId: string;
+  customerName: string;
+  sellerId: string;
+  sellerName: string;
+  status: PreorderStatus;
+  statusLabel: string;
+  orderedBaseQty: number;
+  preparedBaseQty: number;
+  deliveredBaseQty: number;
+  warehouseShortageBaseQty: number;
+  deliveryRejectionBaseQty: number;
+  reason: string;
+}
+
+export interface PreventaShortageProductRow {
+  productId: string;
+  productName: string;
+  barcode: string | null;
+  sku: string | null;
+  baseUnit: string;
+  orderedBaseQty: number;
+  preparedBaseQty: number;
+  deliveredBaseQty: number;
+  warehouseShortageBaseQty: number;
+  deliveryRejectionBaseQty: number;
+  totalLostBaseQty: number;
+  affectedOrdersCount: number;
+  orders?: PreventaShortageOrderDetail[];
+}
+
+export interface PreventaShortagesReportResponse {
+  period: PreventaReportPeriod;
+  filters: {
+    sellerId: string | null;
+    routeId: string | null;
+    detail: boolean;
+  };
+  totals: {
+    productsCount: number;
+    affectedOrdersCount: number;
+    orderedBaseQty: number;
+    preparedBaseQty: number;
+    deliveredBaseQty: number;
+    warehouseShortageBaseQty: number;
+    deliveryRejectionBaseQty: number;
+  };
+  products: PreventaShortageProductRow[];
+}
+
+export interface PreventaMySummaryReportResponse {
+  period: PreventaReportPeriod;
+  sellerId: string;
+  sellerName: string;
+  ordersRaised: number;
+  raisedAmount: number;
+  ordersDelivered: number;
+  ordersDeliveredComplete: number;
+  ordersDeliveredPartial: number;
+  deliveredNetAmount: number;
+  voidedOrReturnedAmount: number;
+  ordersNotDelivered: number;
+  ordersCancelled: number;
+  ordersPending: number;
+  effectiveness: number;
+  effectivenessPct: number;
+  customersServed: number;
+  visits: {
+    scheduled: number;
+    visitedWithOrder: number;
+    visitedNoOrder: number;
+    noOrderByReason: Record<string, number>;
+    notVisited: number;
+    compliancePct: number;
+    notVisitedCustomers: Array<PreventaVisitsNotVisitedCustomer & { date: string }>;
+  };
+}
+
+export type PreventaReportEndpointKey =
+  | 'by-seller'
+  | 'visits'
+  | 'by-customer-route'
+  | 'top-products'
+  | 'shortages'
+  | 'my-summary';
+
+function buildReportQuery(params: PreventaReportQueryParams, extra?: Record<string, any>) {
+  const query: Record<string, any> = {
+    from: params.from,
+    to: params.to,
+    ...(extra || {}),
+  };
+  if (params.sellerId) query.sellerId = params.sellerId;
+  if (params.routeId) query.routeId = params.routeId;
+  if (params.detail !== undefined) query.detail = params.detail ? 'true' : 'false';
+  if (params.limit) query.limit = params.limit;
+  if (params.businessId) query.businessId = params.businessId;
+  return query;
+}
+
+export const getPreventaReportBySeller = async (
+  params: PreventaReportQueryParams,
+): Promise<PreventaBySellerReportResponse> => {
+  const res = await apiClient.get<PreventaBySellerReportResponse>('/pos/preventa/reports/by-seller', {
+    params: buildReportQuery(params),
+  });
+  return res.data;
+};
+
+export const getPreventaReportVisits = async (
+  params: PreventaReportQueryParams,
+): Promise<PreventaVisitsReportResponse> => {
+  const res = await apiClient.get<PreventaVisitsReportResponse>('/pos/preventa/reports/visits', {
+    params: buildReportQuery(params),
+  });
+  return res.data;
+};
+
+export const getPreventaReportByCustomerRoute = async (
+  params: PreventaReportQueryParams,
+): Promise<PreventaByCustomerRouteReportResponse> => {
+  const res = await apiClient.get<PreventaByCustomerRouteReportResponse>(
+    '/pos/preventa/reports/by-customer-route',
+    { params: buildReportQuery(params) },
+  );
+  return res.data;
+};
+
+export const getPreventaReportTopProducts = async (
+  params: PreventaReportQueryParams,
+): Promise<PreventaTopProductsReportResponse> => {
+  const res = await apiClient.get<PreventaTopProductsReportResponse>(
+    '/pos/preventa/reports/top-products',
+    { params: buildReportQuery(params) },
+  );
+  return res.data;
+};
+
+export const getPreventaReportShortages = async (
+  params: PreventaReportQueryParams,
+): Promise<PreventaShortagesReportResponse> => {
+  const res = await apiClient.get<PreventaShortagesReportResponse>('/pos/preventa/reports/shortages', {
+    params: buildReportQuery(params),
+  });
+  return res.data;
+};
+
+export const getPreventaMySummary = async (params: {
+  from: string;
+  to: string;
+  routeId?: string;
+  businessId?: string;
+}): Promise<PreventaMySummaryReportResponse> => {
+  const res = await apiClient.get<PreventaMySummaryReportResponse>('/pos/preventa/reports/my-summary', {
+    params: buildReportQuery(params),
+  });
+  return res.data;
+};
+
+export const downloadPreventaReportXlsx = async (
+  endpoint: PreventaReportEndpointKey,
+  params: PreventaReportQueryParams,
+): Promise<{ blob: Blob; filename: string }> => {
+  const res = await apiClient.get<Blob>(`/pos/preventa/reports/${endpoint}`, {
+    params: buildReportQuery(params, { format: 'xlsx' }),
+    responseType: 'blob',
+  });
+  const disposition = String(res.headers?.['content-disposition'] || '');
+  const match = /filename="?([^";\n]+)"?/i.exec(disposition);
+  const fallbackName = `preventa-${endpoint}-${params.from}-al-${params.to}.xlsx`;
+  const filename = match?.[1]?.trim() || fallbackName;
+  return { blob: res.data, filename };
+};
