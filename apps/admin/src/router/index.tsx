@@ -34,6 +34,7 @@ import { FinancesPage } from "../pages/FinancesPage";
 import { PreventaHomePage } from "../pages/preventa/PreventaHomePage";
 import { PreventaNewOrderPage } from "../pages/preventa/PreventaNewOrderPage";
 import { PreventaMisPedidosPage } from "../pages/preventa/PreventaMisPedidosPage";
+import { PreventaAdminLayout } from "../components/preventa/PreventaAdminLayout";
 import { PreventaClientesPage } from "../pages/preventa/PreventaClientesPage";
 import { PreventaRutasPage } from "../pages/preventa/PreventaRutasPage";
 import { PreventaBodegaPage } from "../pages/preventa/PreventaBodegaPage";
@@ -131,19 +132,25 @@ const router = createBrowserRouter([
       { path: "pos/quotes", element: <PosQuotesPage /> },
       { path: "finances", element: <FinancesPage /> },
       { path: "pos/finances", element: <Navigate to="/finances" replace /> },
-      // Módulo Preventa (Tickets 320b / 321b / 322b / 323b — sin usePosWebDevice)
-      { path: "preventa", element: <Navigate to="/preventa/clientes" replace /> },
+      // Módulo Preventa (Tickets 320b / 321b / 322b / 323b / 324b — sin usePosWebDevice)
       { path: "preventa/inicio", element: <PreventaHomePage /> },
       { path: "preventa/pedido/nuevo", element: <PreventaNewOrderPage /> },
       { path: "preventa/mis-pedidos", element: <PreventaMisPedidosPage /> },
-      { path: "preventa/clientes", element: <PreventaClientesPage /> },
-      { path: "preventa/rutas", element: <PreventaRutasPage /> },
-      { path: "preventa/rutas/:id", element: <PreventaRutasPage /> },
-      { path: "preventa/bodega", element: <PreventaBodegaPage /> },
-      { path: "preventa/entregas", element: <PreventaEntregasPage /> },
-      { path: "preventa/reportes", element: <PreventaReportesPage /> },
-      { path: "preventa/vendedores", element: <PreventaSellersPage /> },
-      { path: "preventa/configuracion", element: <PreventaSettingsPage /> },
+      {
+        path: "preventa",
+        element: <PreventaAdminLayout />,
+        children: [
+          { index: true, element: <Navigate to="/preventa/clientes" replace /> },
+          { path: "clientes", element: <PreventaClientesPage /> },
+          { path: "rutas", element: <PreventaRutasPage /> },
+          { path: "rutas/:id", element: <PreventaRutasPage /> },
+          { path: "bodega", element: <PreventaBodegaPage /> },
+          { path: "entregas", element: <PreventaEntregasPage /> },
+          { path: "reportes", element: <PreventaReportesPage /> },
+          { path: "vendedores", element: <PreventaSellersPage /> },
+          { path: "configuracion", element: <PreventaSettingsPage /> },
+        ],
+      },
     ],
   },
   {

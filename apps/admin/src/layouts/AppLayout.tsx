@@ -160,6 +160,7 @@ export const AppLayout = () => {
 
   const {
     webAdminEnabled,
+    webBillingEnabled,
     canCobrar,
     isLoading: isLoadingPosAccess,
   } = usePosWebAccess();
@@ -354,6 +355,15 @@ export const AppLayout = () => {
     exit: { opacity: 0, y: -4 },
   };
 
+  // Mantener una sola clave de animación para las pestañas administrativas de Preventa
+  // y evitar el parpadeo/cambio de pantalla completo al cambiar entre sub-secciones.
+  const isPreventaAdminRoute =
+    location.pathname.startsWith('/preventa/') &&
+    !location.pathname.startsWith('/preventa/inicio') &&
+    !location.pathname.startsWith('/preventa/pedido') &&
+    !location.pathname.startsWith('/preventa/mis-pedidos');
+  const pageMotionKey = isPreventaAdminRoute ? 'preventa-admin' : location.pathname;
+
   return (
     <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
       {/* 1. Barra superior fija estilo POS desktop (oculta en celular/tablet cuando está en /pos/cobrar para evitar encabezados apilados) */}
@@ -409,6 +419,7 @@ export const AppLayout = () => {
           businessName={businessName}
           isPosActive={isPosActive}
           webAdminEnabled={webAdminEnabled}
+          webBillingEnabled={webBillingEnabled}
           canCobrar={canCobrar}
           isPosManager={isPosManager}
           isCajero={isCajero}
@@ -428,7 +439,7 @@ export const AppLayout = () => {
         >
           <AnimatePresence mode="wait">
             <motion.div
-              key={location.pathname}
+              key={pageMotionKey}
               initial="initial"
               animate="animate"
               exit="exit"

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Storefront,
@@ -14,6 +14,7 @@ import {
   Gear,
   CaretLeft,
   CaretRight,
+  CaretDown,
   SignOut,
   X,
   ListChecks,
@@ -40,6 +41,7 @@ interface SidebarProps {
   businessName?: string;
   isPosActive: boolean;
   webAdminEnabled: boolean;
+  webBillingEnabled?: boolean;
   canCobrar: boolean;
   isPosManager: boolean;
   isCajero: boolean;
@@ -61,6 +63,35 @@ interface NavItem {
   activePrefix?: string;
 }
 
+interface NavGroup {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  items: NavItem[];
+}
+
+const GROUPS_STORAGE_KEY = 'trackdeli_sidebar_open_groups_v1';
+
+const DEFAULT_OPEN_GROUPS: Record<string, boolean> = {
+  ventas: false,
+  inventario: false,
+  delivery: false,
+  analisis: false,
+  negocio: false,
+};
+
+function loadOpenGroups(): Record<string, boolean> {
+  if (typeof window === 'undefined') return DEFAULT_OPEN_GROUPS;
+  try {
+    const raw = localStorage.getItem(GROUPS_STORAGE_KEY);
+    if (!raw) return DEFAULT_OPEN_GROUPS;
+    const parsed = JSON.parse(raw);
+    return { ...DEFAULT_OPEN_GROUPS, ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+  } catch {
+    return DEFAULT_OPEN_GROUPS;
+  }
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
@@ -72,6 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   businessName,
   isPosActive,
   webAdminEnabled,
+  webBillingEnabled = false,
   canCobrar,
   isPosManager,
   isCajero,
@@ -84,269 +116,489 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isPreventista = false,
 }) => {
   const location = useLocation();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(loadOpenGroups);
 
-  // Ítems principales de POS ordenados como en el POS desktop
-  const posNavItems: NavItem[] = [
-    // 1. Resumen (métrica rápida exclusiva de la web)
-    {
-      to: '/pos/dashboard',
-      label: 'Resumen',
-      icon: Storefront,
-      show: Boolean(isPosActive && webAdminEnabled && isPosManager),
-    },
-    // 2. Punto de Venta (abre /pos/cobrar)
-    {
-      to: '/pos/cobrar',
-      label: 'Punto de Venta',
-      icon: ShoppingCartSimple,
-      show: Boolean(isPosActive && canCobrar),
-    },
-    // 2b. Salón (mesas para restaurantes — ENCARGADO, SUPERADMIN y CAJERO)
-    {
-      to: '/pos/tables',
-      label: 'Salón',
-      icon: ForkKnife,
-      show: Boolean(
-        isPosActive && webAdminEnabled && isRestaurant && (isPosManager || isCajero),
-      ),
-    },
-    // 3. Caja y Turnos (abre /pos/cash-registers)
-    {
-      to: '/pos/cash-registers',
-      label: 'Caja y Turnos',
-      icon: CashRegister,
-      show: Boolean(isPosActive && webAdminEnabled && (isPosManager || isCajero)),
-    },
-    // 4. Catálogo (abre /pos/inventory)
-    {
-      to: '/pos/inventory',
-      label: 'Catálogo',
-      icon: Package,
-      show: Boolean(isPosActive && webAdminEnabled && (isPosManager || isCajero)),
-    },
-    // 4a. Imprimir etiquetas (abre /pos/labels — solo ENCARGADO y SUPERADMIN)
-    {
-      to: '/pos/labels',
-      label: 'Imprimir etiquetas',
-      icon: Barcode,
-      show: Boolean(isPosActive && webAdminEnabled && isPosManager),
-    },
-    // 4b. Promociones (abre /pos/promotions — solo ENCARGADO y SUPERADMIN)
-    {
-      to: '/pos/promotions',
-      label: 'Promociones',
-      icon: Tag,
-      show: Boolean(isPosActive && webAdminEnabled && isPosManager),
-    },
-    // 4c. Compras (abre /pos/purchases — solo ENCARGADO y SUPERADMIN)
-    {
-      to: '/pos/purchases',
-      label: 'Compras',
-      icon: Truck,
-      show: Boolean(isPosActive && webAdminEnabled && isPosManager),
-    },
-    // 5. Historial Ventas (abre /pos/sales)
-    {
-      to: '/pos/sales',
-      label: 'Historial Ventas',
-      icon: Receipt,
-      show: Boolean(isPosActive && webAdminEnabled && (isPosManager || isCajero)),
-    },
-    // 5b. Proformas (abre /pos/quotes)
-    {
-      to: '/pos/quotes',
-      label: 'Proformas',
-      icon: FileText,
-      show: Boolean(isPosActive && webAdminEnabled && (isPosManager || isCajero || isVendedor)),
-    },
-    // 6. Finanzas (solo ENCARGADO / SUPERADMIN si tiene cartera de cobro)
-    {
-      to: '/finances',
-      label: 'Finanzas',
-      icon: HandCoins,
-      show: Boolean(!isPreventista && hasCarteraCobro && isPosManager),
-    },
-    // 6b. Preventa (solo ENCARGADO / SUPERADMIN si el negocio tiene PREVENTA)
-    {
-      to: '/preventa/clientes',
-      activePrefix: '/preventa',
-      label: 'Preventa',
-      icon: MapPinLine,
-      show: Boolean(!isPreventista && canSeePreventa && isPosManager),
-    },
-    // 6c. Entregas de preventa (solo CAJERO cuando el negocio tiene PREVENTA activo)
-    {
-      to: '/preventa/entregas',
-      label: 'Entregas de preventa',
-      icon: Truck,
-      show: Boolean(!isPreventista && isCajero && canSeePreventaEntregas),
-    },
-    // 7. Clientes (directorio /customers)
-    {
-      to: '/customers',
-      label: 'Clientes',
-      icon: Users,
-      show: Boolean((isPosActive || isDeliveryActive || hasCarteraCobro) && isPosManager),
-      end: true,
-    },
-    // 8. Reportes (abre /pos/reports)
-    {
-      to: '/pos/reports',
-      label: 'Reportes',
-      icon: ChartBar,
-      show: Boolean((isPosActive || isDeliveryActive) && isPosManager),
-    },
-    // 9. Más Vendidos (métrica analítica complementaria a reportes)
-    {
-      to: '/pos/analytics',
-      label: 'Más Vendidos',
-      icon: TrendUp,
-      show: Boolean(isPosActive && webAdminEnabled && isPosManager),
-    },
-    // 10. Mi Equipo (gestión de personal previa a configuración)
-    {
-      to: '/team',
-      label: 'Mi Equipo',
-      icon: Users,
-      show: Boolean(business?.businessType !== 'EMPRESA_RIDERS' && isPosManager),
-    },
-    // 11. Configuración (abre /settings)
-    {
-      to: '/settings',
-      label: 'Configuración',
-      icon: Gear,
-      show: Boolean(isPosManager),
-    },
-  ];
+  const isItemActive = (item: NavItem) =>
+    item.end
+      ? location.pathname === item.to
+      : location.pathname.startsWith(item.activePrefix || item.to);
 
-  // Ítems de Operaciones Delivery (si el negocio tiene delivery activo)
-  const deliveryNavItems: NavItem[] = [
-    {
-      to: '/dashboard',
-      label: 'Dashboard Delivery',
-      icon: Package,
-      show: Boolean(isDeliveryActive && isPosManager),
-    },
-    {
-      to: '/orders',
-      label: 'Pedidos',
-      icon: ListChecks,
-      show: Boolean(isDeliveryActive && isPosManager),
-      end: true,
-    },
-    {
-      to: '/orders/new',
-      label: 'Nuevo pedido',
-      icon: Plus,
-      show: Boolean(isDeliveryActive && isPosManager),
-    },
-    {
-      to: '/clients',
-      label: 'Afiliados',
-      icon: Buildings,
-      show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS' && isPosManager),
-    },
-    {
-      to: '/staff',
-      label: 'Repartidores',
-      icon: Motorcycle,
-      show: Boolean(isDeliveryActive && isPosManager),
-    },
-    {
-      to: '/invites',
-      label: 'Invitaciones',
-      icon: LinkIcon,
-      show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS' && isPosManager),
-    },
-    {
-      to: '/commissions',
-      label: 'Comisiones',
-      icon: Coins,
-      show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS' && isPosManager),
-    },
-  ];
+  // Ítems planos para roles operativos cortos (CAJERO, VENDEDOR, PREVENTISTA)
+  const flatOperationalItems: NavItem[] = useMemo(() => {
+    if (isPreventista) {
+      return [
+        {
+          to: '/preventa/inicio',
+          label: 'Inicio',
+          icon: MapPinLine,
+          show: true,
+        },
+      ];
+    }
+    if (isVendedor) {
+      return [
+        {
+          to: '/pos/quotes',
+          label: 'Proformas',
+          icon: FileText,
+          show: Boolean(isPosActive && webAdminEnabled),
+        },
+      ].filter((i) => i.show);
+    }
+    // CAJERO
+    return [
+      {
+        to: '/pos/cobrar',
+        label: 'Punto de venta',
+        icon: ShoppingCartSimple,
+        show: Boolean(isPosActive && webBillingEnabled && canCobrar),
+      },
+      {
+        to: '/pos/tables',
+        label: 'Salón',
+        icon: ForkKnife,
+        show: Boolean(isPosActive && webAdminEnabled && isRestaurant),
+      },
+      {
+        to: '/pos/cash-registers',
+        label: 'Caja y turnos',
+        icon: CashRegister,
+        show: Boolean(isPosActive && webAdminEnabled),
+      },
+      {
+        to: '/pos/inventory',
+        label: 'Catálogo',
+        icon: Package,
+        show: Boolean(isPosActive && webAdminEnabled),
+      },
+      {
+        to: '/pos/sales',
+        label: 'Historial de ventas',
+        icon: Receipt,
+        show: Boolean(isPosActive && webAdminEnabled),
+      },
+      {
+        to: '/pos/quotes',
+        label: 'Proformas',
+        icon: FileText,
+        show: Boolean(isPosActive && webAdminEnabled),
+      },
+      {
+        to: '/preventa/entregas',
+        label: 'Entregas de preventa',
+        icon: Truck,
+        show: Boolean(canSeePreventaEntregas),
+      },
+    ].filter((i) => i.show);
+  }, [
+    isPreventista,
+    isVendedor,
+    isPosActive,
+    webAdminEnabled,
+    webBillingEnabled,
+    canCobrar,
+    isRestaurant,
+    canSeePreventaEntregas,
+  ]);
 
-  // Bloque explícito para PREVENTISTA: menú propio sin nada del POS ni Delivery
-  const preventistaNavItems: NavItem[] = [
-    {
-      to: '/preventa/inicio',
-      label: 'Inicio',
-      icon: MapPinLine,
-      show: isPreventista,
-    },
-  ];
+  // Navegación ordenada del Encargado / Superadmin: accesos directos + grupos desplegables
+  const managerDirectTopItems: NavItem[] = useMemo(
+    () =>
+      [
+        {
+          to: '/pos/dashboard',
+          label: 'Resumen',
+          icon: Storefront,
+          show: Boolean(isPosActive && webAdminEnabled && isPosManager),
+        },
+        {
+          to: '/pos/cobrar',
+          label: 'Punto de venta',
+          icon: ShoppingCartSimple,
+          show: Boolean(isPosActive && webBillingEnabled && canCobrar && isPosManager),
+        },
+        {
+          to: '/pos/tables',
+          label: 'Salón',
+          icon: ForkKnife,
+          show: Boolean(isPosActive && webAdminEnabled && isRestaurant && isPosManager),
+        },
+        {
+          to: '/pos/cash-registers',
+          label: 'Caja y turnos',
+          icon: CashRegister,
+          show: Boolean(isPosActive && webAdminEnabled && isPosManager),
+        },
+      ].filter((i) => i.show),
+    [isPosActive, webAdminEnabled, webBillingEnabled, canCobrar, isRestaurant, isPosManager],
+  );
 
-  const visiblePosItems = isPreventista
-    ? preventistaNavItems
-    : posNavItems.filter((i) => i.show);
-  const visibleDeliveryItems = isPreventista
-    ? []
-    : deliveryNavItems.filter((i) => i.show);
+  const managerModuleItems: NavItem[] = useMemo(
+    () =>
+      [
+        {
+          to: '/preventa/clientes',
+          activePrefix: '/preventa',
+          label: 'Preventa',
+          icon: MapPinLine,
+          show: Boolean(canSeePreventa && isPosManager),
+        },
+        {
+          to: '/finances',
+          label: 'Finanzas',
+          icon: HandCoins,
+          show: Boolean(hasCarteraCobro && isPosManager),
+        },
+      ].filter((i) => i.show),
+    [canSeePreventa, hasCarteraCobro, isPosManager],
+  );
+
+  const managerGroups: NavGroup[] = useMemo(() => {
+    if (!isPosManager) return [];
+    const groups: NavGroup[] = [
+      {
+        id: 'ventas',
+        label: 'Ventas',
+        icon: Receipt,
+        items: [
+          {
+            to: '/pos/sales',
+            label: 'Historial de ventas',
+            icon: Receipt,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+          {
+            to: '/pos/quotes',
+            label: 'Proformas',
+            icon: FileText,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+          {
+            to: '/customers',
+            label: 'Clientes',
+            icon: Users,
+            show: Boolean(isPosActive || isDeliveryActive || hasCarteraCobro),
+            end: true,
+          },
+        ],
+      },
+      {
+        id: 'inventario',
+        label: 'Inventario',
+        icon: Package,
+        items: [
+          {
+            to: '/pos/inventory',
+            label: 'Catálogo',
+            icon: Package,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+          {
+            to: '/pos/purchases',
+            label: 'Compras',
+            icon: Truck,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+          {
+            to: '/pos/promotions',
+            label: 'Promociones',
+            icon: Tag,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+          {
+            to: '/pos/labels',
+            label: 'Imprimir etiquetas',
+            icon: Barcode,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+        ],
+      },
+      {
+        id: 'delivery',
+        label: 'Delivery',
+        icon: Motorcycle,
+        items: [
+          {
+            to: '/dashboard',
+            label: 'Dashboard Delivery',
+            icon: Package,
+            show: Boolean(isDeliveryActive),
+          },
+          {
+            to: '/orders',
+            label: 'Pedidos',
+            icon: ListChecks,
+            show: Boolean(isDeliveryActive),
+            end: true,
+          },
+          {
+            to: '/orders/new',
+            label: 'Nuevo pedido',
+            icon: Plus,
+            show: Boolean(isDeliveryActive),
+          },
+          {
+            to: '/clients',
+            label: 'Afiliados',
+            icon: Buildings,
+            show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS'),
+          },
+          {
+            to: '/staff',
+            label: 'Repartidores',
+            icon: Motorcycle,
+            show: Boolean(isDeliveryActive),
+          },
+          {
+            to: '/invites',
+            label: 'Invitaciones',
+            icon: LinkIcon,
+            show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS'),
+          },
+          {
+            to: '/commissions',
+            label: 'Comisiones',
+            icon: Coins,
+            show: Boolean(isDeliveryActive && business?.businessType === 'EMPRESA_RIDERS'),
+          },
+        ],
+      },
+      {
+        id: 'analisis',
+        label: 'Reportes',
+        icon: ChartBar,
+        items: [
+          {
+            to: '/pos/reports',
+            label: 'Reportes',
+            icon: ChartBar,
+            show: Boolean(isPosActive || isDeliveryActive),
+          },
+          {
+            to: '/pos/analytics',
+            label: 'Más vendidos',
+            icon: TrendUp,
+            show: Boolean(isPosActive && webAdminEnabled),
+          },
+        ],
+      },
+      {
+        id: 'negocio',
+        label: 'Negocio',
+        icon: Gear,
+        items: [
+          {
+            to: '/team',
+            label: 'Mi equipo',
+            icon: Users,
+            show: Boolean(business?.businessType !== 'EMPRESA_RIDERS'),
+          },
+          {
+            to: '/settings',
+            label: 'Configuración',
+            icon: Gear,
+            show: true,
+          },
+        ],
+      },
+    ];
+
+    return groups
+      .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
+      .filter((g) => g.items.length > 0);
+  }, [
+    isPosManager,
+    isPosActive,
+    webAdminEnabled,
+    isDeliveryActive,
+    hasCarteraCobro,
+    business?.businessType,
+  ]);
+
+  // Abrir automáticamente el grupo que contiene la ruta activa
+  useEffect(() => {
+    const activeGroup = managerGroups.find((g) => g.items.some((item) => isItemActive(item)));
+    if (activeGroup && !openGroups[activeGroup.id]) {
+      setOpenGroups((prev) => {
+        const next = { ...prev, [activeGroup.id]: true };
+        try {
+          localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }
+  }, [location.pathname, managerGroups]);
+
+  const toggleGroup = (groupId: string, collapsed: boolean) => {
+    if (collapsed) {
+      onToggleCollapse();
+      setOpenGroups((prev) => {
+        const next = { ...prev, [groupId]: true };
+        try {
+          localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+      return;
+    }
+
+    setOpenGroups((prev) => {
+      const next = { ...prev, [groupId]: !prev[groupId] };
+      try {
+        localStorage.setItem(GROUPS_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const getNavLinkClass = (isActive: boolean, collapsed: boolean) =>
     `flex items-center ${
-      collapsed ? 'justify-center px-2' : 'space-x-3 px-3'
-    } py-2 min-h-[44px] rounded-lg text-xs font-medium transition-colors ${
+      collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+    } py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors ${
       isActive
         ? 'bg-[#0F0F0F] text-white shadow-xs'
         : 'text-gray-600 hover:bg-gray-50 hover:text-[#0F0F0F]'
     }`;
 
-  const renderNavList = (collapsed: boolean, onItemClick?: () => void) => (
-    <div className="py-2 px-2 space-y-1">
-      {visiblePosItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = item.end
-          ? location.pathname === item.to
-          : location.pathname.startsWith(item.activePrefix || item.to);
+  const getSubNavLinkClass = (isActive: boolean) =>
+    `flex items-center gap-2.5 pl-3 pr-2.5 py-2 min-h-[38px] rounded-lg text-xs font-medium transition-colors ${
+      isActive
+        ? 'bg-[#0F0F0F] text-white shadow-xs'
+        : 'text-gray-600 hover:bg-gray-50 hover:text-[#0F0F0F]'
+    }`;
 
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.end}
-            onClick={onItemClick}
-            className={getNavLinkClass(isActive, collapsed)}
-            title={item.label}
-          >
-            <Icon size={20} weight="regular" className="shrink-0" />
-            {!collapsed && <span className="truncate">{item.label}</span>}
-          </NavLink>
-        );
-      })}
+  const renderFlatItem = (item: NavItem, collapsed: boolean, onItemClick?: () => void) => {
+    const Icon = item.icon;
+    const active = isItemActive(item);
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.end}
+        onClick={onItemClick}
+        className={getNavLinkClass(active, collapsed)}
+        title={item.label}
+      >
+        <Icon size={19} weight={active ? 'bold' : 'regular'} className="shrink-0" />
+        {!collapsed && <span className="truncate">{item.label}</span>}
+      </NavLink>
+    );
+  };
 
-      {visibleDeliveryItems.length > 0 && (
-        <>
-          <div className="my-2 border-t border-gray-100" />
+  const renderGroup = (group: NavGroup, collapsed: boolean, onItemClick?: () => void) => {
+    // Si solo queda 1 ítem visible en el grupo, mostrarlo directo sin acordeón
+    if (group.items.length === 1) {
+      return renderFlatItem(group.items[0], collapsed, onItemClick);
+    }
+
+    const Icon = group.icon;
+    const hasActiveChild = group.items.some((item) => isItemActive(item));
+    const isOpen = Boolean(openGroups[group.id]);
+
+    return (
+      <div key={group.id} className="space-y-0.5">
+        <button
+          type="button"
+          onClick={() => toggleGroup(group.id, collapsed)}
+          aria-expanded={!collapsed && isOpen}
+          title={group.label}
+          className={`w-full flex items-center ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-3'
+          } py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            hasActiveChild && (collapsed || !isOpen)
+              ? 'bg-gray-100 text-[#0F0F0F] font-semibold'
+              : 'text-gray-700 hover:bg-gray-50 hover:text-[#0F0F0F]'
+          }`}
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <Icon
+              size={19}
+              weight={hasActiveChild ? 'bold' : 'regular'}
+              className="shrink-0"
+            />
+            {!collapsed && <span className="truncate">{group.label}</span>}
+          </span>
           {!collapsed && (
-            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider px-3 mb-1 mt-2">
-              Delivery
-            </div>
+            <CaretDown
+              size={14}
+              weight="bold"
+              className={`text-gray-400 shrink-0 transition-transform duration-150 ${
+                isOpen ? 'rotate-180 text-gray-700' : ''
+              }`}
+            />
           )}
-          {visibleDeliveryItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = item.end
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
+        </button>
 
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={onItemClick}
-                className={getNavLinkClass(isActive, collapsed)}
-                title={item.label}
-              >
-                <Icon size={20} weight="regular" className="shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </NavLink>
-            );
-          })}
-        </>
-      )}
-    </div>
-  );
+        {!collapsed && isOpen && (
+          <div className="ml-4 pl-2.5 border-l border-gray-200/80 space-y-0.5 py-0.5">
+            {group.items.map((item) => {
+              const SubIcon = item.icon;
+              const active = isItemActive(item);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={onItemClick}
+                  className={getSubNavLinkClass(active)}
+                  title={item.label}
+                >
+                  <SubIcon size={16} weight={active ? 'bold' : 'regular'} className="shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderNavList = (collapsed: boolean, onItemClick?: () => void) => {
+    if (!isPosManager || isPreventista || isCajero || isVendedor) {
+      return (
+        <div className="py-2 px-2 space-y-1">
+          {flatOperationalItems.map((item) => renderFlatItem(item, collapsed, onItemClick))}
+        </div>
+      );
+    }
+
+    const coreGroups = managerGroups.filter(
+      (g) => g.id === 'ventas' || g.id === 'inventario' || g.id === 'delivery',
+    );
+    const adminGroups = managerGroups.filter((g) => g.id === 'analisis' || g.id === 'negocio');
+
+    return (
+      <div className="py-2 px-2 space-y-1">
+        {/* Accesos principales del día */}
+        {managerDirectTopItems.map((item) => renderFlatItem(item, collapsed, onItemClick))}
+
+        {/* Grupos operativos (Ventas, Inventario, Delivery) */}
+        {coreGroups.length > 0 && (
+          <>
+            {managerDirectTopItems.length > 0 && <div className="my-1.5 border-t border-gray-100" />}
+            {coreGroups.map((g) => renderGroup(g, collapsed, onItemClick))}
+          </>
+        )}
+
+        {/* Módulos activos (Preventa, Finanzas) */}
+        {managerModuleItems.length > 0 && (
+          <>
+            <div className="my-1.5 border-t border-gray-100" />
+            {managerModuleItems.map((item) => renderFlatItem(item, collapsed, onItemClick))}
+          </>
+        )}
+
+        {/* Reportes y Negocio */}
+        {adminGroups.length > 0 && (
+          <>
+            <div className="my-1.5 border-t border-gray-100" />
+            {adminGroups.map((g) => renderGroup(g, collapsed, onItemClick))}
+          </>
+        )}
+      </div>
+    );
+  };
 
   return (
     <>
@@ -356,9 +608,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           isCollapsed ? 'w-16' : 'w-52 xl:w-56'
         }`}
       >
-        <div className="flex-1 overflow-y-auto">
-          {renderNavList(isCollapsed)}
-        </div>
+        <div className="flex-1 overflow-y-auto">{renderNavList(isCollapsed)}</div>
 
         {/* Sección inferior: Botón Colapsar y Cerrar Sesión */}
         <div className="p-2 border-t border-gray-100 space-y-1 shrink-0">
@@ -367,7 +617,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onToggleCollapse}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center px-2' : 'space-x-3 px-3'
-            } py-2 min-h-[44px] rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer`}
+            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer`}
             title={isCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
           >
             {isCollapsed ? (
@@ -385,10 +635,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onLogout}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center px-2' : 'space-x-3 px-3'
-            } py-2 min-h-[44px] rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer`}
+            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer`}
             title="Cerrar sesión"
           >
-            <SignOut size={20} weight="regular" className="shrink-0" />
+            <SignOut size={19} weight="regular" className="shrink-0" />
             {!isCollapsed && <span>Cerrar sesión</span>}
           </button>
         </div>
@@ -436,9 +686,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Lista de navegación móvil (siempre expandida) */}
-        <div className="flex-1 overflow-y-auto">
-          {renderNavList(false, onCloseMobile)}
-        </div>
+        <div className="flex-1 overflow-y-auto">{renderNavList(false, onCloseMobile)}</div>
 
         {/* Pie del drawer móvil */}
         <div className="p-3 border-t border-gray-100 shrink-0">
@@ -458,4 +706,3 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </>
   );
 };
-

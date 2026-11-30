@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Users,
@@ -11,9 +11,13 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 
+export const PreventaLayoutContext = createContext(false);
+
 interface PreventaSubNavProps {
   subtitle: string;
   isReadOnly?: boolean;
+  /** Uso interno de PreventaAdminLayout para renderizar la barra persistente una sola vez */
+  forceRender?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -29,22 +33,29 @@ const NAV_ITEMS = [
 export const PreventaSubNav: React.FC<PreventaSubNavProps> = ({
   subtitle,
   isReadOnly = false,
+  forceRender = false,
 }) => {
   const location = useLocation();
+  const isInsidePersistentLayout = useContext(PreventaLayoutContext);
+
+  if (isInsidePersistentLayout && !forceRender) {
+    return null;
+  }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
-            Preventa
-          </h1>
-          <p className="text-[13px] text-gray-500 mt-0.5">{subtitle}</p>
-        </div>
+    <div className="space-y-3.5">
+      <div>
+        <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+          Preventa
+        </h1>
+        <p className="text-[13px] text-gray-500 mt-0.5">{subtitle}</p>
+      </div>
 
+      {/* Pestañas en una sola fila limpia con scroll horizontal suave en pantallas angostas */}
+      <div className="overflow-x-auto pb-0.5 -mx-1 px-1">
         <nav
           aria-label="Secciones de preventa"
-          className="inline-flex flex-wrap items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80 self-start lg:self-auto"
+          className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80 min-w-max"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -53,13 +64,13 @@ export const PreventaSubNav: React.FC<PreventaSubNavProps> = ({
               <NavLink
                 key={item.to}
                 to={item.to}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <Icon size={15} />
+                <Icon size={15} weight={active ? 'bold' : 'regular'} />
                 <span>{item.label}</span>
               </NavLink>
             );
