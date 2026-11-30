@@ -40,6 +40,7 @@ import {
 import {
   readCatalogCache,
   readPreventaCustomerCache,
+  refreshPreventaCatalogStock,
   savePreventaCustomerCache,
   syncPreventaCatalogCache,
   type CachedPreventaCatalog,
@@ -354,13 +355,28 @@ export const PreventaNewOrderPage: React.FC = () => {
       }
 
       try {
-        const synced = await syncPreventaCatalogCache({
-          businessId,
-          userId,
-          customerId: customer.id,
-          priceTier,
-          incremental: false,
-        });
+        // Si ya tenemos copia local, solo refrescamos existencias con /catalog/stock
+        const synced =
+          cached && cached.items.length > 0
+            ? (await refreshPreventaCatalogStock({
+                businessId,
+                userId,
+                priceTier,
+              })) ||
+              (await syncPreventaCatalogCache({
+                businessId,
+                userId,
+                customerId: customer.id,
+                priceTier,
+                incremental: false,
+              }))
+            : await syncPreventaCatalogCache({
+                businessId,
+                userId,
+                customerId: customer.id,
+                priceTier,
+                incremental: false,
+              });
         if (!cancelled) {
           setCatalogState({
             items: synced.items,

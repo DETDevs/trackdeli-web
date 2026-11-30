@@ -43,6 +43,7 @@ import {
   extractPreventaApiError,
   formatCordobas,
   formatHumanDateYmd,
+  formatNotDeliveredReason,
   formatPaymentCondition,
   formatPreorderStatus,
   formatVisitTime,
@@ -65,6 +66,8 @@ type StatusFilter =
   | 'PREPARING'
   | 'READY'
   | 'DELIVERED'
+  | 'PARTIALLY_DELIVERED'
+  | 'NOT_DELIVERED'
   | 'CANCELLED'
   | 'PENDING_SYNC';
 
@@ -74,6 +77,8 @@ const STATUS_CHIPS: Array<{ id: StatusFilter; label: string }> = [
   { id: 'PREPARING', label: 'En preparación' },
   { id: 'READY', label: 'Listo' },
   { id: 'DELIVERED', label: 'Entregado' },
+  { id: 'PARTIALLY_DELIVERED', label: 'Entregado parcial' },
+  { id: 'NOT_DELIVERED', label: 'No entregado' },
   { id: 'CANCELLED', label: 'Cancelado' },
   { id: 'PENDING_SYNC', label: 'Pendiente de enviar' },
 ];
@@ -564,48 +569,66 @@ export const PreventaMisPedidosPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-2.5">
-            {serverOrders.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => {
-                  setIsCancelPromptOpen(false);
-                  setCancelReason('');
-                  setSelectedOrderId(order.id);
-                }}
-                className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-gray-900">{order.orderNumber}</span>
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
-                          order.status,
-                        )}`}
-                      >
-                        {formatPreorderStatus(order.status)}
-                      </span>
+            {serverOrders.map((order) => {
+              const hasShortage = order.items.some((it) => it.preparedQty < it.orderedQty);
+              const showDeliveredTotal =
+                (order.status === 'DELIVERED' || order.status === 'PARTIALLY_DELIVERED') &&
+                order.deliveredTotal !== null;
+              return (
+                <button
+                  key={order.id}
+                  type="button"
+                  onClick={() => {
+                    setIsCancelPromptOpen(false);
+                    setCancelReason('');
+                    setSelectedOrderId(order.id);
+                  }}
+                  className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-gray-900">{order.orderNumber}</span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
+                            order.status,
+                          )}`}
+                        >
+                          {formatPreorderStatus(order.status)}
+                        </span>
+                      </div>
+                      <p className="text-xs font-medium text-gray-700 truncate mt-0.5">
+                        {order.customer?.name || 'Cliente'}
+                      </p>
+                      {hasShortage && (
+                        <p className="text-xs font-medium text-amber-700 mt-0.5">
+                          Con ajuste de bodega
+                        </p>
+                      )}
                     </div>
-                    <p className="text-xs font-medium text-gray-700 truncate mt-0.5">
-                      {order.customer?.name || 'Cliente'}
-                    </p>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <div className="text-right">
+                        <span className="block text-sm font-bold text-gray-900">
+                          {formatCordobas(showDeliveredTotal ? order.deliveredTotal : order.total)}
+                        </span>
+                        {showDeliveredTotal && order.deliveredTotal !== order.total && (
+                          <span className="block text-xs text-gray-500">
+                            Pedido: {formatCordobas(order.total)}
+                          </span>
+                        )}
+                      </div>
+                      <CaretRight size={16} className="text-gray-400" />
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <span className="text-sm font-bold text-gray-900">
-                      {formatCordobas(order.total)}
-                    </span>
-                    <CaretRight size={16} className="text-gray-400" />
+                  <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-100">
+                    <span>Entrega: {formatHumanDateYmd(order.deliveryDate)}</span>
+                    <span>{formatPaymentCondition(order.paymentCondition)}</span>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-100">
-                  <span>Entrega: {formatHumanDateYmd(order.deliveryDate)}</span>
-                  <span>{formatPaymentCondition(order.paymentCondition)}</span>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         )}
       </main>
@@ -668,11 +691,21 @@ export const PreventaMisPedidosPage: React.FC = () => {
                   {/* Resumen */}
                   <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3.5 space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Total</span>
+                      <span className="text-gray-500">Total del pedido</span>
                       <span className="text-sm font-bold text-gray-900">
                         {formatCordobas(orderDetail.total)}
                       </span>
                     </div>
+                    {(orderDetail.status === 'DELIVERED' ||
+                      orderDetail.status === 'PARTIALLY_DELIVERED') &&
+                      orderDetail.deliveredTotal !== null && (
+                        <div className="flex justify-between">
+                          <span className="text-emerald-700 font-semibold">Total entregado</span>
+                          <span className="text-sm font-bold text-emerald-800">
+                            {formatCordobas(orderDetail.deliveredTotal)}
+                          </span>
+                        </div>
+                      )}
                     <div className="flex justify-between">
                       <span className="text-gray-500">Fecha de entrega</span>
                       <span className="font-semibold text-gray-900">
@@ -697,7 +730,34 @@ export const PreventaMisPedidosPage: React.FC = () => {
                         {orderDetail.cancelReason}
                       </div>
                     )}
+                    {orderDetail.notDeliveredReason && (
+                      <div className="pt-1.5 border-t border-gray-200/80 text-red-700">
+                        <span className="font-semibold">No entregado: </span>
+                        {formatNotDeliveredReason(orderDetail.notDeliveredReason)}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Ajustes de bodega (faltantes) */}
+                  {orderDetail.items.some((it) => it.preparedQty < it.orderedQty) && (
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs text-amber-900">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <WarningCircle size={16} weight="fill" className="text-amber-600 shrink-0" />
+                        <span>Ajustes de bodega</span>
+                      </p>
+                      <ul className="space-y-1">
+                        {orderDetail.items
+                          .filter((it) => it.preparedQty < it.orderedQty)
+                          .map((it) => (
+                            <li key={it.id} className="font-medium">
+                              {it.productName}: pediste {fmtQty(it.orderedQty)}, salen{' '}
+                              {fmtQty(it.preparedQty)}
+                              {it.shortageReason ? ` · ${it.shortageReason}` : ''}
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
 
                   {/* Líneas */}
                   <div className="space-y-2">
@@ -705,22 +765,37 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       Productos ({orderDetail.items.length})
                     </h3>
                     <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
-                      {orderDetail.items.map((it) => (
-                        <div
-                          key={it.id}
-                          className="p-3 flex items-start justify-between gap-2 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-semibold text-gray-900">{it.productName}</p>
-                            <p className="text-gray-500 mt-0.5">
-                              {fmtQty(it.orderedQty)} {it.unitName} × {formatCordobas(it.unitPrice)}
-                            </p>
+                      {orderDetail.items.map((it) => {
+                        const hasShortage = it.preparedQty < it.orderedQty;
+                        const effectiveQty = hasShortage ? it.preparedQty : it.orderedQty;
+                        return (
+                          <div
+                            key={it.id}
+                            className="p-3 flex items-start justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-gray-900">{it.productName}</p>
+                              <p className="text-gray-500 mt-0.5">
+                                {fmtQty(effectiveQty)} {it.unitName} × {formatCordobas(it.unitPrice)}
+                              </p>
+                              {hasShortage && (
+                                <p className="text-amber-700 font-medium mt-0.5">
+                                  Pediste {fmtQty(it.orderedQty)}, salen {fmtQty(it.preparedQty)}
+                                  {it.shortageReason ? ` · ${it.shortageReason}` : ''}
+                                </p>
+                              )}
+                              {it.deliveredQty !== null && (
+                                <p className="text-emerald-700 font-medium mt-0.5">
+                                  Entregado: {fmtQty(it.deliveredQty)} {it.unitName}
+                                </p>
+                              )}
+                            </div>
+                            <span className="font-bold text-gray-900 shrink-0">
+                              {formatCordobas(it.lineTotal)}
+                            </span>
                           </div>
-                          <span className="font-bold text-gray-900 shrink-0">
-                            {formatCordobas(it.lineTotal)}
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 

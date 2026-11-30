@@ -48,6 +48,7 @@ interface SidebarProps {
   isDeliveryActive: boolean;
   hasCarteraCobro: boolean;
   canSeePreventa?: boolean;
+  canSeePreventaEntregas?: boolean;
   isPreventista?: boolean;
 }
 
@@ -79,6 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isDeliveryActive,
   hasCarteraCobro,
   canSeePreventa = false,
+  canSeePreventaEntregas = false,
   isPreventista = false,
 }) => {
   const location = useLocation();
@@ -171,6 +173,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Preventa',
       icon: MapPinLine,
       show: Boolean(!isPreventista && canSeePreventa && isPosManager),
+    },
+    // 6c. Entregas de preventa (solo CAJERO cuando el negocio tiene PREVENTA activo)
+    {
+      to: '/preventa/entregas',
+      label: 'Entregas de preventa',
+      icon: Truck,
+      show: Boolean(!isPreventista && isCajero && canSeePreventaEntregas),
     },
     // 7. Clientes (directorio /customers)
     {

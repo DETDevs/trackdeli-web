@@ -1,4 +1,4 @@
-import type { PreventaNoOrderReason } from 'api-client';
+import type { PreventaNoOrderReason, PreventaNotDeliveredReason } from 'api-client';
 
 export const PREVENTA_DAYS_ORDER: Array<{
   day: number;
@@ -25,6 +25,27 @@ export const NO_ORDER_REASON_OPTIONS: Array<{
   { value: 'OWNER_ABSENT', label: 'Dueño ausente' },
   { value: 'OTHER', label: 'Otro' },
 ];
+
+export const NOT_DELIVERED_REASON_OPTIONS: Array<{
+  value: PreventaNotDeliveredReason;
+  label: string;
+}> = [
+  { value: 'CLOSED', label: 'Cerrado' },
+  { value: 'REJECTED', label: 'Rechazó' },
+  { value: 'NO_MONEY', label: 'Sin dinero' },
+  { value: 'OTHER', label: 'Otro' },
+];
+
+export function formatNotDeliveredReason(reason: string | null | undefined): string {
+  if (!reason) return 'No entregado';
+  const [code, ...rest] = reason.split(':');
+  const found = NOT_DELIVERED_REASON_OPTIONS.find((o) => o.value === code.trim().toUpperCase());
+  const extra = rest.join(':').trim();
+  if (found) {
+    return extra ? `${found.label}: ${extra}` : found.label;
+  }
+  return reason;
+}
 
 export function extractPreventaApiError(err: any, fallback: string): string {
   const raw = err?.response?.data?.message;
@@ -116,6 +137,8 @@ export function formatPreorderStatus(status: string | null | undefined): string 
       return 'Listo';
     case 'DELIVERED':
       return 'Entregado';
+    case 'PARTIALLY_DELIVERED':
+      return 'Entregado parcial';
     case 'NOT_DELIVERED':
       return 'No entregado';
     case 'CANCELLED':
@@ -139,7 +162,10 @@ export function getPreorderStatusTone(status: string | null | undefined): string
       return 'bg-indigo-50 text-indigo-800 border-indigo-200';
     case 'DELIVERED':
       return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    case 'PARTIALLY_DELIVERED':
+      return 'bg-teal-50 text-teal-800 border-teal-200';
     case 'NOT_DELIVERED':
+      return 'bg-red-50 text-red-700 border-red-200';
     case 'CANCELLED':
       return 'bg-gray-100 text-gray-600 border-gray-200';
     case 'PENDING_SYNC':

@@ -14,6 +14,12 @@ import {
   DEFAULT_REPORT_FOOTER_TEXT,
   sanitizeForbiddenPrintTerms,
 } from './reportHelpers';
+import {
+  buildLoadingListHtml,
+  buildPickSheetsHtml,
+  generateLoadingListPdfBlob,
+  generatePickSheetsPdfBlob,
+} from './preventaWarehousePdf';
 
 if (typeof window !== 'undefined') {
   (window as any).html2canvas = html2canvas;
@@ -246,6 +252,12 @@ function renderSectionHtml(section: ReportSection): string {
  * Construye el documento HTML completo para hoja carta vertical (Letter portrait, márgenes 15 mm).
  */
 export function buildReportPdfHtml(doc: ReportDocument): string {
+  if (doc.variant === 'loadingList' && doc.loadingListData) {
+    return buildLoadingListHtml(doc.loadingListData);
+  }
+  if (doc.variant === 'pickSheets' && doc.pickSheetsData) {
+    return buildPickSheetsHtml(doc.pickSheetsData);
+  }
   const b = doc.business;
   const footerLegend = doc.footerText || DEFAULT_REPORT_FOOTER_TEXT;
   const isRouteSheet = doc.variant === 'routeSheet';
@@ -885,6 +897,12 @@ async function waitForReportImages(container: HTMLElement): Promise<void> {
  * Pagina el documento y estampa "Página X de Y" y la leyenda institucional en cada hoja.
  */
 export async function generateReportPdfBlob(doc: ReportDocument): Promise<Blob> {
+  if (doc.variant === 'loadingList' && doc.loadingListData) {
+    return generateLoadingListPdfBlob(doc.loadingListData);
+  }
+  if (doc.variant === 'pickSheets' && doc.pickSheetsData) {
+    return generatePickSheetsPdfBlob(doc.pickSheetsData);
+  }
   if (typeof window !== 'undefined' && !(window as any).html2canvas) {
     (window as any).html2canvas = html2canvas;
   }

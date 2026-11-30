@@ -104,7 +104,7 @@ export interface ReportDocument {
   reportKey: string;
   reportSlug: string;
   title: string;
-  variant?: 'default' | 'routeSheet';
+  variant?: 'default' | 'routeSheet' | 'loadingList' | 'pickSheets';
   business: ReportBusinessHeader;
   period: ReportPeriodInfo;
   filtersText: string;
@@ -113,6 +113,8 @@ export interface ReportDocument {
   rowCount: number;
   sections: ReportSection[];
   footerText?: string;
+  loadingListData?: any;
+  pickSheetsData?: any;
 }
 
 export interface ReportModalOption {

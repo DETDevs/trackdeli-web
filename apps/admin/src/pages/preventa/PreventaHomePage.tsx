@@ -54,7 +54,11 @@ import {
   getSavedDraftForCustomer,
   usePreventaOrderDraftStore,
 } from '../../store/preventaOrderDraft.store';
-import { syncPreventaCatalogCache } from '../../store/preventaCatalogCache.store';
+import {
+  readCatalogCache,
+  refreshPreventaCatalogStock,
+  syncPreventaCatalogCache,
+} from '../../store/preventaCatalogCache.store';
 import {
   SellerCustomerDetailSheet,
   fromPreventaCustomer,
@@ -170,15 +174,24 @@ export const PreventaHomePage: React.FC = () => {
     staleTime: 10000,
   });
 
-  // Precarga silenciosa del catálogo offline (RETAIL) cuando hay señal
+  // Precarga silenciosa del catálogo offline (RETAIL) o refresco ligero de existencias
   useEffect(() => {
     if (!businessId || !userId || !isOnline) return;
-    syncPreventaCatalogCache({
-      businessId,
-      userId,
-      priceTier: 'RETAIL',
-      incremental: true,
-    }).catch(() => {});
+    const cached = readCatalogCache(businessId, userId, 'RETAIL');
+    if (cached && cached.items.length > 0) {
+      refreshPreventaCatalogStock({
+        businessId,
+        userId,
+        priceTier: 'RETAIL',
+      }).catch(() => {});
+    } else {
+      syncPreventaCatalogCache({
+        businessId,
+        userId,
+        priceTier: 'RETAIL',
+        incremental: true,
+      }).catch(() => {});
+    }
   }, [businessId, userId, isOnline]);
 
   // Búsqueda "Buscar otro cliente tuyo"

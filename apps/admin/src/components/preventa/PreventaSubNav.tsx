@@ -3,6 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   Users,
   MapPinLine,
+  Package,
+  Truck,
   UserCircleGear,
   Gear,
   WarningCircle,
@@ -16,6 +18,8 @@ interface PreventaSubNavProps {
 const NAV_ITEMS = [
   { to: '/preventa/clientes', label: 'Clientes', icon: Users },
   { to: '/preventa/rutas', label: 'Rutas', icon: MapPinLine },
+  { to: '/preventa/bodega', label: 'Bodega', icon: Package },
+  { to: '/preventa/entregas', label: 'Entregas', icon: Truck },
   { to: '/preventa/vendedores', label: 'Vendedores', icon: UserCircleGear },
   { to: '/preventa/configuracion', label: 'Configuración', icon: Gear },
 ];

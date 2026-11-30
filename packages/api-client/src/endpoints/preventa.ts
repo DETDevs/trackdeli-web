@@ -1,4 +1,5 @@
 import { apiClient } from '../client';
+import type { CreateSalePaymentPayload, SaleResponse } from './pos';
 
 export interface RouteSeller {
   id: string;
@@ -639,6 +640,7 @@ export type PreorderStatus =
   | 'PREPARING'
   | 'READY'
   | 'DELIVERED'
+  | 'PARTIALLY_DELIVERED'
   | 'NOT_DELIVERED'
   | 'CANCELLED'
   | string;
@@ -766,6 +768,7 @@ export interface ListPreordersParams {
   deliveryDate?: string;
   customerId?: string;
   sellerId?: string;
+  overdue?: boolean;
   from?: string;
   to?: string;
   page?: number;
@@ -837,6 +840,7 @@ export const getPreventaOrders = async (
   if (params?.deliveryDate) query.deliveryDate = params.deliveryDate;
   if (params?.customerId) query.customerId = params.customerId;
   if (params?.sellerId) query.sellerId = params.sellerId;
+  if (params?.overdue !== undefined) query.overdue = params.overdue ? 'true' : 'false';
   if (params?.from) query.from = params.from;
   if (params?.to) query.to = params.to;
   if (params?.page) query.page = params.page;
@@ -913,6 +917,273 @@ export const uploadPreventaOrderSharePdf = async (
       },
       params: businessId ? { businessId } : undefined,
     },
+  );
+  return res.data;
+};
+
+// ─── 323a: Bodega, lista de carga, faltantes, entregas y stock ligero ───
+
+export interface PreventaCatalogStockItem {
+  id: string;
+  available: number | null;
+}
+
+export interface PreventaCatalogStockResponse {
+  serverNow: string;
+  total: number;
+  items: PreventaCatalogStockItem[];
+}
+
+export interface PreventaLoadingListBreakdownItem {
+  presentationId: string | null;
+  unitName: string;
+  unitsPerPresentation: number;
+  qty: number;
+}
+
+export interface PreventaLoadingListProduct {
+  productId: string;
+  name: string;
+  barcode: string | null;
+  sku: string | null;
+  baseUnit: string;
+  totalBaseQty: number;
+  breakdown: PreventaLoadingListBreakdownItem[];
+  breakdownLabel: string;
+  orders: Array<{
+    orderId: string;
+    orderNumber: string;
+    customerName: string;
+    qty: number;
+    unitName: string;
+  }>;
+}
+
+export interface PreventaLoadingListResponse {
+  filters: {
+    deliveryDate: string;
+    routeId: string | null;
+    statuses: string[];
+  };
+  summary: {
+    ordersCount: number;
+    customersCount: number;
+    productsCount: number;
+    totalAmount: number;
+  };
+  products: PreventaLoadingListProduct[];
+}
+
+export interface BatchPreordersResponse {
+  updatedCount: number;
+  updatedIds: string[];
+  orders: PreventaOrder[];
+  ignored: Array<{
+    id: string;
+    orderNumber?: string;
+    status?: string;
+    reason: string;
+  }>;
+}
+
+export interface PreventaPickSheetItem {
+  id: string;
+  productId: string;
+  presentationId: string | null;
+  productName: string;
+  barcode: string | null;
+  sku: string | null;
+  unitName: string;
+  unitsPerPresentation: number;
+  orderedQty: number;
+  preparedQty: number;
+  deliveredQty: number | null;
+  unitPrice: number;
+  priceTierApplied: PreventaPriceTier | string;
+  lineTotal: number;
+  shortageReason: string | null;
+}
+
+export interface PreventaPickSheet {
+  id: string;
+  orderNumber: string;
+  status: PreorderStatus;
+  deliveryDate: string;
+  paymentCondition: PreventaPaymentCondition | string;
+  creditTermDays: number | null;
+  notes: string | null;
+  subtotal: number;
+  total: number;
+  deliveredTotal: number | null;
+  createdAt: string;
+  customer: {
+    id: string;
+    name: string;
+    contactName: string | null;
+    ruc: string | null;
+    address: string | null;
+    reference: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+    latitude: number | null;
+    longitude: number | null;
+  };
+  seller: {
+    id: string;
+    name: string;
+  };
+  route: {
+    id: string;
+    name: string;
+  } | null;
+  items: PreventaPickSheetItem[];
+  previousBalance: number | null;
+  customerCredit: PreventaCreditSummary | null;
+}
+
+export interface ReportShortageItemDto {
+  itemId: string;
+  preparedQty: number;
+  reason?: string;
+}
+
+export interface ReportShortageDto {
+  items: ReportShortageItemDto[];
+}
+
+export interface DeliverPreorderItemDto {
+  itemId: string;
+  deliveredQty: number;
+}
+
+export interface DeliverPreorderDto {
+  clientRequestId?: string;
+  items?: DeliverPreorderItemDto[];
+  paymentCondition?: PreventaPaymentCondition;
+  cashRegisterId?: string;
+  paymentMethod?: 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA' | 'CREDITO';
+  amountPaid?: number;
+  reference?: string;
+  bankId?: string;
+  bankName?: string;
+  currency?: string;
+  exchangeRate?: number;
+  payments?: CreateSalePaymentPayload[];
+  approvalToken?: string;
+  notes?: string;
+}
+
+export interface DeliverPreorderResponse {
+  order: PreventaOrder;
+  sale: SaleResponse;
+  idempotentReplay?: boolean;
+}
+
+export type PreventaNotDeliveredReason = 'CLOSED' | 'REJECTED' | 'NO_MONEY' | 'OTHER';
+
+export interface NotDeliveredPreorderDto {
+  reason: PreventaNotDeliveredReason;
+  notes?: string;
+}
+
+export const getPreventaCatalogStock = async (
+  businessId?: string,
+): Promise<PreventaCatalogStockResponse> => {
+  const res = await apiClient.get<PreventaCatalogStockResponse>('/pos/preventa/catalog/stock', {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const getPreventaLoadingList = async (params?: {
+  deliveryDate?: string;
+  routeId?: string;
+  statuses?: string;
+  businessId?: string;
+}): Promise<PreventaLoadingListResponse> => {
+  const query: Record<string, any> = {};
+  if (params?.deliveryDate) query.deliveryDate = params.deliveryDate;
+  if (params?.routeId) query.routeId = params.routeId;
+  if (params?.statuses) query.statuses = params.statuses;
+  if (params?.businessId) query.businessId = params.businessId;
+
+  const res = await apiClient.get<PreventaLoadingListResponse>(
+    '/pos/preventa/warehouse/loading-list',
+    { params: query },
+  );
+  return res.data;
+};
+
+export const preparePreventaOrders = async (
+  orderIds: string[],
+  businessId?: string,
+): Promise<BatchPreordersResponse> => {
+  const res = await apiClient.post<BatchPreordersResponse>(
+    '/pos/preventa/orders/prepare',
+    { orderIds },
+    { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+export const markPreventaOrdersReady = async (
+  orderIds: string[],
+  businessId?: string,
+): Promise<BatchPreordersResponse> => {
+  const res = await apiClient.post<BatchPreordersResponse>(
+    '/pos/preventa/orders/ready',
+    { orderIds },
+    { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+export const getPreventaPickSheet = async (
+  orderId: string,
+  businessId?: string,
+): Promise<PreventaPickSheet> => {
+  const res = await apiClient.get<PreventaPickSheet>(
+    `/pos/preventa/orders/${orderId}/pick-sheet`,
+    { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+export const reportPreventaOrderShortage = async (
+  orderId: string,
+  dto: ReportShortageDto,
+  businessId?: string,
+): Promise<PreventaOrder> => {
+  const res = await apiClient.post<PreventaOrder>(
+    `/pos/preventa/orders/${orderId}/shortage`,
+    dto,
+    { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+export const deliverPreventaOrder = async (
+  orderId: string,
+  dto: DeliverPreorderDto,
+  businessId?: string,
+): Promise<DeliverPreorderResponse> => {
+  const res = await apiClient.post<DeliverPreorderResponse>(
+    `/pos/preventa/orders/${orderId}/deliver`,
+    dto,
+    { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+export const markPreventaOrderNotDelivered = async (
+  orderId: string,
+  dto: NotDeliveredPreorderDto,
+  businessId?: string,
+): Promise<PreventaOrder> => {
+  const res = await apiClient.post<PreventaOrder>(
+    `/pos/preventa/orders/${orderId}/not-delivered`,
+    dto,
+    { params: businessId ? { businessId } : undefined },
   );
   return res.data;
 };

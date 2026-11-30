@@ -290,7 +290,8 @@ export const AppLayout = () => {
       (new URLSearchParams(location.search).get('fullscreen') === 'true' ||
         localStorage.getItem('pos_fullscreen') === 'true'));
 
-  // 1. Cajero solo puede acceder a rutas operativas del POS y Configuración restringida (Ticket 251b, 257b, 257e, 269b)
+  // 1. Cajero solo puede acceder a rutas operativas del POS, Configuración restringida y Entregas de preventa (si Preventa está activo)
+  const canCajeroSeePreventaEntregas = Boolean(isCajero && hasPreventa);
   const isAllowedCajeroPos =
     isPosCobrar ||
     location.pathname.startsWith('/pos/tables') ||
@@ -298,6 +299,7 @@ export const AppLayout = () => {
     location.pathname.startsWith('/pos/sales') ||
     location.pathname.startsWith('/pos/quotes') ||
     location.pathname.startsWith('/pos/cash-registers') ||
+    (canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas') ||
     location.pathname === '/settings';
   if (isCajero && !isAllowedCajeroPos) {
     return <Navigate to="/pos/cobrar" replace />;
@@ -308,8 +310,11 @@ export const AppLayout = () => {
     return <Navigate to="/pos/quotes" replace />;
   }
 
-  // Rutas /preventa/* solo visibles para ENCARGADO/SUPERADMIN cuando el negocio tiene (o tuvo) PREVENTA
-  if (location.pathname.startsWith('/preventa') && !canSeePreventaMenu) {
+  // Rutas /preventa/* solo visibles para ENCARGADO/SUPERADMIN cuando el negocio tiene (o tuvo) PREVENTA,
+  // o /preventa/entregas para CAJERO cuando PREVENTA está activo
+  const isCajeroAllowedPreventaRoute =
+    canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas';
+  if (location.pathname.startsWith('/preventa') && !canSeePreventaMenu && !isCajeroAllowedPreventaRoute) {
     return <Navigate to={isPosActive ? '/pos/dashboard' : '/dashboard'} replace />;
   }
 
@@ -412,6 +417,7 @@ export const AppLayout = () => {
           isDeliveryActive={isDeliveryActive}
           hasCarteraCobro={hasCarteraCobro}
           canSeePreventa={canSeePreventaMenu}
+          canSeePreventaEntregas={canCajeroSeePreventaEntregas}
           isPreventista={isPreventista}
         />
 

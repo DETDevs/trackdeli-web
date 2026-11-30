@@ -36,6 +36,8 @@ import { PreventaNewOrderPage } from "../pages/preventa/PreventaNewOrderPage";
 import { PreventaMisPedidosPage } from "../pages/preventa/PreventaMisPedidosPage";
 import { PreventaClientesPage } from "../pages/preventa/PreventaClientesPage";
 import { PreventaRutasPage } from "../pages/preventa/PreventaRutasPage";
+import { PreventaBodegaPage } from "../pages/preventa/PreventaBodegaPage";
+import { PreventaEntregasPage } from "../pages/preventa/PreventaEntregasPage";
 import { PreventaSellersPage } from "../pages/preventa/PreventaSellersPage";
 import { PreventaSettingsPage } from "../pages/preventa/PreventaSettingsPage";
 import { useMyProducts } from "../hooks/useMyProducts";
@@ -128,7 +130,7 @@ const router = createBrowserRouter([
       { path: "pos/quotes", element: <PosQuotesPage /> },
       { path: "finances", element: <FinancesPage /> },
       { path: "pos/finances", element: <Navigate to="/finances" replace /> },
-      // Módulo Preventa (Tickets 320b / 321b / 322b — sin usePosWebDevice)
+      // Módulo Preventa (Tickets 320b / 321b / 322b / 323b — sin usePosWebDevice)
       { path: "preventa", element: <Navigate to="/preventa/clientes" replace /> },
       { path: "preventa/inicio", element: <PreventaHomePage /> },
       { path: "preventa/pedido/nuevo", element: <PreventaNewOrderPage /> },
@@ -136,6 +138,8 @@ const router = createBrowserRouter([
       { path: "preventa/clientes", element: <PreventaClientesPage /> },
       { path: "preventa/rutas", element: <PreventaRutasPage /> },
       { path: "preventa/rutas/:id", element: <PreventaRutasPage /> },
+      { path: "preventa/bodega", element: <PreventaBodegaPage /> },
+      { path: "preventa/entregas", element: <PreventaEntregasPage /> },
       { path: "preventa/vendedores", element: <PreventaSellersPage /> },
       { path: "preventa/configuracion", element: <PreventaSettingsPage /> },
     ],

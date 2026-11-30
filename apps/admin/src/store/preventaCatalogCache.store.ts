@@ -1,5 +1,6 @@
 import {
   getPreventaAllCatalog,
+  getPreventaCatalogStock,
   type PreventaCatalogProduct,
   type PreventaCustomer,
 } from 'api-client';
@@ -89,6 +90,38 @@ export async function syncPreventaCatalogCache(params: {
     savedAt: new Date().toISOString(),
     priceTier: res.priceTier || priceTier,
     items: mergedItems,
+  };
+  saveCatalogCache(businessId, userId, next.priceTier, next);
+  return next;
+}
+
+/**
+ * Refresco ligero de existencias (GET /pos/preventa/catalog/stock) sobre la copia
+ * local del catálogo para no volver a bajar todos los productos cada vez.
+ */
+export async function refreshPreventaCatalogStock(params: {
+  businessId: string;
+  userId: string;
+  priceTier: string;
+}): Promise<CachedPreventaCatalog | null> {
+  const { businessId, userId, priceTier } = params;
+  const existing = readCatalogCache(businessId, userId, priceTier);
+  if (!existing || existing.items.length === 0) return null;
+
+  const stockRes = await getPreventaCatalogStock();
+  const stockById = new Map<string, number | null>(
+    stockRes.items.map((item) => [item.id, item.available]),
+  );
+
+  const updatedItems = existing.items.map((prod) =>
+    stockById.has(prod.id) ? { ...prod, available: stockById.get(prod.id) ?? null } : prod,
+  );
+
+  const next: CachedPreventaCatalog = {
+    ...existing,
+    serverNow: stockRes.serverNow || existing.serverNow,
+    savedAt: new Date().toISOString(),
+    items: updatedItems,
   };
   saveCatalogCache(businessId, userId, next.priceTier, next);
   return next;
