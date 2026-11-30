@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarBlank,
   CheckCircle,
@@ -13,8 +13,8 @@ import {
   SlidersHorizontal,
   WarningCircle,
   X,
-} from '@phosphor-icons/react';
-import toast from 'react-hot-toast';
+} from "@phosphor-icons/react";
+import toast from "react-hot-toast";
 import {
   cancelPreventaOrder,
   getMyBusiness,
@@ -28,16 +28,16 @@ import {
   preparePreventaOrders,
   reportPreventaOrderShortage,
   type PreventaOrder,
-} from 'api-client';
-import { useAuthStore } from '../../store/auth.store';
-import { useMyProducts } from '../../hooks/useMyProducts';
-import { PreventaSubNav } from '../../components/preventa/PreventaSubNav';
-import { ReportPrintModal } from '../../components/reports/ReportPrintModal';
-import type { ReportDocument } from '../../types/report';
+} from "api-client";
+import { useAuthStore } from "../../store/auth.store";
+import { useMyProducts } from "../../hooks/useMyProducts";
+import { PreventaSubNav } from "../../components/preventa/PreventaSubNav";
+import { ReportPrintModal } from "../../components/reports/ReportPrintModal";
+import type { ReportDocument } from "../../types/report";
 import {
   buildLoadingListReportDocument,
   buildPickSheetsReportDocument,
-} from '../../utils/preventaWarehousePdf';
+} from "../../utils/preventaWarehousePdf";
 import {
   addDaysToYmd,
   extractPreventaApiError,
@@ -49,30 +49,32 @@ import {
   formatVisitTime,
   getManaguaTodayYmd,
   getPreorderStatusTone,
-} from '../../utils/preventaFormatters';
+} from "../../utils/preventaFormatters";
 
 const STATUS_FILTER_OPTIONS = [
-  { value: '', label: 'Todos los estados' },
-  { value: 'RAISED', label: 'Levantado' },
-  { value: 'PREPARING', label: 'En preparación' },
-  { value: 'READY', label: 'Listo' },
-  { value: 'DELIVERED', label: 'Entregado' },
-  { value: 'PARTIALLY_DELIVERED', label: 'Entregado parcial' },
-  { value: 'NOT_DELIVERED', label: 'No entregado' },
-  { value: 'CANCELLED', label: 'Cancelado' },
+  { value: "", label: "Todos los estados" },
+  { value: "RAISED", label: "Levantado" },
+  { value: "PREPARING", label: "En preparación" },
+  { value: "READY", label: "Listo" },
+  { value: "DELIVERED", label: "Entregado" },
+  { value: "PARTIALLY_DELIVERED", label: "Entregado parcial" },
+  { value: "NOT_DELIVERED", label: "No entregado" },
+  { value: "CANCELLED", label: "Cancelado" },
 ];
 
 function fmtQty(n: number | null | undefined): string {
   const num = Number(n ?? 0);
-  if (!Number.isFinite(num)) return '0';
-  return Number.isInteger(num) ? String(num) : String(Math.round(num * 1000) / 1000);
+  if (!Number.isFinite(num)) return "0";
+  return Number.isInteger(num)
+    ? String(num)
+    : String(Math.round(num * 1000) / 1000);
 }
 
 function formatManaguaNow(): string {
-  return new Intl.DateTimeFormat('es-NI', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-    timeZone: 'America/Managua',
+  return new Intl.DateTimeFormat("es-NI", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Managua",
   }).format(new Date());
 }
 
@@ -90,13 +92,13 @@ interface ShortageDraftLine {
 export const PreventaBodegaPage: React.FC = () => {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const { isPreventaReadOnly } = useMyProducts(user?.role !== 'SUPERADMIN');
+  const { isPreventaReadOnly } = useMyProducts(user?.role !== "SUPERADMIN");
 
   const todayYmd = getManaguaTodayYmd();
   const [deliveryDate, setDeliveryDate] = useState<string>(todayYmd);
-  const [routeId, setRouteId] = useState<string>('');
-  const [sellerId, setSellerId] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('');
+  const [routeId, setRouteId] = useState<string>("");
+  const [sellerId, setSellerId] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("");
   const [overdueOnly, setOverdueOnly] = useState<boolean>(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -108,7 +110,7 @@ export const PreventaBodegaPage: React.FC = () => {
 
   // Cancelar pedido dentro del detalle
   const [isCancelOpen, setIsCancelOpen] = useState(false);
-  const [cancelReason, setCancelReason] = useState('');
+  const [cancelReason, setCancelReason] = useState("");
 
   // Modal de impresión (reutiliza ReportPrintModal sin modificarlo)
   const [printDoc, setPrintDoc] = useState<ReportDocument | null>(null);
@@ -116,20 +118,20 @@ export const PreventaBodegaPage: React.FC = () => {
   const [isPreparingPrint, setIsPreparingPrint] = useState(false);
 
   const { data: business } = useQuery({
-    queryKey: ['business', 'me'],
+    queryKey: ["business", "me"],
     queryFn: getMyBusiness,
     staleTime: 60000,
     retry: false,
   });
 
   const { data: routesData } = useQuery({
-    queryKey: ['preventa', 'routes'],
+    queryKey: ["preventa", "routes"],
     queryFn: () => getPreventaRoutes(),
     staleTime: 30000,
   });
 
   const { data: sellersData } = useQuery({
-    queryKey: ['preventa', 'sellers'],
+    queryKey: ["preventa", "sellers"],
     queryFn: () => getPreventaSellers(),
     staleTime: 30000,
   });
@@ -141,10 +143,10 @@ export const PreventaBodegaPage: React.FC = () => {
     refetch: refetchOrders,
   } = useQuery({
     queryKey: [
-      'preventa',
-      'bodega',
-      'orders',
-      overdueOnly ? 'overdue' : deliveryDate,
+      "preventa",
+      "bodega",
+      "orders",
+      overdueOnly ? "overdue" : deliveryDate,
       sellerId,
       statusFilter,
     ],
@@ -161,7 +163,7 @@ export const PreventaBodegaPage: React.FC = () => {
 
   // Conteo independiente de pedidos atrasados que retienen existencias
   const { data: overdueData, refetch: refetchOverdue } = useQuery({
-    queryKey: ['preventa', 'bodega', 'overdue-count'],
+    queryKey: ["preventa", "bodega", "overdue-count"],
     queryFn: () => getPreventaOrders({ overdue: true, limit: 100 }),
     staleTime: 15000,
   });
@@ -172,7 +174,7 @@ export const PreventaBodegaPage: React.FC = () => {
     isLoading: isLoadingDetail,
     refetch: refetchDetail,
   } = useQuery<PreventaOrder>({
-    queryKey: ['preventa', 'order', detailOrderId],
+    queryKey: ["preventa", "order", detailOrderId],
     queryFn: () => getPreventaOrderById(detailOrderId!),
     enabled: Boolean(detailOrderId),
     staleTime: 0,
@@ -190,7 +192,9 @@ export const PreventaBodegaPage: React.FC = () => {
 
   // Limpiar selección cuando cambian los filtros
   useEffect(() => {
-    setSelectedIds((prev) => prev.filter((id) => filteredOrders.some((o) => o.id === id)));
+    setSelectedIds((prev) =>
+      prev.filter((id) => filteredOrders.some((o) => o.id === id)),
+    );
   }, [filteredOrders]);
 
   // Resetear sub-estados al cambiar de pedido en detalle
@@ -198,7 +202,7 @@ export const PreventaBodegaPage: React.FC = () => {
     setIsAdjustingShortage(false);
     setShortageLines([]);
     setIsCancelOpen(false);
-    setCancelReason('');
+    setCancelReason("");
   }, [detailOrderId]);
 
   const summary = useMemo(() => {
@@ -222,11 +226,12 @@ export const PreventaBodegaPage: React.FC = () => {
     [filteredOrders, selectedIds],
   );
   const selectedRaisedIds = useMemo(
-    () => selectedOrders.filter((o) => o.status === 'RAISED').map((o) => o.id),
+    () => selectedOrders.filter((o) => o.status === "RAISED").map((o) => o.id),
     [selectedOrders],
   );
   const selectedPreparingIds = useMemo(
-    () => selectedOrders.filter((o) => o.status === 'PREPARING').map((o) => o.id),
+    () =>
+      selectedOrders.filter((o) => o.status === "PREPARING").map((o) => o.id),
     [selectedOrders],
   );
 
@@ -248,9 +253,9 @@ export const PreventaBodegaPage: React.FC = () => {
   };
 
   const invalidateAllBodega = () => {
-    queryClient.invalidateQueries({ queryKey: ['preventa', 'bodega'] });
-    queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
-    queryClient.invalidateQueries({ queryKey: ['preventa', 'entregas'] });
+    queryClient.invalidateQueries({ queryKey: ["preventa", "bodega"] });
+    queryClient.invalidateQueries({ queryKey: ["preventa", "orders"] });
+    queryClient.invalidateQueries({ queryKey: ["preventa", "entregas"] });
     refetchOrders();
     refetchOverdue();
     if (detailOrderId) refetchDetail();
@@ -262,17 +267,24 @@ export const PreventaBodegaPage: React.FC = () => {
       if (res.updatedCount > 0) {
         toast.success(
           res.updatedCount === 1
-            ? '1 pedido pasó a preparación.'
+            ? "1 pedido pasó a preparación."
             : `${res.updatedCount} pedidos pasaron a preparación.`,
         );
       } else {
-        toast('Ninguno de los pedidos seleccionados estaba en estado Levantado.');
+        toast(
+          "Ninguno de los pedidos seleccionados estaba en estado Levantado.",
+        );
       }
       setSelectedIds([]);
       invalidateAllBodega();
     },
     onError: (err: any) => {
-      toast.error(extractPreventaApiError(err, 'No se pudieron pasar los pedidos a preparación.'));
+      toast.error(
+        extractPreventaApiError(
+          err,
+          "No se pudieron pasar los pedidos a preparación.",
+        ),
+      );
     },
   });
 
@@ -282,17 +294,22 @@ export const PreventaBodegaPage: React.FC = () => {
       if (res.updatedCount > 0) {
         toast.success(
           res.updatedCount === 1
-            ? '1 pedido quedó listo para entregar.'
+            ? "1 pedido quedó listo para entregar."
             : `${res.updatedCount} pedidos quedaron listos para entregar.`,
         );
       } else {
-        toast('Ninguno de los pedidos seleccionados estaba en preparación.');
+        toast("Ninguno de los pedidos seleccionados estaba en preparación.");
       }
       setSelectedIds([]);
       invalidateAllBodega();
     },
     onError: (err: any) => {
-      toast.error(extractPreventaApiError(err, 'No se pudieron marcar los pedidos como listos.'));
+      toast.error(
+        extractPreventaApiError(
+          err,
+          "No se pudieron marcar los pedidos como listos.",
+        ),
+      );
     },
   });
 
@@ -311,7 +328,12 @@ export const PreventaBodegaPage: React.FC = () => {
       invalidateAllBodega();
     },
     onError: (err: any) => {
-      toast.error(extractPreventaApiError(err, 'No se pudo guardar el ajuste de faltantes.'));
+      toast.error(
+        extractPreventaApiError(
+          err,
+          "No se pudo guardar el ajuste de faltantes.",
+        ),
+      );
     },
   });
 
@@ -321,11 +343,13 @@ export const PreventaBodegaPage: React.FC = () => {
     onSuccess: (cancelled) => {
       toast.success(`Pedido ${cancelled.orderNumber} cancelado.`);
       setIsCancelOpen(false);
-      setCancelReason('');
+      setCancelReason("");
       invalidateAllBodega();
     },
     onError: (err: any) => {
-      toast.error(extractPreventaApiError(err, 'No se pudo cancelar el pedido.'));
+      toast.error(
+        extractPreventaApiError(err, "No se pudo cancelar el pedido."),
+      );
     },
   });
 
@@ -340,7 +364,7 @@ export const PreventaBodegaPage: React.FC = () => {
         currentPreparedQty: it.preparedQty,
         preparedQtyStr: fmtQty(it.preparedQty),
         unitPrice: it.unitPrice,
-        reason: it.shortageReason || 'Sin stock',
+        reason: it.shortageReason || "Sin stock",
       })),
     );
     setIsAdjustingShortage(true);
@@ -355,7 +379,7 @@ export const PreventaBodegaPage: React.FC = () => {
     for (const line of shortageLines) {
       const parsed = Number(line.preparedQtyStr);
       if (
-        line.preparedQtyStr.trim() === '' ||
+        line.preparedQtyStr.trim() === "" ||
         !Number.isFinite(parsed) ||
         parsed < 0 ||
         parsed > line.currentPreparedQty
@@ -380,7 +404,9 @@ export const PreventaBodegaPage: React.FC = () => {
     e.preventDefault();
     if (!detailOrder) return;
     if (shortagePreview.hasInvalid) {
-      toast.error('Revisá las cantidades: cada línea debe estar entre 0 y lo preparado actual.');
+      toast.error(
+        "Revisá las cantidades: cada línea debe estar entre 0 y lo preparado actual.",
+      );
       return;
     }
 
@@ -392,11 +418,11 @@ export const PreventaBodegaPage: React.FC = () => {
       .map((line) => ({
         itemId: line.itemId,
         preparedQty: Math.round(Number(line.preparedQtyStr) * 1000) / 1000,
-        reason: line.reason.trim() || 'Sin stock',
+        reason: line.reason.trim() || "Sin stock",
       }));
 
     if (changedItems.length === 0) {
-      toast('No modificaste ninguna cantidad.');
+      toast("No modificaste ninguna cantidad.");
       return;
     }
 
@@ -407,15 +433,18 @@ export const PreventaBodegaPage: React.FC = () => {
     e.preventDefault();
     if (!detailOrder) return;
     if (!cancelReason.trim()) {
-      toast.error('Escribí el motivo de la cancelación.');
+      toast.error("Escribí el motivo de la cancelación.");
       return;
     }
-    cancelMutation.mutate({ orderId: detailOrder.id, reason: cancelReason.trim() });
+    cancelMutation.mutate({
+      orderId: detailOrder.id,
+      reason: cancelReason.trim(),
+    });
   };
 
   const activeRouteName = useMemo(() => {
-    if (!routeId) return 'Todas las rutas';
-    return routes.find((r) => r.id === routeId)?.name || 'Ruta seleccionada';
+    if (!routeId) return "Todas las rutas";
+    return routes.find((r) => r.id === routeId)?.name || "Ruta seleccionada";
   }, [routeId, routes]);
 
   const handlePrintLoadingList = async () => {
@@ -424,11 +453,13 @@ export const PreventaBodegaPage: React.FC = () => {
     setPrintDoc(null);
 
     try {
-      const targetDate = overdueOnly ? filteredOrders[0]?.deliveryDate || todayYmd : deliveryDate;
+      const targetDate = overdueOnly
+        ? filteredOrders[0]?.deliveryDate || todayYmd
+        : deliveryDate;
       const statusesParam =
-        statusFilter && ['RAISED', 'PREPARING', 'READY'].includes(statusFilter)
+        statusFilter && ["RAISED", "PREPARING", "READY"].includes(statusFilter)
           ? statusFilter
-          : 'RAISED,PREPARING,READY';
+          : "RAISED,PREPARING,READY";
       const loadingList = await getPreventaLoadingList({
         deliveryDate: targetDate,
         routeId: routeId || undefined,
@@ -436,19 +467,23 @@ export const PreventaBodegaPage: React.FC = () => {
       });
 
       const doc = buildLoadingListReportDocument({
-        businessName: business?.name || (user as any)?.business?.name || 'Tu negocio',
+        businessName:
+          business?.name || (user as any)?.business?.name || "Tu negocio",
         businessAddress: (business as any)?.address || null,
         businessPhone: (business as any)?.phone || null,
-        businessTaxId: (business as any)?.ruc || (business as any)?.taxId || null,
+        businessTaxId:
+          (business as any)?.ruc || (business as any)?.taxId || null,
         deliveryDate: loadingList.filters.deliveryDate || targetDate,
         routeName: activeRouteName,
         loadingList,
-        printedBy: user?.name || 'Encargado',
+        printedBy: user?.name || "Encargado",
         printedAt: formatManaguaNow(),
       });
       setPrintDoc(doc);
     } catch (err: any) {
-      toast.error(extractPreventaApiError(err, 'No se pudo cargar la lista de carga.'));
+      toast.error(
+        extractPreventaApiError(err, "No se pudo cargar la lista de carga."),
+      );
       setIsPrintModalOpen(false);
     } finally {
       setIsPreparingPrint(false);
@@ -458,11 +493,11 @@ export const PreventaBodegaPage: React.FC = () => {
   const handlePrintPickSheets = async () => {
     const targetOrders =
       selectedOrders.length > 0
-        ? selectedOrders.filter((o) => o.status !== 'CANCELLED')
-        : filteredOrders.filter((o) => o.status !== 'CANCELLED');
+        ? selectedOrders.filter((o) => o.status !== "CANCELLED")
+        : filteredOrders.filter((o) => o.status !== "CANCELLED");
 
     if (targetOrders.length === 0) {
-      toast.error('No hay pedidos activos en el filtro para imprimir hojas.');
+      toast.error("No hay pedidos activos en el filtro para imprimir hojas.");
       return;
     }
 
@@ -475,19 +510,28 @@ export const PreventaBodegaPage: React.FC = () => {
         targetOrders.map((o) => getPreventaPickSheet(o.id)),
       );
       const doc = buildPickSheetsReportDocument({
-        businessName: business?.name || (user as any)?.business?.name || 'Tu negocio',
+        businessName:
+          business?.name || (user as any)?.business?.name || "Tu negocio",
         businessAddress: (business as any)?.address || null,
         businessPhone: (business as any)?.phone || null,
-        businessTaxId: (business as any)?.ruc || (business as any)?.taxId || null,
-        deliveryDate: overdueOnly ? targetOrders[0]?.deliveryDate || todayYmd : deliveryDate,
+        businessTaxId:
+          (business as any)?.ruc || (business as any)?.taxId || null,
+        deliveryDate: overdueOnly
+          ? targetOrders[0]?.deliveryDate || todayYmd
+          : deliveryDate,
         routeName: activeRouteName,
         sheets,
-        printedBy: user?.name || 'Encargado',
+        printedBy: user?.name || "Encargado",
         printedAt: formatManaguaNow(),
       });
       setPrintDoc(doc);
     } catch (err: any) {
-      toast.error(extractPreventaApiError(err, 'No se pudieron preparar las hojas de pedido.'));
+      toast.error(
+        extractPreventaApiError(
+          err,
+          "No se pudieron preparar las hojas de pedido.",
+        ),
+      );
       setIsPrintModalOpen(false);
     } finally {
       setIsPreparingPrint(false);
@@ -497,7 +541,7 @@ export const PreventaBodegaPage: React.FC = () => {
   const canCancelOrder =
     detailOrder &&
     !isPreventaReadOnly &&
-    ['RAISED', 'PREPARING', 'READY'].includes(detailOrder.status);
+    ["RAISED", "PREPARING", "READY"].includes(detailOrder.status);
 
   return (
     <div className="max-w-7xl mx-auto space-y-5">
@@ -513,10 +557,14 @@ export const PreventaBodegaPage: React.FC = () => {
           className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-center gap-2.5">
-            <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0" />
+            <WarningCircle
+              size={18}
+              weight="fill"
+              className="text-amber-600 shrink-0"
+            />
             <span className="font-semibold">
               {overdueCount === 1
-                ? '1 pedido atrasado retiene existencias.'
+                ? "1 pedido atrasado retiene existencias."
                 : `${overdueCount} pedidos atrasados retienen existencias.`}
             </span>
           </div>
@@ -533,7 +581,7 @@ export const PreventaBodegaPage: React.FC = () => {
               type="button"
               onClick={() => {
                 setOverdueOnly(true);
-                setStatusFilter('');
+                setStatusFilter("");
               }}
               className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs cursor-pointer"
             >
@@ -581,8 +629,8 @@ export const PreventaBodegaPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     !overdueOnly && deliveryDate === todayYmd
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      ? "bg-gray-900 text-white border-gray-900"
+                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
                   }`}
                 >
                   Hoy
@@ -595,8 +643,8 @@ export const PreventaBodegaPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     !overdueOnly && deliveryDate === addDaysToYmd(todayYmd, 1)
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      ? "bg-gray-900 text-white border-gray-900"
+                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
                   }`}
                 >
                   Mañana
@@ -692,7 +740,7 @@ export const PreventaBodegaPage: React.FC = () => {
               <span>
                 {selectedOrders.length > 0
                   ? `Imprimir hojas (${selectedOrders.length})`
-                  : 'Imprimir hojas de pedido'}
+                  : "Imprimir hojas de pedido"}
               </span>
             </button>
           </div>
@@ -702,18 +750,26 @@ export const PreventaBodegaPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100">
           <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
             <p className="text-xs font-medium text-gray-500">Pedidos</p>
-            <p className="text-xl font-bold text-gray-900 mt-1">{summary.ordersCount}</p>
+            <p className="text-xl font-bold text-gray-900 mt-1">
+              {summary.ordersCount}
+            </p>
             <p className="text-xs text-gray-500 mt-0.5">
-              {overdueOnly ? 'Pedidos atrasados' : formatHumanDateYmd(deliveryDate)}
+              {overdueOnly
+                ? "Pedidos atrasados"
+                : formatHumanDateYmd(deliveryDate)}
             </p>
           </div>
           <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
             <p className="text-xs font-medium text-gray-500">Clientes</p>
-            <p className="text-xl font-bold text-gray-900 mt-1">{summary.customersCount}</p>
+            <p className="text-xl font-bold text-gray-900 mt-1">
+              {summary.customersCount}
+            </p>
             <p className="text-xs text-gray-500 mt-0.5">{activeRouteName}</p>
           </div>
           <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
-            <p className="text-xs font-medium text-gray-500">Total en córdobas</p>
+            <p className="text-xs font-medium text-gray-500">
+              Total en córdobas
+            </p>
             <p className="text-xl font-bold text-gray-900 mt-1 font-mono">
               {formatCordobas(summary.total)}
             </p>
@@ -724,47 +780,56 @@ export const PreventaBodegaPage: React.FC = () => {
 
       {/* Barra de acciones en lote */}
       {selectedIds.length > 0 && !isPreventaReadOnly && (
-        <div className="bg-gray-900 text-white rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-semibold">
-            {selectedIds.length === 1
-              ? '1 pedido seleccionado'
-              : `${selectedIds.length} pedidos seleccionados`}
+        <div className="bg-gray-900 text-white rounded-2xl px-4 py-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs font-semibold">
+              {selectedIds.length === 1
+                ? "1 pedido seleccionado"
+                : `${selectedIds.length} pedidos seleccionados`}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={
+                  selectedRaisedIds.length === 0 || prepareMutation.isPending
+                }
+                onClick={() => prepareMutation.mutate(selectedRaisedIds)}
+                className="px-3.5 py-2 rounded-xl bg-white text-gray-900 hover:bg-gray-100 disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {prepareMutation.isPending ? (
+                  <CircleNotch size={14} className="animate-spin" />
+                ) : (
+                  <Package size={15} weight="bold" />
+                )}
+                <span>Pasar a preparación ({selectedRaisedIds.length})</span>
+              </button>
+              <button
+                type="button"
+                disabled={
+                  selectedPreparingIds.length === 0 || readyMutation.isPending
+                }
+                onClick={() => readyMutation.mutate(selectedPreparingIds)}
+                className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {readyMutation.isPending ? (
+                  <CircleNotch size={14} className="animate-spin" />
+                ) : (
+                  <CheckCircle size={15} weight="bold" />
+                )}
+                <span>Marcar listos ({selectedPreparingIds.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds([])}
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium cursor-pointer"
+              >
+                Limpiar
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={selectedRaisedIds.length === 0 || prepareMutation.isPending}
-              onClick={() => prepareMutation.mutate(selectedRaisedIds)}
-              className="px-3.5 py-2 rounded-xl bg-white text-gray-900 hover:bg-gray-100 disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              {prepareMutation.isPending ? (
-                <CircleNotch size={14} className="animate-spin" />
-              ) : (
-                <Package size={15} weight="bold" />
-              )}
-              <span>Pasar a preparación ({selectedRaisedIds.length})</span>
-            </button>
-            <button
-              type="button"
-              disabled={selectedPreparingIds.length === 0 || readyMutation.isPending}
-              onClick={() => readyMutation.mutate(selectedPreparingIds)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              {readyMutation.isPending ? (
-                <CircleNotch size={14} className="animate-spin" />
-              ) : (
-                <CheckCircle size={15} weight="bold" />
-              )}
-              <span>Marcar listos ({selectedPreparingIds.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds([])}
-              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium cursor-pointer"
-            >
-              Limpiar
-            </button>
-          </div>
+          <p className="text-xs text-gray-300">
+            Marcá listo el pedido cuando ya esté cargado en el camión.
+          </p>
         </div>
       )}
 
@@ -782,7 +847,8 @@ export const PreventaBodegaPage: React.FC = () => {
               No hay pedidos para este filtro
             </p>
             <p className="text-xs text-gray-500">
-              Probá cambiar la fecha de entrega, la ruta, el vendedor o el estado.
+              Probá cambiar la fecha de entrega, la ruta, el vendedor o el
+              estado.
             </p>
           </div>
         ) : (
@@ -812,13 +878,15 @@ export const PreventaBodegaPage: React.FC = () => {
               <tbody className="divide-y divide-gray-100 text-xs">
                 {filteredOrders.map((order) => {
                   const isChecked = selectedIds.includes(order.id);
-                  const hasShortage = order.items.some((it) => it.preparedQty < it.orderedQty);
+                  const hasShortage = order.items.some(
+                    (it) => it.preparedQty < it.orderedQty,
+                  );
                   return (
                     <tr
                       key={order.id}
                       onClick={() => setDetailOrderId(order.id)}
                       className={`hover:bg-gray-50/90 transition-colors cursor-pointer ${
-                        isChecked ? 'bg-gray-50' : ''
+                        isChecked ? "bg-gray-50" : ""
                       }`}
                     >
                       <td
@@ -836,12 +904,16 @@ export const PreventaBodegaPage: React.FC = () => {
                         />
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-bold text-gray-900 font-mono">{order.orderNumber}</div>
-                        <div className="text-xs text-gray-500">{order.deliveryDate}</div>
+                        <div className="font-bold text-gray-900 font-mono">
+                          {order.orderNumber}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {order.deliveryDate}
+                        </div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-semibold text-gray-900">
-                          {order.customer?.name || 'Cliente'}
+                          {order.customer?.name || "Cliente"}
                         </div>
                         {hasShortage && (
                           <span className="text-xs font-medium text-amber-700">
@@ -850,9 +922,11 @@ export const PreventaBodegaPage: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-3 text-gray-700">
-                        {order.routeName || 'Sin ruta'}
+                        {order.routeName || "Sin ruta"}
                       </td>
-                      <td className="py-3 px-3 text-gray-700">{order.sellerName}</td>
+                      <td className="py-3 px-3 text-gray-700">
+                        {order.sellerName}
+                      </td>
                       <td className="py-3 px-3 text-right font-mono text-gray-700">
                         {order.items.length}
                       </td>
@@ -894,7 +968,7 @@ export const PreventaBodegaPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <h2 className="text-base font-bold text-gray-900 font-mono">
-                    {detailOrder?.orderNumber || 'Pedido'}
+                    {detailOrder?.orderNumber || "Pedido"}
                   </h2>
                   {detailOrder && (
                     <span
@@ -908,8 +982,9 @@ export const PreventaBodegaPage: React.FC = () => {
                 </div>
                 {detailOrder && (
                   <p className="text-xs text-gray-500 mt-1">
-                    {detailOrder.customer?.name || 'Cliente'} · Ruta:{' '}
-                    {detailOrder.routeName || 'Sin ruta'} · Vendedor: {detailOrder.sellerName}
+                    {detailOrder.customer?.name || "Cliente"} · Ruta:{" "}
+                    {detailOrder.routeName || "Sin ruta"} · Vendedor:{" "}
+                    {detailOrder.sellerName}
                   </p>
                 )}
               </div>
@@ -934,11 +1009,16 @@ export const PreventaBodegaPage: React.FC = () => {
                 /* Formulario de ajuste de faltantes */
                 <form onSubmit={handleSaveShortage} className="space-y-4">
                   <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-                    <SlidersHorizontal size={18} className="text-amber-700 shrink-0 mt-0.5" />
+                    <SlidersHorizontal
+                      size={18}
+                      className="text-amber-700 shrink-0 mt-0.5"
+                    />
                     <div>
                       <p className="font-semibold">Ajustar faltantes</p>
                       <p className="mt-0.5">
-                        Indicá cuánto sale realmente de bodega por cada producto. Las unidades que no salgan se liberan del inventario al guardar.
+                        Indicá cuánto sale realmente de bodega por cada
+                        producto. Las unidades que no salgan se liberan del
+                        inventario al guardar.
                       </p>
                     </div>
                   </div>
@@ -951,24 +1031,31 @@ export const PreventaBodegaPage: React.FC = () => {
                           <th className="py-2.5 px-3 text-right">Pedido</th>
                           <th className="py-2.5 px-3 text-right w-28">Sale</th>
                           <th className="py-2.5 px-3 w-48">Motivo</th>
-                          <th className="py-2.5 px-3 text-right">Nuevo subtotal</th>
+                          <th className="py-2.5 px-3 text-right">
+                            Nuevo subtotal
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
                         {shortageLines.map((line, idx) => {
                           const qty = Number(line.preparedQtyStr);
                           const valid =
-                            line.preparedQtyStr.trim() !== '' &&
+                            line.preparedQtyStr.trim() !== "" &&
                             Number.isFinite(qty) &&
                             qty >= 0 &&
                             qty <= line.currentPreparedQty;
-                          const sub = valid ? Math.round(qty * line.unitPrice * 100) / 100 : 0;
+                          const sub = valid
+                            ? Math.round(qty * line.unitPrice * 100) / 100
+                            : 0;
                           return (
                             <tr key={line.itemId}>
                               <td className="py-2.5 px-3">
-                                <p className="font-semibold text-gray-900">{line.productName}</p>
+                                <p className="font-semibold text-gray-900">
+                                  {line.productName}
+                                </p>
                                 <p className="text-xs text-gray-500">
-                                  {line.unitName} · {formatCordobas(line.unitPrice)}
+                                  {line.unitName} ·{" "}
+                                  {formatCordobas(line.unitPrice)}
                                 </p>
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono text-gray-700">
@@ -986,14 +1073,16 @@ export const PreventaBodegaPage: React.FC = () => {
                                     const val = e.target.value;
                                     setShortageLines((prev) =>
                                       prev.map((item, i) =>
-                                        i === idx ? { ...item, preparedQtyStr: val } : item,
+                                        i === idx
+                                          ? { ...item, preparedQtyStr: val }
+                                          : item,
                                       ),
                                     );
                                   }}
                                   className={`w-full px-2.5 py-1.5 rounded-lg border text-right font-mono text-xs font-semibold focus:outline-none ${
                                     valid
-                                      ? 'border-gray-300 focus:border-gray-900'
-                                      : 'border-red-400 bg-red-50 text-red-800'
+                                      ? "border-gray-300 focus:border-gray-900"
+                                      : "border-red-400 bg-red-50 text-red-800"
                                   }`}
                                 />
                               </td>
@@ -1007,7 +1096,9 @@ export const PreventaBodegaPage: React.FC = () => {
                                     const val = e.target.value;
                                     setShortageLines((prev) =>
                                       prev.map((item, i) =>
-                                        i === idx ? { ...item, reason: val } : item,
+                                        i === idx
+                                          ? { ...item, reason: val }
+                                          : item,
                                       ),
                                     );
                                   }}
@@ -1029,13 +1120,13 @@ export const PreventaBodegaPage: React.FC = () => {
                   <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="space-y-0.5">
                       <p className="text-gray-500">
-                        Total actual:{' '}
+                        Total actual:{" "}
                         <span className="font-mono font-semibold text-gray-800">
                           {formatCordobas(detailOrder.total)}
                         </span>
                       </p>
                       <p className="text-gray-900 font-semibold text-sm">
-                        Nuevo total:{' '}
+                        Nuevo total:{" "}
                         <span className="font-mono font-bold">
                           {formatCordobas(shortagePreview.newTotal)}
                         </span>
@@ -1073,16 +1164,18 @@ export const PreventaBodegaPage: React.FC = () => {
                     <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
                       <p className="text-gray-500">Fecha de entrega</p>
                       <p className="font-semibold text-gray-900 mt-0.5">
-                        {formatHumanDateYmd(detailOrder.deliveryDate)} ({detailOrder.deliveryDate})
+                        {formatHumanDateYmd(detailOrder.deliveryDate)} (
+                        {detailOrder.deliveryDate})
                       </p>
                     </div>
                     <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
                       <p className="text-gray-500">Condición de pago</p>
                       <p className="font-semibold text-gray-900 mt-0.5">
                         {formatPaymentCondition(detailOrder.paymentCondition)}
-                        {detailOrder.paymentCondition === 'CREDITO' && detailOrder.creditTermDays
+                        {detailOrder.paymentCondition === "CREDITO" &&
+                        detailOrder.creditTermDays
                           ? ` (${detailOrder.creditTermDays} días)`
-                          : ''}
+                          : ""}
                       </p>
                     </div>
                     <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
@@ -1092,7 +1185,8 @@ export const PreventaBodegaPage: React.FC = () => {
                       </p>
                       {detailOrder.deliveredTotal !== null && (
                         <p className="text-xs text-emerald-700 font-medium mt-0.5">
-                          Entregado: {formatCordobas(detailOrder.deliveredTotal)}
+                          Entregado:{" "}
+                          {formatCordobas(detailOrder.deliveredTotal)}
                         </p>
                       )}
                     </div>
@@ -1107,7 +1201,9 @@ export const PreventaBodegaPage: React.FC = () => {
 
                   {detailOrder.cancelReason && (
                     <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
-                      <span className="font-semibold">Motivo de cancelación: </span>
+                      <span className="font-semibold">
+                        Motivo de cancelación:{" "}
+                      </span>
                       {detailOrder.cancelReason}
                     </div>
                   )}
@@ -1132,7 +1228,9 @@ export const PreventaBodegaPage: React.FC = () => {
                             <th className="py-2.5 px-3 text-right">Pedido</th>
                             <th className="py-2.5 px-3 text-right">Sale</th>
                             {detailOrder.deliveredTotal !== null && (
-                              <th className="py-2.5 px-3 text-right">Entregado</th>
+                              <th className="py-2.5 px-3 text-right">
+                                Entregado
+                              </th>
                             )}
                             <th className="py-2.5 px-3 text-right">Precio</th>
                             <th className="py-2.5 px-3 text-right">Subtotal</th>
@@ -1144,13 +1242,19 @@ export const PreventaBodegaPage: React.FC = () => {
                             return (
                               <tr key={it.id}>
                                 <td className="py-2.5 px-3">
-                                  <p className="font-semibold text-gray-900">{it.productName}</p>
-                                  <p className="text-xs text-gray-500">{it.unitName}</p>
+                                  <p className="font-semibold text-gray-900">
+                                    {it.productName}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    {it.unitName}
+                                  </p>
                                   {hasShortage && (
                                     <p className="text-xs font-medium text-amber-700 mt-0.5">
-                                      Ajuste: pedido {fmtQty(it.orderedQty)}, salen{' '}
-                                      {fmtQty(it.preparedQty)}
-                                      {it.shortageReason ? ` · ${it.shortageReason}` : ''}
+                                      Ajuste: pedido {fmtQty(it.orderedQty)},
+                                      salen {fmtQty(it.preparedQty)}
+                                      {it.shortageReason
+                                        ? ` · ${it.shortageReason}`
+                                        : ""}
                                     </p>
                                   )}
                                 </td>
@@ -1162,7 +1266,9 @@ export const PreventaBodegaPage: React.FC = () => {
                                 </td>
                                 {detailOrder.deliveredTotal !== null && (
                                   <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
-                                    {it.deliveredQty !== null ? fmtQty(it.deliveredQty) : '—'}
+                                    {it.deliveredQty !== null
+                                      ? fmtQty(it.deliveredQty)
+                                      : "—"}
                                   </td>
                                 )}
                                 <td className="py-2.5 px-3 text-right font-mono text-gray-700">
@@ -1187,13 +1293,16 @@ export const PreventaBodegaPage: React.FC = () => {
                       </h3>
                       <div className="rounded-xl bg-gray-50 border border-gray-200/80 divide-y divide-gray-200/70">
                         {detailOrder.events.map((ev) => (
-                          <div key={ev.id} className="p-3 text-xs flex items-start justify-between gap-3">
+                          <div
+                            key={ev.id}
+                            className="p-3 text-xs flex items-start justify-between gap-3"
+                          >
                             <div>
                               <span className="font-semibold text-gray-900">
                                 {formatPreorderStatus(ev.toStatus)}
                               </span>
                               <p className="text-gray-600 mt-0.5">
-                                {ev.note || 'Actualización'} · {ev.actorName}
+                                {ev.note || "Actualización"} · {ev.actorName}
                               </p>
                             </div>
                             <span className="text-xs text-gray-500 shrink-0">
@@ -1261,7 +1370,7 @@ export const PreventaBodegaPage: React.FC = () => {
                       <span>Cancelar pedido</span>
                     </button>
                   )}
-                  {detailOrder.status !== 'CANCELLED' && (
+                  {detailOrder.status !== "CANCELLED" && (
                     <button
                       type="button"
                       onClick={async () => {
@@ -1269,25 +1378,35 @@ export const PreventaBodegaPage: React.FC = () => {
                         setIsPreparingPrint(true);
                         setPrintDoc(null);
                         try {
-                          const sheet = await getPreventaPickSheet(detailOrder.id);
+                          const sheet = await getPreventaPickSheet(
+                            detailOrder.id,
+                          );
                           setPrintDoc(
                             buildPickSheetsReportDocument({
                               businessName:
-                                business?.name || (user as any)?.business?.name || 'Tu negocio',
-                              businessAddress: (business as any)?.address || null,
+                                business?.name ||
+                                (user as any)?.business?.name ||
+                                "Tu negocio",
+                              businessAddress:
+                                (business as any)?.address || null,
                               businessPhone: (business as any)?.phone || null,
                               businessTaxId:
-                                (business as any)?.ruc || (business as any)?.taxId || null,
+                                (business as any)?.ruc ||
+                                (business as any)?.taxId ||
+                                null,
                               deliveryDate: sheet.deliveryDate,
-                              routeName: sheet.route?.name || 'Sin ruta',
+                              routeName: sheet.route?.name || "Sin ruta",
                               sheets: [sheet],
-                              printedBy: user?.name || 'Encargado',
+                              printedBy: user?.name || "Encargado",
                               printedAt: formatManaguaNow(),
                             }),
                           );
                         } catch (err: any) {
                           toast.error(
-                            extractPreventaApiError(err, 'No se pudo cargar la hoja de pedido.'),
+                            extractPreventaApiError(
+                              err,
+                              "No se pudo cargar la hoja de pedido.",
+                            ),
                           );
                           setIsPrintModalOpen(false);
                         } finally {
@@ -1303,7 +1422,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {!isPreventaReadOnly && detailOrder.status === 'RAISED' && (
+                  {!isPreventaReadOnly && detailOrder.status === "RAISED" && (
                     <button
                       type="button"
                       disabled={prepareMutation.isPending}
@@ -1315,27 +1434,32 @@ export const PreventaBodegaPage: React.FC = () => {
                     </button>
                   )}
 
-                  {!isPreventaReadOnly && detailOrder.status === 'PREPARING' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={openAdjustShortage}
-                        className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <SlidersHorizontal size={15} weight="bold" />
-                        <span>Ajustar faltantes</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={readyMutation.isPending}
-                        onClick={() => readyMutation.mutate([detailOrder.id])}
-                        className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <CheckCircle size={15} weight="bold" />
-                        <span>Marcar listo</span>
-                      </button>
-                    </>
-                  )}
+                  {!isPreventaReadOnly &&
+                    detailOrder.status === "PREPARING" && (
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <span className="text-xs text-gray-500">
+                          Marcá listo el pedido cuando ya esté cargado en el
+                          camión.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={openAdjustShortage}
+                          className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <SlidersHorizontal size={15} weight="bold" />
+                          <span>Ajustar faltantes</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={readyMutation.isPending}
+                          onClick={() => readyMutation.mutate([detailOrder.id])}
+                          className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle size={15} weight="bold" />
+                          <span>Marcar listo</span>
+                        </button>
+                      </div>
+                    )}
                 </div>
               </div>
             )}

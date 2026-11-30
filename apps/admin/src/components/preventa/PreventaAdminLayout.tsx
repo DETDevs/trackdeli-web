@@ -15,7 +15,7 @@ function getPreventaSubtitle(pathname: string): string {
     return 'Prepará pedidos, ajustá faltantes e imprimí listas de carga y hojas de pedido.';
   }
   if (pathname.startsWith('/preventa/entregas')) {
-    return 'Registrá entregas de contado o a crédito y generá el comprobante normal de venta.';
+    return 'Cuando regrese el camión, registrá qué recibió cada cliente y cómo pagó. Así se genera el comprobante normal de venta.';
   }
   if (pathname.startsWith('/preventa/reportes')) {
     return 'Consultá ventas por vendedor, cumplimiento de visitas, cartera por ruta, productos y faltantes.';

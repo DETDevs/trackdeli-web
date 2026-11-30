@@ -525,7 +525,7 @@ export const PreventaEntregasPage: React.FC = () => {
     <div className="max-w-7xl mx-auto space-y-5">
       {!isCajero ? (
         <PreventaSubNav
-          subtitle="Registrá entregas de contado o a crédito y generá el comprobante normal de venta."
+          subtitle="Cuando regrese el camión, registrá qué recibió cada cliente y cómo pagó. Así se genera el comprobante normal de venta."
           isReadOnly={isPreventaReadOnly}
         />
       ) : (
@@ -534,7 +534,7 @@ export const PreventaEntregasPage: React.FC = () => {
             Entregas de preventa
           </h1>
           <p className="text-[13px] text-gray-500">
-            Pedidos listos para entregar. Registrá el cobro o marcá los no entregados.
+            Cuando regrese el camión, registrá qué recibió cada cliente y cómo pagó. Así se genera el comprobante normal de venta.
           </p>
         </div>
       )}
@@ -657,6 +657,12 @@ export const PreventaEntregasPage: React.FC = () => {
           <span className="font-bold text-gray-900">{filteredOrders.length}</span>{' '}
           {filteredOrders.length === 1 ? 'pedido listo para entregar' : 'pedidos listos para entregar'}
         </div>
+      </div>
+
+      {/* Aviso discreto arriba de la lista */}
+      <div className="px-3.5 py-2.5 rounded-xl bg-gray-100/90 border border-gray-200/80 text-xs text-gray-700 flex items-center gap-2">
+        <Truck size={15} weight="bold" className="text-gray-600 shrink-0" />
+        <span>Confirmá la entrega solo cuando el camión regrese.</span>
       </div>
 
       {/* Lista de pedidos listos para entregar */}
@@ -805,8 +811,11 @@ export const PreventaEntregasPage: React.FC = () => {
             <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-gray-900">
-                  Entregar {deliveringOrder.orderNumber}
+                  Registrar entrega · {deliveringOrder.orderNumber}
                 </h2>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Registrá lo que recibió el cliente cuando regrese el camión.
+                </p>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {deliveringOrder.customer?.name || 'Cliente'} · Ruta:{' '}
                   {deliveringOrder.routeName || 'Sin ruta'}
@@ -826,15 +835,20 @@ export const PreventaEntregasPage: React.FC = () => {
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
               {/* Líneas con cantidad "Entregado" editable */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-gray-700">
-                    Productos a entregar
+                    Cantidad que recibió el cliente (0 a lo preparado)
                   </h3>
-                  {deliverCalc.isPartial && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
-                      Entrega parcial
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-gray-500">
+                      Si recibió menos, queda como entrega parcial y lo que regresó en el camión vuelve al inventario.
                     </span>
-                  )}
+                    {deliverCalc.isPartial && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                        Entrega parcial
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="border border-gray-200 rounded-xl overflow-hidden">
@@ -1186,7 +1200,7 @@ export const PreventaEntregasPage: React.FC = () => {
                   maxLength={300}
                   value={deliverNotes}
                   onChange={(e) => setDeliverNotes(e.target.value)}
-                  placeholder="Ej.: Recibió doña María en el mostrador"
+                  placeholder="Ej. Camión M 123, chofer Juan"
                   className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs focus:outline-none focus:border-gray-900"
                 />
               </div>
@@ -1242,7 +1256,7 @@ export const PreventaEntregasPage: React.FC = () => {
                 ) : (
                   <Package size={15} weight="bold" />
                 )}
-                <span>Confirmar entrega</span>
+                <span>Confirmar entrega ({formatCordobas(deliverCalc.totalNio)})</span>
               </button>
             </div>
           </form>
@@ -1322,7 +1336,7 @@ export const PreventaEntregasPage: React.FC = () => {
               </div>
 
               <p className="text-xs text-gray-500">
-                Al confirmar, las existencias reservadas de este pedido se liberan al inventario.
+                Usalo si el cliente no recibió nada. El producto vuelve al inventario.
               </p>
             </div>
 
