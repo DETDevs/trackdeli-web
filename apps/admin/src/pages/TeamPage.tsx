@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getMyBusiness } from 'api-client';
+import { useMyProducts } from '../hooks/useMyProducts';
+import { useAuthStore } from '../store/auth.store';
 import {
   Plus,
   Users,
@@ -36,6 +38,8 @@ const initials = (name: string) =>
     .toUpperCase() || 'U';
 
 export const TeamPage = () => {
+  const currentUser = useAuthStore((s) => s.user);
+  const { hasPreventa } = useMyProducts(currentUser?.role !== 'SUPERADMIN');
   const { data: business, isLoading: isLoadingBusiness } = useQuery({
     queryKey: ['business', 'me'],
     queryFn: getMyBusiness,
@@ -114,9 +118,21 @@ export const TeamPage = () => {
           <h1 className="text-xl font-semibold text-gray-900">Mi Equipo</h1>
           <p className="text-sm text-gray-500 mt-1">
             {twoStepSaleEnabled
-              ? 'Personal, cajeros y vendedores autorizados para operar el punto de venta (POS)'
+              ? 'Personal, cajeros y vendedores de mostrador autorizados para operar el punto de venta (POS)'
               : 'Personal y cajeros autorizados para operar el punto de venta (POS)'}
           </p>
+          {hasPreventa && (
+            <p className="text-xs text-gray-600 mt-1.5">
+              Los vendedores de ruta se crean en{' '}
+              <Link
+                to="/preventa/vendedores"
+                className="font-semibold text-gray-900 underline hover:text-gray-700"
+              >
+                Preventa → Vendedores
+              </Link>
+              .
+            </p>
+          )}
         </div>
         <button
           id="btn-add-cajero"
@@ -336,7 +352,7 @@ export const TeamPage = () => {
                       ) : user.role === 'VENDEDOR' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70">
                           <Tag size={13} className="text-amber-700" />
-                          Vendedor
+                          Vendedor de mostrador
                         </span>
                       ) : user.role === 'CAJERO' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/70">
@@ -421,6 +437,7 @@ export const TeamPage = () => {
       <CreateCajeroModal
         isOpen={isCreateOpen}
         twoStepSaleEnabled={twoStepSaleEnabled}
+        hasPreventa={hasPreventa}
         onClose={() => setIsCreateOpen(false)}
         onSuccess={handleCreateSuccess}
       />

@@ -15,6 +15,7 @@ import {
   CheckCircle,
   Clock,
   X,
+  ShoppingCartSimple,
 } from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import {
@@ -65,6 +66,7 @@ import {
   type SellerCustomerViewModel,
 } from '../../components/preventa/SellerCustomerDetailSheet';
 import { SellerNewCustomerSheet } from '../../components/preventa/SellerNewCustomerSheet';
+import { SellerOrderCustomerPickerModal } from '../../components/preventa/SellerOrderCustomerPickerModal';
 import { SellerMobileBottomNav } from '../../components/preventa/SellerMobileBottomNav';
 import { PreorderStockConflictModal } from '../../components/preventa/PreorderStockConflictModal';
 
@@ -108,6 +110,7 @@ export const PreventaHomePage: React.FC = () => {
 
   const [selectedCustomer, setSelectedCustomer] = useState<SellerCustomerViewModel | null>(null);
   const [isNewCustomerOpen, setIsNewCustomerOpen] = useState(false);
+  const [isOrderPickerOpen, setIsOrderPickerOpen] = useState(false);
   const [draftVersion, setDraftVersion] = useState(0);
 
   // Revisión de pedido local en conflicto INSUFFICIENT_STOCK al reconectar
@@ -695,45 +698,56 @@ export const PreventaHomePage: React.FC = () => {
           )}
         </section>
 
-        {/* Buscador "Buscar otro cliente tuyo" y "+ Cliente nuevo" */}
+        {/* Acción principal fija y visible: Nuevo pedido + buscador + Cliente nuevo */}
         <div className="flex flex-col gap-2">
-          <div className="relative w-full">
-            <MagnifyingGlass
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Buscar otro cliente tuyo"
-              className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
-            />
-            {searchInput && (
+          <button
+            type="button"
+            onClick={() => setIsOrderPickerOpen(true)}
+            className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+          >
+            <ShoppingCartSimple size={18} weight="bold" />
+            <span>Nuevo pedido</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <MagnifyingGlass
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Buscar otro cliente tuyo"
+                className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setDebouncedSearch('');
+                  }}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+
+            {allowSellerCreateCustomers && (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchInput('');
-                  setDebouncedSearch('');
-                }}
-                aria-label="Limpiar búsqueda"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+                onClick={() => setIsNewCustomerOpen(true)}
+                className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-900 text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
               >
-                <X size={15} />
+                <Plus size={15} weight="bold" />
+                <span>Cliente nuevo</span>
               </button>
             )}
           </div>
-
-          {allowSellerCreateCustomers && (
-            <button
-              type="button"
-              onClick={() => setIsNewCustomerOpen(true)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Plus size={15} weight="bold" />
-              <span>Cliente nuevo</span>
-            </button>
-          )}
         </div>
 
         {/* Resultados de búsqueda fuera de ruta */}
@@ -845,13 +859,22 @@ export const PreventaHomePage: React.FC = () => {
                 <span>Cargando tu ruta…</span>
               </div>
             ) : routeCustomers.length === 0 ? (
-              <section className="bg-white rounded-2xl border border-gray-200/80 p-6 text-center space-y-3">
+              <section className="bg-white rounded-2xl border border-gray-200/80 p-6 text-center space-y-3.5">
                 <div className="w-12 h-12 rounded-2xl bg-gray-100 text-gray-700 flex items-center justify-center mx-auto">
                   <MapPinLine size={24} />
                 </div>
                 <p className="text-sm font-medium text-gray-800 leading-relaxed">
-                  Hoy no tenés ruta asignada. Podés buscar un cliente tuyo.
+                  Hoy no tenés ruta asignada. Tocá <strong>Nuevo pedido</strong> para buscar un
+                  cliente tuyo.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setIsOrderPickerOpen(true)}
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <ShoppingCartSimple size={16} weight="bold" />
+                  <span>Nuevo pedido</span>
+                </button>
               </section>
             ) : filteredRouteCustomers.length === 0 ? (
               <section className="bg-white rounded-2xl border border-gray-200/80 p-6 text-center text-xs text-gray-500">
@@ -908,14 +931,21 @@ export const PreventaHomePage: React.FC = () => {
                   const hasOverdue = (c.creditSummary?.overdueCount ?? 0) > 0;
 
                   return (
-                    <button
+                    <div
                       key={c.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelectedCustomer(c)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedCustomer(c);
+                        }
+                      }}
                       className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
                     >
-                      <div className="flex items-start justify-between gap-2.5">
-                        <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
                           <span
                             className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${
                               isVisited
@@ -941,10 +971,21 @@ export const PreventaHomePage: React.FC = () => {
                             )}
                           </div>
                         </div>
-                        <CaretRight size={16} className="text-gray-400 shrink-0 mt-1" />
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/preventa/pedido/nuevo?customerId=${encodeURIComponent(c.id)}`);
+                          }}
+                          className="min-h-[44px] px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <ShoppingCartSimple size={15} weight="bold" />
+                          <span>Pedido</span>
+                        </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-gray-100">
+                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-gray-100">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${statusTone}`}
                         >
@@ -954,24 +995,27 @@ export const PreventaHomePage: React.FC = () => {
                           <span>{statusText}</span>
                         </span>
 
-                        {c.creditSummary && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-semibold text-gray-800">
-                              Saldo: {formatCordobas(c.creditSummary.balance)}
-                            </span>
-                            {hasOverdue && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
-                                <WarningCircle size={12} weight="fill" />
-                                <span>
-                                  {c.creditSummary.overdueCount} vencida
-                                  {c.creditSummary.overdueCount === 1 ? '' : 's'}
-                                </span>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {c.creditSummary && (
+                            <>
+                              <span className="text-xs font-semibold text-gray-800">
+                                Saldo: {formatCordobas(c.creditSummary.balance)}
                               </span>
-                            )}
-                          </div>
-                        )}
+                              {hasOverdue && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                                  <WarningCircle size={12} weight="fill" />
+                                  <span>
+                                    {c.creditSummary.overdueCount} vencida
+                                    {c.creditSummary.overdueCount === 1 ? '' : 's'}
+                                  </span>
+                                </span>
+                              )}
+                            </>
+                          )}
+                          <CaretRight size={15} className="text-gray-400 shrink-0" />
+                        </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1019,6 +1063,24 @@ export const PreventaHomePage: React.FC = () => {
         onCustomerUpdated={handleCustomerUpdated}
       />
 
+      {/* Buscador de clientes al tocar "Nuevo pedido" */}
+      <SellerOrderCustomerPickerModal
+        isOpen={isOrderPickerOpen}
+        businessId={businessId}
+        isOnline={isOnline}
+        todayCustomers={routeCustomers}
+        allowCreateCustomer={allowSellerCreateCustomers}
+        onClose={() => setIsOrderPickerOpen(false)}
+        onSelectCustomer={(custId) => {
+          setIsOrderPickerOpen(false);
+          navigate(`/preventa/pedido/nuevo?customerId=${encodeURIComponent(custId)}`);
+        }}
+        onCreateCustomer={() => {
+          setIsOrderPickerOpen(false);
+          setIsNewCustomerOpen(true);
+        }}
+      />
+
       {/* Hoja Cliente nuevo */}
       <SellerNewCustomerSheet
         isOpen={isNewCustomerOpen}
@@ -1026,6 +1088,11 @@ export const PreventaHomePage: React.FC = () => {
         onCreated={() => {
           queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
           queryClient.invalidateQueries({ queryKey: ['preventa', 'seller-search'] });
+          queryClient.invalidateQueries({ queryKey: ['preventa', 'seller-all-customers'] });
+        }}
+        onStartOrder={(created) => {
+          setIsNewCustomerOpen(false);
+          navigate(`/preventa/pedido/nuevo?customerId=${encodeURIComponent(created.id)}`);
         }}
       />
 

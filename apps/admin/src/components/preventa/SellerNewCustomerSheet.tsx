@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { X, Crosshair, CircleNotch, WarningCircle, MapPin } from '@phosphor-icons/react';
+import {
+  X,
+  Crosshair,
+  CircleNotch,
+  WarningCircle,
+  MapPin,
+  CheckCircle,
+  ShoppingCartSimple,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import { createPreventaCustomer, type PreventaCustomer } from 'api-client';
 import { extractPreventaApiError } from '../../utils/preventaFormatters';
@@ -8,12 +16,14 @@ interface SellerNewCustomerSheetProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (created: PreventaCustomer) => void;
+  onStartOrder?: (created: PreventaCustomer) => void;
 }
 
 export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
   isOpen,
   onClose,
   onCreated,
+  onStartOrder,
 }) => {
   const [name, setName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -26,6 +36,7 @@ export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
   const [isLocating, setIsLocating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [createdCustomer, setCreatedCustomer] = useState<PreventaCustomer | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -40,6 +51,7 @@ export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
     setErrorMsg(null);
     setIsSubmitting(false);
     setIsLocating(false);
+    setCreatedCustomer(null);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -90,9 +102,13 @@ export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
         latitude,
         longitude,
       });
-      toast.success('Listo. Tu encargado lo va a revisar.');
       onCreated(created);
-      onClose();
+      if (onStartOrder) {
+        setCreatedCustomer(created);
+      } else {
+        toast.success('Listo. Tu encargado lo va a revisar.');
+        onClose();
+      }
     } catch (err: any) {
       const msg = extractPreventaApiError(err, 'No se pudo guardar el cliente nuevo.');
       setErrorMsg(msg);
@@ -126,10 +142,40 @@ export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="flex-1 overflow-y-auto p-4 space-y-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-        >
+        {createdCustomer ? (
+          <div className="p-5 space-y-4 text-center pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+              <CheckCircle size={28} weight="fill" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-base font-semibold text-gray-900">{createdCustomer.name}</p>
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Listo. Tu encargado lo va a revisar. Ya podés levantarle un pedido si lo necesitás.
+              </p>
+            </div>
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onStartOrder?.(createdCustomer)}
+                className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <ShoppingCartSimple size={18} weight="bold" />
+                <span>Levantarle pedido ahora</span>
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold cursor-pointer"
+              >
+                Volver a mi ruta
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="flex-1 overflow-y-auto p-4 space-y-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
           {errorMsg && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
@@ -279,6 +325,7 @@ export const SellerNewCustomerSheet: React.FC<SellerNewCustomerSheetProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

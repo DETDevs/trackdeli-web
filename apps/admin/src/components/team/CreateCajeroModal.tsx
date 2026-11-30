@@ -8,6 +8,7 @@ interface CreateCajeroModalProps {
   onClose: () => void;
   onSuccess: (user: AdminUser, initialPassword: string) => void;
   twoStepSaleEnabled?: boolean;
+  hasPreventa?: boolean;
 }
 
 export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
@@ -15,6 +16,7 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
   onClose,
   onSuccess,
   twoStepSaleEnabled = false,
+  hasPreventa = false,
 }) => {
   const [role, setRole] = useState<'CAJERO' | 'VENDEDOR'>('CAJERO');
   const [name, setName] = useState('');
@@ -155,17 +157,17 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
                 type="button"
                 id="role-vendedor"
                 onClick={() => setRole('VENDEDOR')}
-                className={`p-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer flex items-center gap-2 ${
+                className={`p-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer flex items-start gap-2 ${
                   role === 'VENDEDOR'
                     ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
                     : 'border-gray-200 hover:bg-gray-50 text-gray-700'
                 }`}
               >
-                <Tag size={16} />
+                <Tag size={16} className="shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold">Vendedor</p>
+                  <p className="font-semibold">Vendedor de mostrador</p>
                   <p className={role === 'VENDEDOR' ? 'text-amber-100 text-xs' : 'text-gray-500 text-xs'}>
-                    {twoStepSaleEnabled ? 'Preventa POS' : 'Vendedor o ruta'}
+                    Toma pedidos en el local y los manda a caja
                   </p>
                 </div>
               </button>
@@ -175,11 +177,15 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
               <div className="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-900 text-xs flex items-start gap-2">
                 <Info size={15} className="shrink-0 text-amber-700 mt-0.5" weight="fill" />
                 <p className="text-xs leading-relaxed">
-                  {twoStepSaleEnabled
-                    ? 'Arma la orden y la envía a caja. No cobra ni ve costos.'
-                    : 'Podés asignarle ventas y rutas al cobrar en caja, filtrar ganancias/historial y crear proformas.'}
+                  Toma pedidos en el local y los manda a caja. No cobra ni ve costos.
                 </p>
               </div>
+            )}
+
+            {hasPreventa && (
+              <p className="mt-2 text-xs text-gray-600">
+                Los vendedores de ruta se crean en Preventa → Vendedores.
+              </p>
             )}
           </div>
 
@@ -280,11 +286,7 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
                 <CircleNotch size={14} className="animate-spin" />
               )}
               <span>
-                {twoStepSaleEnabled
-                  ? role === 'VENDEDOR'
-                    ? 'Crear Vendedor'
-                    : 'Crear Cajero'
-                  : 'Crear Cajero'}
+                {role === 'VENDEDOR' ? 'Crear vendedor de mostrador' : 'Crear cajero'}
               </span>
             </button>
           </div>
