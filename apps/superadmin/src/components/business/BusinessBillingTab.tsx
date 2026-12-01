@@ -19,6 +19,7 @@ import {
   MembershipItem,
   useUploadPaymentProof,
 } from '../../hooks/useMemberships';
+import { BusinessProductType, getProductShortLabel } from '../../hooks/useBusinessProducts';
 import {
   AccountStatementData,
   CommercialEquipment,
@@ -93,6 +94,28 @@ function getUnifiedStatusBadge(status: string): {
       : 'Registrado',
     variant: 'neutral',
   };
+}
+
+function getPaymentScopeBadge(p: UnifiedPaymentItem): {
+  label: string;
+  className: string;
+} | null {
+  if (p.billingScope === 'PRODUCT' || p.productType) {
+    const label = p.productType
+      ? getProductShortLabel(p.productType as BusinessProductType)
+      : p.concept.replace(/^Producto:\s*/i, '');
+    return {
+      label,
+      className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    };
+  }
+  if (p.billingScope === 'MEMBERSHIP' || (p.source === 'MEMBERSHIP' && p.type === 'MEMBRESIA')) {
+    return {
+      label: 'Membresía',
+      className: 'bg-gray-100 text-gray-700 border-gray-200/80',
+    };
+  }
+  return null;
 }
 
 function getSaleModalityDisplay(
@@ -654,6 +677,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                 const isVoided =
                   p.status === 'ANULADO' || Boolean(p.voidedAt);
                 const stBadge = getUnifiedStatusBadge(p.status);
+                const scopeBadge = getPaymentScopeBadge(p);
                 const periodLabel = p.period
                   ? `${formatDateClean(p.period.start)} → ${formatDateClean(p.period.end)}`
                   : '—';
@@ -662,13 +686,22 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   <div key={`${p.source}-${p.id}`} className="py-4 space-y-2.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p
-                          className={`font-semibold text-sm ${
-                            isVoided ? 'line-through text-gray-400' : 'text-gray-900'
-                          }`}
-                        >
-                          {p.concept}
-                        </p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {scopeBadge && (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${scopeBadge.className}`}
+                            >
+                              {scopeBadge.label}
+                            </span>
+                          )}
+                          <p
+                            className={`font-semibold text-sm ${
+                              isVoided ? 'line-through text-gray-400' : 'text-gray-900'
+                            }`}
+                          >
+                            {p.concept}
+                          </p>
+                        </div>
                         <p className="text-xs text-gray-500 mt-0.5">
                           {p.paidAt ? formatDateShort(p.paidAt) : '—'} ·{' '}
                           {getPaymentMethodLabel(p.paymentMethod)}
@@ -761,6 +794,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     const isVoided =
                       p.status === 'ANULADO' || Boolean(p.voidedAt);
                     const stBadge = getUnifiedStatusBadge(p.status);
+                    const scopeBadge = getPaymentScopeBadge(p);
                     const periodLabel = p.period
                       ? `${formatDateClean(p.period.start)} → ${formatDateClean(p.period.end)}`
                       : '—';
@@ -777,14 +811,23 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         <td className="py-3 px-3 whitespace-nowrap font-medium">
                           {p.paidAt ? formatDateShort(p.paidAt) : '—'}
                         </td>
-                        <td className="py-3 px-3 max-w-[220px]">
-                          <span
-                            className={`font-semibold block ${
-                              isVoided ? 'line-through text-gray-400' : 'text-gray-900'
-                            }`}
-                          >
-                            {p.concept}
-                          </span>
+                        <td className="py-3 px-3 max-w-[240px]">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {scopeBadge && (
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${scopeBadge.className}`}
+                              >
+                                {scopeBadge.label}
+                              </span>
+                            )}
+                            <span
+                              className={`font-semibold ${
+                                isVoided ? 'line-through text-gray-400' : 'text-gray-900'
+                              }`}
+                            >
+                              {p.concept}
+                            </span>
+                          </div>
                           {p.voidReason ? (
                             <span className="text-xs text-red-600 block truncate">
                               Motivo: {p.voidReason}

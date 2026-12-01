@@ -147,6 +147,18 @@ export function getMembershipPeriodDates(
   };
 }
 
+export interface BusinessBillingUpcomingCharge {
+  scope: 'MEMBERSHIP' | 'PRODUCT';
+  productType: string | null;
+  label: string;
+  amount: number;
+  currency: 'USD' | 'NIO';
+  dueDate: string;
+  daysUntilDue: number | null;
+  billingAnchorDay: number | null;
+  status: string;
+}
+
 export interface BusinessBillingResolved {
   status: MembershipUIStatus;
   label: string;
@@ -161,6 +173,7 @@ export interface BusinessBillingResolved {
   anchorDay: number;
   planAmount: number;
   priceFormatted: string;
+  upcomingCharges: BusinessBillingUpcomingCharge[];
   isGraceOrExpired: boolean;
   hasMembership: boolean;
   statusBadge: {
@@ -276,21 +289,64 @@ export function resolveBusinessBillingInfo(
     variant = 'success';
   }
 
-  // Cálculo del monto del plan mensual (ej. 45.00)
+  // 328b: Usar upcomingCharges y tarifas que calcula el API (328a) en lugar de latestMembership.amount
+  const upcomingCharges: BusinessBillingUpcomingCharge[] = Array.isArray(business?.upcomingCharges)
+    ? business.upcomingCharges.map((c: any) => ({
+        scope: c.scope === 'PRODUCT' ? 'PRODUCT' : 'MEMBERSHIP',
+        productType: c.productType ?? null,
+        label: String(c.label || (c.scope === 'PRODUCT' ? 'Producto' : 'Membresía')),
+        amount: Number(c.amount || 0),
+        currency: (c.currency || '').toUpperCase() === 'NIO' ? 'NIO' : 'USD',
+        dueDate: String(c.dueDate || ''),
+        daysUntilDue: c.daysUntilDue ?? null,
+        billingAnchorDay: c.billingAnchorDay ?? null,
+        status: String(c.status || 'VIGENTE'),
+      }))
+    : [];
+
+  const membershipChargeFromApi = upcomingCharges.find((c) => c.scope === 'MEMBERSHIP');
   let planAmount = 0;
-  if (latestMembership?.amount && Number(latestMembership.amount) > 0) {
-    planAmount = Number(latestMembership.amount);
+
+  if (membershipChargeFromApi && membershipChargeFromApi.amount > 0) {
+    planAmount = membershipChargeFromApi.amount;
+  } else if (business?.membership_monthly_amount && Number(business.membership_monthly_amount) > 0) {
+    planAmount = Number(business.membership_monthly_amount);
+  } else if (business?.monthly_amount && Number(business.monthly_amount) > 0) {
+    planAmount = Number(business.monthly_amount);
   } else if (productsData?.products) {
-    const posFee = Number(productsData.products.POS?.posMonthlyFee || 0);
-    const delFee = Number(productsData.products.DELIVERY?.deliveryMonthlyFee || 0);
-    const carteraFee = Number(productsData.products.CARTERA_COBRO?.carteraMonthlyFee || 0);
-    const citasFee = Number(productsData.products.CITAS?.citasMonthlyFee || 0);
+    const posSub = productsData.products.POS;
+    const delSub = productsData.products.DELIVERY;
+    const carteraSub = productsData.products.CARTERA_COBRO;
+    const citasSub = productsData.products.CITAS;
+    const preventaSub = productsData.products.PREVENTA;
+
+    const posFee =
+      posSub?.status === 'ACTIVE'
+        ? Number(posSub.posMonthlyFee || 0) +
+          (posSub.webBillingEnabled && posSub.webBillingMonthlyUsd
+            ? Number(posSub.webBillingMonthlyUsd)
+            : 0)
+        : 0;
+    const delFee =
+      delSub?.status === 'ACTIVE' && delSub.billingMode !== 'OWN_PERIOD'
+        ? Number(delSub.deliveryMonthlyFee || 0)
+        : 0;
+    const carteraFee =
+      carteraSub?.status === 'ACTIVE' && carteraSub.billingMode !== 'OWN_PERIOD'
+        ? Number(carteraSub.carteraMonthlyFee || 0)
+        : 0;
+    const citasFee =
+      citasSub?.status === 'ACTIVE' && citasSub.billingMode !== 'OWN_PERIOD'
+        ? Number(citasSub.citasMonthlyFee || 0)
+        : 0;
     const preventaFee =
-      productsData.products.PREVENTA?.status === 'ACTIVE'
-        ? Number(productsData.products.PREVENTA?.preventaMonthlyFee ?? 30)
+      preventaSub?.status === 'ACTIVE' && preventaSub.billingMode !== 'OWN_PERIOD'
+        ? Number(preventaSub.preventaMonthlyFee ?? 30)
         : 0;
     planAmount = posFee + delFee + carteraFee + citasFee + preventaFee;
-    if (planAmount === 0 && posFee > 0) planAmount = posFee;
+  }
+  if (planAmount === 0 && latestMembership?.amount && Number(latestMembership.amount) > 0) {
+    planAmount = Number(latestMembership.amount);
   }
   if (planAmount === 0 && business?.posMonthlyFee) {
     planAmount = Number(business.posMonthlyFee);
@@ -347,6 +403,7 @@ export function resolveBusinessBillingInfo(
     anchorDay,
     planAmount,
     priceFormatted: planAmount > 0 ? `$${planAmount.toFixed(2)}` : '—',
+    upcomingCharges,
     isGraceOrExpired,
     hasMembership,
     statusBadge,

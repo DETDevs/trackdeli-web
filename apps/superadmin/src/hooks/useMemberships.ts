@@ -57,6 +57,7 @@ export interface MembershipItem {
   notes: string | null;
   status: MembershipStatus;
   type?: MembershipKind | null;
+  productType?: BusinessProductType | null;
   daysLeft?: number;
   billing_anchor_day?: number | null;
   current_period_start?: string | null;
@@ -73,6 +74,7 @@ export interface MembershipItem {
 
 export interface CreateMembershipInput {
   businessId: string;
+  productType?: BusinessProductType;
   startDate: string;
   endDate: string;
   amount: number;
@@ -121,16 +123,23 @@ export interface MembershipPreviewParams {
   startMode: MembershipStartMode;
   startDate?: string;
   trialDays?: number;
+  productType?: BusinessProductType;
 }
 
-/** Respuesta de GET /superadmin/businesses/:id/memberships/preview (contrato 252b). */
+/** Respuesta de GET /superadmin/businesses/:id/memberships/preview (contratos 252b y 328a). */
 export interface MembershipPreview {
   startDate: string;
   endDate: string;
   anchorDay: number | null;
+  currentAnchorDay?: number | null;
   previousAnchorDay?: number | null;
+  willChangeAnchor?: boolean;
   anchorChanges?: boolean;
   warnings?: string[];
+  productType?: BusinessProductType | null;
+  billingScope?: 'MEMBERSHIP' | 'PRODUCT';
+  conceptLabel?: string;
+  suggestedAmount?: number;
 }
 
 export type MembershipPreviewResult =
@@ -293,9 +302,7 @@ export function useCreateMembership() {
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'summary'] });
     },
     onError: (err: any) => {
-      toast.error(
-        err.response?.data?.message || 'Error al registrar el pago de membresía'
-      );
+      toast.error(getApiErrorMessage(err, 'Error al registrar el pago de membresía'));
     },
   });
 }

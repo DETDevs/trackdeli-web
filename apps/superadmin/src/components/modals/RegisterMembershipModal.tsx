@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { format } from 'date-fns';
 import {
   FilePdf,
@@ -31,8 +31,11 @@ import {
 import {
   useBusinessProducts,
   BusinessProductType,
+  ProductBillingMode,
+  getProductShortLabel,
 } from '../../hooks/useBusinessProducts';
-import { BusinessType } from '../../hooks/useBusinesses';
+import { BusinessType, UpcomingChargeItem } from '../../hooks/useBusinesses';
+import { getApiErrorMessage } from '../../hooks/useCommercial';
 import {
   parseDateClean,
   formatDateClean,
@@ -47,9 +50,11 @@ interface RegisterMembershipModalProps {
   businessName: string;
   businessType?: BusinessType;
   initialSelectedProductType?: BusinessProductType;
+  upcomingCharges?: UpcomingChargeItem[];
 }
 
-type Step = 'type' | 'period' | 'payment' | 'confirm';
+type Step = 'scope' | 'type' | 'period' | 'payment' | 'confirm';
+type PaymentScope = 'MEMBERSHIP' | BusinessProductType;
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   TRANSFERENCIA: 'Transferencia bancaria',
@@ -124,10 +129,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   businessName,
   businessType,
   initialSelectedProductType,
+  upcomingCharges = [],
 }) => {
   const todayStr = format(new Date(), 'yyyy-MM-dd');
 
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [selectedScope, setSelectedScope] = useState<PaymentScope | null>(null);
   const [step, setStep] = useState<Step>('type');
   const [kind, setKind] = useState<MembershipKind | null>(null);
   const [startMode, setStartMode] = useState<MembershipStartMode>('CONTINUE');
@@ -144,15 +151,22 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const initializedOpenRef = useRef(false);
 
-  const { data: productsData } = useBusinessProducts(businessId);
+  const { data: productsData, isLoading: isLoadingProducts } = useBusinessProducts(businessId);
   const { data: memberships = [] } = useBusinessMemberships(businessId);
   const createMembershipMutation = useCreateMembership();
 
+  const businessMemberships = useMemo(
+    () => memberships.filter((m) => !m.productType),
+    [memberships]
+  );
+
   const anchorDay = useMemo(() => {
-    const withAnchor = memberships.find((m) => m.billing_anchor_day);
+    const withAnchor = businessMemberships.find((m) => m.billing_anchor_day);
     return withAnchor?.billing_anchor_day ?? null;
-  }, [memberships]);
+  }, [businessMemberships]);
 
   const effectiveTrialDays = useMemo(() => {
     if (customTrialDays.trim()) {
@@ -161,24 +175,6 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
     }
     return trialDays;
   }, [customTrialDays, trialDays]);
-
-  const previewParams = useMemo(
-    () => ({
-      type: kind ?? 'PAID',
-      startMode: kind === 'TRIAL' ? ('TODAY' as MembershipStartMode) : startMode,
-      startDate: startMode === 'CUSTOM' && kind !== 'TRIAL' ? customStart : undefined,
-      trialDays: kind === 'TRIAL' ? effectiveTrialDays : undefined,
-    }),
-    [kind, startMode, customStart, effectiveTrialDays]
-  );
-
-  const {
-    isCheckingSupport: checkingSupport,
-    supported: canUseNewContract,
-    preview,
-    isLoadingPreview,
-    previewError,
-  } = useMembershipPreview(businessId, previewParams, isOpen);
 
   const availableProducts = useMemo(() => {
     if (!productsData?.products) return [];
@@ -191,7 +187,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       icon: React.ReactNode;
       activeColor: string;
       isCurrentlyActive: boolean;
+      billingMode: ProductBillingMode;
+      ownBillingAnchorDay: number | null;
+      ownDueDate: string | null;
+      ownStatus: string | null;
+      isContractedOwnPeriod: boolean;
     }> = [];
+
+    const checkContractedOwn = (sub: any) =>
+      sub?.billingMode === 'OWN_PERIOD' &&
+      (sub?.status === 'ACTIVE' || (Boolean(sub?.activatedAt) && !sub?.deactivatedAt && Boolean(sub?.billing?.dueDate)));
 
     if (businessType !== 'EMPRESA_RIDERS' && productsData.products.DELIVERY?.id) {
       const sub = productsData.products.DELIVERY;
@@ -205,6 +210,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         icon: <Motorcycle size={18} weight="duotone" className="text-amber-600 shrink-0" />,
         activeColor: 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
+        ownStatus: sub.billing?.status ?? null,
+        isContractedOwnPeriod: checkContractedOwn(sub),
       });
     }
 
@@ -220,6 +230,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         icon: <Receipt size={18} weight="duotone" className="text-purple-600 shrink-0" />,
         activeColor: 'border-purple-500 bg-purple-50/50 ring-1 ring-purple-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: 'WITH_MEMBERSHIP',
+        ownBillingAnchorDay: null,
+        ownDueDate: null,
+        ownStatus: null,
+        isContractedOwnPeriod: false,
       });
     }
 
@@ -235,6 +250,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         icon: <Wallet size={18} weight="duotone" className="text-emerald-600 shrink-0" />,
         activeColor: 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
+        ownStatus: sub.billing?.status ?? null,
+        isContractedOwnPeriod: checkContractedOwn(sub),
       });
     }
 
@@ -250,6 +270,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         icon: <CalendarBlank size={18} weight="duotone" className="text-sky-600 shrink-0" />,
         activeColor: 'border-sky-500 bg-sky-50/50 ring-1 ring-sky-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
+        ownStatus: sub.billing?.status ?? null,
+        isContractedOwnPeriod: checkContractedOwn(sub),
       });
     }
 
@@ -265,11 +290,63 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         icon: <Receipt size={18} weight="duotone" className="text-indigo-600 shrink-0" />,
         activeColor: 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
+        ownStatus: sub.billing?.status ?? null,
+        isContractedOwnPeriod: checkContractedOwn(sub),
       });
     }
 
     return list;
   }, [productsData, businessType]);
+
+  const ownPeriodProducts = useMemo(
+    () => availableProducts.filter((p) => p.isContractedOwnPeriod),
+    [availableProducts]
+  );
+  const withMembershipProducts = useMemo(
+    () => availableProducts.filter((p) => p.billingMode !== 'OWN_PERIOD'),
+    [availableProducts]
+  );
+
+  const hasOwnPeriodProducts = ownPeriodProducts.length > 0;
+  const activeOwnProduct = useMemo(
+    () =>
+      selectedScope && selectedScope !== 'MEMBERSHIP'
+        ? ownPeriodProducts.find((p) => p.productType === selectedScope) ?? null
+        : null,
+    [selectedScope, ownPeriodProducts]
+  );
+  const activeProductScope: BusinessProductType | undefined = activeOwnProduct?.productType;
+
+  // 328b: Si se pidió preseleccionar un producto que no está en availableProducts, avisar y no caer en silencio a otro
+  const missingInitialProduct = useMemo(() => {
+    if (!isOpen || !initialSelectedProductType || isLoadingProducts || !productsData?.products) {
+      return null;
+    }
+    const found = availableProducts.find((p) => p.productType === initialSelectedProductType);
+    return found ? null : initialSelectedProductType;
+  }, [isOpen, initialSelectedProductType, isLoadingProducts, productsData, availableProducts]);
+
+  const previewParams = useMemo(
+    () => ({
+      type: kind ?? 'PAID',
+      startMode: kind === 'TRIAL' ? ('TODAY' as MembershipStartMode) : startMode,
+      startDate: startMode === 'CUSTOM' && kind !== 'TRIAL' ? customStart : undefined,
+      trialDays: kind === 'TRIAL' ? effectiveTrialDays : undefined,
+      productType: activeProductScope,
+    }),
+    [kind, startMode, customStart, effectiveTrialDays, activeProductScope]
+  );
+
+  const {
+    isCheckingSupport: checkingSupport,
+    supported: canUseNewContract,
+    preview,
+    isLoadingPreview,
+    previewError,
+  } = useMembershipPreview(businessId, previewParams, isOpen && !missingInitialProduct);
 
   const calculateSuggestedAmount = (productIds: string[], curr: string): string => {
     if (curr !== 'USD' || productIds.length === 0) return '';
@@ -280,9 +357,13 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
 
   // Reinicio al abrir
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      initializedOpenRef.current = false;
+      return;
+    }
+    initializedOpenRef.current = false;
     setIdempotencyKey(crypto.randomUUID());
-    setStep('type');
+    setSubmitError(null);
     setKind(null);
     setStartMode('CONTINUE');
     setCustomStart(todayStr);
@@ -298,28 +379,96 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  // Preselección de productos cuando ya cargaron
+  // Configurar paso inicial y preselección según productos cargados (una sola vez por apertura)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isLoadingProducts || !productsData?.products || initializedOpenRef.current) return;
+    initializedOpenRef.current = true;
+
     if (initialSelectedProductType) {
       const target = availableProducts.find((p) => p.productType === initialSelectedProductType);
-      if (target) {
-        setSelectedProductIds([target.id]);
-        setAmount(calculateSuggestedAmount([target.id], 'USD'));
+      if (!target) {
+        // Nunca caer en silencio a otro producto
+        setSelectedProductIds([]);
+        setAmount('');
+        setSelectedScope(null);
+        setStep(hasOwnPeriodProducts ? 'scope' : 'type');
         return;
       }
+
+      if (target.isContractedOwnPeriod) {
+        setSelectedScope(target.productType);
+        setStep('scope');
+        setSelectedProductIds([target.id]);
+        setAmount(target.fee ? Number(target.fee).toFixed(2) : '');
+        return;
+      }
+
+      setSelectedScope('MEMBERSHIP');
+      setStep(hasOwnPeriodProducts ? 'scope' : 'type');
+      setSelectedProductIds([target.id]);
+      setAmount(calculateSuggestedAmount([target.id], 'USD'));
+      return;
     }
-    const alreadyActive = availableProducts.filter((p) => p.isCurrentlyActive);
+
+    if (hasOwnPeriodProducts) {
+      setSelectedScope(null);
+      setStep('scope');
+    } else {
+      setSelectedScope('MEMBERSHIP');
+      setStep('type');
+    }
+
+    const alreadyActive = withMembershipProducts.filter((p) => p.isCurrentlyActive);
     const initialIds = alreadyActive.map((p) => p.id);
     setSelectedProductIds(initialIds);
     setAmount(calculateSuggestedAmount(initialIds, 'USD'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, availableProducts, initialSelectedProductType]);
+  }, [isOpen, isLoadingProducts, productsData, initialSelectedProductType, hasOwnPeriodProducts]);
 
-  // Si cambia el período, la confirmación anterior ya no aplica
+  // Sincronizar productos y monto sugerido al cambiar "¿Qué se paga?"
+  const handleSelectScope = (scope: PaymentScope) => {
+    setSelectedScope(scope);
+    setSubmitError(null);
+    if (scope === 'MEMBERSHIP') {
+      const activeIds = withMembershipProducts.filter((p) => p.isCurrentlyActive).map((p) => p.id);
+      setSelectedProductIds(activeIds);
+      if (currency === 'USD') {
+        const memCharge = upcomingCharges.find((c) => c.scope === 'MEMBERSHIP' && c.currency === 'USD');
+        if (memCharge && memCharge.amount > 0) {
+          setAmount(memCharge.amount.toFixed(2));
+        } else {
+          setAmount(calculateSuggestedAmount(activeIds, 'USD'));
+        }
+      }
+      return;
+    }
+
+    const target = ownPeriodProducts.find((p) => p.productType === scope);
+    if (target) {
+      setSelectedProductIds([target.id]);
+      if (currency === 'USD') {
+        setAmount(target.fee ? Number(target.fee).toFixed(2) : '');
+      }
+    }
+  };
+
+  // Si cambia el período o el concepto, la confirmación anterior ya no aplica
   useEffect(() => {
     setConfirmUnusualPeriod(false);
-  }, [kind, startMode, customStart, effectiveTrialDays]);
+  }, [selectedScope, kind, startMode, customStart, effectiveTrialDays]);
+
+  // Cuando el API devuelve suggestedAmount para un producto OWN_PERIOD, sincronizarlo si aún está vacío
+  useEffect(() => {
+    if (
+      activeOwnProduct &&
+      currency === 'USD' &&
+      !amount &&
+      preview?.suggestedAmount &&
+      preview.suggestedAmount > 0
+    ) {
+      setAmount(Number(preview.suggestedAmount).toFixed(2));
+    }
+  }, [activeOwnProduct, currency, amount, preview?.suggestedAmount]);
 
   const toggleProduct = (id: string) => {
     const next = selectedProductIds.includes(id)
@@ -352,9 +501,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   // ---------------------------------------------------------------------------
   // Período que se va a guardar
   // ---------------------------------------------------------------------------
+  const targetAnchorDay = activeOwnProduct ? activeOwnProduct.ownBillingAnchorDay : anchorDay;
+  const targetLabel = activeOwnProduct ? activeOwnProduct.name : 'la membresía';
+
   const estimate = useMemo(
-    () => estimateWithCurrentApiRule(memberships, anchorDay, paidAt),
-    [memberships, anchorDay, paidAt]
+    () => estimateWithCurrentApiRule(businessMemberships, anchorDay, paidAt),
+    [businessMemberships, anchorDay, paidAt]
   );
 
   const period = useMemo(() => {
@@ -364,13 +516,13 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         start: parseDateClean(preview.startDate),
         end: parseDateClean(preview.endDate),
         anchor: preview.anchorDay,
-        anchorChanges: Boolean(preview.anchorChanges),
-        previousAnchor: preview.previousAnchorDay ?? anchorDay,
+        anchorChanges: Boolean(preview.willChangeAnchor ?? preview.anchorChanges),
+        previousAnchor: preview.currentAnchorDay ?? preview.previousAnchorDay ?? targetAnchorDay,
         warnings: preview.warnings ?? [],
         source: 'api' as const,
       };
     }
-    if (kind === 'TRIAL' || startMode !== 'CONTINUE') return null;
+    if (activeOwnProduct || kind === 'TRIAL' || startMode !== 'CONTINUE') return null;
     return {
       start: estimate.start,
       end: estimate.end,
@@ -380,7 +532,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       warnings: [] as string[],
       source: 'estimate' as const,
     };
-  }, [canUseNewContract, preview, kind, startMode, estimate, anchorDay]);
+  }, [canUseNewContract, preview, kind, startMode, estimate, anchorDay, targetAnchorDay, activeOwnProduct]);
 
   const today = toNoon(new Date());
   const daysUntilStart = period?.start ? daysBetween(today, period.start) : 0;
@@ -391,36 +543,60 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
 
   // Solo avisa si el registro automático del alta es lo único vigente (caso típico: prueba registrada como pago)
   const autoInitial = useMemo(() => {
-    const active = memberships.filter((m) => m.status !== 'CANCELLED');
+    if (activeOwnProduct) return null;
+    const active = businessMemberships.filter((m) => m.status !== 'CANCELLED');
     if (active.length !== 1) return null;
     return isAutoInitialMembership(active[0]) ? active[0] : null;
-  }, [memberships]);
+  }, [businessMemberships, activeOwnProduct]);
 
   const latestActive = useMemo(() => {
-    const active = memberships.filter((m) => m.status !== 'CANCELLED');
+    const active = businessMemberships.filter((m) => m.status !== 'CANCELLED');
     if (active.length === 0) return null;
     return [...active].sort(
       (a, b) =>
         (parseDateClean(b.endDate)?.getTime() ?? 0) - (parseDateClean(a.endDate)?.getTime() ?? 0)
     )[0];
-  }, [memberships]);
+  }, [businessMemberships]);
+
+  const membershipChargeSummary = useMemo(() => {
+    const charge = upcomingCharges.find((c) => c.scope === 'MEMBERSHIP');
+    const activeNames = withMembershipProducts
+      .filter((p) => p.isCurrentlyActive)
+      .map((p) => p.name);
+    const amountVal =
+      charge?.amount ??
+      (withMembershipProducts
+        .filter((p) => p.isCurrentlyActive)
+        .reduce((acc, p) => acc + (p.fee ? Number(p.fee) : 0), 0) ||
+        (latestActive?.amount ? Number(latestActive.amount) : 0));
+    const dueDateStr = charge?.dueDate || latestActive?.endDate || null;
+    return {
+      productsLabel: activeNames.length > 0 ? activeNames.join(', ') : 'Membresía del negocio',
+      amount: amountVal,
+      currency: charge?.currency || 'USD',
+      dueFormatted: dueDateStr ? formatDateClean(dueDateStr) : null,
+      anchorDay: charge?.billingAnchorDay ?? anchorDay,
+    };
+  }, [upcomingCharges, withMembershipProducts, latestActive, anchorDay]);
 
   // ---------------------------------------------------------------------------
   // Navegación
   // ---------------------------------------------------------------------------
-  const steps: Array<{ key: Step; label: string }> =
-    kind === 'TRIAL'
+  const steps: Array<{ key: Step; label: string }> = [
+    ...(hasOwnPeriodProducts ? [{ key: 'scope' as Step, label: 'Qué se paga' }] : []),
+    ...(kind === 'TRIAL'
       ? [
-          { key: 'type', label: 'Tipo' },
-          { key: 'period', label: 'Período' },
-          { key: 'confirm', label: 'Confirmar' },
+          { key: 'type' as Step, label: 'Tipo' },
+          { key: 'period' as Step, label: 'Período' },
+          { key: 'confirm' as Step, label: 'Confirmar' },
         ]
       : [
-          { key: 'type', label: 'Tipo' },
-          { key: 'period', label: 'Período' },
-          { key: 'payment', label: 'Pago' },
-          { key: 'confirm', label: 'Confirmar' },
-        ];
+          { key: 'type' as Step, label: 'Tipo' },
+          { key: 'period' as Step, label: 'Período' },
+          { key: 'payment' as Step, label: 'Pago' },
+          { key: 'confirm' as Step, label: 'Confirmar' },
+        ]),
+  ];
   const stepIndex = steps.findIndex((s) => s.key === step);
 
   const numAmount = parseFloat(amount);
@@ -436,9 +612,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
     (!needsUnusualConfirm || confirmUnusualPeriod);
 
   const canGoNext =
-    (step === 'type' && kind !== null) ||
-    (step === 'period' && periodValid) ||
-    (step === 'payment' && paymentValid);
+    !missingInitialProduct &&
+    ((step === 'scope' && selectedScope !== null) ||
+      (step === 'type' && kind !== null) ||
+      (step === 'period' && periodValid) ||
+      (step === 'payment' && paymentValid));
 
   const goNext = () => {
     if (!canGoNext) return;
@@ -454,17 +632,31 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   const isSubmitting = createMembershipMutation.isPending;
 
   const handleSubmit = () => {
-    if (!kind || !period?.start || !period?.end || !periodValid || !paymentValid || isSubmitting) {
+    if (
+      missingInitialProduct ||
+      !kind ||
+      !period?.start ||
+      !period?.end ||
+      !periodValid ||
+      !paymentValid ||
+      isSubmitting
+    ) {
       return;
     }
 
-    const productIds = selectedProductIds.length > 0 ? selectedProductIds : undefined;
+    setSubmitError(null);
+    const productIds = activeOwnProduct
+      ? [activeOwnProduct.id]
+      : selectedProductIds.length > 0
+      ? selectedProductIds
+      : undefined;
     const paidAtIso = paidAt ? new Date(paidAt).toISOString() : new Date().toISOString();
 
     if (canUseNewContract) {
       createMembershipMutation.mutate(
         {
           businessId,
+          productType: activeProductScope,
           type: kind,
           startMode: kind === 'TRIAL' ? 'TODAY' : startMode,
           startDate:
@@ -482,7 +674,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           businessProductSubscriptionIds: productIds,
           idempotencyKey,
         },
-        { onSuccess: () => onClose() }
+        {
+          onSuccess: () => onClose(),
+          onError: (err: any) => {
+            setSubmitError(getApiErrorMessage(err, 'No se pudo registrar el pago.'));
+          },
+        }
       );
       return;
     }
@@ -503,7 +700,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         businessProductSubscriptionIds: productIds,
         idempotencyKey,
       },
-      { onSuccess: () => onClose() }
+      {
+        onSuccess: () => onClose(),
+        onError: (err: any) => {
+          setSubmitError(getApiErrorMessage(err, 'No se pudo registrar el pago.'));
+        },
+      }
     );
   };
 
@@ -554,7 +756,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           data-testid="btn-submit-membership-payment"
           type="button"
           onClick={handleSubmit}
-          disabled={isSubmitting || !periodValid || !paymentValid}
+          disabled={isSubmitting || !periodValid || !paymentValid || Boolean(missingInitialProduct)}
           className="h-11 min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
         >
           {isSubmitting ? (
@@ -617,8 +819,139 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           })}
         </ol>
 
+        {/* Aviso si se pidió preseleccionar un producto que no está contratado (nunca caer en silencio) */}
+        {missingInitialProduct && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5"
+          >
+            <Warning size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              El producto <strong>{getProductShortLabel(missingInitialProduct)}</strong> todavía no
+              está agregado en este negocio. Agregalo primero desde{' '}
+              <strong>Productos contratados</strong> antes de registrar un pago.
+            </p>
+          </div>
+        )}
+
+        {submitError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5"
+          >
+            <Warning size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">{submitError}</p>
+          </div>
+        )}
+
+        {/* ================= PASO 0 (SI HAY PRODUCTOS CON FECHA PROPIA): QUÉ SE PAGA ================= */}
+        {step === 'scope' && hasOwnPeriodProducts && !missingInitialProduct && (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-900">¿Qué se paga?</p>
+            <p className="text-xs text-gray-500">
+              Elegí si el pago corresponde a la membresía del negocio o a un producto con fecha de cobro propia.
+            </p>
+
+            <div className="space-y-2.5">
+              {/* Opción 1: Membresía del negocio */}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedScope === 'MEMBERSHIP'}
+                onClick={() => handleSelectScope('MEMBERSHIP')}
+                className={`w-full min-h-[44px] p-3.5 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer ${
+                  selectedScope === 'MEMBERSHIP'
+                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-gray-900">Membresía</span>
+                    <span className="text-xs text-gray-500">
+                      ({membershipChargeSummary.productsLabel})
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600">
+                    {membershipChargeSummary.dueFormatted
+                      ? `Vence ${membershipChargeSummary.dueFormatted}`
+                      : 'Sin vencimiento registrado'}
+                    {membershipChargeSummary.anchorDay
+                      ? ` · Cobro el ${membershipChargeSummary.anchorDay}`
+                      : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  {membershipChargeSummary.amount > 0 && (
+                    <span className="text-sm font-semibold text-gray-900 font-mono">
+                      {membershipChargeSummary.currency === 'NIO'
+                        ? `C$${membershipChargeSummary.amount.toFixed(2)}`
+                        : `$${membershipChargeSummary.amount.toFixed(2)}`}
+                    </span>
+                  )}
+                  <span
+                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                      selectedScope === 'MEMBERSHIP' ? 'border-gray-900' : 'border-gray-300'
+                    }`}
+                  >
+                    {selectedScope === 'MEMBERSHIP' && (
+                      <span className="w-2 h-2 rounded-full bg-gray-900" />
+                    )}
+                  </span>
+                </div>
+              </button>
+
+              {/* Opciones de productos OWN_PERIOD */}
+              {ownPeriodProducts.map((prod) => {
+                const isSelected = selectedScope === prod.productType;
+                return (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => handleSelectScope(prod.productType)}
+                    className={`w-full min-h-[44px] p-3.5 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
+                        : 'border-gray-200 bg-white hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-semibold text-gray-900">{prod.name}</span>
+                        <span className="text-xs text-gray-500">· Fecha propia</span>
+                      </div>
+                      <p className="text-xs text-gray-600">
+                        {prod.ownDueDate
+                          ? `Vence ${formatDateClean(prod.ownDueDate)}`
+                          : 'Sin vencimiento'}
+                        {prod.ownBillingAnchorDay ? ` · Cobro el ${prod.ownBillingAnchorDay}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {prod.fee !== null && (
+                        <span className="text-sm font-semibold text-gray-900 font-mono">
+                          ${Number(prod.fee).toFixed(2)}
+                        </span>
+                      )}
+                      <span
+                        className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                          isSelected ? 'border-gray-900' : 'border-gray-300'
+                        }`}
+                      >
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-gray-900" />}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* ================= PASO 1: TIPO ================= */}
-        {step === 'type' && (
+        {step === 'type' && !missingInitialProduct && (
           <div className="space-y-3">
             <p className="text-sm font-semibold text-gray-900">¿Qué vas a registrar?</p>
 
@@ -710,7 +1043,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     {
                       mode: 'CONTINUE' as const,
                       title: 'Renovar',
-                      desc: latestActive
+                      desc: activeOwnProduct
+                        ? activeOwnProduct.ownDueDate
+                          ? `Continúa el período actual de ${activeOwnProduct.name}, que vence el ${formatDateClean(activeOwnProduct.ownDueDate)}.`
+                          : `Primer pago de ${activeOwnProduct.name}: empieza en la fecha en que se recibió.`
+                        : latestActive
                         ? `Continúa el período actual, que vence el ${getMembershipPeriodDates(latestActive, anchorDay).dueFormatted}.`
                         : 'Primer pago: empieza en la fecha en que se recibió.',
                       enabled: true,
@@ -719,7 +1056,9 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                       mode: 'TODAY' as const,
                       title: 'Empieza hoy',
                       desc: canUseNewContract
-                        ? `Ideal después de una prueba o para reactivar. El día de cobro pasa a ser el ${today.getDate()}.`
+                        ? activeOwnProduct
+                          ? `El día de cobro de ${activeOwnProduct.name} pasa a ser el ${today.getDate()}. No cambia la membresía del negocio.`
+                          : `Ideal después de una prueba o para reactivar. El día de cobro pasa a ser el ${today.getDate()}.`
                         : SERVICE_NOTE,
                       enabled: canUseNewContract,
                     },
@@ -854,8 +1193,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
               <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs flex items-start gap-2.5">
                 <Info size={18} weight="fill" className="text-sky-600 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  Vas a cambiar el día de cobro del <strong>{period.previousAnchor ?? '—'}</strong> al{' '}
-                  <strong>{period.anchor ?? '—'}</strong>. Los próximos vencimientos usarán el día nuevo.
+                  Vas a cambiar el día de cobro de <strong>{targetLabel}</strong> del{' '}
+                  <strong>{period.previousAnchor ?? '—'}</strong> al{' '}
+                  <strong>{period.anchor ?? '—'}</strong>.{' '}
+                  {activeOwnProduct
+                    ? 'La fecha de la membresía del negocio no cambia.'
+                    : 'Los próximos vencimientos usarán el día nuevo.'}
                 </p>
               </div>
             )}
@@ -913,19 +1256,38 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-medium text-gray-700">Productos que cubre</label>
-                {availableProducts.length > 1 && (
+                <label className="block text-xs font-medium text-gray-700">
+                  {activeOwnProduct ? 'Producto que cubre' : 'Productos que cubre'}
+                </label>
+                {!activeOwnProduct && withMembershipProducts.length > 1 && (
                   <span className="text-xs text-gray-500">Uno o varios</span>
                 )}
               </div>
 
-              {availableProducts.length === 0 ? (
+              {activeOwnProduct ? (
+                <div className={`p-3 rounded-xl border flex items-center justify-between gap-2.5 ${activeOwnProduct.activeColor}`}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {activeOwnProduct.icon}
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 leading-tight">
+                        {activeOwnProduct.name}
+                      </p>
+                      <p className="text-xs text-gray-600 mt-0.5">
+                        {activeOwnProduct.subtitle} · Fecha propia
+                      </p>
+                    </div>
+                  </div>
+                  <span className="w-5 h-5 rounded-md bg-gray-900 border border-gray-900 text-white flex items-center justify-center shrink-0">
+                    <Check size={12} weight="bold" />
+                  </span>
+                </div>
+              ) : withMembershipProducts.length === 0 ? (
                 <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
                   Este negocio no tiene productos de membresía disponibles.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {availableProducts.map((prod) => {
+                  {withMembershipProducts.map((prod) => {
                     const isSelected = selectedProductIds.includes(prod.id);
                     return (
                       <button
@@ -1116,12 +1478,22 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
               </div>
 
               <dl className="divide-y divide-gray-100 text-xs">
+                {hasOwnPeriodProducts && (
+                  <div className="px-4 py-2.5 flex justify-between gap-3">
+                    <dt className="text-gray-500">Corresponde a</dt>
+                    <dd className="font-semibold text-gray-900 text-right">
+                      {activeOwnProduct ? activeOwnProduct.name : 'Membresía'}
+                    </dd>
+                  </div>
+                )}
                 <div className="px-4 py-2.5 flex justify-between gap-3">
                   <dt className="text-gray-500">Período</dt>
                   <dd className="font-semibold text-gray-900 text-right">{periodText || '—'}</dd>
                 </div>
                 <div className="px-4 py-2.5 flex justify-between gap-3">
-                  <dt className="text-gray-500">Día de cobro</dt>
+                  <dt className="text-gray-500">
+                    {activeOwnProduct ? `Día de cobro (${activeOwnProduct.name})` : 'Día de cobro'}
+                  </dt>
                   <dd
                     className={`text-right ${
                       period?.anchorChanges ? 'font-semibold text-sky-800' : 'text-gray-900'

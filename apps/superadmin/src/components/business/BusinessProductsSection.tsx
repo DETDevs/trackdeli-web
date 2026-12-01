@@ -7,6 +7,8 @@ import {
 import {
   useBusinessProducts,
   BusinessProductType,
+  ProductBillingMode,
+  ProductBillingSummary,
 } from '../../hooks/useBusinessProducts';
 import { useBusinessMemberships } from '../../hooks/useMemberships';
 import { BusinessAccountType, BusinessType } from '../../hooks/useBusinesses';
@@ -16,12 +18,49 @@ import { ProductAuditLogModal } from '../modals/ProductAuditLogModal';
 import { CancelRenewalModal } from '../modals/CancelRenewalModal';
 import { DeactivateNowModal } from '../modals/DeactivateNowModal';
 import { formatDateShort } from '../../utils/format';
+import { formatDateClean } from '../../utils/membershipDates';
+
+function getOwnBillingBadge(status?: string | null): {
+  label: string;
+  className: string;
+  dotClass: string;
+} | null {
+  switch ((status || '').toUpperCase()) {
+    case 'VIGENTE':
+      return {
+        label: 'Vigente',
+        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        dotClass: 'bg-emerald-500',
+      };
+    case 'POR_VENCER':
+      return {
+        label: 'Por vencer',
+        className: 'bg-amber-50 text-amber-800 border-amber-200',
+        dotClass: 'bg-amber-500',
+      };
+    case 'EN_GRACIA':
+      return {
+        label: 'En gracia',
+        className: 'bg-orange-50 text-orange-800 border-orange-200',
+        dotClass: 'bg-orange-500',
+      };
+    case 'VENCIDO':
+      return {
+        label: 'Vencido',
+        className: 'bg-red-50 text-red-700 border-red-200',
+        dotClass: 'bg-red-500',
+      };
+    default:
+      return null;
+  }
+}
 
 interface BusinessProductsSectionProps {
   businessId: string;
   businessName: string;
   accountType?: BusinessAccountType;
   businessType?: BusinessType;
+  businessAnchorDay?: number | null;
   businessCommissionRate?: number;
   businessAltCommissionRate?: number;
   businessAltCommissionDistanceKm?: number;
@@ -37,6 +76,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   businessName,
   accountType = 'CLIENTE',
   businessType = 'NEGOCIO',
+  businessAnchorDay = null,
   businessCommissionRate,
   businessAltCommissionRate,
   businessAltCommissionDistanceKm,
@@ -90,14 +130,19 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   } | null>(null);
 
   const getProductCoverageEndDate = (type: BusinessProductType): string | null => {
+    const sub = productsData?.products?.[type] as any;
+    if (sub?.billingMode === 'OWN_PERIOD' && (sub?.billing?.dueDate || sub?.ownPeriodEnd)) {
+      return sub.billing?.dueDate || sub.ownPeriodEnd;
+    }
     const activeForProduct = memberships.find((m) => {
-      if (m.status !== 'ACTIVE') return false;
+      if (m.status !== 'ACTIVE' || m.productType) return false;
       const end = new Date(m.endDate);
       if (end < new Date()) return false;
       if (!m.products || m.products.length === 0) return true;
       return m.products.some((p) => p.productType === type);
     });
-    return activeForProduct?.endDate || (memberships.length > 0 ? memberships[0].endDate : null);
+    const businessOnly = memberships.filter((m) => !m.productType);
+    return activeForProduct?.endDate || (businessOnly.length > 0 ? businessOnly[0].endDate : null);
   };
 
   const deliverySub = productsData?.products?.DELIVERY;
@@ -108,11 +153,35 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
 
   const isNonBilling = accountType === 'DEMO' || accountType === 'INTERNO';
 
+  const isContractedOwnPeriod = (sub?: {
+    status?: string;
+    billingMode?: ProductBillingMode;
+    activatedAt?: string | null;
+    deactivatedAt?: string | null;
+    billing?: ProductBillingSummary;
+  }): boolean => {
+    if (!sub) return false;
+    if (sub.status === 'ACTIVE') return true;
+    return (
+      !isNonBilling &&
+      sub.billingMode === 'OWN_PERIOD' &&
+      Boolean(sub.activatedAt) &&
+      !sub.deactivatedAt &&
+      Boolean(sub.billing?.dueDate)
+    );
+  };
+
   const allProductDefs: Array<{
     type: BusinessProductType;
     label: string;
     shortAddLabel: string;
     isActive: boolean;
+    isEffectivelyActive: boolean;
+    billingMode: ProductBillingMode;
+    ownPeriodStart?: string | null;
+    ownDueDate?: string | null;
+    ownBillingAnchorDay?: number | null;
+    ownStatus?: string | null;
     activatedAt?: string | null;
     autoRenew: boolean;
     isMembershipProduct: boolean;
@@ -124,6 +193,8 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       label: 'Sistema POS',
       shortAddLabel: 'Sistema POS',
       isActive: posSub?.status === 'ACTIVE',
+      isEffectivelyActive: posSub?.status === 'ACTIVE',
+      billingMode: 'WITH_MEMBERSHIP',
       activatedAt: posSub?.activatedAt,
       autoRenew: posSub?.autoRenew ?? true,
       isMembershipProduct: true,
@@ -146,7 +217,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       type: 'DELIVERY',
       label: 'TrackDeli (Delivery)',
       shortAddLabel: 'Delivery',
-      isActive: deliverySub?.status === 'ACTIVE',
+      isActive: isContractedOwnPeriod(deliverySub),
+      isEffectivelyActive: deliverySub?.status === 'ACTIVE',
+      billingMode: deliverySub?.billingMode || 'WITH_MEMBERSHIP',
+      ownPeriodStart: deliverySub?.ownPeriodStart || deliverySub?.billing?.periodStart,
+      ownDueDate: deliverySub?.billing?.dueDate || deliverySub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        deliverySub?.billing?.billingAnchorDay ?? deliverySub?.ownBillingAnchorDay ?? null,
+      ownStatus: deliverySub?.billing?.status ?? null,
       activatedAt: deliverySub?.activatedAt,
       autoRenew: deliverySub?.autoRenew ?? true,
       isMembershipProduct: businessType !== 'EMPRESA_RIDERS',
@@ -166,7 +244,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       type: 'CARTERA_COBRO',
       label: 'Finanzas',
       shortAddLabel: 'Finanzas',
-      isActive: carteraSub?.status === 'ACTIVE',
+      isActive: isContractedOwnPeriod(carteraSub),
+      isEffectivelyActive: carteraSub?.status === 'ACTIVE',
+      billingMode: carteraSub?.billingMode || 'WITH_MEMBERSHIP',
+      ownPeriodStart: carteraSub?.ownPeriodStart || carteraSub?.billing?.periodStart,
+      ownDueDate: carteraSub?.billing?.dueDate || carteraSub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        carteraSub?.billing?.billingAnchorDay ?? carteraSub?.ownBillingAnchorDay ?? null,
+      ownStatus: carteraSub?.billing?.status ?? null,
       activatedAt: carteraSub?.activatedAt,
       autoRenew: carteraSub?.autoRenew ?? true,
       isMembershipProduct: true,
@@ -181,7 +266,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       type: 'CITAS',
       label: 'Citas',
       shortAddLabel: 'Citas',
-      isActive: citasSub?.status === 'ACTIVE',
+      isActive: isContractedOwnPeriod(citasSub),
+      isEffectivelyActive: citasSub?.status === 'ACTIVE',
+      billingMode: citasSub?.billingMode || 'WITH_MEMBERSHIP',
+      ownPeriodStart: citasSub?.ownPeriodStart || citasSub?.billing?.periodStart,
+      ownDueDate: citasSub?.billing?.dueDate || citasSub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        citasSub?.billing?.billingAnchorDay ?? citasSub?.ownBillingAnchorDay ?? null,
+      ownStatus: citasSub?.billing?.status ?? null,
       activatedAt: citasSub?.activatedAt,
       autoRenew: citasSub?.autoRenew ?? true,
       isMembershipProduct: true,
@@ -196,7 +288,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       type: 'PREVENTA',
       label: 'Preventa',
       shortAddLabel: 'Preventa',
-      isActive: preventaSub?.status === 'ACTIVE',
+      isActive: isContractedOwnPeriod(preventaSub),
+      isEffectivelyActive: preventaSub?.status === 'ACTIVE',
+      billingMode: preventaSub?.billingMode || 'WITH_MEMBERSHIP',
+      ownPeriodStart: preventaSub?.ownPeriodStart || preventaSub?.billing?.periodStart,
+      ownDueDate: preventaSub?.billing?.dueDate || preventaSub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        preventaSub?.billing?.billingAnchorDay ?? preventaSub?.ownBillingAnchorDay ?? null,
+      ownStatus: preventaSub?.billing?.status ?? null,
       activatedAt: preventaSub?.activatedAt,
       autoRenew: preventaSub?.autoRenew ?? true,
       isMembershipProduct: true,
@@ -228,132 +327,168 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
         </p>
       ) : (
         <div className="divide-y divide-gray-100 border-t border-gray-100">
-          {contracted.map((item) => (
-            <div
-              key={item.type}
-              className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                  <span className="text-sm font-semibold text-gray-900">{item.label}</span>
-                  {item.activatedAt && (
-                    <span className="text-xs text-gray-500">
-                      · Desde {formatDateShort(item.activatedAt)}
-                    </span>
+          {contracted.map((item) => {
+            const isOwnPeriod = !isNonBilling && item.billingMode === 'OWN_PERIOD';
+            const ownBadge = isOwnPeriod ? getOwnBillingBadge(item.ownStatus) : null;
+            const dotClass = ownBadge?.dotClass || 'bg-emerald-500';
+            const startLabel = item.ownPeriodStart
+              ? formatDateClean(item.ownPeriodStart)
+              : item.activatedAt
+              ? formatDateShort(item.activatedAt)
+              : null;
+
+            return (
+              <div
+                key={item.type}
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`w-2 h-2 rounded-full ${dotClass} shrink-0`} />
+                    <span className="text-sm font-semibold text-gray-900">{item.label}</span>
+                    {ownBadge && (
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${ownBadge.className}`}
+                      >
+                        {ownBadge.label}
+                      </span>
+                    )}
+                    {!isOwnPeriod && item.activatedAt && (
+                      <span className="text-xs text-gray-500">
+                        · Desde {formatDateShort(item.activatedAt)}
+                      </span>
+                    )}
+                    {!item.autoRenew && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                        Renovación cancelada
+                      </span>
+                    )}
+                  </div>
+                  {isOwnPeriod && (startLabel || item.ownDueDate || item.ownBillingAnchorDay) && (
+                    <p className="text-xs text-gray-600">
+                      {[
+                        startLabel ? `Desde ${startLabel}` : null,
+                        item.ownDueDate ? `Vence ${formatDateClean(item.ownDueDate)}` : null,
+                        item.ownBillingAnchorDay ? `Cobro el ${item.ownBillingAnchorDay}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
                   )}
-                  {!item.autoRenew && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                      Renovación cancelada
-                    </span>
-                  )}
+                  <p className="text-[13px] text-gray-500">{item.detail}</p>
                 </div>
-                <p className="text-[13px] text-gray-500">{item.detail}</p>
-              </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                <span className="text-xs sm:text-sm font-semibold text-gray-900 font-mono">
-                  {item.feeLabel}
-                </span>
+                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                  <span className="text-xs sm:text-sm font-semibold text-gray-900 font-mono">
+                    {item.feeLabel}
+                  </span>
 
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenMenuType((prev) => (prev === item.type ? null : item.type))
-                    }
-                    className="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 flex items-center justify-center cursor-pointer"
-                    title={`Acciones de ${item.label}`}
-                    aria-label={`Acciones de ${item.label}`}
-                  >
-                    <DotsThreeVertical size={16} weight="bold" />
-                  </button>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenMenuType((prev) => (prev === item.type ? null : item.type))
+                      }
+                      className="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 flex items-center justify-center cursor-pointer"
+                      title={`Acciones de ${item.label}`}
+                      aria-label={`Acciones de ${item.label}`}
+                    >
+                      <DotsThreeVertical size={16} weight="bold" />
+                    </button>
 
-                  {openMenuType === item.type && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-40"
-                        onClick={() => setOpenMenuType(null)}
-                      />
-                      <div className="absolute right-0 mt-1 w-52 rounded-xl bg-white shadow-lg border border-gray-200/80 py-1.5 z-50 text-left">
-                        {!isNonBilling && item.isMembershipProduct && onRegisterPaymentClick && (
+                    {openMenuType === item.type && (
+                      <>
+                        <div
+                          className="fixed inset-0 z-40"
+                          onClick={() => setOpenMenuType(null)}
+                        />
+                        <div className="absolute right-0 mt-1 w-56 rounded-xl bg-white shadow-lg border border-gray-200/80 py-1.5 z-50 text-left">
+                          {!isNonBilling && item.isMembershipProduct && onRegisterPaymentClick && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuType(null);
+                                onRegisterPaymentClick(item.type);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            >
+                              Registrar pago
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
                               setOpenMenuType(null);
-                              onRegisterPaymentClick(item.type);
+                              setActiveModal({
+                                isOpen: true,
+                                productType: item.type,
+                                isCurrentlyActive: true,
+                              });
                             }}
                             className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
                           >
-                            Registrar pago
+                            {item.type === 'PREVENTA'
+                              ? 'Cambiar tarifa o cupo'
+                              : isOwnPeriod
+                              ? 'Cambiar tarifa'
+                              : 'Configurar'}
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuType(null);
-                            setActiveModal({
-                              isOpen: true,
-                              productType: item.type,
-                              isCurrentlyActive: true,
-                            });
-                          }}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
-                        >
-                          Configurar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuType(null);
-                            setAuditLogModal({ isOpen: true, productType: item.type });
-                          }}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
-                        >
-                          Auditoría
-                        </button>
-                        {item.isMembershipProduct && item.autoRenew && !isNonBilling && (
                           <button
                             type="button"
                             onClick={() => {
                               setOpenMenuType(null);
-                              setCancelRenewalModal({
-                                isOpen: true,
-                                productType: item.type,
-                                coverageEndDate: getProductCoverageEndDate(item.type),
-                              });
+                              setAuditLogModal({ isOpen: true, productType: item.type });
                             }}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-50 cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
                           >
-                            Cancelar renovación
+                            Auditoría
                           </button>
-                        )}
-                        <div className="my-1 border-t border-gray-100" />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuType(null);
-                            if (item.isMembershipProduct) {
-                              setDeactivateNowModal({ isOpen: true, productType: item.type });
-                            } else {
-                              setDeactivateModal({ isOpen: true, productType: item.type });
-                            }
-                          }}
-                          className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
-                        >
-                          Desactivar ahora
-                        </button>
-                      </div>
-                    </>
-                  )}
+                          {item.isMembershipProduct &&
+                            item.autoRenew &&
+                            !isNonBilling &&
+                            item.isEffectivelyActive && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuType(null);
+                                  setCancelRenewalModal({
+                                    isOpen: true,
+                                    productType: item.type,
+                                    coverageEndDate: getProductCoverageEndDate(item.type),
+                                  });
+                                }}
+                                className="w-full text-left px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-50 cursor-pointer"
+                              >
+                                Cancelar renovación
+                              </button>
+                            )}
+                          <div className="my-1 border-t border-gray-100" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuType(null);
+                              if (item.isMembershipProduct) {
+                                setDeactivateNowModal({ isOpen: true, productType: item.type });
+                              } else {
+                                setDeactivateModal({ isOpen: true, productType: item.type });
+                              }
+                            }}
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                          >
+                            Desactivar ahora
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* No contratados como botones "+ Producto" con su Registrar pago y Auditoría */}
+      {/* No contratados como botones "+ Producto" que abren "Agregar <producto>" */}
       {uncontracted.length > 0 && (
         <div className="pt-3 border-t border-gray-100 space-y-2.5">
           <p className="text-[13px] font-medium text-gray-500">No contratados</p>
@@ -366,22 +501,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                 <button
                   type="button"
                   onClick={() => {
-                    if (isNonBilling || (item.type === 'DELIVERY' && businessType === 'EMPRESA_RIDERS')) {
-                      setActiveModal({
-                        isOpen: true,
-                        productType: item.type,
-                        isCurrentlyActive: false,
-                      });
-                    } else {
-                      onRegisterPaymentClick?.(item.type);
-                    }
+                    setActiveModal({
+                      isOpen: true,
+                      productType: item.type,
+                      isCurrentlyActive: false,
+                    });
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
-                  title={
-                    isNonBilling
-                      ? `Activar ${item.shortAddLabel}`
-                      : `Contratar o registrar pago de ${item.shortAddLabel}`
-                  }
+                  title={`Agregar ${item.shortAddLabel}`}
                 >
                   <Plus size={13} weight="bold" />
                   <span>{item.shortAddLabel}</span>
@@ -407,8 +534,11 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
           onClose={() => setActiveModal(null)}
           businessId={businessId}
           businessName={businessName}
+          accountType={accountType}
+          businessAnchorDay={businessAnchorDay}
           productType={activeModal.productType}
           isCurrentlyActive={activeModal.isCurrentlyActive}
+          onOfferFirstPayment={onRegisterPaymentClick}
           currentDeliveryConfig={{
             businessType,
             deliveryMonthlyFee: deliverySub?.deliveryMonthlyFee,
@@ -432,6 +562,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
           currentPreventaConfig={{
             preventaMonthlyFee: preventaSub?.preventaMonthlyFee,
             maxRouteSellers: preventaSub?.maxRouteSellers,
+            billingMode: preventaSub?.billingMode,
           }}
         />
       )}

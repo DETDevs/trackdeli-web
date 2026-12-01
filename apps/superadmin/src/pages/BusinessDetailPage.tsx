@@ -601,7 +601,7 @@ export const BusinessDetailPage = () => {
       : 'Cliente';
 
   const latestMembership: MembershipItem | undefined =
-    memberships[0] || (business as any).latestMembership;
+    memberships.find((m) => !m.productType) || (business as any).latestMembership;
 
   const billingInfo = resolveBusinessBillingInfo(
     business,
@@ -1097,6 +1097,29 @@ export const BusinessDetailPage = () => {
                   Mantenimiento mensual
                 </p>
               </>
+            ) : billingInfo.upcomingCharges.length > 1 ||
+              billingInfo.upcomingCharges.some((c) => c.scope === 'PRODUCT') ? (
+              <div className="space-y-1">
+                {billingInfo.upcomingCharges.map((ch, idx) => {
+                  const chargeTitle =
+                    ch.scope === 'MEMBERSHIP' ? 'Membresía' : ch.label;
+                  const amountStr =
+                    ch.currency === 'NIO'
+                      ? formatCurrency(ch.amount, 'NIO')
+                      : `$${Number(ch.amount).toFixed(2)}`;
+                  const dueStr = ch.dueDate ? formatDateShort(ch.dueDate) : '—';
+                  return (
+                    <p
+                      key={`${ch.scope}-${ch.productType || 'biz'}-${idx}`}
+                      className="text-xs sm:text-[13px] font-semibold text-gray-900 leading-snug"
+                    >
+                      <span>{chargeTitle} </span>
+                      <span className="font-mono">{amountStr}</span>
+                      <span className="font-normal text-gray-500"> · {dueStr}</span>
+                    </p>
+                  );
+                })}
+              </div>
             ) : (
               <>
                 <p className="text-base font-semibold text-gray-900 font-mono">
@@ -1288,6 +1311,7 @@ export const BusinessDetailPage = () => {
               businessName={business.name}
               accountType={accountType}
               businessType={business.businessType}
+              businessAnchorDay={billingInfo.hasMembership ? billingInfo.anchorDay : null}
               businessCommissionRate={business.commissionRate}
               businessAltCommissionRate={business.altCommissionRate}
               businessAltCommissionDistanceKm={business.altCommissionDistanceKm}
@@ -2313,6 +2337,7 @@ export const BusinessDetailPage = () => {
         businessName={business.name}
         businessType={business.businessType}
         initialSelectedProductType={registerModalInitialProductType}
+        upcomingCharges={business.upcomingCharges}
       />
 
       <EditMembershipModal

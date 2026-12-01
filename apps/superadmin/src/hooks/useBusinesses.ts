@@ -33,6 +33,8 @@ export interface UnifiedPaymentItem {
   paidAtIso: string;
   type: 'MEMBRESIA' | 'MANTENIMIENTO' | 'PRIMA' | 'CUOTA' | 'PAGO_UNICO';
   concept: string;
+  productType?: string | null;
+  billingScope?: 'MEMBERSHIP' | 'PRODUCT' | 'COMMERCIAL';
   period: { start: string; end: string } | null;
   products: UnifiedPaymentProductItem[];
   paymentMethod: string;
@@ -62,6 +64,18 @@ export interface UnifiedPaymentsResponse {
   totalCount: number;
   totalsByCurrency: Record<string, number>;
   payments: UnifiedPaymentItem[];
+}
+
+export interface UpcomingChargeItem {
+  scope: 'MEMBERSHIP' | 'PRODUCT';
+  productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA' | null;
+  label: string;
+  amount: number;
+  currency: 'USD' | 'NIO';
+  dueDate: string;
+  daysUntilDue: number | null;
+  billingAnchorDay: number | null;
+  status: string;
 }
 
 export interface BusinessItem {
@@ -140,6 +154,25 @@ export interface BusinessItem {
     preventaMonthlyFee?: number | null;
     maxRouteSellers?: number | null;
     routeSellersUsed?: number;
+    billingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+    monthlyFee?: number;
+    ownBillingAnchorDay?: number | null;
+    ownPeriodStart?: string | null;
+    ownPeriodEnd?: string | null;
+    billing?: {
+      billingMode: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+      billingAnchorDay: number | null;
+      periodStart: string | null;
+      periodEnd: string | null;
+      dueDate: string | null;
+      graceEndsAt: string | null;
+      status: string;
+      daysUntilDue: number | null;
+      isActive: boolean;
+      isInGrace: boolean;
+      nextChargeDate: string | null;
+      nextChargeAmount: number | null;
+    };
   }>;
   industry?: {
     id: string;
@@ -165,8 +198,11 @@ export interface BusinessItem {
   posVertical?: string | null;
   activeDevices?: number;
   monthly_amount?: number;
-  // 244b: cobertura comercial (acuerdo y mantenimiento gratis)
+  // 244b / 328a: cobertura comercial y cobros próximos
   monthly_amount_nio?: number;
+  membership_monthly_amount?: number;
+  own_period_monthly_amount?: number;
+  upcomingCharges?: UpcomingChargeItem[];
   coverage_source?: 'MAINTENANCE_FREE' | 'MEMBERSHIP' | null;
   maintenance_free_ends_at?: string | null;
   commercial_overdue?: boolean;

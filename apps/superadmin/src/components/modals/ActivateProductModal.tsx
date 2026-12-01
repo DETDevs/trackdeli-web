@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { format } from 'date-fns';
 import {
   Motorcycle,
   Storefront,
@@ -9,23 +10,39 @@ import {
   Sparkle,
   Wallet,
   CalendarBlank,
+  CheckCircle,
+  WarningCircle,
+  CreditCard,
 } from '@phosphor-icons/react';
 import { Modal } from '../ui/Modal';
 import {
   useActivateProduct,
+  useAddProduct,
+  useUpdateProductConfig,
   BusinessProductType,
   PosVertical,
-  getProductLabel,
+  ProductBillingMode,
+  AddProductResponse,
+  getProductShortLabel,
 } from '../../hooks/useBusinessProducts';
-import { BusinessType } from '../../hooks/useBusinesses';
+import { BusinessAccountType, BusinessType } from '../../hooks/useBusinesses';
+import { getApiErrorMessage } from '../../hooks/useCommercial';
+import {
+  calculateDueDateFromAnchor,
+  formatDateClean,
+  parseDateClean,
+} from '../../utils/membershipDates';
 
 interface ActivateProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   businessId: string;
   businessName: string;
+  accountType?: BusinessAccountType;
+  businessAnchorDay?: number | null;
   productType: BusinessProductType;
   isCurrentlyActive?: boolean;
+  onOfferFirstPayment?: (productType: BusinessProductType) => void;
   currentDeliveryConfig?: {
     businessType?: BusinessType;
     deliveryMonthlyFee?: number | null;
@@ -47,6 +64,7 @@ interface ActivateProductModalProps {
   currentPreventaConfig?: {
     preventaMonthlyFee?: number | null;
     maxRouteSellers?: number | null;
+    billingMode?: ProductBillingMode;
   };
 }
 
@@ -55,8 +73,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   onClose,
   businessId,
   businessName,
+  accountType = 'CLIENTE',
+  businessAnchorDay = null,
   productType,
   isCurrentlyActive = false,
+  onOfferFirstPayment,
   currentDeliveryConfig,
   currentPosConfig,
   currentCarteraConfig,
@@ -64,6 +85,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   currentPreventaConfig,
 }) => {
   const activateMutation = useActivateProduct();
+  const addProductMutation = useAddProduct();
+  const updateConfigMutation = useUpdateProductConfig();
+
+  const todayStr = format(new Date(), 'yyyy-MM-dd');
+  const isNonBilling = accountType === 'DEMO' || accountType === 'INTERNO';
 
   const [businessType, setBusinessType] = useState<BusinessType>('NEGOCIO');
   const [deliveryMonthlyFee, setDeliveryMonthlyFee] = useState('');
@@ -80,151 +106,365 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   const [preventaMonthlyFee, setPreventaMonthlyFee] = useState('30');
   const [maxRouteSellers, setMaxRouteSellers] = useState('4');
 
+  const [billingMode, setBillingMode] = useState<ProductBillingMode>('OWN_PERIOD');
+  const [startsAt, setStartsAt] = useState(todayStr);
   const [reason, setReason] = useState('');
-
-  useEffect(() => {
-    if (isOpen) {
-      if (productType === 'DELIVERY') {
-        setBusinessType(currentDeliveryConfig?.businessType || 'NEGOCIO');
-        setDeliveryMonthlyFee(
-          currentDeliveryConfig?.deliveryMonthlyFee !== null &&
-            currentDeliveryConfig?.deliveryMonthlyFee !== undefined
-            ? String(currentDeliveryConfig.deliveryMonthlyFee)
-            : ''
-        );
-        setCommissionRate(
-          currentDeliveryConfig?.commissionRate !== undefined
-            ? String(Math.round(currentDeliveryConfig.commissionRate * 100))
-            : '15'
-        );
-        setAltCommissionRate(
-          currentDeliveryConfig?.altCommissionRate !== undefined
-            ? String(Math.round(currentDeliveryConfig.altCommissionRate * 100))
-            : '12'
-        );
-        setAltCommissionDistanceKm(
-          String(currentDeliveryConfig?.altCommissionDistanceKm ?? 40)
-        );
-        setDispatchTimeoutMin(String(currentDeliveryConfig?.dispatchTimeoutMin ?? 3));
-      } else if (productType === 'POS') {
-        setPosVertical(currentPosConfig?.posVertical || 'RESTAURANTE');
-        setPosMonthlyFee(
-          currentPosConfig?.posMonthlyFee !== null && currentPosConfig?.posMonthlyFee !== undefined
-            ? String(currentPosConfig.posMonthlyFee)
-            : ''
-        );
-      } else if (productType === 'CARTERA_COBRO') {
-        setCarteraMonthlyFee(
-          currentCarteraConfig?.carteraMonthlyFee !== null &&
-            currentCarteraConfig?.carteraMonthlyFee !== undefined
-            ? String(currentCarteraConfig.carteraMonthlyFee)
-            : ''
-        );
-      } else if (productType === 'CITAS') {
-        setCitasMonthlyFee(
-          currentCitasConfig?.citasMonthlyFee !== null &&
-            currentCitasConfig?.citasMonthlyFee !== undefined
-            ? String(currentCitasConfig.citasMonthlyFee)
-            : ''
-        );
-      } else if (productType === 'PREVENTA') {
-        setPreventaMonthlyFee(
-          currentPreventaConfig?.preventaMonthlyFee !== null &&
-            currentPreventaConfig?.preventaMonthlyFee !== undefined
-            ? String(currentPreventaConfig.preventaMonthlyFee)
-            : '30'
-        );
-        setMaxRouteSellers(
-          currentPreventaConfig?.maxRouteSellers !== null &&
-            currentPreventaConfig?.maxRouteSellers !== undefined
-            ? String(currentPreventaConfig.maxRouteSellers)
-            : '4'
-        );
-      }
-      setReason('');
-    }
-  }, [isOpen, productType, currentDeliveryConfig, currentPosConfig, currentCarteraConfig, currentCitasConfig, currentPreventaConfig]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const dto =
-      productType === 'DELIVERY'
-        ? {
-            deliveryMonthlyFee:
-              businessType === 'NEGOCIO'
-                ? deliveryMonthlyFee
-                  ? Number(deliveryMonthlyFee)
-                  : undefined
-                : undefined,
-            commissionRate:
-              businessType === 'EMPRESA_RIDERS'
-                ? Number(commissionRate) / 100 || 0.15
-                : 0.15,
-            altCommissionRate:
-              businessType === 'EMPRESA_RIDERS'
-                ? Number(altCommissionRate) / 100 || 0.12
-                : 0.12,
-            altCommissionDistanceKm:
-              businessType === 'EMPRESA_RIDERS'
-                ? Number(altCommissionDistanceKm) || 40
-                : 40,
-            dispatchTimeoutMin:
-              businessType === 'EMPRESA_RIDERS'
-                ? Number(dispatchTimeoutMin) || 3
-                : 3,
-            reason: reason.trim() || undefined,
-          }
-        : productType === 'POS'
-        ? {
-            posVertical,
-            posMonthlyFee: posMonthlyFee ? Number(posMonthlyFee) : undefined,
-            reason: reason.trim() || undefined,
-          }
-        : productType === 'CARTERA_COBRO'
-        ? {
-            carteraMonthlyFee: carteraMonthlyFee ? Number(carteraMonthlyFee) : undefined,
-            reason: reason.trim() || undefined,
-          }
-        : productType === 'PREVENTA'
-        ? {
-            preventaMonthlyFee:
-              preventaMonthlyFee.trim() !== '' ? Number(preventaMonthlyFee) : 30,
-            maxRouteSellers: Math.max(1, parseInt(maxRouteSellers, 10) || 4),
-            reason: reason.trim() || undefined,
-          }
-        : {
-            citasMonthlyFee: citasMonthlyFee ? Number(citasMonthlyFee) : undefined,
-            reason: reason.trim() || undefined,
-          };
-
-    activateMutation.mutate(
-      {
-        businessId,
-        productType,
-        dto,
-      },
-      {
-        onSuccess: () => {
-          onClose();
-        },
-      }
-    );
-  };
+  const [formError, setFormError] = useState<string | null>(null);
+  const [addedOwnPeriodResult, setAddedOwnPeriodResult] = useState<AddProductResponse | null>(null);
 
   const isDelivery = productType === 'DELIVERY';
   const isPos = productType === 'POS';
   const isCartera = productType === 'CARTERA_COBRO';
   const isCitas = productType === 'CITAS';
   const isPreventa = productType === 'PREVENTA';
-  const title = `${isCurrentlyActive ? 'Configurar' : 'Activar'} ${getProductLabel(productType)}`;
+
+  const supportsOwnPeriod =
+    !isNonBilling &&
+    !isPos &&
+    !(isDelivery && businessType === 'EMPRESA_RIDERS');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormError(null);
+    setAddedOwnPeriodResult(null);
+    setStartsAt(format(new Date(), 'yyyy-MM-dd'));
+    setReason('');
+
+    if (productType === 'DELIVERY') {
+      setBusinessType(currentDeliveryConfig?.businessType || 'NEGOCIO');
+      setDeliveryMonthlyFee(
+        currentDeliveryConfig?.deliveryMonthlyFee !== null &&
+          currentDeliveryConfig?.deliveryMonthlyFee !== undefined
+          ? String(currentDeliveryConfig.deliveryMonthlyFee)
+          : ''
+      );
+      setCommissionRate(
+        currentDeliveryConfig?.commissionRate !== undefined
+          ? String(Math.round(currentDeliveryConfig.commissionRate * 100))
+          : '15'
+      );
+      setAltCommissionRate(
+        currentDeliveryConfig?.altCommissionRate !== undefined
+          ? String(Math.round(currentDeliveryConfig.altCommissionRate * 100))
+          : '12'
+      );
+      setAltCommissionDistanceKm(
+        String(currentDeliveryConfig?.altCommissionDistanceKm ?? 40)
+      );
+      setDispatchTimeoutMin(String(currentDeliveryConfig?.dispatchTimeoutMin ?? 3));
+      setBillingMode('WITH_MEMBERSHIP');
+    } else if (productType === 'POS') {
+      setPosVertical(currentPosConfig?.posVertical || 'RESTAURANTE');
+      setPosMonthlyFee(
+        currentPosConfig?.posMonthlyFee !== null && currentPosConfig?.posMonthlyFee !== undefined
+          ? String(currentPosConfig.posMonthlyFee)
+          : ''
+      );
+      setBillingMode('WITH_MEMBERSHIP');
+    } else if (productType === 'CARTERA_COBRO') {
+      setCarteraMonthlyFee(
+        currentCarteraConfig?.carteraMonthlyFee !== null &&
+          currentCarteraConfig?.carteraMonthlyFee !== undefined
+          ? String(currentCarteraConfig.carteraMonthlyFee)
+          : ''
+      );
+      setBillingMode('WITH_MEMBERSHIP');
+    } else if (productType === 'CITAS') {
+      setCitasMonthlyFee(
+        currentCitasConfig?.citasMonthlyFee !== null &&
+          currentCitasConfig?.citasMonthlyFee !== undefined
+          ? String(currentCitasConfig.citasMonthlyFee)
+          : ''
+      );
+      setBillingMode('WITH_MEMBERSHIP');
+    } else if (productType === 'PREVENTA') {
+      setPreventaMonthlyFee(
+        currentPreventaConfig?.preventaMonthlyFee !== null &&
+          currentPreventaConfig?.preventaMonthlyFee !== undefined
+          ? String(currentPreventaConfig.preventaMonthlyFee)
+          : '30'
+      );
+      setMaxRouteSellers(
+        currentPreventaConfig?.maxRouteSellers !== null &&
+          currentPreventaConfig?.maxRouteSellers !== undefined
+          ? String(currentPreventaConfig.maxRouteSellers)
+          : '4'
+      );
+      setBillingMode(
+        isNonBilling
+          ? 'WITH_MEMBERSHIP'
+          : !isCurrentlyActive
+          ? 'OWN_PERIOD'
+          : currentPreventaConfig?.billingMode || 'OWN_PERIOD'
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, productType, isCurrentlyActive, isNonBilling]);
+
+  const ownPeriodPreview = useMemo(() => {
+    if (!supportsOwnPeriod || billingMode !== 'OWN_PERIOD') return null;
+    const start = parseDateClean(startsAt);
+    if (!start) return null;
+    const anchor = start.getDate();
+    const end = calculateDueDateFromAnchor(start, anchor);
+    return {
+      startText: formatDateClean(start),
+      endText: formatDateClean(end),
+      anchorDay: anchor,
+    };
+  }, [supportsOwnPeriod, billingMode, startsAt]);
+
+  const isPending =
+    addProductMutation.isPending ||
+    updateConfigMutation.isPending ||
+    activateMutation.isPending;
+
+  const shortLabel = getProductShortLabel(productType);
+  const title = addedOwnPeriodResult
+    ? `${shortLabel} agregado`
+    : `${isCurrentlyActive ? 'Configurar' : 'Agregar'} ${shortLabel}`;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (isPreventa) {
+      const feeNum = preventaMonthlyFee.trim() !== '' ? Number(preventaMonthlyFee) : 30;
+      if (Number.isNaN(feeNum) || feeNum < 0) {
+        setFormError('La tarifa mensual no puede ser negativa.');
+        return;
+      }
+      const sellersNum = parseInt(maxRouteSellers, 10);
+      if (!Number.isInteger(sellersNum) || sellersNum < 1 || sellersNum > 4) {
+        setFormError('El cupo de vendedores debe estar entre 1 y 4.');
+        return;
+      }
+    }
+
+    // 1. Modo edición de producto ya contratado
+    if (isCurrentlyActive) {
+      if (isPos || (isDelivery && businessType === 'EMPRESA_RIDERS')) {
+        const dto = isPos
+          ? {
+              posVertical,
+              posMonthlyFee: posMonthlyFee ? Number(posMonthlyFee) : undefined,
+              reason: reason.trim() || undefined,
+            }
+          : {
+              commissionRate: Number(commissionRate) / 100 || 0.15,
+              altCommissionRate: Number(altCommissionRate) / 100 || 0.12,
+              altCommissionDistanceKm: Number(altCommissionDistanceKm) || 40,
+              dispatchTimeoutMin: Number(dispatchTimeoutMin) || 3,
+              reason: reason.trim() || undefined,
+            };
+
+        activateMutation.mutate(
+          { businessId, productType, dto },
+          {
+            onSuccess: () => onClose(),
+            onError: (err: any) => {
+              setFormError(getApiErrorMessage(err, 'No se pudo guardar la configuración.'));
+            },
+          }
+        );
+        return;
+      }
+
+      const updateDto = isPreventa
+        ? {
+            monthlyPrice: preventaMonthlyFee.trim() !== '' ? Number(preventaMonthlyFee) : 30,
+            preventaMonthlyFee: preventaMonthlyFee.trim() !== '' ? Number(preventaMonthlyFee) : 30,
+            maxRouteSellers: parseInt(maxRouteSellers, 10) || 4,
+            reason: reason.trim() || undefined,
+          }
+        : isDelivery
+        ? {
+            monthlyPrice: deliveryMonthlyFee.trim() !== '' ? Number(deliveryMonthlyFee) : undefined,
+            deliveryMonthlyFee:
+              deliveryMonthlyFee.trim() !== '' ? Number(deliveryMonthlyFee) : undefined,
+            reason: reason.trim() || undefined,
+          }
+        : isCartera
+        ? {
+            monthlyPrice: carteraMonthlyFee.trim() !== '' ? Number(carteraMonthlyFee) : undefined,
+            carteraMonthlyFee:
+              carteraMonthlyFee.trim() !== '' ? Number(carteraMonthlyFee) : undefined,
+            reason: reason.trim() || undefined,
+          }
+        : {
+            monthlyPrice: citasMonthlyFee.trim() !== '' ? Number(citasMonthlyFee) : undefined,
+            citasMonthlyFee: citasMonthlyFee.trim() !== '' ? Number(citasMonthlyFee) : undefined,
+            reason: reason.trim() || undefined,
+          };
+
+      updateConfigMutation.mutate(
+        { businessId, productType, dto: updateDto },
+        {
+          onSuccess: () => onClose(),
+          onError: (err: any) => {
+            setFormError(getApiErrorMessage(err, 'No se pudo actualizar la configuración.'));
+          },
+        }
+      );
+      return;
+    }
+
+    // 2. Modo agregar producto nuevo
+    if (isPos || (isDelivery && businessType === 'EMPRESA_RIDERS')) {
+      const dto = isPos
+        ? {
+            posVertical,
+            posMonthlyFee: posMonthlyFee ? Number(posMonthlyFee) : undefined,
+            reason: reason.trim() || undefined,
+          }
+        : {
+            commissionRate: Number(commissionRate) / 100 || 0.15,
+            altCommissionRate: Number(altCommissionRate) / 100 || 0.12,
+            altCommissionDistanceKm: Number(altCommissionDistanceKm) || 40,
+            dispatchTimeoutMin: Number(dispatchTimeoutMin) || 3,
+            reason: reason.trim() || undefined,
+          };
+
+      activateMutation.mutate(
+        { businessId, productType, dto },
+        {
+          onSuccess: () => onClose(),
+          onError: (err: any) => {
+            setFormError(getApiErrorMessage(err, `No se pudo agregar ${shortLabel}.`));
+          },
+        }
+      );
+      return;
+    }
+
+    const effectiveMode: ProductBillingMode = supportsOwnPeriod
+      ? billingMode
+      : 'WITH_MEMBERSHIP';
+
+    const monthlyPrice = isPreventa
+      ? preventaMonthlyFee.trim() !== ''
+        ? Number(preventaMonthlyFee)
+        : 30
+      : isDelivery
+      ? deliveryMonthlyFee.trim() !== ''
+        ? Number(deliveryMonthlyFee)
+        : undefined
+      : isCartera
+      ? carteraMonthlyFee.trim() !== ''
+        ? Number(carteraMonthlyFee)
+        : undefined
+      : citasMonthlyFee.trim() !== ''
+      ? Number(citasMonthlyFee)
+      : undefined;
+
+    addProductMutation.mutate(
+      {
+        businessId,
+        dto: {
+          productType,
+          monthlyPrice,
+          maxRouteSellers: isPreventa ? parseInt(maxRouteSellers, 10) || 4 : undefined,
+          billingMode: effectiveMode,
+          startsAt: effectiveMode === 'OWN_PERIOD' ? startsAt : undefined,
+          reason: reason.trim() || undefined,
+        },
+      },
+      {
+        onSuccess: (res) => {
+          if (effectiveMode === 'OWN_PERIOD' && !isNonBilling && onOfferFirstPayment) {
+            setAddedOwnPeriodResult(res);
+          } else {
+            onClose();
+          }
+        },
+        onError: (err: any) => {
+          setFormError(getApiErrorMessage(err, `No se pudo agregar ${shortLabel}.`));
+        },
+      }
+    );
+  };
+
+  if (addedOwnPeriodResult) {
+    const startStr =
+      addedOwnPeriodResult.subscription?.ownPeriodStart ||
+      addedOwnPeriodResult.billing?.periodStart;
+    const endStr =
+      addedOwnPeriodResult.subscription?.ownPeriodEnd ||
+      addedOwnPeriodResult.billing?.periodEnd;
+    const anchorDay =
+      addedOwnPeriodResult.billing?.billingAnchorDay ??
+      addedOwnPeriodResult.subscription?.ownBillingAnchorDay;
+    const fee =
+      addedOwnPeriodResult.subscription?.monthlyPrice ??
+      addedOwnPeriodResult.billing?.nextChargeAmount;
+
+    return (
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={title}
+        subtitle={`Negocio: ${businessName}`}
+        maxWidth="max-w-lg"
+      >
+        <div className="space-y-4">
+          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+            <CheckCircle size={22} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs text-emerald-950">
+              <p className="text-sm font-semibold text-emerald-900">
+                {shortLabel} ya está activo con su propia fecha de cobro
+              </p>
+              {startStr && endStr && (
+                <p className="leading-relaxed">
+                  Primer período: del <strong>{formatDateClean(startStr)}</strong> al{' '}
+                  <strong>{formatDateClean(endStr)}</strong>.
+                  {anchorDay ? ` Día de cobro: ${anchorDay}.` : ''}
+                </p>
+              )}
+              {fee !== null && fee !== undefined && (
+                <p className="text-emerald-800">
+                  Tarifa mensual: <strong className="font-mono">${Number(fee).toFixed(2)}</strong>.
+                  La fecha de la membresía del negocio no cambió.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <p className="text-xs text-gray-600 leading-relaxed">
+            Si el cliente ya pagó este primer período de {shortLabel}, podés registrarlo ahora mismo
+            sin tocar la membresía del negocio.
+          </p>
+
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            >
+              Listo
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOfferFirstPayment?.(productType);
+              }}
+              className="h-10 px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <CreditCard size={15} weight="bold" />
+              <span>Registrar el primer pago</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      subtitle={`Gestión de suscripción para ${businessName}`}
+      subtitle={`Negocio: ${businessName}`}
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -245,105 +485,113 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           <div>
             <p className="text-xs font-semibold text-gray-900">
               {isDelivery
-                ? 'Plataforma de despacho y asignación de repartidores'
+                ? 'Despacho y asignación de repartidores'
                 : isPos
                 ? 'Punto de venta para operaciones en local'
                 : isCartera
                 ? 'Módulo de créditos a clientes y cuentas por cobrar'
                 : isPreventa
                 ? 'Preventa y levantamiento de pedidos en ruta'
-                : 'Plataforma de reservas online y gestión de citas'}
+                : 'Reservas en línea y gestión de citas'}
             </p>
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
               {isDelivery
                 ? 'Permite a los repartidores recibir órdenes, calcular comisiones y gestionar rutas.'
                 : isPos
-                ? 'Habilita comanderas, apertura de cajas, gestión de mesas y emisión de tickets/facturas.'
+                ? 'Habilita apertura de cajas, ventas, inventario y emisión de comprobantes.'
                 : isCartera
-                ? 'Permite ventas a crédito en terminales POS, registro de abonos parciales, seguimiento de saldos y control de cartera vencida.'
+                ? 'Permite ventas a crédito en terminales POS, abonos parciales y control de cartera.'
                 : isPreventa
-                ? 'Habilita vendedores en ruta desde el teléfono (sin consumir cupo de navegadores), administración de preventistas y configuración del módulo.'
-                : 'Habilita la página pública de reservas para clientes, sincronización de agenda por barbero/profesional y confirmaciones automáticas.'}
+                ? 'Habilita vendedores en ruta desde el teléfono (sin consumir cupo de navegadores) y control de bodega y entregas.'
+                : 'Habilita la página pública de reservas, agenda por profesional y confirmaciones.'}
             </p>
           </div>
         </div>
 
+        {formError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2"
+          >
+            <WarningCircle size={16} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <p className="leading-relaxed">{formError}</p>
+          </div>
+        )}
+
         {isDelivery && (
           <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
-                Modelo Operativo de Delivery *
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div
-                  onClick={() => setBusinessType('NEGOCIO')}
-                  className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
-                    businessType === 'NEGOCIO'
-                      ? 'border-gray-900 bg-gray-50/70 shadow-2xs'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <div
-                      className={`p-1.5 rounded-lg ${
-                        businessType === 'NEGOCIO'
-                          ? 'bg-gray-900 text-white'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      <Storefront size={16} />
+            {!isCurrentlyActive && (
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-2">
+                  Modelo operativo de Delivery
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setBusinessType('NEGOCIO')}
+                    className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
+                      businessType === 'NEGOCIO'
+                        ? 'border-gray-900 bg-gray-50/70'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <div
+                        className={`p-1.5 rounded-lg ${
+                          businessType === 'NEGOCIO'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        <Storefront size={16} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-xs text-gray-900">Comercio común</p>
+                        <p className="text-xs text-gray-500">Tarifa mensual</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-xs text-gray-900">Comercio Común</p>
-                      <p className="text-[10px] text-gray-500">Membresía mensual</p>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-gray-500 leading-tight">
-                    Despacha pedidos propios pagando cuota periódica.
-                  </p>
-                </div>
+                  </button>
 
-                <div
-                  onClick={() => setBusinessType('EMPRESA_RIDERS')}
-                  className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
-                    businessType === 'EMPRESA_RIDERS'
-                      ? 'border-gray-900 bg-gray-50/70 shadow-2xs'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <div
-                      className={`p-1.5 rounded-lg ${
-                        businessType === 'EMPRESA_RIDERS'
-                          ? 'bg-gray-900 text-white'
-                          : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      <Motorcycle size={16} />
+                  <button
+                    type="button"
+                    onClick={() => setBusinessType('EMPRESA_RIDERS')}
+                    className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
+                      businessType === 'EMPRESA_RIDERS'
+                        ? 'border-gray-900 bg-gray-50/70'
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <div
+                        className={`p-1.5 rounded-lg ${
+                          businessType === 'EMPRESA_RIDERS'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        <Motorcycle size={16} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-xs text-gray-900">Empresa de riders</p>
+                        <p className="text-xs text-gray-500">Comisión por envío</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-xs text-gray-900">Empresa de Riders</p>
-                      <p className="text-[10px] text-gray-500">Comisión por envío</p>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-gray-500 leading-tight">
-                    Flota centralizada con liquidación por porcentaje.
-                  </p>
+                  </button>
                 </div>
               </div>
-            </div>
+            )}
 
             {businessType === 'EMPRESA_RIDERS' && (
               <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-3">
-                <p className="text-xs font-semibold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
                   <Coins size={15} className="text-amber-700" />
-                  <span>Configuración de Tasas y Tiempos</span>
+                  <span>Tasas y tiempos</span>
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-700 mb-1">
-                      Comisión Base (%)
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Comisión base (%)
                     </label>
                     <input
                       type="number"
@@ -353,14 +601,13 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={commissionRate}
                       onChange={(e) => setCommissionRate(e.target.value)}
                       placeholder="15"
-                      className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                     />
-                    <p className="text-[10px] text-gray-400 mt-0.5">Estándar: 15%</p>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-700 mb-1">
-                      Comisión Distancia Larga (%)
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Distancia larga (%)
                     </label>
                     <input
                       type="number"
@@ -370,16 +617,13 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={altCommissionRate}
                       onChange={(e) => setAltCommissionRate(e.target.value)}
                       placeholder="12"
-                      className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                     />
-                    <p className="text-[10px] text-gray-400 mt-0.5">
-                      Para &ge;{altCommissionDistanceKm || '40'} km
-                    </p>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-700 mb-1">
-                      Umbral Distancia (km)
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Umbral distancia (km)
                     </label>
                     <input
                       type="number"
@@ -388,13 +632,13 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={altCommissionDistanceKm}
                       onChange={(e) => setAltCommissionDistanceKm(e.target.value)}
                       placeholder="40"
-                      className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-gray-700 mb-1">
-                      Timeout Despacho (min)
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                      Tiempo de despacho (min)
                     </label>
                     <input
                       type="number"
@@ -404,7 +648,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={dispatchTimeoutMin}
                       onChange={(e) => setDispatchTimeoutMin(e.target.value)}
                       placeholder="3"
-                      className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                     />
                   </div>
                 </div>
@@ -414,10 +658,10 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             {businessType === 'NEGOCIO' && (
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Tarifa Mensual Delivery en USD (opcional)
+                  Tarifa mensual en USD
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
                     $
                   </span>
                   <input
@@ -430,9 +674,6 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 mt-1">
-                  Dejar vacío si no se aplica tarifa fija mensual para este servicio.
-                </p>
               </div>
             )}
           </div>
@@ -441,15 +682,16 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
         {isPos && (
           <div className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">
-                Vertical de Punto de Venta *
+              <label className="block text-xs font-semibold text-gray-700 mb-2">
+                Vertical de punto de venta
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div
+                <button
+                  type="button"
                   onClick={() => setPosVertical('RESTAURANTE')}
                   className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                     posVertical === 'RESTAURANTE'
-                      ? 'border-gray-900 bg-gray-50/70 shadow-2xs'
+                      ? 'border-gray-900 bg-gray-50/70'
                       : 'border-gray-200 hover:border-gray-300 bg-white'
                   }`}
                 >
@@ -463,21 +705,19 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     >
                       <ForkKnife size={16} />
                     </div>
-                    <div>
-                      <p className="font-semibold text-xs text-gray-900">Restaurante</p>
-                      <p className="text-[10px] text-gray-500">Gastronomía & Bares</p>
-                    </div>
+                    <p className="font-semibold text-xs text-gray-900">Restaurante</p>
                   </div>
-                  <p className="text-[11px] text-gray-500 leading-tight">
-                    Gestión de mesas, comanderas de cocina, cuentas divididas y propinas.
+                  <p className="text-xs text-gray-500 leading-snug">
+                    Mesas, comanderas de cocina y cuentas divididas.
                   </p>
-                </div>
+                </button>
 
-                <div
+                <button
+                  type="button"
                   onClick={() => setPosVertical('RETAIL')}
                   className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                     posVertical === 'RETAIL'
-                      ? 'border-gray-900 bg-gray-50/70 shadow-2xs'
+                      ? 'border-gray-900 bg-gray-50/70'
                       : 'border-gray-200 hover:border-gray-300 bg-white'
                   }`}
                 >
@@ -491,24 +731,21 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     >
                       <ShoppingBag size={16} />
                     </div>
-                    <div>
-                      <p className="font-semibold text-xs text-gray-900">Retail</p>
-                      <p className="text-[10px] text-gray-500">Comercio General</p>
-                    </div>
+                    <p className="font-semibold text-xs text-gray-900">Retail</p>
                   </div>
-                  <p className="text-[11px] text-gray-500 leading-tight">
-                    Venta directa por código de barras, control de stock y caja rápida.
+                  <p className="text-xs text-gray-500 leading-snug">
+                    Código de barras, control de stock y caja rápida.
                   </p>
-                </div>
+                </button>
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Tarifa Mensual POS en USD (opcional)
+                Tarifa mensual en USD
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
                   $
                 </span>
                 <input
@@ -517,67 +754,54 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   min="0"
                   value={posMonthlyFee}
                   onChange={(e) => setPosMonthlyFee(e.target.value)}
-                  placeholder="25.00"
+                  placeholder="40.00"
                   className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
                 />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1">
-                Dejar vacío si no se aplica tarifa fija mensual para este negocio.
-              </p>
             </div>
           </div>
         )}
 
         {isCartera && (
-          <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Tarifa Mensual Finanzas en USD (opcional)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
-                  $
-                </span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={carteraMonthlyFee}
-                  onChange={(e) => setCarteraMonthlyFee(e.target.value)}
-                  placeholder="30.00"
-                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
-                />
-              </div>
-              <p className="text-[10px] text-gray-400 mt-1">
-                Dejar vacío si no se aplica tarifa fija mensual para este servicio.
-              </p>
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Tarifa mensual en USD
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+                $
+              </span>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={carteraMonthlyFee}
+                onChange={(e) => setCarteraMonthlyFee(e.target.value)}
+                placeholder="30.00"
+                className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              />
             </div>
           </div>
         )}
 
         {isCitas && (
-          <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
-                Tarifa mensual Citas en USD (opcional)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
-                  $
-                </span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={citasMonthlyFee}
-                  onChange={(e) => setCitasMonthlyFee(e.target.value)}
-                  placeholder="25.00"
-                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
-                />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Dejar vacío si no se aplica tarifa fija mensual para este servicio.
-              </p>
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Tarifa mensual en USD
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+                $
+              </span>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={citasMonthlyFee}
+                onChange={(e) => setCitasMonthlyFee(e.target.value)}
+                placeholder="25.00"
+                className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              />
             </div>
           </div>
         )}
@@ -586,10 +810,10 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Tarifa mensual Preventa en USD
+                Tarifa mensual (USD)
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
                   $
                 </span>
                 <input
@@ -603,27 +827,125 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 />
               </div>
               <p className="text-xs text-gray-500 mt-1">
-                Por defecto $30.00 al mes (en cuentas Demo o Interno no se cobra).
+                Por defecto $30.00 al mes.
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Cupo máximo de vendedores
+                Cupo de vendedores (1 a 4)
               </label>
               <input
                 type="number"
                 step="1"
                 min="1"
+                max="4"
                 value={maxRouteSellers}
                 onChange={(e) => setMaxRouteSellers(e.target.value)}
                 placeholder="4"
                 className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
               />
               <p className="text-xs text-gray-500 mt-1">
-                Cantidad de vendedores de ruta activos permitidos (4 por defecto).
+                Vendedores de ruta activos permitidos (por defecto 4).
               </p>
             </div>
+          </div>
+        )}
+
+        {/* Cómo se cobra (solo al agregar en cuentas CLIENTE para productos que admiten OWN_PERIOD) */}
+        {!isCurrentlyActive && supportsOwnPeriod && (
+          <div className="space-y-2.5 pt-2 border-t border-gray-100">
+            <label className="block text-xs font-semibold text-gray-800">
+              Cómo se cobra
+            </label>
+
+            <div className="space-y-2">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={billingMode === 'OWN_PERIOD'}
+                onClick={() => setBillingMode('OWN_PERIOD')}
+                className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                  billingMode === 'OWN_PERIOD'
+                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
+                    billingMode === 'OWN_PERIOD' ? 'border-gray-900' : 'border-gray-300'
+                  }`}
+                >
+                  {billingMode === 'OWN_PERIOD' && (
+                    <span className="w-2 h-2 rounded-full bg-gray-900" />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-gray-900">
+                    Con su propia fecha
+                  </span>
+                  <span className="block text-xs text-gray-600 leading-relaxed mt-0.5">
+                    Se cobra cada mes desde la fecha de inicio. No cambia la fecha de la membresía.
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="radio"
+                aria-checked={billingMode === 'WITH_MEMBERSHIP'}
+                onClick={() => setBillingMode('WITH_MEMBERSHIP')}
+                className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                  billingMode === 'WITH_MEMBERSHIP'
+                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
+                    : 'border-gray-200 bg-white hover:border-gray-300'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
+                    billingMode === 'WITH_MEMBERSHIP' ? 'border-gray-900' : 'border-gray-300'
+                  }`}
+                >
+                  {billingMode === 'WITH_MEMBERSHIP' && (
+                    <span className="w-2 h-2 rounded-full bg-gray-900" />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs font-semibold text-gray-900">
+                    Junto con la membresía
+                  </span>
+                  <span className="block text-xs text-gray-600 leading-relaxed mt-0.5">
+                    {businessAnchorDay
+                      ? `Se suma al cobro del día ${businessAnchorDay}.`
+                      : 'Se suma al cobro de la membresía del negocio.'}
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            {billingMode === 'OWN_PERIOD' && (
+              <div className="space-y-2 pt-1">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Fecha de inicio
+                  </label>
+                  <input
+                    type="date"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                  />
+                </div>
+
+                {ownPeriodPreview && (
+                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950">
+                    Primer período: del <strong>{ownPeriodPreview.startText}</strong> al{' '}
+                    <strong>{ownPeriodPreview.endText}</strong>. Día de cobro:{' '}
+                    <strong>{ownPeriodPreview.anchorDay}</strong>.
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -637,33 +959,33 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             onChange={(e) => setReason(e.target.value)}
             placeholder={
               isCurrentlyActive
-                ? 'Ej: Actualización de tarifas acordada con el negocio'
-                : 'Ej: Contratación inicial de producto'
+                ? 'Ej. Ajuste de tarifa o cupo acordado con el negocio'
+                : 'Ej. Activación solicitada por el cliente'
             }
             className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            disabled={activateMutation.isPending}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors shadow-2xs"
+            disabled={isPending}
+            className="h-10 flex items-center gap-1.5 px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Sparkle size={14} />
             <span>
-              {activateMutation.isPending
+              {isPending
                 ? 'Guardando...'
                 : isCurrentlyActive
-                ? 'Actualizar Configuración'
-                : 'Confirmar Activación'}
+                ? 'Guardar cambios'
+                : `Agregar ${shortLabel}`}
             </span>
           </button>
         </div>

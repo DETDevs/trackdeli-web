@@ -1,10 +1,44 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../lib/apiClient';
 import toast from 'react-hot-toast';
+import { getApiErrorMessage } from './useCommercial';
 
 export type BusinessProductType = 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
 export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
 export type PosVertical = 'RESTAURANTE' | 'RETAIL';
+export type ProductBillingMode = 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+
+export interface ProductBillingSummary {
+  billingMode: ProductBillingMode;
+  billingAnchorDay: number | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  dueDate: string | null;
+  graceEndsAt: string | null;
+  status: 'VIGENTE' | 'POR_VENCER' | 'EN_GRACIA' | 'VENCIDO' | 'NOT_CONTRACTED' | string;
+  daysUntilDue: number | null;
+  isActive: boolean;
+  isInGrace: boolean;
+  nextChargeDate: string | null;
+  nextChargeAmount: number | null;
+}
+
+export function getProductShortLabel(productType: BusinessProductType): string {
+  switch (productType) {
+    case 'DELIVERY':
+      return 'Delivery';
+    case 'POS':
+      return 'Sistema POS';
+    case 'CARTERA_COBRO':
+      return 'Finanzas';
+    case 'CITAS':
+      return 'Citas';
+    case 'PREVENTA':
+      return 'Preventa';
+    default:
+      return productType;
+  }
+}
 
 export function getProductLabel(productType: BusinessProductType): string {
   switch (productType) {
@@ -34,6 +68,11 @@ export interface BusinessProductDeliverySub {
   id?: string;
   productType: 'DELIVERY';
   status: BusinessProductStatus;
+  billingMode?: ProductBillingMode;
+  ownBillingAnchorDay?: number | null;
+  ownPeriodStart?: string | null;
+  ownPeriodEnd?: string | null;
+  billing?: ProductBillingSummary;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   deliveryMonthlyFee?: number | null;
@@ -53,6 +92,7 @@ export interface BusinessProductPosSub {
   id?: string;
   productType: 'POS';
   status: BusinessProductStatus;
+  billingMode?: ProductBillingMode;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   posVertical?: PosVertical | null;
@@ -78,6 +118,11 @@ export interface BusinessProductCarteraSub {
   id?: string;
   productType: 'CARTERA_COBRO';
   status: BusinessProductStatus;
+  billingMode?: ProductBillingMode;
+  ownBillingAnchorDay?: number | null;
+  ownPeriodStart?: string | null;
+  ownPeriodEnd?: string | null;
+  billing?: ProductBillingSummary;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   carteraMonthlyFee?: number | null;
@@ -93,6 +138,11 @@ export interface BusinessProductCitasSub {
   id?: string;
   productType: 'CITAS';
   status: BusinessProductStatus;
+  billingMode?: ProductBillingMode;
+  ownBillingAnchorDay?: number | null;
+  ownPeriodStart?: string | null;
+  ownPeriodEnd?: string | null;
+  billing?: ProductBillingSummary;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   citasMonthlyFee?: number | null;
@@ -108,6 +158,12 @@ export interface BusinessProductPreventaSub {
   id?: string;
   productType: 'PREVENTA';
   status: BusinessProductStatus;
+  readOnly?: boolean;
+  billingMode?: ProductBillingMode;
+  ownBillingAnchorDay?: number | null;
+  ownPeriodStart?: string | null;
+  ownPeriodEnd?: string | null;
+  billing?: ProductBillingSummary;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   preventaMonthlyFee?: number | null;
@@ -141,6 +197,45 @@ export interface ActivateProductDto {
   dispatchTimeoutMin?: number;
   posVertical?: PosVertical;
   posMonthlyFee?: number;
+  carteraMonthlyFee?: number;
+  citasMonthlyFee?: number;
+  preventaMonthlyFee?: number;
+  monthlyPrice?: number;
+  maxRouteSellers?: number;
+  billingMode?: ProductBillingMode;
+  startsAt?: string;
+  reason?: string;
+}
+
+export interface AddProductDto {
+  productType: BusinessProductType;
+  monthlyPrice?: number;
+  maxRouteSellers?: number;
+  billingMode?: ProductBillingMode;
+  startsAt?: string;
+  reason?: string;
+}
+
+export interface AddProductResponse {
+  status: 'ACTIVE' | string;
+  billingMode: ProductBillingMode;
+  message: string;
+  subscription: {
+    id: string;
+    productType: BusinessProductType;
+    monthlyPrice?: number | null;
+    preventaMonthlyFee?: number | null;
+    maxRouteSellers?: number | null;
+    ownBillingAnchorDay?: number | null;
+    ownPeriodStart?: string | null;
+    ownPeriodEnd?: string | null;
+  };
+  billing?: ProductBillingSummary | null;
+}
+
+export interface UpdateProductConfigDto {
+  monthlyPrice?: number;
+  deliveryMonthlyFee?: number;
   carteraMonthlyFee?: number;
   citasMonthlyFee?: number;
   preventaMonthlyFee?: number;
@@ -217,6 +312,91 @@ export function useBusinessProductAuditLog(
   });
 }
 
+export function useAddProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      businessId,
+      dto,
+    }: {
+      businessId: string;
+      dto: AddProductDto;
+    }): Promise<AddProductResponse> => {
+      const { data } = await apiClient.post<AddProductResponse>(
+        `/businesses/${businessId}/products`,
+        dto
+      );
+      return data;
+    },
+    onSuccess: (data, variables) => {
+      const label = getProductShortLabel(variables.dto.productType);
+      toast.success(data?.message || `${label} agregado correctamente`);
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-business-products', variables.businessId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-product-audit-log', variables.businessId, variables.dto.productType],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-business', variables.businessId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-business-memberships', variables.businessId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-membership-preview', variables.businessId],
+      });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-business-unified-payments'] });
+    },
+    onError: (err: any) => {
+      toast.error(getApiErrorMessage(err, 'No se pudo agregar el producto'));
+    },
+  });
+}
+
+export function useUpdateProductConfig() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      businessId,
+      productType,
+      dto,
+    }: {
+      businessId: string;
+      productType: BusinessProductType;
+      dto: UpdateProductConfigDto;
+    }) => {
+      const { data } = await apiClient.patch(
+        `/businesses/${businessId}/products/${productType}`,
+        dto
+      );
+      return data;
+    },
+    onSuccess: (data, variables) => {
+      const label = getProductShortLabel(variables.productType);
+      toast.success(data?.message || `Configuración de ${label} actualizada`);
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-business-products', variables.businessId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-product-audit-log', variables.businessId, variables.productType],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-business', variables.businessId],
+      });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
+      queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-summary'] });
+    },
+    onError: (err: any) => {
+      toast.error(getApiErrorMessage(err, 'No se pudo actualizar la configuración del producto'));
+    },
+  });
+}
+
 export function useActivateProduct() {
   const queryClient = useQueryClient();
 
@@ -251,9 +431,12 @@ export function useActivateProduct() {
       queryClient.invalidateQueries({
         queryKey: ['superadmin-businesses'],
       });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-businesses-summary'],
+      });
     },
     onError: (err: any) => {
-      toast.error(err.response?.data?.message || 'Error al activar el producto');
+      toast.error(getApiErrorMessage(err, 'Error al activar el producto'));
     },
   });
 }
