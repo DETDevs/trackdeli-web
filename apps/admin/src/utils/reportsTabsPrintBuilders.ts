@@ -1784,6 +1784,7 @@ export function buildInventoryValueReportDocument(
       value: `${report.totals.productCount} ${
         report.totals.productCount === 1 ? 'producto' : 'productos'
       } · ${formatUnitsPlain(report.totals.totalUnits)} unidades`,
+      sublabel: 'Solo se cuentan productos activos con existencia en bodega.',
     }
   );
 

@@ -17,6 +17,7 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
   const [isVisible, setIsVisible] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const pointerDownRef = useRef(false);
 
   useEffect(() => {
     if (!isVisible) return;
@@ -79,8 +80,12 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
       <button
         ref={triggerRef}
         type="button"
+        onMouseDown={() => {
+          pointerDownRef.current = true;
+        }}
         onClick={(e) => {
           e.stopPropagation();
+          pointerDownRef.current = false;
           setIsVisible((v) => !v);
         }}
         onMouseEnter={() => {
@@ -88,6 +93,15 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
         }}
         onMouseLeave={() => {
           if (canHoverPopover()) setIsVisible(false);
+        }}
+        onFocus={() => {
+          if (!pointerDownRef.current && typeof window !== 'undefined' && window.innerWidth >= 768) {
+            setIsVisible(true);
+          }
+        }}
+        onBlur={() => {
+          pointerDownRef.current = false;
+          setIsVisible(false);
         }}
         className="text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors cursor-help min-w-[44px] min-h-[44px] -m-3 inline-flex items-center justify-center rounded-full hover:bg-gray-100 shrink-0"
         aria-label="Más información"

@@ -26,6 +26,7 @@ import {
 } from '../../hooks/useBackofficeReports';
 import type { InventoryValueReport } from '../../types/reports';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
+import { TooltipInfo } from '../finances/TooltipInfo';
 
 type WarningFilterKey = 'all' | 'withoutCost' | 'negativeStock' | 'costAbovePrice';
 type DetailSortKey =
@@ -448,7 +449,14 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
           {/* Tarjeta 4: Productos y unidades */}
           <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-gray-500">Productos y unidades</span>
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                <span className="text-xs font-semibold text-gray-500">Productos y unidades</span>
+                <TooltipInfo
+                  text="Solo se cuentan los productos activos que tienen existencia en bodega. Los que tienen existencia 0, los inactivos y los servicios no se suman, por eso este número puede ser menor que el total del Catálogo."
+                  align="right"
+                  iconSize={15}
+                />
+              </div>
               <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
                 <Package size={18} weight="duotone" />
               </span>
