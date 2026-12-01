@@ -8,6 +8,7 @@ import {
   Check,
   X,
   Gear,
+  Warning,
 } from '@phosphor-icons/react';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import {
@@ -19,7 +20,11 @@ import {
   MembershipItem,
   useUploadPaymentProof,
 } from '../../hooks/useMemberships';
-import { BusinessProductType, getProductShortLabel } from '../../hooks/useBusinessProducts';
+import {
+  BusinessProductType,
+  BusinessProductsResponse,
+  getProductShortLabel,
+} from '../../hooks/useBusinessProducts';
 import {
   AccountStatementData,
   CommercialEquipment,
@@ -41,7 +46,7 @@ import { CommercialPaymentModal } from '../modals/CommercialPaymentModal';
 import { VoidCommercialPaymentModal } from '../modals/VoidCommercialPaymentModal';
 import { CommercialEquipmentModal } from '../modals/CommercialEquipmentModal';
 
-type PaymentFilterKey = 'all' | 'membresia' | 'cuotas' | 'mantenimiento';
+type PaymentFilterKey = 'all' | 'membresia' | 'preventa' | 'cuotas' | 'mantenimiento';
 
 const INSTALLMENT_BADGE: Record<
   CommercialInstallmentStatus,
@@ -144,8 +149,9 @@ interface BusinessBillingTabProps {
   business: BusinessDetail;
   billingInfo: BusinessBillingResolved;
   memberships: MembershipItem[];
+  productsData?: BusinessProductsResponse;
   accountStatement?: AccountStatementData | null;
-  onOpenRegisterPayment: () => void;
+  onOpenRegisterPayment: (productType?: BusinessProductType) => void;
   onEditMembership: (membership: MembershipItem) => void;
   onVoidMembership: (membership: MembershipItem) => void;
   onOpenEditModel: () => void;
@@ -159,6 +165,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   business,
   billingInfo,
   memberships,
+  productsData,
   accountStatement,
   onOpenRegisterPayment,
   onEditMembership,
@@ -180,6 +187,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   const saveEquipmentMutation = useSaveCommercialEquipment(business.id);
 
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilterKey>('all');
+  const [showVoided, setShowVoided] = useState(false);
   const [agreementOpen, setAgreementOpen] = useState(false);
   const [paymentModalState, setPaymentModalState] = useState<{
     open: boolean;
@@ -205,38 +213,156 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   const [proofTargetPayment, setProofTargetPayment] =
     useState<UnifiedPaymentItem | null>(null);
 
-  const allPayments = unifiedData?.payments || [];
+  const allPayments = useMemo(() => {
+    const raw = unifiedData?.payments || [];
+    // Ordenar por inicio del período más reciente arriba (coincide con API 331a)
+    return [...raw].sort((a, b) => {
+      const aPeriodStart = a.period?.start || a.paidAt || '';
+      const bPeriodStart = b.period?.start || b.paidAt || '';
+      const periodDiff = bPeriodStart.localeCompare(aPeriodStart);
+      if (periodDiff !== 0) return periodDiff;
+      const paidDiff = new Date(b.paidAtIso).getTime() - new Date(a.paidAtIso).getTime();
+      if (paidDiff !== 0) return paidDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [unifiedData?.payments]);
+
+  const voidedCount = useMemo(
+    () => allPayments.filter((p) => p.status === 'ANULADO' || Boolean(p.voidedAt)).length,
+    [allPayments]
+  );
+
+  const visibleBasePayments = useMemo(
+    () =>
+      showVoided
+        ? allPayments
+        : allPayments.filter((p) => p.status !== 'ANULADO' && !p.voidedAt),
+    [allPayments, showVoided]
+  );
+
+  // Productos con fecha propia o en prueba gratis para mostrar bloques en Período actual
+  const ownPeriodProducts = useMemo(() => {
+    if (!productsData?.products || isNonBilling) return [];
+    const orderedTypes: BusinessProductType[] = ['CARTERA_COBRO', 'DELIVERY', 'CITAS', 'PREVENTA'];
+    const result: Array<{
+      type: BusinessProductType;
+      label: string;
+      status: string;
+      isTrial: boolean;
+      isTrialExpired: boolean;
+      periodStart: string | null;
+      dueDate: string | null;
+      daysUntilDue: number | null;
+      anchorDay: number | null;
+      graceEndsAt: string | null;
+      monthlyFee: number;
+    }> = [];
+
+    for (const pt of orderedTypes) {
+      const sub = (productsData.products as any)[pt];
+      if (!sub) continue;
+      const isTrial = Boolean(sub.isTrial || sub.billing?.isTrial);
+      const isOwn = sub.billingMode === 'OWN_PERIOD';
+      if (!isOwn && !isTrial) continue;
+      const isContracted =
+        sub.status === 'ACTIVE' ||
+        (Boolean(sub.activatedAt) &&
+          !sub.deactivatedAt &&
+          Boolean(sub.billing?.dueDate || sub.billing?.trialEndsAt));
+      if (!isContracted) continue;
+
+      const billing = sub.billing;
+      const fee =
+        pt === 'PREVENTA'
+          ? Number(sub.preventaMonthlyFee ?? 30)
+          : pt === 'CARTERA_COBRO'
+          ? Number(sub.carteraMonthlyFee ?? 0)
+          : pt === 'CITAS'
+          ? Number(sub.citasMonthlyFee ?? 0)
+          : Number(sub.deliveryMonthlyFee ?? 0);
+
+      const st = String(billing?.status || (sub.status === 'ACTIVE' ? 'VIGENTE' : 'VENCIDO')).toUpperCase();
+      const isTrialExpired = isTrial && (sub.status !== 'ACTIVE' || st === 'VENCIDO');
+
+      result.push({
+        type: pt,
+        label: getProductShortLabel(pt),
+        status: st,
+        isTrial,
+        isTrialExpired,
+        periodStart: billing?.periodStart || sub.ownPeriodStart || null,
+        dueDate: (isTrial ? billing?.trialEndsAt || sub.trialEndsAt : billing?.dueDate || sub.ownPeriodEnd) || null,
+        daysUntilDue: isTrial ? (billing?.trialDaysLeft ?? sub.trialDaysLeft ?? null) : (billing?.daysUntilDue ?? null),
+        anchorDay: billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        graceEndsAt: billing?.graceEndsAt ?? null,
+        monthlyFee: fee,
+      });
+    }
+    return result;
+  }, [productsData, isNonBilling]);
+
+  const hasPreventaTab = useMemo(() => {
+    const hasPreventaPayment = allPayments.some((p) => p.productType === 'PREVENTA');
+    const hasPreventaSub = Boolean(
+      productsData?.products?.PREVENTA &&
+        (productsData.products.PREVENTA.status === 'ACTIVE' ||
+          productsData.products.PREVENTA.billingMode === 'OWN_PERIOD' ||
+          productsData.products.PREVENTA.isTrial)
+    );
+    return hasPreventaPayment || hasPreventaSub;
+  }, [allPayments, productsData]);
 
   const filterCounts = useMemo(() => {
-    const membresia = allPayments.filter((p) => p.type === 'MEMBRESIA').length;
-    const cuotas = allPayments.filter(
+    const membresia = visibleBasePayments.filter(
+      (p) => p.type === 'MEMBRESIA' && !p.productType
+    ).length;
+    const preventa = visibleBasePayments.filter(
+      (p) => p.productType === 'PREVENTA'
+    ).length;
+    const cuotas = visibleBasePayments.filter(
       (p) =>
         p.type === 'CUOTA' || p.type === 'PRIMA' || p.type === 'PAGO_UNICO'
     ).length;
-    const mantenimiento = allPayments.filter(
+    const mantenimiento = visibleBasePayments.filter(
       (p) => p.type === 'MANTENIMIENTO'
     ).length;
     return {
-      all: allPayments.length,
+      all: visibleBasePayments.length,
       membresia,
+      preventa,
       cuotas,
       mantenimiento,
     };
-  }, [allPayments]);
+  }, [visibleBasePayments]);
 
   const filteredPayments = useMemo(() => {
-    if (paymentFilter === 'all') return allPayments;
+    if (paymentFilter === 'all') return visibleBasePayments;
     if (paymentFilter === 'membresia') {
-      return allPayments.filter((p) => p.type === 'MEMBRESIA');
+      return visibleBasePayments.filter((p) => p.type === 'MEMBRESIA' && !p.productType);
+    }
+    if (paymentFilter === 'preventa') {
+      return visibleBasePayments.filter((p) => p.productType === 'PREVENTA');
     }
     if (paymentFilter === 'cuotas') {
-      return allPayments.filter(
+      return visibleBasePayments.filter(
         (p) =>
           p.type === 'CUOTA' || p.type === 'PRIMA' || p.type === 'PAGO_UNICO'
       );
     }
-    return allPayments.filter((p) => p.type === 'MANTENIMIENTO');
-  }, [allPayments, paymentFilter]);
+    return visibleBasePayments.filter((p) => p.type === 'MANTENIMIENTO');
+  }, [visibleBasePayments, paymentFilter]);
+
+  const hasOverlappingPayments = useMemo(
+    () =>
+      filteredPayments.some(
+        (p) =>
+          p.status !== 'ANULADO' &&
+          !p.voidedAt &&
+          Array.isArray(p.overlapsWith) &&
+          p.overlapsWith.length > 0
+      ),
+    [filteredPayments]
+  );
 
   const saleModalityDisplay = getSaleModalityDisplay(
     accountStatement,
@@ -412,6 +538,9 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   const filterTabs: Array<{ id: PaymentFilterKey; label: string; count: number }> = [
     { id: 'all', label: 'Todos', count: filterCounts.all },
     { id: 'membresia', label: 'Membresía', count: filterCounts.membresia },
+    ...(hasPreventaTab
+      ? [{ id: 'preventa' as PaymentFilterKey, label: 'Preventa', count: filterCounts.preventa }]
+      : []),
     { id: 'cuotas', label: 'Cuotas', count: filterCounts.cuotas },
     { id: 'mantenimiento', label: 'Mantenimiento', count: filterCounts.mantenimiento },
   ];
@@ -449,108 +578,249 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
       )}
 
       {/* Período actual */}
-      <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h3 className="text-[15px] font-semibold text-gray-900">
-                Período actual
-              </h3>
-              {isNonBilling ? (
-                <Badge variant="neutral" size="sm">
-                  Sin vencimiento
-                </Badge>
-              ) : (
-                <Badge variant={billingInfo.variant} dot size="sm">
-                  {billingInfo.label}
-                </Badge>
+      <div className={ownPeriodProducts.length > 0 ? 'space-y-4' : ''}>
+        <div
+          className={
+            ownPeriodProducts.length > 0
+              ? 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+              : ''
+          }
+        >
+          {/* Bloque 1: Membresía del negocio */}
+          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-[15px] font-semibold text-gray-900">
+                    {ownPeriodProducts.length > 0 ? 'Membresía' : 'Período actual'}
+                  </h3>
+                  {isNonBilling ? (
+                    <Badge variant="neutral" size="sm">
+                      Sin vencimiento
+                    </Badge>
+                  ) : (
+                    <Badge variant={billingInfo.variant} dot size="sm">
+                      {billingInfo.label}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-[13px] text-gray-500 mt-0.5">
+                  {ownPeriodProducts.length > 0
+                    ? 'Período actual de la membresía del negocio'
+                    : 'Vigencia, día de cobro, fecha de bloqueo y modalidad comercial'}
+                </p>
+              </div>
+
+              {!isNonBilling && business.businessType !== 'EMPRESA_RIDERS' && (
+                <button
+                  id="btn-register-membership-payment"
+                  type="button"
+                  onClick={() => onOpenRegisterPayment(undefined)}
+                  className={btnSecondary}
+                >
+                  <Plus size={14} weight="bold" />
+                  <span>Registrar pago</span>
+                </button>
               )}
             </div>
-            <p className="text-[13px] text-gray-500 mt-0.5">
-              Vigencia, día de cobro, fecha de bloqueo y modalidad comercial
-            </p>
+
+            <dl
+              className={`grid grid-cols-1 sm:grid-cols-2 ${
+                ownPeriodProducts.length > 0 ? '' : 'lg:grid-cols-3'
+              } gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs`}
+            >
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Período</dt>
+                <dd className="text-sm font-semibold text-gray-900">
+                  {isNonBilling
+                    ? 'Sin vencimiento'
+                    : billingInfo.hasMembership
+                    ? billingInfo.periodStr
+                    : 'Sin período registrado'}
+                </dd>
+              </div>
+
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Vence</dt>
+                <dd className="text-sm font-semibold text-gray-900">
+                  {isNonBilling
+                    ? 'No vence'
+                    : billingInfo.hasMembership
+                    ? `${billingInfo.dueDateFormatted}${
+                        billingInfo.daysRemainingText
+                          ? ` · ${billingInfo.daysRemainingText}`
+                          : ''
+                      }`
+                    : '—'}
+                </dd>
+              </div>
+
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Día de cobro</dt>
+                <dd className="text-sm font-semibold text-gray-900">
+                  {isNonBilling
+                    ? 'No aplica'
+                    : billingInfo.hasMembership
+                    ? `Día ${billingInfo.anchorDay} de cada mes`
+                    : '—'}
+                </dd>
+              </div>
+
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Cuándo se bloquea</dt>
+                <dd
+                  className={`text-sm font-semibold ${
+                    !isNonBilling && billingInfo.status === 'EN_GRACIA'
+                      ? 'text-orange-700'
+                      : !isNonBilling && billingInfo.status === 'VENCIDO'
+                      ? 'text-red-700'
+                      : 'text-gray-900'
+                  }`}
+                >
+                  {blockDateText}
+                </dd>
+              </div>
+
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Tarifa mensual</dt>
+                <dd className="text-sm font-semibold text-gray-900 font-mono">
+                  {monthlyTariffText}
+                </dd>
+              </div>
+
+              <div className="space-y-0.5">
+                <dt className="text-[13px] text-gray-500">Forma de venta</dt>
+                <dd className="text-sm font-semibold text-gray-900">
+                  {saleModalityDisplay}
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          {!isNonBilling && business.businessType !== 'EMPRESA_RIDERS' && (
-            <button
-              id="btn-register-membership-payment"
-              type="button"
-              onClick={onOpenRegisterPayment}
-              className={btnSecondary}
-            >
-              <Plus size={14} weight="bold" />
-              <span>Registrar pago</span>
-            </button>
-          )}
+          {/* Bloques adicionales: productos con fecha propia o en prueba */}
+          {ownPeriodProducts.map((prod) => {
+            const badgeInfo: { label: string; variant: BadgeVariant } = prod.isTrial
+              ? prod.isTrialExpired
+                ? { label: 'Prueba vencida', variant: 'danger' }
+                : { label: 'En prueba', variant: 'neutral' }
+              : prod.status === 'VENCIDO'
+              ? { label: 'Vencido', variant: 'danger' }
+              : prod.status === 'EN_GRACIA'
+              ? { label: 'En gracia', variant: 'orange' }
+              : prod.status === 'POR_VENCER'
+              ? { label: 'Por vencer', variant: 'warning' }
+              : { label: 'Vigente', variant: 'success' };
+
+            const periodStr =
+              prod.periodStart && prod.dueDate
+                ? `${formatDateClean(prod.periodStart)} → ${formatDateClean(prod.dueDate)}`
+                : 'Sin período registrado';
+
+            const daysText =
+              prod.daysUntilDue === null
+                ? ''
+                : prod.daysUntilDue > 1
+                ? ` · faltan ${prod.daysUntilDue} días`
+                : prod.daysUntilDue === 1
+                ? ' · falta 1 día'
+                : prod.daysUntilDue === 0
+                ? ' · vence hoy'
+                : ` · vencido hace ${Math.abs(prod.daysUntilDue)} día(s)`;
+
+            return (
+              <div
+                key={prod.type}
+                className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <h3 className="text-[15px] font-semibold text-gray-900">{prod.label}</h3>
+                      {prod.isTrial && !prod.isTrialExpired ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200">
+                          En prueba
+                        </span>
+                      ) : (
+                        <Badge variant={badgeInfo.variant} dot size="sm">
+                          {badgeInfo.label}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-[13px] text-gray-500 mt-0.5">
+                      {prod.isTrial
+                        ? 'Prueba gratis independiente del negocio'
+                        : 'Período actual con fecha de cobro propia'}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenRegisterPayment(prod.type)}
+                    className={btnSecondary}
+                  >
+                    <Plus size={14} weight="bold" />
+                    <span>Registrar pago</span>
+                  </button>
+                </div>
+
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs">
+                  <div className="space-y-0.5">
+                    <dt className="text-[13px] text-gray-500">Período</dt>
+                    <dd className="text-sm font-semibold text-gray-900">{periodStr}</dd>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <dt className="text-[13px] text-gray-500">
+                      {prod.isTrial ? 'Termina' : 'Vence'}
+                    </dt>
+                    <dd className="text-sm font-semibold text-gray-900">
+                      {prod.dueDate ? `${formatDateClean(prod.dueDate)}${daysText}` : '—'}
+                    </dd>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <dt className="text-[13px] text-gray-500">Día de cobro</dt>
+                    <dd className="text-sm font-semibold text-gray-900">
+                      {prod.isTrial
+                        ? 'Sin cobro (en prueba)'
+                        : prod.anchorDay
+                        ? `Día ${prod.anchorDay} de cada mes`
+                        : '—'}
+                    </dd>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <dt className="text-[13px] text-gray-500">Cuándo se bloquea</dt>
+                    <dd
+                      className={`text-sm font-semibold ${
+                        prod.status === 'EN_GRACIA'
+                          ? 'text-orange-700'
+                          : prod.status === 'VENCIDO'
+                          ? 'text-red-700'
+                          : 'text-gray-900'
+                      }`}
+                    >
+                      {prod.isTrial
+                        ? prod.dueDate
+                          ? `${formatDateClean(prod.dueDate)} (al terminar la prueba)`
+                          : 'Al terminar la prueba'
+                        : prod.graceEndsAt
+                        ? `${formatDateClean(prod.graceEndsAt)} (3 días de gracia)`
+                        : '3 días después del vencimiento'}
+                    </dd>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <dt className="text-[13px] text-gray-500">Tarifa mensual</dt>
+                    <dd className="text-sm font-semibold text-gray-900 font-mono">
+                      ${prod.monthlyFee.toFixed(2)} / mes
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            );
+          })}
         </div>
-
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs">
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Período</dt>
-            <dd className="text-sm font-semibold text-gray-900">
-              {isNonBilling
-                ? 'Sin vencimiento'
-                : billingInfo.hasMembership
-                ? billingInfo.periodStr
-                : 'Sin período registrado'}
-            </dd>
-          </div>
-
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Vence</dt>
-            <dd className="text-sm font-semibold text-gray-900">
-              {isNonBilling
-                ? 'No vence'
-                : billingInfo.hasMembership
-                ? `${billingInfo.dueDateFormatted}${
-                    billingInfo.daysRemainingText
-                      ? ` · ${billingInfo.daysRemainingText}`
-                      : ''
-                  }`
-                : '—'}
-            </dd>
-          </div>
-
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Día de cobro</dt>
-            <dd className="text-sm font-semibold text-gray-900">
-              {isNonBilling
-                ? 'No aplica'
-                : billingInfo.hasMembership
-                ? `Día ${billingInfo.anchorDay} de cada mes`
-                : '—'}
-            </dd>
-          </div>
-
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Cuándo se bloquea</dt>
-            <dd
-              className={`text-sm font-semibold ${
-                !isNonBilling && billingInfo.status === 'EN_GRACIA'
-                  ? 'text-orange-700'
-                  : !isNonBilling && billingInfo.status === 'VENCIDO'
-                  ? 'text-red-700'
-                  : 'text-gray-900'
-              }`}
-            >
-              {blockDateText}
-            </dd>
-          </div>
-
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Tarifa mensual</dt>
-            <dd className="text-sm font-semibold text-gray-900 font-mono">
-              {monthlyTariffText}
-            </dd>
-          </div>
-
-          <div className="space-y-0.5">
-            <dt className="text-[13px] text-gray-500">Forma de venta</dt>
-            <dd className="text-sm font-semibold text-gray-900">
-              {saleModalityDisplay}
-            </dd>
-          </div>
-        </dl>
       </div>
 
       {/* Bloque adicional para empresa de riders (si aplica) */}
@@ -629,33 +899,68 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 overflow-x-auto max-w-full">
-            {filterTabs.map((ft) => {
-              const active = paymentFilter === ft.id;
-              return (
-                <button
-                  key={ft.id}
-                  type="button"
-                  onClick={() => setPaymentFilter(ft.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                      : 'text-gray-600 hover:text-gray-900'
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showVoided}
+                onClick={() => setShowVoided((prev) => !prev)}
+                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
+                  showVoided ? 'bg-gray-900' : 'bg-gray-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    showVoided ? 'translate-x-4.5' : 'translate-x-1'
                   }`}
-                >
-                  <span>{ft.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-xs ${
-                      active ? 'bg-gray-100 text-gray-800' : 'bg-gray-200/70 text-gray-600'
+                />
+              </button>
+              <span>
+                Ver anuladas{voidedCount > 0 ? ` (${voidedCount})` : ''}
+              </span>
+            </label>
+
+            <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 overflow-x-auto max-w-full">
+              {filterTabs.map((ft) => {
+                const active = paymentFilter === ft.id;
+                return (
+                  <button
+                    key={ft.id}
+                    type="button"
+                    onClick={() => setPaymentFilter(ft.id)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
+                      active
+                        ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
+                        : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
-                    {ft.count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{ft.label}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-xs ${
+                        active ? 'bg-gray-100 text-gray-800' : 'bg-gray-200/70 text-gray-600'
+                      }`}
+                    >
+                      {ft.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
+
+        {hasOverlappingPayments && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2"
+          >
+            <Warning size={16} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+            <p className="font-medium leading-relaxed">
+              Hay pagos que cubren el mismo período. Revisalos.
+            </p>
+          </div>
+        )}
 
         {loadingPayments ? (
           <p className="py-8 text-center text-xs text-gray-500">
@@ -724,6 +1029,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         {formatCurrency(p.amount, p.currency)}
                       </dd>
                     </dl>
+
+                    {!isVoided && Array.isArray(p.overlapsWith) && p.overlapsWith.length > 0 && (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-1.5">
+                        <Warning size={14} weight="fill" className="text-amber-600 shrink-0" />
+                        <span>Este período ya tiene otro pago válido.</span>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                       {p.paymentProofUrl && (
@@ -828,6 +1140,12 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                               {p.concept}
                             </span>
                           </div>
+                          {!isVoided && Array.isArray(p.overlapsWith) && p.overlapsWith.length > 0 && (
+                            <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+                              <Warning size={12} weight="fill" className="text-amber-600 shrink-0" />
+                              <span>Este período ya tiene otro pago válido.</span>
+                            </span>
+                          )}
                           {p.voidReason ? (
                             <span className="text-xs text-red-600 block truncate">
                               Motivo: {p.voidReason}

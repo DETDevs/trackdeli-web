@@ -36,6 +36,7 @@ export interface UnifiedPaymentItem {
   productType?: string | null;
   billingScope?: 'MEMBERSHIP' | 'PRODUCT' | 'COMMERCIAL';
   period: { start: string; end: string } | null;
+  overlapsWith?: string[];
   products: UnifiedPaymentProductItem[];
   paymentMethod: string;
   referenceNumber: string | null;
@@ -64,6 +65,29 @@ export interface UnifiedPaymentsResponse {
   totalCount: number;
   totalsByCurrency: Record<string, number>;
   payments: UnifiedPaymentItem[];
+}
+
+export interface AccountPaymentSummaryGroup {
+  label: string;
+  productType: string | null;
+  billingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+  totalPaidUsd: number;
+  totalPaidNio: number;
+  validPaymentsCount: number;
+  overlappingPaymentsCount: number;
+  lastPayment: {
+    id: string;
+    paidAt: string;
+    amount: number;
+    currency: string;
+    period: { start: string; end: string };
+  } | null;
+}
+
+export interface BusinessAccountPaymentSummary {
+  membership: AccountPaymentSummaryGroup;
+  products: AccountPaymentSummaryGroup[];
+  totalPaidByCurrency: Record<string, number>;
 }
 
 export interface UpcomingChargeItem {
@@ -206,6 +230,7 @@ export interface BusinessItem {
   coverage_source?: 'MAINTENANCE_FREE' | 'MEMBERSHIP' | null;
   maintenance_free_ends_at?: string | null;
   commercial_overdue?: boolean;
+  has_product_trial?: boolean;
   is_trial?: boolean;
   products?: Array<{
     id: string;
@@ -294,6 +319,17 @@ export interface BusinessDetail extends BusinessItem {
   taxId?: string | null;
   phone?: string | null;
   address?: string | null;
+  accountSummary?: BusinessAccountPaymentSummary;
+  overlappingPayments?: Array<{
+    paymentId: string;
+    scope: 'MEMBERSHIP' | 'PRODUCT';
+    productType: string | null;
+    label: string;
+    amount: number;
+    currency: string;
+    period: { start: string; end: string };
+    overlapsWith: string[];
+  }>;
 }
 
 export interface CreateBusinessInput {
@@ -321,6 +357,17 @@ export interface CreateBusinessInput {
   carteraMonthlyFee?: number;
   hasCitas?: boolean;
   citasMonthlyFee?: number;
+  citasBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+  citasTrialDays?: number;
+  hasPreventa?: boolean;
+  preventaMonthlyFee?: number;
+  maxRouteSellers?: number;
+  preventaBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+  preventaTrialDays?: number;
+  carteraBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+  carteraTrialDays?: number;
+  deliveryBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+  deliveryTrialDays?: number;
   tracksBatches?: boolean;
   useListPrice?: boolean;
   twoStepSaleEnabled?: boolean;
@@ -376,6 +423,7 @@ export interface BusinessCounters {
   en_gracia: number;
   vencido: number;
   prueba: number;
+  productos_en_prueba?: number;
   inactivo: number;
 }
 
@@ -387,6 +435,7 @@ export interface BusinessesResponse {
 export interface BusinessesQueryParams {
   status?: string;
   accountType?: string;
+  hasProductTrial?: string;
   search?: string;
   type?: string;
   sortBy?: string;

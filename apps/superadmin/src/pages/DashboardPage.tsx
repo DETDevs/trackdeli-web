@@ -40,6 +40,9 @@ export const DashboardPage = () => {
   const internosCount = summary?.counts?.internos ?? 0;
   const monthlyUsd = summary?.monthlyRevenueUsd ?? summary?.mrr ?? 0;
   const monthlyNio = summary?.maintenanceMonthlyNio ?? summary?.mrr_nio ?? 0;
+  const expiringProductTrialsCount = summary?.product_trials?.expiringNext7DaysCount ?? 0;
+  const activeProductTrialsCount =
+    summary?.product_trials?.activeCount ?? summary?.counts?.productosEnPrueba ?? 0;
 
   return (
     <div className="min-h-screen bg-gray-50/50">
@@ -153,6 +156,40 @@ export const DashboardPage = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* 1b. Pruebas de producto por terminar en 7 días (331b) */}
+        {!loadingSummary && summary && (
+          <Link
+            to="/businesses?tab=productos_en_prueba"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-gray-200/80 hover:border-gray-300 hover:bg-gray-50/70 px-4 py-3.5 transition-colors"
+          >
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span
+                className={`inline-flex items-center justify-center w-7 h-7 rounded-lg shrink-0 ${
+                  expiringProductTrialsCount > 0
+                    ? 'bg-amber-50 text-amber-700'
+                    : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                <CalendarBlank size={16} />
+              </span>
+              <span className="text-sm font-semibold text-gray-900">
+                Pruebas de producto que terminan en 7 días:{' '}
+                <span className="font-mono">{expiringProductTrialsCount}</span>
+              </span>
+              {activeProductTrialsCount > 0 && (
+                <span className="text-xs text-gray-500">
+                  ({activeProductTrialsCount}{' '}
+                  {activeProductTrialsCount === 1 ? 'activa' : 'activas'} en total)
+                </span>
+              )}
+            </div>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 shrink-0">
+              <span>Ver negocios</span>
+              <ArrowUpRight size={14} />
+            </span>
+          </Link>
         )}
 
         {/* 2 y 3. Grid central: Cobros pendientes + Columna lateral */}

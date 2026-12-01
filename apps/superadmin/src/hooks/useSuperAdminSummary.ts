@@ -46,6 +46,22 @@ export interface NextCollectionSummary {
   currency: 'USD' | 'NIO';
 }
 
+export interface ProductTrialSummaryItem {
+  businessId: string;
+  businessName: string;
+  productType: string;
+  label: string;
+  trialEndsAt: string;
+  trialDaysLeft: number;
+  postTrialBillingMode: string | null;
+}
+
+export interface ProductTrialsSummary {
+  activeCount: number;
+  expiringNext7DaysCount: number;
+  items: ProductTrialSummaryItem[];
+}
+
 export interface ClientsSummaryCounts {
   clientes: number;
   activos: number;
@@ -53,6 +69,7 @@ export interface ClientsSummaryCounts {
   enGracia: number;
   vencidos: number;
   enPrueba: number;
+  productosEnPrueba?: number;
   inactivos: number;
   demos: number;
   internos: number;
@@ -64,6 +81,7 @@ export interface BusinessesSummaryResponse {
   payingClientsCount: number;
   nextCollection: NextCollectionSummary | null;
   counts: ClientsSummaryCounts;
+  product_trials?: ProductTrialsSummary;
   mrr: number;
   mrr_nio: number;
 }
@@ -76,6 +94,7 @@ export interface SuperAdminSummaryResponse {
   payingClientsCount?: number;
   nextCollection?: NextCollectionSummary | null;
   counts?: ClientsSummaryCounts;
+  product_trials?: ProductTrialsSummary;
   due_next_7_days: {
     count: number;
     amount: number;

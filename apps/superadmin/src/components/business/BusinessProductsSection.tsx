@@ -122,6 +122,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   const [deactivateNowModal, setDeactivateNowModal] = useState<{
     isOpen: boolean;
     productType: BusinessProductType;
+    isTrial?: boolean;
   } | null>(null);
 
   const [auditLogModal, setAuditLogModal] = useState<{
@@ -156,6 +157,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   const isContractedOwnPeriod = (sub?: {
     status?: string;
     billingMode?: ProductBillingMode;
+    isTrial?: boolean;
     activatedAt?: string | null;
     deactivatedAt?: string | null;
     billing?: ProductBillingSummary;
@@ -164,13 +166,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
     if (sub.status === 'ACTIVE') return true;
     return (
       !isNonBilling &&
-      sub.billingMode === 'OWN_PERIOD' &&
+      (sub.billingMode === 'OWN_PERIOD' || Boolean(sub.isTrial)) &&
       Boolean(sub.activatedAt) &&
       !sub.deactivatedAt &&
-      Boolean(sub.billing?.dueDate)
+      Boolean(sub.billing?.dueDate || sub.billing?.trialEndsAt)
     );
   };
 
+  // Orden fijo 331b: Sistema POS, Finanzas, Delivery, Citas, Preventa
   const allProductDefs: Array<{
     type: BusinessProductType;
     label: string;
@@ -178,6 +181,11 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
     isActive: boolean;
     isEffectivelyActive: boolean;
     billingMode: ProductBillingMode;
+    isTrial: boolean;
+    trialEndsAt?: string | null;
+    trialDaysLeft?: number | null;
+    trialUsedAt?: string | null;
+    firstActivatedAt?: string | null;
     ownPeriodStart?: string | null;
     ownDueDate?: string | null;
     ownBillingAnchorDay?: number | null;
@@ -195,6 +203,8 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       isActive: posSub?.status === 'ACTIVE',
       isEffectivelyActive: posSub?.status === 'ACTIVE',
       billingMode: 'WITH_MEMBERSHIP',
+      isTrial: false,
+      firstActivatedAt: posSub?.firstActivatedAt ?? posSub?.activatedAt,
       activatedAt: posSub?.activatedAt,
       autoRenew: posSub?.autoRenew ?? true,
       isMembershipProduct: true,
@@ -214,12 +224,44 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
         : 'Sin cuota fija',
     },
     {
+      type: 'CARTERA_COBRO',
+      label: 'Finanzas',
+      shortAddLabel: 'Finanzas',
+      isActive: isContractedOwnPeriod(carteraSub),
+      isEffectivelyActive: carteraSub?.status === 'ACTIVE',
+      billingMode: carteraSub?.billingMode || 'WITH_MEMBERSHIP',
+      isTrial: Boolean(carteraSub?.isTrial || carteraSub?.billing?.isTrial),
+      trialEndsAt: carteraSub?.trialEndsAt || carteraSub?.billing?.trialEndsAt || null,
+      trialDaysLeft: carteraSub?.trialDaysLeft ?? carteraSub?.billing?.trialDaysLeft ?? null,
+      trialUsedAt: carteraSub?.trialUsedAt ?? null,
+      firstActivatedAt: carteraSub?.firstActivatedAt ?? carteraSub?.activatedAt,
+      ownPeriodStart: carteraSub?.ownPeriodStart || carteraSub?.billing?.periodStart,
+      ownDueDate: carteraSub?.billing?.dueDate || carteraSub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        carteraSub?.billing?.billingAnchorDay ?? carteraSub?.ownBillingAnchorDay ?? null,
+      ownStatus: carteraSub?.billing?.status ?? null,
+      activatedAt: carteraSub?.activatedAt,
+      autoRenew: carteraSub?.autoRenew ?? true,
+      isMembershipProduct: true,
+      detail: 'Cuentas por pagar, gastos y cartera de cobro',
+      feeLabel: isNonBilling
+        ? 'Sin cobro'
+        : carteraSub?.carteraMonthlyFee
+        ? `$${Number(carteraSub.carteraMonthlyFee).toFixed(2)} / mes`
+        : 'Sin cuota fija',
+    },
+    {
       type: 'DELIVERY',
-      label: 'TrackDeli (Delivery)',
+      label: 'Delivery',
       shortAddLabel: 'Delivery',
       isActive: isContractedOwnPeriod(deliverySub),
       isEffectivelyActive: deliverySub?.status === 'ACTIVE',
       billingMode: deliverySub?.billingMode || 'WITH_MEMBERSHIP',
+      isTrial: Boolean(deliverySub?.isTrial || deliverySub?.billing?.isTrial),
+      trialEndsAt: deliverySub?.trialEndsAt || deliverySub?.billing?.trialEndsAt || null,
+      trialDaysLeft: deliverySub?.trialDaysLeft ?? deliverySub?.billing?.trialDaysLeft ?? null,
+      trialUsedAt: deliverySub?.trialUsedAt ?? null,
+      firstActivatedAt: deliverySub?.firstActivatedAt ?? deliverySub?.activatedAt,
       ownPeriodStart: deliverySub?.ownPeriodStart || deliverySub?.billing?.periodStart,
       ownDueDate: deliverySub?.billing?.dueDate || deliverySub?.ownPeriodEnd,
       ownBillingAnchorDay:
@@ -241,34 +283,17 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
         : 'Sin cuota fija',
     },
     {
-      type: 'CARTERA_COBRO',
-      label: 'Finanzas',
-      shortAddLabel: 'Finanzas',
-      isActive: isContractedOwnPeriod(carteraSub),
-      isEffectivelyActive: carteraSub?.status === 'ACTIVE',
-      billingMode: carteraSub?.billingMode || 'WITH_MEMBERSHIP',
-      ownPeriodStart: carteraSub?.ownPeriodStart || carteraSub?.billing?.periodStart,
-      ownDueDate: carteraSub?.billing?.dueDate || carteraSub?.ownPeriodEnd,
-      ownBillingAnchorDay:
-        carteraSub?.billing?.billingAnchorDay ?? carteraSub?.ownBillingAnchorDay ?? null,
-      ownStatus: carteraSub?.billing?.status ?? null,
-      activatedAt: carteraSub?.activatedAt,
-      autoRenew: carteraSub?.autoRenew ?? true,
-      isMembershipProduct: true,
-      detail: 'Cuentas por pagar, gastos y cartera de cobro',
-      feeLabel: isNonBilling
-        ? 'Sin cobro'
-        : carteraSub?.carteraMonthlyFee
-        ? `$${Number(carteraSub.carteraMonthlyFee).toFixed(2)} / mes`
-        : 'Sin cuota fija',
-    },
-    {
       type: 'CITAS',
       label: 'Citas',
       shortAddLabel: 'Citas',
       isActive: isContractedOwnPeriod(citasSub),
       isEffectivelyActive: citasSub?.status === 'ACTIVE',
       billingMode: citasSub?.billingMode || 'WITH_MEMBERSHIP',
+      isTrial: Boolean(citasSub?.isTrial || citasSub?.billing?.isTrial),
+      trialEndsAt: citasSub?.trialEndsAt || citasSub?.billing?.trialEndsAt || null,
+      trialDaysLeft: citasSub?.trialDaysLeft ?? citasSub?.billing?.trialDaysLeft ?? null,
+      trialUsedAt: citasSub?.trialUsedAt ?? null,
+      firstActivatedAt: citasSub?.firstActivatedAt ?? citasSub?.activatedAt,
       ownPeriodStart: citasSub?.ownPeriodStart || citasSub?.billing?.periodStart,
       ownDueDate: citasSub?.billing?.dueDate || citasSub?.ownPeriodEnd,
       ownBillingAnchorDay:
@@ -291,6 +316,11 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       isActive: isContractedOwnPeriod(preventaSub),
       isEffectivelyActive: preventaSub?.status === 'ACTIVE',
       billingMode: preventaSub?.billingMode || 'WITH_MEMBERSHIP',
+      isTrial: Boolean(preventaSub?.isTrial || preventaSub?.billing?.isTrial),
+      trialEndsAt: preventaSub?.trialEndsAt || preventaSub?.billing?.trialEndsAt || null,
+      trialDaysLeft: preventaSub?.trialDaysLeft ?? preventaSub?.billing?.trialDaysLeft ?? null,
+      trialUsedAt: preventaSub?.trialUsedAt ?? null,
+      firstActivatedAt: preventaSub?.firstActivatedAt ?? preventaSub?.activatedAt,
       ownPeriodStart: preventaSub?.ownPeriodStart || preventaSub?.billing?.periodStart,
       ownDueDate: preventaSub?.billing?.dueDate || preventaSub?.ownPeriodEnd,
       ownBillingAnchorDay:
@@ -328,24 +358,87 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
       ) : (
         <div className="divide-y divide-gray-100 border-t border-gray-100">
           {contracted.map((item) => {
-            const isOwnPeriod = !isNonBilling && item.billingMode === 'OWN_PERIOD';
+            const isProductTrial = !isNonBilling && item.isTrial;
+            const isTrialExpired =
+              isProductTrial && (!item.isEffectivelyActive || (item.ownStatus || '').toUpperCase() === 'VENCIDO');
+            const isOwnPeriod = !isNonBilling && !isProductTrial && item.billingMode === 'OWN_PERIOD';
             const ownBadge = isOwnPeriod ? getOwnBillingBadge(item.ownStatus) : null;
-            const dotClass = ownBadge?.dotClass || 'bg-emerald-500';
-            const startLabel = item.ownPeriodStart
+            const dotClass = isProductTrial
+              ? isTrialExpired
+                ? 'bg-red-500'
+                : 'bg-purple-500'
+              : ownBadge?.dotClass || 'bg-emerald-500';
+            const firstStartDate = item.firstActivatedAt || item.activatedAt;
+            const ownStartLabel = item.ownPeriodStart
               ? formatDateClean(item.ownPeriodStart)
-              : item.activatedAt
-              ? formatDateShort(item.activatedAt)
+              : firstStartDate
+              ? formatDateShort(firstStartDate)
               : null;
+
+            const trialDaysText =
+              item.trialDaysLeft === null || item.trialDaysLeft === undefined
+                ? null
+                : item.trialDaysLeft === 0
+                ? 'vence hoy'
+                : item.trialDaysLeft === 1
+                ? 'falta 1 día'
+                : `faltan ${item.trialDaysLeft} días`;
+
+            const secondLineText = isProductTrial
+              ? isTrialExpired
+                ? [
+                    item.trialEndsAt ? `Terminó el ${formatDateClean(item.trialEndsAt)}` : 'Prueba vencida',
+                    item.type === 'PREVENTA' ? item.detail : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : [
+                    item.trialEndsAt ? `Termina el ${formatDateClean(item.trialEndsAt)}` : 'Prueba gratis',
+                    trialDaysText,
+                    item.type === 'PREVENTA' ? item.detail : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+              : isOwnPeriod
+              ? [
+                  ownStartLabel ? `Desde ${ownStartLabel}` : null,
+                  item.ownDueDate ? `Vence ${formatDateClean(item.ownDueDate)}` : null,
+                  item.ownBillingAnchorDay ? `Cobro el ${item.ownBillingAnchorDay}` : null,
+                  item.type === 'PREVENTA' ? item.detail : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : [
+                  firstStartDate ? `Desde ${formatDateShort(firstStartDate)}` : null,
+                  isNonBilling
+                    ? 'Sin cobro'
+                    : !item.isMembershipProduct
+                    ? item.detail
+                    : 'Se cobra con la membresía',
+                  item.type === 'PREVENTA' || item.type === 'POS' ? item.detail : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
 
             return (
               <div
                 key={item.type}
                 className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`w-2 h-2 rounded-full ${dotClass} shrink-0`} />
                     <span className="text-sm font-semibold text-gray-900">{item.label}</span>
+                    {isProductTrial && !isTrialExpired && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200">
+                        En prueba
+                      </span>
+                    )}
+                    {isTrialExpired && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-red-50 text-red-700 border-red-200">
+                        Prueba vencida
+                      </span>
+                    )}
                     {ownBadge && (
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${ownBadge.className}`}
@@ -353,34 +446,18 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                         {ownBadge.label}
                       </span>
                     )}
-                    {!isOwnPeriod && item.activatedAt && (
-                      <span className="text-xs text-gray-500">
-                        · Desde {formatDateShort(item.activatedAt)}
-                      </span>
-                    )}
-                    {!item.autoRenew && (
+                    {!item.autoRenew && !isProductTrial && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
                         Renovación cancelada
                       </span>
                     )}
                   </div>
-                  {isOwnPeriod && (startLabel || item.ownDueDate || item.ownBillingAnchorDay) && (
-                    <p className="text-xs text-gray-600">
-                      {[
-                        startLabel ? `Desde ${startLabel}` : null,
-                        item.ownDueDate ? `Vence ${formatDateClean(item.ownDueDate)}` : null,
-                        item.ownBillingAnchorDay ? `Cobro el ${item.ownBillingAnchorDay}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  )}
-                  <p className="text-[13px] text-gray-500">{item.detail}</p>
+                  <p className="text-xs text-gray-600">{secondLineText}</p>
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                   <span className="text-xs sm:text-sm font-semibold text-gray-900 font-mono">
-                    {item.feeLabel}
+                    {isProductTrial ? 'Gratis (en prueba)' : item.feeLabel}
                   </span>
 
                   <div className="relative">
@@ -415,24 +492,26 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                               Registrar pago
                             </button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuType(null);
-                              setActiveModal({
-                                isOpen: true,
-                                productType: item.type,
-                                isCurrentlyActive: true,
-                              });
-                            }}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
-                          >
-                            {item.type === 'PREVENTA'
-                              ? 'Cambiar tarifa o cupo'
-                              : isOwnPeriod
-                              ? 'Cambiar tarifa'
-                              : 'Configurar'}
-                          </button>
+                          {!isProductTrial && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuType(null);
+                                setActiveModal({
+                                  isOpen: true,
+                                  productType: item.type,
+                                  isCurrentlyActive: true,
+                                });
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            >
+                              {item.type === 'PREVENTA'
+                                ? 'Cambiar tarifa o cupo'
+                                : isOwnPeriod
+                                ? 'Cambiar tarifa'
+                                : 'Configurar'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -446,6 +525,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                           {item.isMembershipProduct &&
                             item.autoRenew &&
                             !isNonBilling &&
+                            !isProductTrial &&
                             item.isEffectivelyActive && (
                               <button
                                 type="button"
@@ -467,7 +547,13 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                             type="button"
                             onClick={() => {
                               setOpenMenuType(null);
-                              if (item.isMembershipProduct) {
+                              if (isProductTrial && !isTrialExpired) {
+                                setDeactivateNowModal({
+                                  isOpen: true,
+                                  productType: item.type,
+                                  isTrial: true,
+                                });
+                              } else if (item.isMembershipProduct) {
                                 setDeactivateNowModal({ isOpen: true, productType: item.type });
                               } else {
                                 setDeactivateModal({ isOpen: true, productType: item.type });
@@ -475,7 +561,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                             }}
                             className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
                           >
-                            Desactivar ahora
+                            {isProductTrial && !isTrialExpired ? 'Terminar prueba' : 'Desactivar ahora'}
                           </button>
                         </div>
                       </>
@@ -595,6 +681,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
           businessId={businessId}
           businessName={businessName}
           productType={deactivateNowModal.productType}
+          isTrial={deactivateNowModal.isTrial}
         />
       )}
 

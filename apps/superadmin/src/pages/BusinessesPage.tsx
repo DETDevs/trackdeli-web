@@ -36,6 +36,7 @@ import { formatRelativeTime, formatDateShort, formatCurrency } from '../utils/fo
 type TabKey =
   | 'clientes'
   | 'demos'
+  | 'productos_en_prueba'
   | 'por_vencer'
   | 'en_gracia'
   | 'vencido'
@@ -45,6 +46,7 @@ type TabKey =
 const VALID_TABS: TabKey[] = [
   'clientes',
   'demos',
+  'productos_en_prueba',
   'por_vencer',
   'en_gracia',
   'vencido',
@@ -148,10 +150,16 @@ export const BusinessesPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialTabParam = (searchParams.get('tab') || '').toLowerCase() as TabKey;
-  const activeTab: TabKey = VALID_TABS.includes(initialTabParam) ? initialTabParam : 'clientes';
+  const hasProductTrialParam = (searchParams.get('hasProductTrial') || '').toLowerCase() === 'true';
+  const activeTab: TabKey = VALID_TABS.includes(initialTabParam)
+    ? initialTabParam
+    : hasProductTrialParam
+    ? 'productos_en_prueba'
+    : 'clientes';
 
   const setActiveTab = (next: TabKey) => {
     const params = new URLSearchParams(searchParams);
+    params.delete('hasProductTrial');
     if (next === 'clientes') {
       params.delete('tab');
     } else {
@@ -172,6 +180,7 @@ export const BusinessesPage = () => {
         ? 'DEMO'
         : undefined,
     status:
+      activeTab === 'productos_en_prueba' ||
       activeTab === 'por_vencer' ||
       activeTab === 'en_gracia' ||
       activeTab === 'vencido' ||
@@ -197,6 +206,7 @@ export const BusinessesPage = () => {
     en_gracia: 0,
     vencido: 0,
     prueba: 0,
+    productos_en_prueba: 0,
     inactivo: 0,
   };
 
@@ -497,6 +507,12 @@ export const BusinessesPage = () => {
                 Prueba
               </span>
             )}
+
+            {row.has_product_trial && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-900 border border-amber-200 whitespace-nowrap">
+                En prueba
+              </span>
+            )}
           </div>
         );
       },
@@ -590,9 +606,16 @@ export const BusinessesPage = () => {
     },
   ];
 
+  const productTrialsCount =
+    counters.productos_en_prueba ??
+    summary?.counts?.productosEnPrueba ??
+    summary?.product_trials?.activeCount ??
+    0;
+
   const tabOptions: Array<{ id: TabKey; label: string; count: number }> = [
     { id: 'clientes', label: 'Clientes', count: clientesCount },
     { id: 'demos', label: 'Demos', count: demosCount },
+    { id: 'productos_en_prueba', label: 'Productos en prueba', count: productTrialsCount },
     { id: 'por_vencer', label: 'Por vencer', count: counters.por_vencer },
     { id: 'en_gracia', label: 'En gracia', count: counters.en_gracia },
     { id: 'vencido', label: 'Vencidos', count: counters.vencido },

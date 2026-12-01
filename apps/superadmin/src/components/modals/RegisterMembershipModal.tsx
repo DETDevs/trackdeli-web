@@ -188,6 +188,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       activeColor: string;
       isCurrentlyActive: boolean;
       billingMode: ProductBillingMode;
+      isTrial: boolean;
+      trialEndsAt: string | null;
       ownBillingAnchorDay: number | null;
       ownDueDate: string | null;
       ownStatus: string | null;
@@ -195,8 +197,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
     }> = [];
 
     const checkContractedOwn = (sub: any) =>
-      sub?.billingMode === 'OWN_PERIOD' &&
-      (sub?.status === 'ACTIVE' || (Boolean(sub?.activatedAt) && !sub?.deactivatedAt && Boolean(sub?.billing?.dueDate)));
+      (sub?.billingMode === 'OWN_PERIOD' || Boolean(sub?.isTrial || sub?.billing?.isTrial)) &&
+      (sub?.status === 'ACTIVE' ||
+        (Boolean(sub?.activatedAt) &&
+          !sub?.deactivatedAt &&
+          Boolean(sub?.billing?.dueDate || sub?.billing?.trialEndsAt)));
 
     if (businessType !== 'EMPRESA_RIDERS' && productsData.products.DELIVERY?.id) {
       const sub = productsData.products.DELIVERY;
@@ -211,6 +216,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         activeColor: 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
+        trialEndsAt: sub.trialEndsAt || sub.billing?.trialEndsAt || null,
         ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
         ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
         ownStatus: sub.billing?.status ?? null,
@@ -231,6 +238,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         activeColor: 'border-purple-500 bg-purple-50/50 ring-1 ring-purple-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: 'WITH_MEMBERSHIP',
+        isTrial: false,
+        trialEndsAt: null,
         ownBillingAnchorDay: null,
         ownDueDate: null,
         ownStatus: null,
@@ -251,6 +260,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         activeColor: 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
+        trialEndsAt: sub.trialEndsAt || sub.billing?.trialEndsAt || null,
         ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
         ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
         ownStatus: sub.billing?.status ?? null,
@@ -271,6 +282,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         activeColor: 'border-sky-500 bg-sky-50/50 ring-1 ring-sky-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
+        trialEndsAt: sub.trialEndsAt || sub.billing?.trialEndsAt || null,
         ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
         ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
         ownStatus: sub.billing?.status ?? null,
@@ -291,6 +304,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         activeColor: 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
+        trialEndsAt: sub.trialEndsAt || sub.billing?.trialEndsAt || null,
         ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
         ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
         ownStatus: sub.billing?.status ?? null,
@@ -512,13 +527,32 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   const period = useMemo(() => {
     if (canUseNewContract) {
       if (!preview) return null;
+      const overlapWarning =
+        preview.overlapWarning ||
+        (preview.warningCodes?.includes('PERIOD_ALREADY_COVERED') ||
+        preview.warnings?.includes('PERIOD_ALREADY_COVERED')
+          ? {
+              code: 'PERIOD_ALREADY_COVERED' as const,
+              message:
+                preview.warningMessages?.[0] ||
+                'Ya hay un pago válido que cubre este período.',
+              suggestedStartDate: '',
+              overlappingPaymentIds: [],
+            }
+          : null);
+      const filteredWarnings = (preview.warnings ?? []).filter(
+        (w) => w !== 'PERIOD_ALREADY_COVERED'
+      );
       return {
         start: parseDateClean(preview.startDate),
         end: parseDateClean(preview.endDate),
         anchor: preview.anchorDay,
         anchorChanges: Boolean(preview.willChangeAnchor ?? preview.anchorChanges),
         previousAnchor: preview.currentAnchorDay ?? preview.previousAnchorDay ?? targetAnchorDay,
-        warnings: preview.warnings ?? [],
+        warnings: filteredWarnings,
+        overlapWarning,
+        isTrialConversion: Boolean(preview.isTrialConversion),
+        postTrialBillingMode: preview.postTrialBillingMode ?? null,
         source: 'api' as const,
       };
     }
@@ -530,6 +564,9 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       anchorChanges: false,
       previousAnchor: anchorDay,
       warnings: [] as string[],
+      overlapWarning: null,
+      isTrialConversion: false,
+      postTrialBillingMode: null,
       source: 'estimate' as const,
     };
   }, [canUseNewContract, preview, kind, startMode, estimate, anchorDay, targetAnchorDay, activeOwnProduct]);
@@ -599,8 +636,15 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
   ];
   const stepIndex = steps.findIndex((s) => s.key === step);
 
+  const isZeroAllowedTrialConversion = Boolean(
+    period?.isTrialConversion && period?.postTrialBillingMode === 'WITH_MEMBERSHIP'
+  );
   const numAmount = parseFloat(amount);
-  const paymentValid = kind === 'TRIAL' || (!isNaN(numAmount) && numAmount > 0 && !!paidAt);
+  const paymentValid =
+    kind === 'TRIAL' ||
+    (isZeroAllowedTrialConversion
+      ? !isNaN(numAmount) && numAmount >= 0 && !!paidAt
+      : !isNaN(numAmount) && numAmount > 0 && !!paidAt);
 
   const periodValid =
     !!period &&
@@ -920,13 +964,25 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-semibold text-gray-900">{prod.name}</span>
-                        <span className="text-xs text-gray-500">· Fecha propia</span>
+                        {prod.isTrial ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200">
+                            En prueba
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-500">· Fecha propia</span>
+                        )}
                       </div>
                       <p className="text-xs text-gray-600">
-                        {prod.ownDueDate
+                        {prod.isTrial
+                          ? prod.trialEndsAt
+                            ? `Prueba termina el ${formatDateClean(prod.trialEndsAt)}`
+                            : 'En prueba gratis'
+                          : prod.ownDueDate
                           ? `Vence ${formatDateClean(prod.ownDueDate)}`
                           : 'Sin vencimiento'}
-                        {prod.ownBillingAnchorDay ? ` · Cobro el ${prod.ownBillingAnchorDay}` : ''}
+                        {!prod.isTrial && prod.ownBillingAnchorDay
+                          ? ` · Cobro el ${prod.ownBillingAnchorDay}`
+                          : ''}
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
@@ -1203,6 +1259,27 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
               </div>
             )}
 
+            {period?.overlapWarning && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5"
+              >
+                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-2 flex-1">
+                  <p className="font-medium leading-relaxed">{period.overlapWarning.message}</p>
+                  {startMode !== 'CONTINUE' && (
+                    <button
+                      type="button"
+                      onClick={() => setStartMode('CONTINUE')}
+                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 cursor-pointer"
+                    >
+                      Cambiar a Renovar
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {period?.warnings.map((w) => (
               <div
                 key={w}
@@ -1337,7 +1414,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                   <input
                     type="number"
                     step="0.01"
-                    min="0.01"
+                    min={isZeroAllowedTrialConversion ? '0' : '0.01'}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder={currency === 'USD' ? '0.00' : 'Ej: 1500.00'}
@@ -1360,7 +1437,9 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
               </div>
             </div>
             <p className="-mt-2 text-xs text-gray-500">
-              {currency === 'USD'
+              {isZeroAllowedTrialConversion && activeOwnProduct
+                ? `${activeOwnProduct.name} pasará a cobrarse junto con la membresía del negocio. Podés dejar $0.00 si no cobrás los días restantes o ingresar un prorrateo.`
+                : currency === 'USD'
                 ? selectedProductIds.length > 0
                   ? 'Monto sugerido según las tarifas de los productos. Editalo si hubo descuento.'
                   : 'Elegí productos para sugerir el monto.'
@@ -1456,6 +1535,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {step === 'confirm' && (
           <div className="space-y-3">
             <p className="text-sm font-semibold text-gray-900">Revisá antes de registrar</p>
+
+            {period?.overlapWarning && (
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5"
+              >
+                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <p className="font-medium leading-relaxed">{period.overlapWarning.message}</p>
+              </div>
+            )}
 
             <div
               className={`rounded-xl border overflow-hidden ${

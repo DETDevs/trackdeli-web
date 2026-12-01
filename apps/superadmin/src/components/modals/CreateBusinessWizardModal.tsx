@@ -40,6 +40,18 @@ function addMonths(from: Date, months: number): Date {
   return d;
 }
 
+function addDays(from: Date, days: number): Date {
+  const d = new Date(from);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function formatTrialEnd(daysRaw: string): string | null {
+  const days = parseInt(daysRaw, 10);
+  if (!Number.isInteger(days) || days < 1 || days > 30) return null;
+  return formatShortDate(addDays(new Date(), days));
+}
+
 const PAYMENT_METHODS: Array<{ value: string; label: string }> = [
   { value: 'TRANSFERENCIA', label: 'Transferencia bancaria' },
   { value: 'EFECTIVO', label: 'Efectivo' },
@@ -102,10 +114,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   const [posMonthlyFee, setPosMonthlyFee] = useState('45');
   const [hasCarteraCobro, setHasCarteraCobro] = useState(false);
   const [carteraMonthlyFee, setCarteraMonthlyFee] = useState('30');
-  const [hasCitas, setHasCitas] = useState(false);
-  const [citasMonthlyFee, setCitasMonthlyFee] = useState('25');
+  const [carteraTrialEnabled, setCarteraTrialEnabled] = useState(false);
+  const [carteraTrialDays, setCarteraTrialDays] = useState('7');
   const [hasDelivery, setHasDelivery] = useState(false);
   const [deliveryMonthlyFee, setDeliveryMonthlyFee] = useState('35');
+  const [deliveryTrialEnabled, setDeliveryTrialEnabled] = useState(false);
+  const [deliveryTrialDays, setDeliveryTrialDays] = useState('7');
+  const [hasCitas, setHasCitas] = useState(false);
+  const [citasMonthlyFee, setCitasMonthlyFee] = useState('25');
+  const [citasTrialEnabled, setCitasTrialEnabled] = useState(false);
+  const [citasTrialDays, setCitasTrialDays] = useState('7');
+  const [hasPreventa, setHasPreventa] = useState(false);
+  const [preventaMonthlyFee, setPreventaMonthlyFee] = useState('30');
+  const [maxRouteSellers, setMaxRouteSellers] = useState('4');
+  const [preventaBillingMode, setPreventaBillingMode] = useState<'OWN_PERIOD' | 'WITH_MEMBERSHIP'>('OWN_PERIOD');
+  const [preventaTrialEnabled, setPreventaTrialEnabled] = useState(false);
+  const [preventaTrialDays, setPreventaTrialDays] = useState('7');
 
   // Opciones
   const [tracksBatches, setTracksBatches] = useState(false);
@@ -182,6 +206,42 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   // Errores de validación
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Reiniciar el asistente cada vez que se abre
+  useEffect(() => {
+    if (!isOpen) return;
+    setCurrentStep(1);
+    setName('');
+    setIndustryId('');
+    setIndustrySearch('');
+    setIsIndustryDropdownOpen(false);
+    setHasPOS(true);
+    setPosMonthlyFee('45');
+    setHasCarteraCobro(false);
+    setCarteraMonthlyFee('30');
+    setCarteraTrialEnabled(false);
+    setCarteraTrialDays('7');
+    setHasDelivery(false);
+    setDeliveryMonthlyFee('35');
+    setDeliveryTrialEnabled(false);
+    setDeliveryTrialDays('7');
+    setHasCitas(false);
+    setCitasMonthlyFee('25');
+    setCitasTrialEnabled(false);
+    setCitasTrialDays('7');
+    setHasPreventa(false);
+    setPreventaMonthlyFee('30');
+    setMaxRouteSellers('4');
+    setPreventaBillingMode('OWN_PERIOD');
+    setPreventaTrialEnabled(false);
+    setPreventaTrialDays('7');
+    setSaleModality('MEMBRESIA_MENSUAL');
+    setStartType('TRIAL');
+    setEncargadoName('');
+    setEncargadoEmail('');
+    setEncargadoPassword('');
+    setErrors({});
+  }, [isOpen]);
+
   // Rubro seleccionado
   const selectedIndustry = useMemo(
     () => industries.find((i) => i.id === industryId) || null,
@@ -230,15 +290,34 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     }
   }, [pricingConfig, saleModality]);
 
-  // Recalcular total mensual de membresía
+  // Recalcular total mensual de membresía (excluye productos en prueba o con fecha propia)
   const totalMonthlyFee = useMemo(() => {
     let sum = 0;
     if (hasPOS) sum += Number(posMonthlyFee) || 0;
-    if (hasCarteraCobro) sum += Number(carteraMonthlyFee) || 0;
-    if (hasCitas) sum += Number(citasMonthlyFee) || 0;
-    if (hasDelivery) sum += Number(deliveryMonthlyFee) || 0;
+    if (hasCarteraCobro && !carteraTrialEnabled) sum += Number(carteraMonthlyFee) || 0;
+    if (hasDelivery && !deliveryTrialEnabled) sum += Number(deliveryMonthlyFee) || 0;
+    if (hasCitas && !citasTrialEnabled) sum += Number(citasMonthlyFee) || 0;
+    if (hasPreventa && !preventaTrialEnabled && preventaBillingMode === 'WITH_MEMBERSHIP') {
+      sum += Number(preventaMonthlyFee) || 0;
+    }
     return sum;
-  }, [hasPOS, posMonthlyFee, hasCarteraCobro, carteraMonthlyFee, hasCitas, citasMonthlyFee, hasDelivery, deliveryMonthlyFee]);
+  }, [
+    hasPOS,
+    posMonthlyFee,
+    hasCarteraCobro,
+    carteraMonthlyFee,
+    carteraTrialEnabled,
+    hasDelivery,
+    deliveryMonthlyFee,
+    deliveryTrialEnabled,
+    hasCitas,
+    citasMonthlyFee,
+    citasTrialEnabled,
+    hasPreventa,
+    preventaMonthlyFee,
+    preventaBillingMode,
+    preventaTrialEnabled,
+  ]);
 
   // Sincronizar pago inicial membresía con la tarifa mensual
   useEffect(() => {
@@ -326,14 +405,47 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     }
 
     if (step === 2) {
-      if (!hasPOS && !hasCarteraCobro && !hasCitas && !hasDelivery) {
+      if (!hasPOS && !hasCarteraCobro && !hasCitas && !hasDelivery && !hasPreventa) {
         newErrors.products = 'Marcá al menos un producto para el negocio.';
       }
-      if (hasPOS && (!posMonthlyFee || Number(posMonthlyFee) < 0)) {
+      if (hasPOS && (posMonthlyFee === '' || Number(posMonthlyFee) < 0)) {
         newErrors.posMonthlyFee = 'Ingresá una tarifa válida para POS.';
       }
-      if (hasCarteraCobro && (!carteraMonthlyFee || Number(carteraMonthlyFee) < 0)) {
+      if (hasCarteraCobro && (carteraMonthlyFee === '' || Number(carteraMonthlyFee) < 0)) {
         newErrors.carteraMonthlyFee = 'Ingresá una tarifa válida para Finanzas.';
+      }
+      if (hasCarteraCobro && carteraTrialEnabled) {
+        const d = parseInt(carteraTrialDays, 10);
+        if (!Number.isInteger(d) || d < 1 || d > 30) {
+          newErrors.carteraTrialDays = 'Los días de prueba de Finanzas deben estar entre 1 y 30.';
+        }
+      }
+      if (hasDelivery && deliveryTrialEnabled) {
+        const d = parseInt(deliveryTrialDays, 10);
+        if (!Number.isInteger(d) || d < 1 || d > 30) {
+          newErrors.deliveryTrialDays = 'Los días de prueba de Delivery deben estar entre 1 y 30.';
+        }
+      }
+      if (hasCitas && citasTrialEnabled) {
+        const d = parseInt(citasTrialDays, 10);
+        if (!Number.isInteger(d) || d < 1 || d > 30) {
+          newErrors.citasTrialDays = 'Los días de prueba de Citas deben estar entre 1 y 30.';
+        }
+      }
+      if (hasPreventa) {
+        if (preventaMonthlyFee === '' || Number(preventaMonthlyFee) < 0) {
+          newErrors.preventaMonthlyFee = 'Ingresá una tarifa válida para Preventa.';
+        }
+        const sellers = parseInt(maxRouteSellers, 10);
+        if (!Number.isInteger(sellers) || sellers < 1 || sellers > 4) {
+          newErrors.maxRouteSellers = 'El cupo de vendedores debe estar entre 1 y 4.';
+        }
+        if (preventaTrialEnabled) {
+          const d = parseInt(preventaTrialDays, 10);
+          if (!Number.isInteger(d) || d < 1 || d > 30) {
+            newErrors.preventaTrialDays = 'Los días de prueba de Preventa deben estar entre 1 y 30.';
+          }
+        }
       }
     }
 
@@ -463,10 +575,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
         posMonthlyFee: hasPOS ? Number(posMonthlyFee) : undefined,
         hasCarteraCobro,
         carteraMonthlyFee: hasCarteraCobro ? Number(carteraMonthlyFee) : undefined,
+        carteraTrialDays:
+          hasCarteraCobro && carteraTrialEnabled ? parseInt(carteraTrialDays, 10) : undefined,
         hasCitas,
         citasMonthlyFee: hasCitas ? Number(citasMonthlyFee) : undefined,
+        citasTrialDays:
+          hasCitas && citasTrialEnabled ? parseInt(citasTrialDays, 10) : undefined,
         hasDelivery,
         deliveryMonthlyFee: hasDelivery ? Number(deliveryMonthlyFee) : undefined,
+        deliveryTrialDays:
+          hasDelivery && deliveryTrialEnabled ? parseInt(deliveryTrialDays, 10) : undefined,
+        hasPreventa: hasPreventa || undefined,
+        preventaMonthlyFee: hasPreventa ? Number(preventaMonthlyFee) : undefined,
+        maxRouteSellers: hasPreventa ? parseInt(maxRouteSellers, 10) || 4 : undefined,
+        preventaBillingMode: hasPreventa ? preventaBillingMode : undefined,
+        preventaTrialDays:
+          hasPreventa && preventaTrialEnabled ? parseInt(preventaTrialDays, 10) : undefined,
         tracksBatches,
         useListPrice,
         posVertical,
@@ -610,7 +734,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                 <React.Fragment key={s.num}>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold ${
+                      className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold ${
                         isCurrent
                           ? 'bg-purple-700 text-white'
                           : isPassed
@@ -866,118 +990,432 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   </div>
 
                   {/* Fila Finanzas */}
-                  <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hasCarteraCobro}
-                        onChange={(e) => {
-                          const next = e.target.checked;
-                          setHasCarteraCobro(next);
-                          if (next && !carteraMonthlyFee) setCarteraMonthlyFee('30');
-                          if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
-                        }}
-                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-gray-900 block">
-                          Finanzas
-                        </span>
-                        <span className="text-xs text-gray-500 block">
-                          Cuentas por pagar, compras, gastos y cartera de crédito
-                        </span>
-                      </div>
-                    </label>
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hasCarteraCobro}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHasCarteraCobro(next);
+                            if (next && !carteraMonthlyFee) setCarteraMonthlyFee('30');
+                            if (!next) setCarteraTrialEnabled(false);
+                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                          }}
+                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                        />
+                        <div>
+                          <span className="text-xs font-bold text-gray-900 block">
+                            Finanzas
+                          </span>
+                          <span className="text-xs text-gray-500 block">
+                            Cuentas por pagar, compras, gastos y cartera de crédito
+                          </span>
+                        </div>
+                      </label>
+
+                      {hasCarteraCobro && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
+                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={carteraMonthlyFee}
+                            onChange={(e) => setCarteraMonthlyFee(e.target.value)}
+                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          />
+                        </div>
+                      )}
+                    </div>
 
                     {hasCarteraCobro && (
-                      <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                        <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={carteraMonthlyFee}
-                          onChange={(e) => setCarteraMonthlyFee(e.target.value)}
-                          className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
-                        />
-                      </div>
-                    )}
-                  </div>
+                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <span className="text-xs font-semibold text-gray-800 block">
+                              Empezar con prueba gratis
+                            </span>
+                            <span className="text-xs text-gray-500 block">
+                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={carteraTrialEnabled}
+                            aria-label="Empezar Finanzas con prueba gratis"
+                            onClick={() => setCarteraTrialEnabled(!carteraTrialEnabled)}
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                              carteraTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                carteraTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
 
-                  {/* Fila Citas y reservas */}
-                  <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hasCitas}
-                        onChange={(e) => {
-                          const next = e.target.checked;
-                          setHasCitas(next);
-                          if (next && !citasMonthlyFee) setCitasMonthlyFee('25');
-                          if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
-                        }}
-                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-gray-900 block">
-                          Citas y reservas
-                        </span>
-                        <span className="text-xs text-gray-500 block">
-                          Agenda de turnos y calendario de atención
-                        </span>
-                      </div>
-                    </label>
-
-                    {hasCitas && (
-                      <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                        <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={citasMonthlyFee}
-                          onChange={(e) => setCitasMonthlyFee(e.target.value)}
-                          className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
-                        />
+                        {carteraTrialEnabled && (
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <input
+                              type="number"
+                              min="1"
+                              max="30"
+                              value={carteraTrialDays}
+                              onChange={(e) => setCarteraTrialDays(e.target.value)}
+                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            />
+                            {formatTrialEnd(carteraTrialDays) && (
+                              <span className="text-amber-800 font-medium">
+                                Prueba gratis hasta {formatTrialEnd(carteraTrialDays)}
+                              </span>
+                            )}
+                            {errors.carteraTrialDays && (
+                              <p className="w-full text-xs text-rose-600">{errors.carteraTrialDays}</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
 
                   {/* Fila Delivery */}
-                  <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hasDelivery}
-                        onChange={(e) => {
-                          const next = e.target.checked;
-                          setHasDelivery(next);
-                          if (next && !deliveryMonthlyFee) setDeliveryMonthlyFee('35');
-                          if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
-                        }}
-                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
-                      />
-                      <div>
-                        <span className="text-xs font-bold text-gray-900 block">
-                          Delivery
-                        </span>
-                        <span className="text-xs text-gray-500 block">
-                          Despacho de pedidos con motorizados propios o TrackDeli
-                        </span>
-                      </div>
-                    </label>
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hasDelivery}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHasDelivery(next);
+                            if (next && !deliveryMonthlyFee) setDeliveryMonthlyFee('35');
+                            if (!next) setDeliveryTrialEnabled(false);
+                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                          }}
+                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                        />
+                        <div>
+                          <span className="text-xs font-bold text-gray-900 block">
+                            Delivery
+                          </span>
+                          <span className="text-xs text-gray-500 block">
+                            Despacho de pedidos con motorizados propios o TrackDeli
+                          </span>
+                        </div>
+                      </label>
+
+                      {hasDelivery && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
+                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={deliveryMonthlyFee}
+                            onChange={(e) => setDeliveryMonthlyFee(e.target.value)}
+                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          />
+                        </div>
+                      )}
+                    </div>
 
                     {hasDelivery && (
-                      <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                        <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <span className="text-xs font-semibold text-gray-800 block">
+                              Empezar con prueba gratis
+                            </span>
+                            <span className="text-xs text-gray-500 block">
+                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={deliveryTrialEnabled}
+                            aria-label="Empezar Delivery con prueba gratis"
+                            onClick={() => setDeliveryTrialEnabled(!deliveryTrialEnabled)}
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                              deliveryTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                deliveryTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {deliveryTrialEnabled && (
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <input
+                              type="number"
+                              min="1"
+                              max="30"
+                              value={deliveryTrialDays}
+                              onChange={(e) => setDeliveryTrialDays(e.target.value)}
+                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            />
+                            {formatTrialEnd(deliveryTrialDays) && (
+                              <span className="text-amber-800 font-medium">
+                                Prueba gratis hasta {formatTrialEnd(deliveryTrialDays)}
+                              </span>
+                            )}
+                            {errors.deliveryTrialDays && (
+                              <p className="w-full text-xs text-rose-600">{errors.deliveryTrialDays}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Fila Citas y reservas */}
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
                         <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={deliveryMonthlyFee}
-                          onChange={(e) => setDeliveryMonthlyFee(e.target.value)}
-                          className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          type="checkbox"
+                          checked={hasCitas}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHasCitas(next);
+                            if (next && !citasMonthlyFee) setCitasMonthlyFee('25');
+                            if (!next) setCitasTrialEnabled(false);
+                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                          }}
+                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                         />
+                        <div>
+                          <span className="text-xs font-bold text-gray-900 block">
+                            Citas y reservas
+                          </span>
+                          <span className="text-xs text-gray-500 block">
+                            Agenda de turnos y calendario de atención
+                          </span>
+                        </div>
+                      </label>
+
+                      {hasCitas && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
+                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={citasMonthlyFee}
+                            onChange={(e) => setCitasMonthlyFee(e.target.value)}
+                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {hasCitas && (
+                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <span className="text-xs font-semibold text-gray-800 block">
+                              Empezar con prueba gratis
+                            </span>
+                            <span className="text-xs text-gray-500 block">
+                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={citasTrialEnabled}
+                            aria-label="Empezar Citas con prueba gratis"
+                            onClick={() => setCitasTrialEnabled(!citasTrialEnabled)}
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                              citasTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                citasTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {citasTrialEnabled && (
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <input
+                              type="number"
+                              min="1"
+                              max="30"
+                              value={citasTrialDays}
+                              onChange={(e) => setCitasTrialDays(e.target.value)}
+                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            />
+                            {formatTrialEnd(citasTrialDays) && (
+                              <span className="text-amber-800 font-medium">
+                                Prueba gratis hasta {formatTrialEnd(citasTrialDays)}
+                              </span>
+                            )}
+                            {errors.citasTrialDays && (
+                              <p className="w-full text-xs text-rose-600">{errors.citasTrialDays}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Fila Preventa */}
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hasPreventa}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHasPreventa(next);
+                            if (next && !preventaMonthlyFee) setPreventaMonthlyFee('30');
+                            if (!next) setPreventaTrialEnabled(false);
+                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                          }}
+                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                        />
+                        <div>
+                          <span className="text-xs font-bold text-gray-900 block">
+                            Preventa
+                          </span>
+                          <span className="text-xs text-gray-500 block">
+                            Vendedores de ruta que levantan pedidos desde el teléfono
+                          </span>
+                        </div>
+                      </label>
+
+                      {hasPreventa && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
+                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={preventaMonthlyFee}
+                            onChange={(e) => setPreventaMonthlyFee(e.target.value)}
+                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {hasPreventa && (
+                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Cupo de vendedores (1 a 4)
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              max="4"
+                              value={maxRouteSellers}
+                              onChange={(e) => setMaxRouteSellers(e.target.value)}
+                              className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            />
+                            {errors.maxRouteSellers && (
+                              <p className="text-xs text-rose-600 mt-1">{errors.maxRouteSellers}</p>
+                            )}
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Cómo se cobra
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setPreventaBillingMode('OWN_PERIOD')}
+                                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                                  preventaBillingMode === 'OWN_PERIOD'
+                                    ? 'border-purple-700 bg-purple-50 text-purple-900'
+                                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                }`}
+                              >
+                                Con su propia fecha
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setPreventaBillingMode('WITH_MEMBERSHIP')}
+                                className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                                  preventaBillingMode === 'WITH_MEMBERSHIP'
+                                    ? 'border-purple-700 bg-purple-50 text-purple-900'
+                                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                }`}
+                              >
+                                Junto con la membresía
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-gray-100 space-y-2">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <span className="text-xs font-semibold text-gray-800 block">
+                                Empezar con prueba gratis
+                              </span>
+                              <span className="text-xs text-gray-500 block">
+                                No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={preventaTrialEnabled}
+                              aria-label="Empezar Preventa con prueba gratis"
+                              onClick={() => setPreventaTrialEnabled(!preventaTrialEnabled)}
+                              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                                preventaTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                  preventaTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                          </div>
+
+                          {preventaTrialEnabled && (
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                              <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                              <input
+                                type="number"
+                                min="1"
+                                max="30"
+                                value={preventaTrialDays}
+                                onChange={(e) => setPreventaTrialDays(e.target.value)}
+                                className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              />
+                              {formatTrialEnd(preventaTrialDays) && (
+                                <span className="text-amber-800 font-medium">
+                                  Prueba gratis hasta {formatTrialEnd(preventaTrialDays)}
+                                </span>
+                              )}
+                              {errors.preventaTrialDays && (
+                                <p className="w-full text-xs text-rose-600">{errors.preventaTrialDays}</p>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1991,19 +2429,81 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                     </span>
                   </div>
 
-                  {/* Línea 2: Productos */}
-                  <div className="flex items-center justify-between py-2">
-                    <span className="text-gray-500">Productos activos</span>
-                    <span className="font-semibold text-gray-900">
-                      {[
-                        hasPOS && 'POS',
-                        hasCarteraCobro && 'Finanzas',
-                        hasCitas && 'Citas',
-                        hasDelivery && 'Delivery',
-                      ]
-                        .filter(Boolean)
-                        .join(', ')}
-                    </span>
+                  {/* Línea 2: Productos detallados (tarifa, cómo se cobra, prueba si aplica) */}
+                  <div className="py-2 space-y-1.5">
+                    <span className="text-gray-500 block">Productos seleccionados</span>
+                    <div className="space-y-1.5">
+                      {hasPOS && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Sistema POS</span>
+                          <span className="text-gray-700 text-right">
+                            <span className="font-mono font-semibold">${Number(posMonthlyFee || 0).toFixed(2)}/mes</span>
+                            {' · '}Junto con la membresía
+                          </span>
+                        </div>
+                      )}
+                      {hasCarteraCobro && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Finanzas</span>
+                          <span className="text-gray-700 text-right">
+                            <span className="font-mono font-semibold">${Number(carteraMonthlyFee || 0).toFixed(2)}/mes</span>
+                            {' · '}Junto con la membresía
+                            {carteraTrialEnabled && formatTrialEnd(carteraTrialDays) && (
+                              <span className="text-amber-800 font-semibold">
+                                {' · '}Prueba gratis hasta {formatTrialEnd(carteraTrialDays)}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      {hasDelivery && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Delivery</span>
+                          <span className="text-gray-700 text-right">
+                            <span className="font-mono font-semibold">${Number(deliveryMonthlyFee || 0).toFixed(2)}/mes</span>
+                            {' · '}Junto con la membresía
+                            {deliveryTrialEnabled && formatTrialEnd(deliveryTrialDays) && (
+                              <span className="text-amber-800 font-semibold">
+                                {' · '}Prueba gratis hasta {formatTrialEnd(deliveryTrialDays)}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      {hasCitas && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">Citas</span>
+                          <span className="text-gray-700 text-right">
+                            <span className="font-mono font-semibold">${Number(citasMonthlyFee || 0).toFixed(2)}/mes</span>
+                            {' · '}Junto con la membresía
+                            {citasTrialEnabled && formatTrialEnd(citasTrialDays) && (
+                              <span className="text-amber-800 font-semibold">
+                                {' · '}Prueba gratis hasta {formatTrialEnd(citasTrialDays)}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      {hasPreventa && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-gray-900">
+                            Preventa ({parseInt(maxRouteSellers, 10) || 4} vendedores)
+                          </span>
+                          <span className="text-gray-700 text-right">
+                            <span className="font-mono font-semibold">${Number(preventaMonthlyFee || 0).toFixed(2)}/mes</span>
+                            {' · '}
+                            {preventaBillingMode === 'OWN_PERIOD'
+                              ? 'Con su propia fecha'
+                              : 'Junto con la membresía'}
+                            {preventaTrialEnabled && formatTrialEnd(preventaTrialDays) && (
+                              <span className="text-amber-800 font-semibold">
+                                {' · '}Prueba gratis hasta {formatTrialEnd(preventaTrialDays)}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Línea 3: Forma de venta y pago */}

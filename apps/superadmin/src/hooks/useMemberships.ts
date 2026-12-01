@@ -136,10 +136,21 @@ export interface MembershipPreview {
   willChangeAnchor?: boolean;
   anchorChanges?: boolean;
   warnings?: string[];
+  warningCodes?: string[];
+  warningMessages?: string[];
+  overlapWarning?: {
+    code: 'PERIOD_ALREADY_COVERED';
+    message: string;
+    suggestedStartDate: string;
+    overlappingPaymentIds: string[];
+  } | null;
   productType?: BusinessProductType | null;
   billingScope?: 'MEMBERSHIP' | 'PRODUCT';
   conceptLabel?: string;
+  isTrialConversion?: boolean;
+  postTrialBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
   suggestedAmount?: number;
+  monthlyFee?: number;
 }
 
 export type MembershipPreviewResult =

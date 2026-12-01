@@ -1099,7 +1099,7 @@ export const BusinessDetailPage = () => {
               </>
             ) : billingInfo.upcomingCharges.length > 1 ||
               billingInfo.upcomingCharges.some((c) => c.scope === 'PRODUCT') ? (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {billingInfo.upcomingCharges.map((ch, idx) => {
                   const chargeTitle =
                     ch.scope === 'MEMBERSHIP' ? 'Membresía' : ch.label;
@@ -1108,15 +1108,29 @@ export const BusinessDetailPage = () => {
                       ? formatCurrency(ch.amount, 'NIO')
                       : `$${Number(ch.amount).toFixed(2)}`;
                   const dueStr = ch.dueDate ? formatDateShort(ch.dueDate) : '—';
+                  const st = (ch.status || '').toUpperCase();
+                  const showAlertBadge =
+                    ch.scope === 'PRODUCT' && (st === 'VENCIDO' || st === 'EN_GRACIA');
                   return (
-                    <p
+                    <div
                       key={`${ch.scope}-${ch.productType || 'biz'}-${idx}`}
-                      className="text-xs sm:text-[13px] font-semibold text-gray-900 leading-snug"
+                      className="flex items-center gap-1.5 flex-wrap text-xs sm:text-[13px] font-semibold text-gray-900 leading-snug"
                     >
                       <span>{chargeTitle} </span>
                       <span className="font-mono">{amountStr}</span>
-                      <span className="font-normal text-gray-500"> · {dueStr}</span>
-                    </p>
+                      <span className="font-normal text-gray-500">· {dueStr}</span>
+                      {showAlertBadge && (
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium border ${
+                            st === 'VENCIDO'
+                              ? 'bg-red-50 text-red-700 border-red-200'
+                              : 'bg-orange-50 text-orange-800 border-orange-200'
+                          }`}
+                        >
+                          {st === 'VENCIDO' ? 'Vencido' : 'En gracia'}
+                        </span>
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -1357,14 +1371,46 @@ export const BusinessDetailPage = () => {
 
                   <div>
                     <dt className="text-[13px] text-gray-500">Pagado</dt>
-                    <dd className="text-sm font-semibold text-emerald-700 font-mono mt-0.5">
-                      {accountStatement
-                        ? formatCurrency(
-                            accountStatement.totalPaid,
-                            accountStatement.currency
-                          )
-                        : '$0.00'}
-                    </dd>
+                    {business.accountSummary && business.accountSummary.products.length > 0 ? (
+                      <dd className="mt-0.5 space-y-1">
+                        <div className="text-xs sm:text-[13px] text-gray-900 flex items-center justify-between gap-2">
+                          <span className="text-gray-600">Membresía</span>
+                          <span className="font-semibold text-emerald-700 font-mono">
+                            {business.accountSummary.membership.totalPaidNio > 0 &&
+                            business.accountSummary.membership.totalPaidUsd === 0
+                              ? formatCurrency(business.accountSummary.membership.totalPaidNio, 'NIO')
+                              : formatCurrency(business.accountSummary.membership.totalPaidUsd, 'USD')}
+                          </span>
+                        </div>
+                        {business.accountSummary.products.map((pg) => (
+                          <div
+                            key={pg.productType || pg.label}
+                            className="text-xs sm:text-[13px] text-gray-900 flex items-center justify-between gap-2"
+                          >
+                            <span className="text-gray-600">{pg.label}</span>
+                            <span className="font-semibold text-emerald-700 font-mono">
+                              {pg.totalPaidNio > 0 && pg.totalPaidUsd === 0
+                                ? formatCurrency(pg.totalPaidNio, 'NIO')
+                                : formatCurrency(pg.totalPaidUsd, 'USD')}
+                            </span>
+                          </div>
+                        ))}
+                      </dd>
+                    ) : (
+                      <dd className="text-sm font-semibold text-emerald-700 font-mono mt-0.5">
+                        {business.accountSummary
+                          ? business.accountSummary.membership.totalPaidNio > 0 &&
+                            business.accountSummary.membership.totalPaidUsd === 0
+                            ? formatCurrency(business.accountSummary.membership.totalPaidNio, 'NIO')
+                            : formatCurrency(business.accountSummary.membership.totalPaidUsd, 'USD')
+                          : accountStatement
+                          ? formatCurrency(
+                              accountStatement.totalPaid,
+                              accountStatement.currency
+                            )
+                          : '$0.00'}
+                      </dd>
+                    )}
                   </div>
 
                   <div>
@@ -1381,16 +1427,59 @@ export const BusinessDetailPage = () => {
 
                   <div>
                     <dt className="text-[13px] text-gray-500">Último pago</dt>
-                    <dd className="text-sm text-gray-900 mt-0.5">
-                      {lastValidPayment
-                        ? `${formatDateShort(
-                            lastValidPayment.paidAt
-                          )} · ${formatCurrency(
-                            lastValidPayment.amount,
-                            lastValidPayment.currency
-                          )}`
-                        : 'Sin pagos'}
-                    </dd>
+                    {business.accountSummary && business.accountSummary.products.length > 0 ? (
+                      <dd className="mt-0.5 space-y-1 text-xs sm:text-[13px] text-gray-900">
+                        <div>
+                          <span className="text-gray-600">Membresía: </span>
+                          {business.accountSummary.membership.lastPayment ? (
+                            <span className="font-medium">
+                              {formatDateShort(business.accountSummary.membership.lastPayment.paidAt)} ·{' '}
+                              <span className="font-mono">
+                                {formatCurrency(
+                                  business.accountSummary.membership.lastPayment.amount,
+                                  business.accountSummary.membership.lastPayment.currency
+                                )}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-gray-500">Sin pagos</span>
+                          )}
+                        </div>
+                        {business.accountSummary.products.map((pg) => (
+                          <div key={pg.productType || pg.label}>
+                            <span className="text-gray-600">{pg.label}: </span>
+                            {pg.lastPayment ? (
+                              <span className="font-medium">
+                                {formatDateShort(pg.lastPayment.paidAt)} ·{' '}
+                                <span className="font-mono">
+                                  {formatCurrency(pg.lastPayment.amount, pg.lastPayment.currency)}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-gray-500">Sin pagos</span>
+                            )}
+                          </div>
+                        ))}
+                      </dd>
+                    ) : (
+                      <dd className="text-sm text-gray-900 mt-0.5">
+                        {business.accountSummary?.membership.lastPayment
+                          ? `${formatDateShort(
+                              business.accountSummary.membership.lastPayment.paidAt
+                            )} · ${formatCurrency(
+                              business.accountSummary.membership.lastPayment.amount,
+                              business.accountSummary.membership.lastPayment.currency
+                            )}`
+                          : lastValidPayment
+                          ? `${formatDateShort(
+                              lastValidPayment.paidAt
+                            )} · ${formatCurrency(
+                              lastValidPayment.amount,
+                              lastValidPayment.currency
+                            )}`
+                          : 'Sin pagos'}
+                      </dd>
+                    )}
                   </div>
 
                   <div>
@@ -1695,13 +1784,14 @@ export const BusinessDetailPage = () => {
             PESTAÑA 2: COBROS
            ════════════════════════════════════════════════════════════════ */}
         {activeTab === 'cobros' && (
-          <BusinessBillingTab
-            business={business}
-            billingInfo={billingInfo}
-            memberships={memberships}
-            accountStatement={accountStatement}
-            onOpenRegisterPayment={() => handleOpenRegisterPayment(undefined)}
-            onEditMembership={(m) => setMembershipToEdit(m)}
+            <BusinessBillingTab
+              business={business}
+              billingInfo={billingInfo}
+              memberships={memberships}
+              productsData={productsData}
+              accountStatement={accountStatement}
+              onOpenRegisterPayment={(productType) => handleOpenRegisterPayment(productType)}
+              onEditMembership={(m) => setMembershipToEdit(m)}
             onVoidMembership={handleOpenVoidModal}
             onOpenEditModel={openEditModelModal}
             onSelectProofUrl={(url) => setSelectedProofUrl(url)}

@@ -19,6 +19,10 @@ export interface ProductBillingSummary {
   daysUntilDue: number | null;
   isActive: boolean;
   isInGrace: boolean;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
   nextChargeDate: string | null;
   nextChargeAmount: number | null;
 }
@@ -73,6 +77,12 @@ export interface BusinessProductDeliverySub {
   ownPeriodStart?: string | null;
   ownPeriodEnd?: string | null;
   billing?: ProductBillingSummary;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
+  trialUsedAt?: string | null;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   deliveryMonthlyFee?: number | null;
@@ -93,6 +103,8 @@ export interface BusinessProductPosSub {
   productType: 'POS';
   status: BusinessProductStatus;
   billingMode?: ProductBillingMode;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   posVertical?: PosVertical | null;
@@ -123,6 +135,12 @@ export interface BusinessProductCarteraSub {
   ownPeriodStart?: string | null;
   ownPeriodEnd?: string | null;
   billing?: ProductBillingSummary;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
+  trialUsedAt?: string | null;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   carteraMonthlyFee?: number | null;
@@ -143,6 +161,12 @@ export interface BusinessProductCitasSub {
   ownPeriodStart?: string | null;
   ownPeriodEnd?: string | null;
   billing?: ProductBillingSummary;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
+  trialUsedAt?: string | null;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   citasMonthlyFee?: number | null;
@@ -164,6 +188,12 @@ export interface BusinessProductPreventaSub {
   ownPeriodStart?: string | null;
   ownPeriodEnd?: string | null;
   billing?: ProductBillingSummary;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
+  trialUsedAt?: string | null;
   autoRenew?: boolean;
   renewalCanceledAt?: string | null;
   preventaMonthlyFee?: number | null;
@@ -213,22 +243,31 @@ export interface AddProductDto {
   maxRouteSellers?: number;
   billingMode?: ProductBillingMode;
   startsAt?: string;
+  trialDays?: number;
+  force?: boolean;
   reason?: string;
 }
 
 export interface AddProductResponse {
   status: 'ACTIVE' | string;
   billingMode: ProductBillingMode;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
   message: string;
   subscription: {
     id: string;
     productType: BusinessProductType;
+    firstActivatedAt?: string | null;
     monthlyPrice?: number | null;
     preventaMonthlyFee?: number | null;
     maxRouteSellers?: number | null;
     ownBillingAnchorDay?: number | null;
     ownPeriodStart?: string | null;
     ownPeriodEnd?: string | null;
+    trialEndsAt?: string | null;
+    trialDaysLeft?: number | null;
   };
   billing?: ProductBillingSummary | null;
 }
@@ -349,6 +388,7 @@ export function useAddProduct() {
       });
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['superadmin', 'summary'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-business-unified-payments'] });
     },
     onError: (err: any) => {
@@ -572,10 +612,16 @@ export function useDeactivateNowProduct() {
       queryClient.invalidateQueries({
         queryKey: ['superadmin-businesses'],
       });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin-businesses-summary'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['superadmin', 'summary'],
+      });
     },
     onError: (err: any) => {
       toast.error(
-        err.response?.data?.message || 'Error al ejecutar el corte inmediato del producto'
+        getApiErrorMessage(err, 'Error al ejecutar el corte inmediato del producto')
       );
     },
   });

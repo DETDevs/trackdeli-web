@@ -108,6 +108,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
   const [billingMode, setBillingMode] = useState<ProductBillingMode>('OWN_PERIOD');
   const [startsAt, setStartsAt] = useState(todayStr);
+  const [startWithTrial, setStartWithTrial] = useState(false);
+  const [trialDays, setTrialDays] = useState('7');
+  const [trialAlreadyUsedError, setTrialAlreadyUsedError] = useState<string | null>(null);
+  const [grantAnotherTrial, setGrantAnotherTrial] = useState(false);
+  const [forceReason, setForceReason] = useState('');
   const [reason, setReason] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [addedOwnPeriodResult, setAddedOwnPeriodResult] = useState<AddProductResponse | null>(null);
@@ -128,6 +133,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
     setFormError(null);
     setAddedOwnPeriodResult(null);
     setStartsAt(format(new Date(), 'yyyy-MM-dd'));
+    setStartWithTrial(false);
+    setTrialDays('7');
+    setTrialAlreadyUsedError(null);
+    setGrantAnotherTrial(false);
+    setForceReason('');
     setReason('');
 
     if (productType === 'DELIVERY') {
@@ -202,7 +212,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
   }, [isOpen, productType, isCurrentlyActive, isNonBilling]);
 
   const ownPeriodPreview = useMemo(() => {
-    if (!supportsOwnPeriod || billingMode !== 'OWN_PERIOD') return null;
+    if (!supportsOwnPeriod || billingMode !== 'OWN_PERIOD' || startWithTrial) return null;
     const start = parseDateClean(startsAt);
     if (!start) return null;
     const anchor = start.getDate();
@@ -212,7 +222,19 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
       endText: formatDateClean(end),
       anchorDay: anchor,
     };
-  }, [supportsOwnPeriod, billingMode, startsAt]);
+  }, [supportsOwnPeriod, billingMode, startsAt, startWithTrial]);
+
+  const trialEndPreview = useMemo(() => {
+    if (!supportsOwnPeriod || !startWithTrial) return null;
+    const days = parseInt(trialDays, 10);
+    if (!Number.isInteger(days) || days < 1 || days > 30) return null;
+    const end = new Date();
+    end.setDate(end.getDate() + days);
+    return {
+      days,
+      endText: formatDateClean(end),
+    };
+  }, [supportsOwnPeriod, startWithTrial, trialDays]);
 
   const isPending =
     addProductMutation.isPending ||
@@ -341,6 +363,25 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
       ? billingMode
       : 'WITH_MEMBERSHIP';
 
+    let parsedTrialDays: number | undefined;
+    if (supportsOwnPeriod && startWithTrial) {
+      const days = parseInt(trialDays, 10);
+      if (!Number.isInteger(days) || days < 1 || days > 30) {
+        setFormError('Los días de prueba deben ser un número entero entre 1 y 30.');
+        return;
+      }
+      parsedTrialDays = days;
+
+      if (trialAlreadyUsedError && !grantAnotherTrial) {
+        setFormError('Activá la opción "Dar otra prueba" e indicá el motivo para continuar.');
+        return;
+      }
+      if (grantAnotherTrial && !forceReason.trim()) {
+        setFormError('Indicá un motivo para otorgar una nueva prueba gratis.');
+        return;
+      }
+    }
+
     const monthlyPrice = isPreventa
       ? preventaMonthlyFee.trim() !== ''
         ? Number(preventaMonthlyFee)
@@ -365,20 +406,35 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           monthlyPrice,
           maxRouteSellers: isPreventa ? parseInt(maxRouteSellers, 10) || 4 : undefined,
           billingMode: effectiveMode,
-          startsAt: effectiveMode === 'OWN_PERIOD' ? startsAt : undefined,
-          reason: reason.trim() || undefined,
+          startsAt: !parsedTrialDays && effectiveMode === 'OWN_PERIOD' ? startsAt : undefined,
+          trialDays: parsedTrialDays,
+          force: parsedTrialDays && grantAnotherTrial ? true : undefined,
+          reason:
+            parsedTrialDays && grantAnotherTrial
+              ? forceReason.trim()
+              : reason.trim() || undefined,
         },
       },
       {
         onSuccess: (res) => {
-          if (effectiveMode === 'OWN_PERIOD' && !isNonBilling && onOfferFirstPayment) {
+          if (
+            !res.isTrial &&
+            effectiveMode === 'OWN_PERIOD' &&
+            !isNonBilling &&
+            onOfferFirstPayment
+          ) {
             setAddedOwnPeriodResult(res);
           } else {
             onClose();
           }
         },
         onError: (err: any) => {
-          setFormError(getApiErrorMessage(err, `No se pudo agregar ${shortLabel}.`));
+          const code = err?.response?.data?.code;
+          const msg = getApiErrorMessage(err, `No se pudo agregar ${shortLabel}.`);
+          if (code === 'PRODUCT_TRIAL_ALREADY_USED') {
+            setTrialAlreadyUsedError(msg);
+          }
+          setFormError(msg);
         },
       }
     );
@@ -852,11 +908,125 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           </div>
         )}
 
+        {/* Prueba gratis del producto (solo al agregar en cuentas CLIENTE para productos que no sean POS ni Riders) */}
+        {!isCurrentlyActive && supportsOwnPeriod && (
+          <div className="space-y-3 pt-2 border-t border-gray-100">
+            <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-semibold text-gray-900 block">
+                    Empezar con prueba gratis
+                  </span>
+                  <span className="text-xs text-gray-500 block mt-0.5 leading-relaxed">
+                    No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={startWithTrial}
+                  aria-label="Empezar con prueba gratis"
+                  onClick={() => {
+                    const next = !startWithTrial;
+                    setStartWithTrial(next);
+                    setFormError(null);
+                    if (!next) {
+                      setTrialAlreadyUsedError(null);
+                      setGrantAnotherTrial(false);
+                      setForceReason('');
+                    }
+                  }}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    startWithTrial ? 'bg-gray-900' : 'bg-gray-300'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      startWithTrial ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {startWithTrial && (
+                <div className="space-y-2.5 pt-2 border-t border-gray-200/80">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label
+                      htmlFor="activate-product-trial-days"
+                      className="text-xs font-medium text-gray-700"
+                    >
+                      Días de prueba (1 a 30)
+                    </label>
+                    <input
+                      id="activate-product-trial-days"
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="30"
+                      value={trialDays}
+                      onChange={(e) => setTrialDays(e.target.value)}
+                      className="w-24 h-9 px-3 rounded-lg border border-gray-300 text-xs font-semibold text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    />
+                  </div>
+
+                  {trialEndPreview && (
+                    <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                      Prueba gratis por <strong>{trialEndPreview.days} {trialEndPreview.days === 1 ? 'día' : 'días'}</strong>{' '}
+                      (hasta el <strong>{trialEndPreview.endText}</strong>). No afecta la membresía del negocio.
+                    </div>
+                  )}
+
+                  {trialAlreadyUsedError && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
+                      <label className="flex items-start gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={grantAnotherTrial}
+                          onChange={(e) => {
+                            setGrantAnotherTrial(e.target.checked);
+                            setFormError(null);
+                          }}
+                          className="mt-0.5 rounded border-amber-400 text-gray-900 focus:ring-gray-900 w-4 h-4"
+                        />
+                        <span className="text-xs font-semibold text-amber-950">
+                          Dar otra prueba
+                        </span>
+                      </label>
+
+                      {grantAnotherTrial && (
+                        <div>
+                          <label
+                            htmlFor="activate-product-force-reason"
+                            className="block text-xs font-medium text-amber-950 mb-1"
+                          >
+                            Motivo para dar otra prueba *
+                          </label>
+                          <input
+                            id="activate-product-force-reason"
+                            type="text"
+                            value={forceReason}
+                            onChange={(e) => {
+                              setForceReason(e.target.value);
+                              setFormError(null);
+                            }}
+                            placeholder="Ej. El cliente no pudo probarlo la primera vez"
+                            className="w-full h-9 px-3 rounded-lg border border-amber-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Cómo se cobra (solo al agregar en cuentas CLIENTE para productos que admiten OWN_PERIOD) */}
         {!isCurrentlyActive && supportsOwnPeriod && (
           <div className="space-y-2.5 pt-2 border-t border-gray-100">
             <label className="block text-xs font-semibold text-gray-800">
-              Cómo se cobra
+              {startWithTrial ? 'Al terminar la prueba, cómo se cobra' : 'Cómo se cobra'}
             </label>
 
             <div className="space-y-2">
@@ -923,7 +1093,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
               </button>
             </div>
 
-            {billingMode === 'OWN_PERIOD' && (
+            {!startWithTrial && billingMode === 'OWN_PERIOD' && (
               <div className="space-y-2 pt-1">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -985,6 +1155,10 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 ? 'Guardando...'
                 : isCurrentlyActive
                 ? 'Guardar cambios'
+                : startWithTrial && grantAnotherTrial
+                ? 'Dar otra prueba'
+                : startWithTrial
+                ? `Iniciar prueba de ${shortLabel}`
                 : `Agregar ${shortLabel}`}
             </span>
           </button>

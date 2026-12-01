@@ -13,6 +13,7 @@ interface DeactivateNowModalProps {
   businessId: string;
   businessName: string;
   productType: BusinessProductType;
+  isTrial?: boolean;
 }
 
 export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
@@ -21,15 +22,16 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
   businessId,
   businessName,
   productType,
+  isTrial = false,
 }) => {
   const deactivateNowMutation = useDeactivateNowProduct();
   const [reason, setReason] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setReason('');
+      setReason(isTrial ? 'Prueba gratis finalizada por el administrador' : '');
     }
-  }, [isOpen]);
+  }, [isOpen, isTrial]);
 
   const label = getProductLabel(productType);
   const isReasonValid = reason.trim().length > 0;
@@ -56,38 +58,56 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Corte Inmediato — ${label}`}
-      subtitle={`Desactivación forzosa e inmediata para ${businessName}`}
+      title={isTrial ? `Terminar prueba — ${label}` : `Corte inmediato — ${label}`}
+      subtitle={
+        isTrial
+          ? `Finalizar la prueba gratis de ${label} en ${businessName}`
+          : `Desactivación inmediata para ${businessName}`
+      }
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-2.5">
+        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-2">
           <div className="flex items-center gap-2 font-semibold text-red-800">
             <WarningOctagon size={18} weight="fill" className="text-red-600 shrink-0" />
-            <span>Interrupción inmediata de servicio (Hard Deactivation)</span>
+            <span>
+              {isTrial ? 'Fin inmediato de la prueba gratis' : 'Interrupción inmediata de servicio'}
+            </span>
           </div>
-          <p className="text-[12px] leading-relaxed text-red-900/90">
-            Esta acción desactivará el producto <strong>al instante</strong>, revocando el acceso a {label} de inmediato sin esperar al fin del período de membresía ya pagado.
-          </p>
-          <p className="text-[11px] text-red-800/80 pt-1 border-t border-red-200/60 leading-relaxed">
-            Utilice esta acción exclusivamente para casos excepcionales, bajas definitivas solicitadas por el cliente o suspensión por incumplimientos.
+          <p className="text-xs leading-relaxed text-red-900/90">
+            {isTrial ? (
+              <>
+                Al confirmar, la prueba gratis de <strong>{label}</strong> termina hoy y el módulo
+                se desactiva para este negocio.
+              </>
+            ) : (
+              <>
+                Esta acción desactivará el producto <strong>al instante</strong>, revocando el
+                acceso a {label} de inmediato sin esperar al fin del período ya pagado.
+              </>
+            )}
           </p>
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-gray-800 mb-1">
-            Motivo obligatorio del corte inmediato <span className="text-red-500">*</span>
+            {isTrial ? 'Motivo (obligatorio)' : 'Motivo obligatorio del corte inmediato'}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             required
-            placeholder="Escriba obligatoriamente el motivo para auditoría (ej. Incumplimiento de términos, baja express solicitada por el titular)..."
+            placeholder={
+              isTrial
+                ? 'Ej. El cliente decidió no continuar con la prueba'
+                : 'Escribí el motivo para auditoría...'
+            }
             className="w-full p-2.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
           />
-          <span className="text-[11px] text-gray-400 mt-1 block">
-            Este motivo quedará asentado en el registro de auditoría del negocio.
+          <span className="text-xs text-gray-500 mt-1 block">
+            Este motivo quedará guardado en la auditoría del negocio.
           </span>
         </div>
 
@@ -106,7 +126,11 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
           >
             <XCircle size={15} weight="bold" />
             <span>
-              {deactivateNowMutation.isPending ? 'Procesando corte...' : 'Ejecutar corte inmediato'}
+              {deactivateNowMutation.isPending
+                ? 'Procesando...'
+                : isTrial
+                ? 'Terminar prueba'
+                : 'Ejecutar corte inmediato'}
             </span>
           </button>
         </div>
