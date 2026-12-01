@@ -19,6 +19,7 @@ import {
   Truck,
   Barcode,
   Printer,
+  ChartBar,
 } from '@phosphor-icons/react';
 import {
   PosProductItem,
@@ -518,6 +519,15 @@ export const PosInventoryPage: React.FC = () => {
               >
                 <Printer size={16} weight="bold" />
                 <span>Imprimir etiquetas</span>
+              </Link>
+
+              <Link
+                to="/reports"
+                state={{ tab: 'inventory_value' }}
+                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+              >
+                <ChartBar size={16} weight="bold" />
+                <span>Valor del inventario</span>
               </Link>
 
               <button

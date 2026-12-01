@@ -686,3 +686,117 @@ export interface ProfitProductsQueryParams extends ReportQueryParams {
   filter?: string;
 }
 
+// ── 333a / 333b: Reporte "Valor del inventario" ──
+
+export interface InventoryValueQueryParams {
+  categoryId?: string;
+  search?: string;
+}
+
+export interface InventoryValueTotals {
+  productCount: number;
+  costedProductCount: number;
+  withoutCostCount: number;
+  productsWithWholesaleCount: number;
+  totalUnits: number;
+  costValue: number;
+  saleValue: number;
+  costedSaleValue: number;
+  unpricedCostSaleValue: number;
+  wholesaleValue: number;
+  potentialProfit: number;
+  marginPct: number;
+}
+
+export interface InventoryValueCategoryRow {
+  categoryId: string | null;
+  categoryName: string;
+  productCount: number;
+  costedProductCount: number;
+  withoutCostCount: number;
+  productsWithWholesaleCount: number;
+  totalUnits: number;
+  costValue: number;
+  saleValue: number;
+  costedSaleValue: number;
+  wholesaleValue: number;
+  potentialProfit: number;
+  marginPct: number;
+}
+
+export interface InventoryValueProductRow {
+  id: string;
+  name: string;
+  code: string | null;
+  sku: string | null;
+  barcode: string | null;
+  categoryId: string | null;
+  categoryName: string;
+  parentProductId: string | null;
+  parentProductName: string | null;
+  isVariant: boolean;
+  stock: number;
+  unit: string;
+  cost: number | null;
+  hasCost: boolean;
+  salePrice: number;
+  wholesalePrice: number | null;
+  costValue: number | null;
+  saleValue: number;
+  wholesaleValue: number | null;
+  potentialProfit: number | null;
+  marginPct: number | null;
+  costAbovePrice: boolean;
+}
+
+export interface InventoryValueWarningItem {
+  id: string;
+  name: string;
+  code: string | null;
+  categoryId: string | null;
+  categoryName: string;
+  stock: number;
+  unit: string;
+  cost: number | null;
+  salePrice: number;
+  saleValue: number;
+}
+
+export interface InventoryValueReport {
+  generatedAt: string;
+  generatedDate: string;
+  business: {
+    id: string;
+    name: string;
+    slug: string | null;
+    currency: string;
+    currencySymbol: string;
+    wholesaleEnabled: boolean;
+  };
+  currency: string;
+  currencySymbol: string;
+  filters: {
+    categoryId: string | null;
+    search: string | null;
+  };
+  totals: InventoryValueTotals;
+  byCategory: InventoryValueCategoryRow[];
+  products: InventoryValueProductRow[];
+  warnings: {
+    withoutCost: {
+      count: number;
+      saleValue: number;
+      items: InventoryValueWarningItem[];
+    };
+    negativeStock: {
+      count: number;
+      items: InventoryValueWarningItem[];
+    };
+    costAbovePrice: {
+      count: number;
+      items: InventoryValueWarningItem[];
+    };
+  };
+}
+
+

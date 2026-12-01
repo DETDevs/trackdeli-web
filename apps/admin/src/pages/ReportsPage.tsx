@@ -12,8 +12,13 @@ import {
   Printer,
   HandCoins,
   HourglassMedium,
+  Package,
 } from "@phosphor-icons/react";
 import { BatchesReportsTab, type BatchesSubTabKey } from "../components/reports/BatchesReportsTab";
+import {
+  InventoryValueReportTab,
+  type InventoryValuePrintPayload,
+} from "../components/reports/InventoryValueReportTab";
 import { useAuthStore } from "../store/auth.store";
 import {
   PeriodType,
@@ -37,6 +42,7 @@ import {
   buildChannelsReportDocument,
   buildProfitReportDocument,
   buildTipsReportDocument,
+  buildInventoryValueReportDocument,
   ProfitSummaryReport,
   ProfitProductsResponse,
 } from "../utils/reportsTabsPrintBuilders";
@@ -71,6 +77,7 @@ export type ReportTabKey =
   | "sales"
   | "channels"
   | "profit"
+  | "inventory_value"
   | "control"
   | "batches"
   | "workshop"
@@ -124,27 +131,35 @@ export const ReportsPage: React.FC = () => {
   }>({ subTab: "expirations", ts: 0 });
 
   useEffect(() => {
+    const queryTab = new URLSearchParams(location.search).get("tab");
     const st = (location.state as any) || null;
-    if (!st) return;
-    if (st.tab === "batches") {
+    const requestedTab = st?.tab || queryTab;
+    if (!requestedTab) return;
+    if (requestedTab === "batches") {
       setActiveTab("batches");
       setBatchesDeepLink({
         subTab:
-          st.subTab === "losses" || st.subTab === "traceability"
+          st?.subTab === "losses" || st?.subTab === "traceability"
             ? st.subTab
             : "expirations",
-        statusFilter: st.statusFilter,
-        ts: st._notifTs || Date.now(),
+        statusFilter: st?.statusFilter,
+        ts: st?._notifTs || Date.now(),
       });
     } else if (
-      st.tab &&
-      ["sales", "channels", "profit", "control", "workshop", "sellers", "tips"].includes(
-        st.tab,
-      )
+      [
+        "sales",
+        "channels",
+        "profit",
+        "inventory_value",
+        "control",
+        "workshop",
+        "sellers",
+        "tips",
+      ].includes(requestedTab)
     ) {
-      setActiveTab(st.tab);
+      setActiveTab(requestedTab as ReportTabKey);
     }
-  }, [location.state]);
+  }, [location.state, location.search]);
 
   const { tipEnabled } = usePosPolicies(isAllowedRole);
 
@@ -406,6 +421,25 @@ export const ReportsPage: React.FC = () => {
   const [isPreparingReport, setIsPreparingReport] = useState(false);
   const [reportDocument, setReportDocument] = useState<ReportDocument | null>(null);
 
+  const handlePrintInventoryValue = (payload: InventoryValuePrintPayload) => {
+    try {
+      const doc = buildInventoryValueReportDocument({
+        report: payload.report,
+        categoryLabel: payload.categoryLabel,
+        search: payload.search,
+        business,
+        branchName: null,
+        user,
+      });
+      setReportDocument(doc);
+      setIsPreparingReport(false);
+      setIsPrintModalOpen(true);
+    } catch (err) {
+      console.error("[ReportsPage] Error preparando PDF de Valor del inventario:", err);
+      toast.error("No se pudo preparar la vista previa para imprimir.");
+    }
+  };
+
   const handleTriggerPrint = async () => {
     setIsPrintModalOpen(true);
     setIsPreparingReport(true);
@@ -585,19 +619,21 @@ export const ReportsPage: React.FC = () => {
                 ? "Resumen por canal, pedidos a domicilio, ventas por PedidosYa y conciliación de liquidaciones"
                 : activeTab === "profit"
                   ? "Margen operativo, costo de lo vendido y rentabilidad de ventas"
-                  : activeTab === "control"
-                    ? "Auditoría de anulaciones, devoluciones, descuentos y arqueos"
-                    : activeTab === "batches"
-                      ? "Alertas de vencimiento, trazabilidad financiera e inventario vencido"
-                      : activeTab === "workshop"
-                        ? "Rendimiento de órdenes de taller, servicios y mecánicos"
-                        : activeTab === "tips"
-                          ? "Propinas voluntarias por método de pago y mesero (aparte de las ventas)"
-                          : "Rendimiento por vendedor, tickets enviados vs. cobrados y productos más vendidos"}
+                  : activeTab === "inventory_value"
+                    ? "Valor actual de tu inventario en bodega a costo, precio de venta y por categoría"
+                    : activeTab === "control"
+                      ? "Auditoría de anulaciones, devoluciones, descuentos y arqueos"
+                      : activeTab === "batches"
+                        ? "Alertas de vencimiento, trazabilidad financiera e inventario vencido"
+                        : activeTab === "workshop"
+                          ? "Rendimiento de órdenes de taller, servicios y mecánicos"
+                          : activeTab === "tips"
+                            ? "Propinas voluntarias por método de pago y mesero (aparte de las ventas)"
+                            : "Rendimiento por vendedor, tickets enviados vs. cobrados y productos más vendidos"}
           </p>
         </div>
 
-        {activeTab !== "batches" && (
+        {activeTab !== "batches" && activeTab !== "inventory_value" && (
         <div className="flex flex-wrap items-center gap-3">
           {/* Filtro de Canal (solo visible si el negocio tiene canales activos o con ventas en el período y está en Ventas o Vendedores) */}
           {channelsVisibility.hasAnyNonMostradorChannel &&
@@ -741,6 +777,23 @@ export const ReportsPage: React.FC = () => {
               weight={activeTab === "profit" ? "bold" : "regular"}
             />
             <span>Ganancias</span>
+          </button>
+
+          {/* Pestaña: Valor del inventario (333b) */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("inventory_value")}
+            className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              activeTab === "inventory_value"
+                ? "bg-gray-900 text-white shadow-2xs"
+                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            }`}
+          >
+            <Package
+              size={16}
+              weight={activeTab === "inventory_value" ? "bold" : "regular"}
+            />
+            <span>Valor del inventario</span>
           </button>
 
           {/* Pestaña 3: Control */}
@@ -912,6 +965,14 @@ export const ReportsPage: React.FC = () => {
               selectedStaffId={profitStaffId}
               onSelectStaffId={setProfitStaffId}
               onPrint={handleTriggerPrint}
+              isPreparingPrint={isPreparingReport}
+            />
+          )}
+
+          {/* Pestaña: Valor del inventario (333b) */}
+          {activeTab === "inventory_value" && (
+            <InventoryValueReportTab
+              onPrint={handlePrintInventoryValue}
               isPreparingPrint={isPreparingReport}
             />
           )}

@@ -22,6 +22,7 @@ import {
   ProfitProductItem,
   ProfitProductsResponse,
   ProfitChannelColumn,
+  InventoryValueReport,
 } from '../types/reports';
 import { formatCurrency } from './formatters';
 import {
@@ -1708,5 +1709,193 @@ export function buildTipsReportDocument(params: BuildTipsReportParams): ReportDo
     sections,
     footerText: DEFAULT_REPORT_FOOTER_TEXT,
     rowCount: methodRows.length + waiterRows.length,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 5. REPORTES — VALOR DEL INVENTARIO (333b)
+// ═══════════════════════════════════════════════════════════════════════════
+
+export interface BuildInventoryValueReportParams {
+  report: InventoryValueReport;
+  categoryLabel?: string | null;
+  search?: string | null;
+  business: any;
+  branchName?: string | null;
+  user: any;
+}
+
+function formatUnitsPlain(n: number): string {
+  const num = Number(n) || 0;
+  return num % 1 !== 0
+    ? num.toLocaleString('es-NI', { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+    : num.toLocaleString('es-NI');
+}
+
+export function buildInventoryValueReportDocument(
+  params: BuildInventoryValueReportParams
+): ReportDocument {
+  const { report, categoryLabel, search, business, branchName, user } = params;
+  const currency = report.currency || business?.currency || 'NIO';
+  const fmt = (v: number) => formatCurrency(v, currency);
+  const generatedYmd = report.generatedDate || getManaguaTodayYMD();
+  const periodInfo = buildPeriodFromYmdRange(generatedYmd, generatedYmd, 'Corte al día de hoy');
+  const hasWholesale =
+    Number(report.totals.productsWithWholesaleCount || 0) > 0 ||
+    Number(report.totals.wholesaleValue || 0) > 0;
+
+  const summaryRows: ReportKeyValueRow[] = [
+    {
+      label: 'Valor a costo',
+      value: fmt(report.totals.costValue),
+      sublabel:
+        report.totals.withoutCostCount > 0
+          ? `${report.totals.costedProductCount} con costo · ${report.totals.withoutCostCount} sin costo excluidos`
+          : `${report.totals.costedProductCount} productos con costo`,
+      isTotal: true,
+      doubleHeight: true,
+    },
+    {
+      label: 'Valor a precio de venta',
+      value: fmt(report.totals.saleValue),
+      isTotal: true,
+    },
+  ];
+
+  if (hasWholesale) {
+    summaryRows.push({
+      label: 'Valor a precio de mayor',
+      value: fmt(report.totals.wholesaleValue),
+      sublabel: `${report.totals.productsWithWholesaleCount} ${
+        report.totals.productsWithWholesaleCount === 1 ? 'producto' : 'productos'
+      } con precio de mayor`,
+    });
+  }
+
+  summaryRows.push(
+    {
+      label: 'Ganancia posible',
+      value: `${fmt(report.totals.potentialProfit)} (${Number(report.totals.marginPct || 0).toFixed(2)}%)`,
+      sublabel: 'Calculada sobre productos con costo registrado',
+      tone: report.totals.potentialProfit >= 0 ? 'positive' : 'negative',
+    },
+    {
+      label: 'Productos y unidades',
+      value: `${report.totals.productCount} ${
+        report.totals.productCount === 1 ? 'producto' : 'productos'
+      } · ${formatUnitsPlain(report.totals.totalUnits)} unidades`,
+    }
+  );
+
+  const warningRows: ReportKeyValueRow[] = [];
+  if (report.warnings.withoutCost.count > 0) {
+    warningRows.push({
+      label: 'Productos sin costo (no se suman al valor a costo)',
+      value: String(report.warnings.withoutCost.count),
+      tone: 'warning',
+    });
+  }
+  if (report.warnings.negativeStock.count > 0) {
+    warningRows.push({
+      label: 'Productos con existencia negativa (excluidos de totales)',
+      value: String(report.warnings.negativeStock.count),
+      tone: 'negative',
+    });
+  }
+  if (report.warnings.costAbovePrice.count > 0) {
+    warningRows.push({
+      label: 'Productos con costo mayor que el precio',
+      value: String(report.warnings.costAbovePrice.count),
+      tone: 'warning',
+    });
+  }
+
+  const categoryRows: ReportTableRow[] = report.byCategory.map((c) => ({
+    cells: {
+      category: sanitizeForbiddenPrintTerms(c.categoryName || 'Sin categoría'),
+      products: String(c.productCount),
+      units: formatUnitsPlain(c.totalUnits),
+      costValue: fmt(c.costValue),
+      saleValue: fmt(c.saleValue),
+      ...(hasWholesale ? { wholesaleValue: fmt(c.wholesaleValue) } : {}),
+      profit: fmt(c.potentialProfit),
+      margin: `${Number(c.marginPct || 0).toFixed(1)}%`,
+    },
+  }));
+
+  const sections: ReportSection[] = [
+    {
+      type: 'keyValue',
+      title: 'Resumen del inventario',
+      notice:
+        'Es el valor de lo que tenés en bodega hoy. El detalle completo por producto está disponible al descargar el Excel.',
+      rows: summaryRows,
+    },
+  ];
+
+  if (warningRows.length > 0) {
+    sections.push({
+      type: 'keyValue',
+      title: 'Avisos de inventario',
+      rows: warningRows,
+    });
+  }
+
+  sections.push({
+    type: 'table',
+    title: `Totales por categoría (${categoryRows.length})`,
+    emptyMessage: 'No hay categorías con existencias para los filtros seleccionados.',
+    columns: [
+      { key: 'category', label: 'Categoría', align: 'left' },
+      { key: 'products', label: 'Productos', align: 'right', mono: true },
+      { key: 'units', label: 'Unidades', align: 'right', mono: true },
+      { key: 'costValue', label: 'Valor a costo', align: 'right', mono: true },
+      { key: 'saleValue', label: 'Valor a venta', align: 'right', mono: true },
+      ...(hasWholesale
+        ? [{ key: 'wholesaleValue', label: 'Valor a mayor', align: 'right' as const, mono: true }]
+        : []),
+      { key: 'profit', label: 'Ganancia posible', align: 'right', mono: true },
+      { key: 'margin', label: 'Margen', align: 'right', mono: true },
+    ],
+    rows: categoryRows,
+    totalsRows: [
+      {
+        label: 'Total inventario (valor a costo)',
+        value: fmt(report.totals.costValue),
+        isTotal: true,
+      },
+      {
+        label: 'Total inventario (valor a precio de venta)',
+        value: fmt(report.totals.saleValue),
+        isTotal: true,
+      },
+    ],
+  });
+
+  const filterParts: string[] = [];
+  filterParts.push(
+    categoryLabel ? `Categoría: ${sanitizeForbiddenPrintTerms(categoryLabel)}` : 'Categorías: Todas'
+  );
+  if (search && search.trim()) {
+    filterParts.push(`Búsqueda: "${sanitizeForbiddenPrintTerms(search.trim())}"`);
+  }
+
+  const businessWithApiName = {
+    ...(business || {}),
+    name: report.business?.name || business?.name || 'Mi negocio',
+  };
+
+  return {
+    reportKey: 'inventory-value',
+    title: 'Valor del inventario',
+    reportSlug: 'Valor-del-inventario',
+    business: buildReportBusinessHeader(businessWithApiName, branchName, user),
+    period: periodInfo,
+    filtersText: filterParts.join(' · '),
+    printedBy: user?.name || user?.email || 'Usuario',
+    printedAt: formatManaguaDateTime(report.generatedAt ? new Date(report.generatedAt) : new Date()),
+    sections,
+    footerText: DEFAULT_REPORT_FOOTER_TEXT,
+    rowCount: categoryRows.length,
   };
 }

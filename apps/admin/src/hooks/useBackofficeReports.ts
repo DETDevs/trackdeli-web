@@ -20,6 +20,8 @@ import {
   ChannelDriver,
   PosBank,
   ReportQueryParams,
+  InventoryValueQueryParams,
+  InventoryValueReport,
 } from '../types/reports';
 
 export type { ReportQueryParams };
@@ -436,5 +438,68 @@ export const useTipsReport = (params: ReportQueryParams, enabled = true) => {
     staleTime: 30000,
     retry: 1,
   });
+};
+
+/**
+ * 333b — Hook para el reporte "Valor del inventario" (GET /pos/reports/inventory-value)
+ */
+export const useInventoryValueReport = (
+  params: InventoryValueQueryParams,
+  enabled = true
+) => {
+  return useQuery<InventoryValueReport>({
+    queryKey: ['pos-reports', 'inventory-value', params],
+    queryFn: async () => {
+      const query = new URLSearchParams();
+      if (params.categoryId) query.set('categoryId', params.categoryId);
+      if (params.search && params.search.trim()) query.set('search', params.search.trim());
+      const qs = query.toString();
+      const res = await apiClient.get<InventoryValueReport>(
+        `/pos/reports/inventory-value${qs ? `?${qs}` : ''}`
+      );
+      return res.data;
+    },
+    enabled,
+    staleTime: 30000,
+    retry: 1,
+  });
+};
+
+/**
+ * 333b — Descarga el Excel (.xlsx) del reporte "Valor del inventario" generado por el API
+ */
+export const downloadInventoryValueExcel = async (
+  params: InventoryValueQueryParams
+): Promise<string> => {
+  const query = new URLSearchParams();
+  query.set('format', 'xlsx');
+  if (params.categoryId) query.set('categoryId', params.categoryId);
+  if (params.search && params.search.trim()) query.set('search', params.search.trim());
+
+  const res = await apiClient.get(`/pos/reports/inventory-value?${query.toString()}`, {
+    responseType: 'blob',
+  });
+
+  const contentDisposition =
+    (res.headers?.['content-disposition'] as string | undefined) || '';
+  const match = contentDisposition.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+  const today = new Date().toISOString().slice(0, 10);
+  const filename = match?.[1]
+    ? decodeURIComponent(match[1].trim())
+    : `valor-inventario-${today}.xlsx`;
+
+  const blob = new Blob([res.data], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const downloadUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', downloadUrl);
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(downloadUrl);
+
+  return filename;
 };
 
