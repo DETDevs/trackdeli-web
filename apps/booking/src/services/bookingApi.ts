@@ -12,7 +12,8 @@ import type {
   RescheduleAppointmentResponse,
 } from '../types/booking';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE.endsWith('/api/v1') ? RAW_API_BASE : `${RAW_API_BASE}/api/v1`;
 
 const apiClient = axios.create({
   baseURL: API_BASE,

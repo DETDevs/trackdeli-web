@@ -135,7 +135,8 @@ export const BookingPage: React.FC = () => {
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (currentHold && businessId) {
-        const API_BASE = import.meta.env.VITE_API_URL || '/api/v1';
+        const rawBase = (import.meta.env.VITE_API_URL || '/api/v1').replace(/\/+$/, '');
+        const API_BASE = rawBase.endsWith('/api/v1') ? rawBase : `${rawBase}/api/v1`;
         const url = `${API_BASE}/businesses/${businessId}/booking/holds/${currentHold.holdId}?holderToken=${encodeURIComponent(currentHold.holderToken)}`;
         try {
           fetch(url, {
