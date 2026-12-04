@@ -31,10 +31,9 @@ import {
   type PosSupplier,
   type PosRecipeComponentItem,
   type PosUnit,
-  type PosProductPresentation,
   createPosProduct,
   updatePosProduct,
-  createPosPresentation,
+  getPosPresentations,
   getPosProducts,
   getPosProductComponents,
   setPosProductComponents,
@@ -74,11 +73,20 @@ import { CreateUnitModal } from './CreateUnitModal';
 import { CreateFieldModal } from './CreateFieldModal';
 import {
   ProductPresentationsSection,
-  type DraftPresentationItem,
+  type SaleFormDraftRow,
+  draftRowFromPresentation,
+  isBlankSaleFormRow,
+  validateSaleFormRows,
+  syncSaleFormRows,
 } from './ProductPresentationsSection';
 import {
   formatStockEquivalenceLine,
-  pluralizeUnitName,
+  getBaseUnitDisplayName,
+  getMeasureLabels,
+  resolveSaleUnitsConfig,
+  buildDynamicSaleFormsTitle,
+  getIndustryProductPlaceholders,
+  type SuggestedBaseUnit,
 } from '../../../utils/presentationHelpers';
 import {
   VariantsOptionsSection,
@@ -121,10 +129,12 @@ interface ProductModalProps {
 
 const ALLOWED_UNITS = [
   { value: 'UND', label: 'Unidad (UND)' },
-  { value: 'LT', label: 'Litro (LT)' },
-  { value: 'GAL', label: 'Galón (GAL)' },
-  { value: 'KG', label: 'Kilogramo (KG)' },
   { value: 'LB', label: 'Libra (LB)' },
+  { value: 'KG', label: 'Kilogramo (KG)' },
+  { value: 'LT', label: 'Litro (LT)' },
+  { value: 'ML', label: 'Mililitro (ML)' },
+  { value: 'GAL', label: 'Galón (GAL)' },
+  { value: 'MT', label: 'Metro (MT)' },
 ];
 
 type SectionKey =
@@ -214,8 +224,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [supplierId, setSupplierId] = useState('');
   const [unit, setUnit] = useState('UND');
   const [baseUnitName, setBaseUnitName] = useState('');
-  const [presentationsList, setPresentationsList] = useState<PosProductPresentation[]>([]);
-  const [draftPresentations, setDraftPresentations] = useState<DraftPresentationItem[]>([]);
+  const [isCustomMeasure, setIsCustomMeasure] = useState(false);
+  const [measureTouched, setMeasureTouched] = useState(false);
+  const [saleFormRows, setSaleFormRows] = useState<SaleFormDraftRow[]>([]);
+  const [isLoadingSaleForms, setIsLoadingSaleForms] = useState(false);
+  const [saleFormsError, setSaleFormsError] = useState<string | null>(null);
+  const [createdProductId, setCreatedProductId] = useState<string | null>(null);
 
   const [price, setPrice] = useState('');
   const [cost, setCost] = useState('');
@@ -322,6 +336,43 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     () => isPharmacyIndustry(business, productFields),
     [business, productFields],
   );
+  const effectiveBusiness = business ?? (user as any)?.business;
+  const industryCodeValue =
+    effectiveBusiness?.industry?.code ??
+    effectiveBusiness?.industryCode ??
+    (effectiveSettings as any)?.industryCode;
+  const industryNameValue =
+    effectiveBusiness?.industry?.name ??
+    effectiveBusiness?.industryName ??
+    (effectiveSettings as any)?.industryName;
+  const saleUnits = useMemo(
+    () =>
+      resolveSaleUnitsConfig({
+        settingsSaleUnits: (effectiveSettings as any)?.saleUnits,
+        businessSaleUnits: effectiveBusiness?.saleUnits,
+        settingsBusinessId: effectiveSettings?.businessId,
+        currentBusinessId: effectiveBusiness?.id,
+        industryCode: industryCodeValue,
+        industryName: industryNameValue,
+        businessType: effectiveBusiness?.type,
+        posVertical,
+        salonProfile: effectiveBusiness?.salonProfile,
+        isPharmacy,
+      }),
+    [effectiveSettings, effectiveBusiness, industryCodeValue, industryNameValue, posVertical, isPharmacy],
+  );
+  const placeholders = useMemo(
+    () =>
+      getIndustryProductPlaceholders({
+        industryCode: industryCodeValue,
+        industryName: industryNameValue,
+        businessType: effectiveBusiness?.type,
+        posVertical,
+        salonProfile: effectiveBusiness?.salonProfile,
+        isPharmacy,
+      }),
+    [effectiveBusiness, industryCodeValue, industryNameValue, posVertical, isPharmacy],
+  );
   const isService = itemType === 'SERVICE';
   const hasComponents = Boolean(product?.components && product.components.length > 0);
   const activeCustomFields = useMemo(
@@ -363,7 +414,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         list.push({
           value: d.value,
           label: d.label,
-          allowsDecimals: ['LT', 'GAL', 'KG', 'LB'].includes(d.value),
+          allowsDecimals: ['LT', 'ML', 'GAL', 'KG', 'LB', 'MT'].includes(d.value),
         });
         seenCodes.add(d.value.toUpperCase());
       }
@@ -375,6 +426,63 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const selectedUnitObj = allAvailableUnits.find(
     (u) => u.value.toUpperCase() === (unit || '').toUpperCase(),
   );
+
+  const resolveInitialMeasure = useCallback(
+    (
+      targetProd: PosProductItem | null | undefined,
+      baseUnitsList: SuggestedBaseUnit[],
+    ): { baseUnitName: string; unitCode: string; isOther: boolean } => {
+      const fallbackOpt = baseUnitsList[0] || {
+        name: isPharmacy ? 'Tableta' : 'Unidad',
+        plural: isPharmacy ? 'Tabletas' : 'Unidades',
+        unitOfMeasure: 'UND',
+        allowsDecimals: false,
+      };
+      if (!targetProd) {
+        return {
+          baseUnitName: fallbackOpt.name,
+          unitCode: fallbackOpt.unitOfMeasure || 'UND',
+          isOther: false,
+        };
+      }
+      const rawBase = (targetProd.baseUnitName || '').trim();
+      const rawUnit = (targetProd.unit || 'UND').trim().toUpperCase();
+      if (rawBase && (rawBase.toLowerCase() !== 'unidad' || rawUnit === 'UND')) {
+        const byName = baseUnitsList.find(
+          (u) => u.name.trim().toLowerCase() === rawBase.toLowerCase(),
+        );
+        if (byName) {
+          return {
+            baseUnitName: byName.name,
+            unitCode: rawUnit || byName.unitOfMeasure || 'UND',
+            isOther: false,
+          };
+        }
+        return { baseUnitName: rawBase, unitCode: rawUnit || 'UND', isOther: true };
+      }
+      const byUnit = baseUnitsList.find(
+        (u) => u.unitOfMeasure.trim().toUpperCase() === rawUnit,
+      );
+      if (byUnit) {
+        return {
+          baseUnitName: byUnit.name,
+          unitCode: rawUnit || byUnit.unitOfMeasure,
+          isOther: false,
+        };
+      }
+      return { baseUnitName: rawBase || '', unitCode: rawUnit || 'UND', isOther: true };
+    },
+    [isPharmacy],
+  );
+
+  useEffect(() => {
+    if (!isOpen || product || measureTouched || isService) return;
+    const defaultOpt = saleUnits.baseUnits[0];
+    if (!defaultOpt) return;
+    setUnit(defaultOpt.unitOfMeasure || 'UND');
+    setBaseUnitName(defaultOpt.name);
+    setIsCustomMeasure(false);
+  }, [isOpen, product, measureTouched, isService, saleUnits.baseUnits]);
 
   // Load settings if parent didn't pass them
   useEffect(() => {
@@ -567,11 +675,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       const nextSku = product.sku || '';
       const nextCatId = product.categoryId || product.category?.id || '';
       const nextSuppId = product.supplierId || (product as any).supplier_id || '';
-      const nextUnit = (product.unit || 'UND').toUpperCase();
-      const nextBaseUnitName = product.baseUnitName?.trim() || '';
-      setBaseUnitName(nextBaseUnitName);
-      setPresentationsList(Array.isArray(product.presentations) ? product.presentations : []);
-      setDraftPresentations([]);
+      const resolvedMeasure = resolveInitialMeasure(product, saleUnits.baseUnits);
+      const nextUnit = resolvedMeasure.unitCode;
+      setBaseUnitName(resolvedMeasure.baseUnitName);
+      setIsCustomMeasure(resolvedMeasure.isOther);
+      setMeasureTouched(false);
+      const initialActivePres = Array.isArray(product.presentations)
+        ? product.presentations.filter((p) => p.isActive !== false).map(draftRowFromPresentation)
+        : [];
+      setSaleFormRows(initialActivePres);
+      setSaleFormsError(null);
+      setCreatedProductId(null);
+      if (product.id && nextType !== 'SERVICE' && !product.isVariantParent) {
+        setIsLoadingSaleForms(true);
+        getPosPresentations(product.id, business?.id)
+          .then((list) => {
+            const active = (Array.isArray(list) ? list : [])
+              .filter((p) => p.isActive !== false)
+              .map(draftRowFromPresentation);
+            setSaleFormRows(active);
+          })
+          .catch(() => {})
+          .finally(() => setIsLoadingSaleForms(false));
+      } else {
+        setIsLoadingSaleForms(false);
+      }
       const nextPrice = product.price != null ? String(product.price) : '';
       const nextCost = product.cost != null ? String(product.cost) : '';
       const nextMarkup = product.markupPct != null ? String(product.markupPct) : '';
@@ -795,7 +923,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSku('');
       setCategoryId(defaultCatId);
       setSupplierId('');
-      setUnit('UND');
+      const defaultMeasure = resolveInitialMeasure(null, saleUnits.baseUnits);
+      setUnit(defaultMeasure.unitCode);
+      setBaseUnitName(defaultMeasure.baseUnitName);
+      setIsCustomMeasure(false);
+      setMeasureTouched(false);
       setPrice('');
       setCost('');
       setMarkupPct('');
@@ -828,9 +960,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSelectedCandidateId('');
       setCandidateQty('1');
       setComponentError(null);
-      setBaseUnitName('');
-      setPresentationsList([]);
-      setDraftPresentations([]);
+      setSaleFormRows([]);
+      setSaleFormsError(null);
+      setIsLoadingSaleForms(false);
+      setCreatedProductId(null);
       setOpenSections({
         basic: true,
         pricing: true,
@@ -1308,18 +1441,38 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
-    if (Object.keys(nextFieldErrors).length > 0) {
+    // Validar formas de venta inline antes de guardar el producto (paridad Desktop)
+    let hasSaleFormsValidationError = false;
+    if (!isService && !variantsDraft.enabled) {
+      const nonBlankForms = saleFormRows.filter((r) => !isBlankSaleFormRow(r));
+      if (nonBlankForms.length > 0) {
+        const formsCheck = validateSaleFormRows(saleFormRows);
+        setSaleFormRows(formsCheck.rows);
+        setSaleFormsError(formsCheck.error);
+        if (formsCheck.error) {
+          hasSaleFormsValidationError = true;
+        }
+      } else {
+        setSaleFormsError(null);
+      }
+    }
+
+    if (Object.keys(nextFieldErrors).length > 0 || hasSaleFormsValidationError) {
       setFieldErrors(nextFieldErrors);
-      setOpenSections({
+      setOpenSections((prev) => ({
         basic: true,
         pricing: true,
         inventory: !isService,
-        presentations: false,
+        presentations: hasSaleFormsValidationError ? true : prev.presentations,
         variants: false,
         batches: Boolean(canManageBatches && tracksBatches),
         operation: Boolean(isRestaurant),
-      });
-      setError('Revisá los campos marcados antes de guardar.');
+      }));
+      setError(
+        hasSaleFormsValidationError && Object.keys(nextFieldErrors).length === 0
+          ? 'Revisá las formas de venta marcadas antes de guardar.'
+          : 'Revisá los campos marcados antes de guardar.',
+      );
       errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
@@ -1356,10 +1509,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         ? null
         : undefined;
 
-    const isUnd = unit === 'UND';
+    const matchedBaseForSubmit = !isCustomMeasure
+      ? saleUnits.baseUnits.find(
+          (u) => u.name.trim().toLowerCase() === (baseUnitName || '').trim().toLowerCase(),
+        )
+      : null;
+    const allowsDecimals = matchedBaseForSubmit
+      ? Boolean(matchedBaseForSubmit.allowsDecimals)
+      : Boolean(selectedUnitObj?.allowsDecimals);
     const parseStockNum = (val: string) => {
       const n = Number(val.replace(',', '.')) || 0;
-      return isUnd ? Math.round(n) : Number(n.toFixed(3));
+      return allowsDecimals ? Number(n.toFixed(3)) : Math.round(n);
     };
 
     const parsedStock = !isService && trackStock ? parseStockNum(stock) : 0;
@@ -1440,12 +1600,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         normalizeDynamicAttributeValue(cleanedAttributes.principio_activo) || undefined;
     }
 
+    const targetProductId = product?.id || createdProductId;
     setIsSubmitting(true);
     try {
       let savedProduct: PosProductItem;
-      if (product) {
-        savedProduct = await updatePosProduct(product.id, payload);
-        if (canManageBatches && tracksBatches && singleBatchId && originalSingleBatch) {
+      if (targetProductId) {
+        savedProduct = await updatePosProduct(targetProductId, payload);
+        if (product && canManageBatches && tracksBatches && singleBatchId && originalSingleBatch) {
           if (
             singleBatchNumber.trim() !== originalSingleBatch.number ||
             singleBatchExpiry !== originalSingleBatch.expiry
@@ -1458,30 +1619,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         }
       } else {
         savedProduct = await createPosProduct(payload);
-        // 306c: crear formas de venta borrador definidas durante el alta del producto
-        if (!isService && !variantsDraft.enabled && draftPresentations.length > 0) {
-          for (const draft of draftPresentations) {
-            try {
-              await createPosPresentation(
-                savedProduct.id,
-                {
-                  name: draft.name,
-                  factor: draft.factor,
-                  price: draft.price,
-                  ...(useListPrice && draft.listPrice !== undefined ? { listPrice: draft.listPrice } : {}),
-                  wholesalePrice: draft.wholesalePrice ?? null,
-                  wholesaleMinQty: draft.wholesaleMinQty ?? null,
-                  barcode: draft.barcode || null,
-                  ...( !isReadOnly ? { cost: draft.cost ?? null } : {}),
-                },
-                business?.id,
-              );
-            } catch (presErr: any) {
-              toast.error(
-                presErr?.response?.data?.message ||
-                  `El producto se creó, pero no se pudo guardar la forma de venta "${draft.name}".`,
-              );
-            }
+      }
+
+      // Sincronizar formas de venta inline (crear nuevas y actualizar las que cambiaron, paridad Desktop)
+      if (!isService && !variantsDraft.enabled) {
+        const nonBlankForms = saleFormRows.filter((r) => !isBlankSaleFormRow(r));
+        if (nonBlankForms.length > 0) {
+          const syncResult = await syncSaleFormRows(savedProduct.id, saleFormRows, business?.id);
+          setSaleFormRows(syncResult.rows);
+          if (syncResult.failures > 0) {
+            if (!product) setCreatedProductId(savedProduct.id);
+            setSaleFormsError(
+              `${syncResult.failures} forma(s) de venta no se pudieron guardar. Revisá los mensajes en rojo y tocá Guardar de nuevo.`,
+            );
+            setOpenSections((prev) => ({ ...prev, presentations: true }));
+            setError(
+              `El producto se guardó, pero ${syncResult.failures} forma(s) de venta tuvieron error. Corregilas y tocá Guardar de nuevo.`,
+            );
+            errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
           }
         }
       }
@@ -1677,7 +1833,55 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isUnd = unit === 'UND';
+  const selectedCustomUnitName =
+    units.find((u) => u.code.toUpperCase() === (unit || '').toUpperCase())?.name?.trim() || '';
+  const matchedSelectedBaseUnit = !isCustomMeasure
+    ? saleUnits.baseUnits.find(
+        (u) => u.name.trim().toLowerCase() === (baseUnitName || '').trim().toLowerCase(),
+      ) || null
+    : null;
+  const knownBuiltInUnits = ['UND', 'LB', 'KG', 'LT', 'ML', 'GAL', 'MT', 'ROLLO', 'DOC', 'PAR', 'CAJA'];
+  const rawMeasureName =
+    baseUnitName.trim() ||
+    (knownBuiltInUnits.includes((unit || 'UND').toUpperCase())
+      ? getBaseUnitDisplayName({ baseUnitName: '', unit })
+      : selectedCustomUnitName || getBaseUnitDisplayName({ baseUnitName: '', unit }));
+  const measureLabels = getMeasureLabels(
+    rawMeasureName,
+    saleUnits.baseUnits,
+    saleUnits.formSuggestions,
+  );
+  const measureDisplay = measureLabels.display;
+  const measureSingular = measureLabels.singular;
+  const measurePlural = measureLabels.plural;
+  const measureAllowsDecimals = matchedSelectedBaseUnit
+    ? Boolean(matchedSelectedBaseUnit.allowsDecimals)
+    : Boolean(selectedUnitObj?.allowsDecimals);
+  const activeSaleFormRows = saleFormRows.filter((r) => !isBlankSaleFormRow(r));
+  const namedSaleFormRows = saleFormRows.filter((r) => r.name.trim().length > 0);
+  const activePresentationsCount = activeSaleFormRows.length;
+  const closedFormsSummary =
+    namedSaleFormRows.length === 0
+      ? '(opcional)'
+      : `${namedSaleFormRows.length} ${namedSaleFormRows.length === 1 ? 'forma' : 'formas'}: ${namedSaleFormRows
+          .map((r) => r.name.trim())
+          .join(', ')}`;
+  const equivalenceForms = activeSaleFormRows
+    .map((r) => ({
+      name: r.name.trim(),
+      factor: parseFloat((r.factorText || '').replace(',', '.').trim()),
+    }))
+    .filter((f) => f.name.length > 0 && Number.isFinite(f.factor) && f.factor > 0);
+  const applicableFormSuggestions = saleUnits.formSuggestions.filter(
+    (s) =>
+      !s.forBaseUnit ||
+      s.forBaseUnit.trim().toLowerCase() === measureDisplay.trim().toLowerCase(),
+  );
+  const dynamicPresentationTitle = buildDynamicSaleFormsTitle(applicableFormSuggestions);
+  const showMeasureChangeWarning =
+    Boolean(product) &&
+    measureTouched &&
+    (Number(product?.stock || 0) !== 0 || activePresentationsCount > 0);
   const showBatchesSection = canManageBatches && !isService && trackStock;
   const batchesWithoutDateCount = batches.filter((b) => !b.expiryDate && b.quantity > 0).length;
 
@@ -1919,7 +2123,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         setName(e.target.value);
                         if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
                       }}
-                      placeholder="Ej. Acetaminofén 500 mg caja x 10"
+                      placeholder={isService ? placeholders.serviceName : placeholders.productName}
                       className={`w-full h-11 px-3 rounded-xl border text-xs text-gray-900 focus:outline-none disabled:bg-gray-50 ${
                         fieldErrors.name
                           ? 'border-red-500 bg-red-50/20'
@@ -1941,7 +2145,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       disabled={isReadOnly}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Notas breves o detalles visibles en ficha..."
+                      placeholder={placeholders.description}
                       className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50 resize-none"
                     />
                   </div>
@@ -2039,102 +2243,63 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Variantes (Ticket 301b): Opciones y valores (306c: incompatible con formas de venta) */}
-                  {!isService && (
-                    (product ? presentationsList.length > 0 : draftPresentations.length > 0) ? (
-                      <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600">
-                        <span className="font-semibold text-gray-800 block">Variantes no disponibles</span>
-                        <span>
-                          No podés activar variantes en un producto que tiene formas de venta. Eliminá o quitá las formas de venta si querés usar variantes.
-                        </span>
-                      </div>
-                    ) : isLoadingVariants ? (
-                      <div className="p-4 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500 animate-pulse">
-                        Cargando variantes del producto...
-                      </div>
-                    ) : (
-                      <VariantsOptionsSection
-                        state={variantsDraft}
-                        onChange={setVariantsDraft}
-                        fields={productFields}
-                        isEditingExistingParent={isEditingExistingParent}
-                        canToggleVariants={canToggleVariants}
-                        parentPriceNum={Number(price.replace(',', '.')) || 0}
-                        currency={currency}
-                        onRequestCreateField={() => setIsCreateFieldOpen(true)}
-                        commonAttributes={attributes}
-                      />
-                    )
-                  )}
-
-                  {/* Código de barras + SKU */}
+                  {/* Código de barras (opcional; el SKU es interno y se genera automáticamente) */}
                   {!isService && !variantsDraft.enabled && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
-                          Código de barras
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            disabled={isReadOnly}
-                            value={barcode}
-                            onChange={(e) => setBarcode(e.target.value)}
-                            placeholder="Escaneá o escribí el código..."
-                            className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
-                          />
-                          {!isReadOnly && (
-                            <button
-                              type="button"
-                              disabled={isGeneratingBarcode}
-                              onClick={async () => {
-                                if (
-                                  barcode.trim() &&
-                                  !window.confirm(
-                                    'Este producto ya tiene un código de barras. ¿Querés reemplazarlo por uno nuevo?',
-                                  )
-                                ) {
-                                  return;
-                                }
-                                setIsGeneratingBarcode(true);
-                                try {
-                                  const res = await generateNextPosBarcode();
-                                  setBarcode(res.barcode);
-                                  toast.success(`Código ${res.barcode} generado.`);
-                                } catch (err: any) {
-                                  toast.error(
-                                    err?.response?.data?.message ||
-                                      err?.message ||
-                                      'No se pudo generar el código de barras.',
-                                  );
-                                } finally {
-                                  setIsGeneratingBarcode(false);
-                                }
-                              }}
-                              className="h-11 px-3 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
-                            >
-                              {isGeneratingBarcode ? (
-                                <CircleNotch size={15} className="animate-spin" />
-                              ) : (
-                                <Barcode size={16} weight="bold" />
-                              )}
-                              <span>Generar código</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
-                          SKU / Código interno
-                        </label>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-800 mb-1">
+                        Código de barras{' '}
+                        <span className="font-normal text-gray-400">Opcional</span>
+                      </label>
+                      <div className="flex items-center gap-2">
                         <input
                           type="text"
                           disabled={isReadOnly}
-                          value={sku}
-                          onChange={(e) => setSku(e.target.value)}
-                          placeholder="Opcional"
-                          className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                          value={barcode}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.preventDefault();
+                          }}
+                          onChange={(e) => setBarcode(e.target.value)}
+                          placeholder="Escaneá o escribí el código..."
+                          className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
                         />
+                        {!isReadOnly && (
+                          <button
+                            type="button"
+                            disabled={isGeneratingBarcode}
+                            onClick={async () => {
+                              if (
+                                barcode.trim() &&
+                                !window.confirm(
+                                  'Este producto ya tiene un código de barras. ¿Querés reemplazarlo por uno nuevo?',
+                                )
+                              ) {
+                                return;
+                              }
+                              setIsGeneratingBarcode(true);
+                              try {
+                                const res = await generateNextPosBarcode();
+                                setBarcode(res.barcode);
+                                toast.success(`Código ${res.barcode} generado.`);
+                              } catch (err: any) {
+                                toast.error(
+                                  err?.response?.data?.message ||
+                                    err?.message ||
+                                    'No se pudo generar el código de barras.',
+                                );
+                              } finally {
+                                setIsGeneratingBarcode(false);
+                              }
+                            }}
+                            className="h-11 px-3 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
+                          >
+                            {isGeneratingBarcode ? (
+                              <CircleNotch size={15} className="animate-spin" />
+                            ) : (
+                              <Barcode size={16} weight="bold" />
+                            )}
+                            <span>Generar código</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -2262,16 +2427,146 @@ export const ProductModal: React.FC<ProductModalProps> = ({
               )}
             </section>
 
+            {/* MEDIDA DE VENTA Y CONTEO (dinámica por rubro, paridad Desktop, solo PRODUCTO) */}
+            {!isService && (
+              <section className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs font-bold text-gray-900">
+                    ¿En qué medida lo vendés y contás? <span className="text-red-600">*</span>
+                  </label>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateUnitOpen(true)}
+                      className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
+                    >
+                      <Plus size={12} weight="bold" />
+                      <span>Crear unidad</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {saleUnits.baseUnits.map((opt) => {
+                    const active =
+                      !isCustomMeasure &&
+                      (baseUnitName || '').trim().toLowerCase() ===
+                        opt.name.trim().toLowerCase();
+                    return (
+                      <button
+                        key={opt.name}
+                        type="button"
+                        disabled={isReadOnly}
+                        onClick={() => {
+                          setIsCustomMeasure(false);
+                          setMeasureTouched(true);
+                          setUnit(opt.unitOfMeasure || 'UND');
+                          setBaseUnitName(opt.name);
+                        }}
+                        className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
+                          active
+                            ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                            : 'bg-white text-gray-800 border-gray-200 hover:border-purple-300 hover:bg-purple-50/40'
+                        }`}
+                      >
+                        {opt.name}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    disabled={isReadOnly}
+                    onClick={() => {
+                      const matchesKnown = saleUnits.baseUnits.some(
+                        (u) =>
+                          u.name.trim().toLowerCase() ===
+                          (baseUnitName || '').trim().toLowerCase(),
+                      );
+                      setIsCustomMeasure(true);
+                      setMeasureTouched(true);
+                      if (matchesKnown) {
+                        setBaseUnitName('');
+                      }
+                    }}
+                    className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
+                      isCustomMeasure
+                        ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
+                        : 'bg-white text-gray-800 border-gray-200 hover:border-purple-300 hover:bg-purple-50/40'
+                    }`}
+                  >
+                    Otra
+                  </button>
+                </div>
+
+                {isCustomMeasure && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Unidad base
+                      </label>
+                      <select
+                        disabled={isReadOnly}
+                        value={unit}
+                        onChange={(e) => {
+                          setMeasureTouched(true);
+                          setUnit(e.target.value);
+                        }}
+                        className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      >
+                        {allAvailableUnits.map((u) => (
+                          <option key={u.value} value={u.value}>
+                            {u.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Nombre personalizado{' '}
+                        <span className="font-normal text-gray-400">Opcional</span>
+                      </label>
+                      <input
+                        type="text"
+                        disabled={isReadOnly}
+                        value={baseUnitName}
+                        onChange={(e) => {
+                          setMeasureTouched(true);
+                          setBaseUnitName(e.target.value);
+                        }}
+                        placeholder={placeholders.customMeasure}
+                        className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <p className="text-xs text-gray-600">
+                  {measureAllowsDecimals
+                    ? `${measureDisplay} · se puede vender con decimales, por ejemplo 2.5 ${measurePlural}`
+                    : `${measureDisplay} · se vende en cantidades enteras`}
+                </p>
+
+                {showMeasureChangeWarning && (
+                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900">
+                    <WarningCircle size={15} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                    <span>
+                      Cambiar la medida no convierte automáticamente la existencia ni las formas de venta actuales.
+                    </span>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* SECCIÓN 2: PRECIOS Y MÁRGENES */}
             <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('pricing')}
-                className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100"
+                className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100 cursor-pointer"
               >
-                <span className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
                   <CurrencyDollar size={15} className="text-purple-700" />
-                  <span>Precios y márgenes</span>
+                  <span>{isService ? 'Precios y márgenes' : `Precio por ${measureSingular}`}</span>
                 </span>
                 {openSections.pricing ? (
                   <CaretUp size={16} className="text-gray-600" />
@@ -2331,7 +2626,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     {!isReadOnly && (
                       <div>
                         <label className="block text-xs font-semibold text-gray-800 mb-1">
-                          Costo {isPharmacy && !isService && <span className="text-red-600">*</span>}
+                          {isService ? 'Costo' : `Costo por ${measureSingular}`}{' '}
+                          {isPharmacy && !isService && <span className="text-red-600">*</span>}
                         </label>
                         <input
                           type="number"
@@ -2360,7 +2656,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     {!isReadOnly && (
                       <div>
                         <label className="block text-xs font-semibold text-gray-800 mb-1">
-                          % Margen deseado
+                          Margen sobre costo (%)
                         </label>
                         <input
                           type="number"
@@ -2395,7 +2691,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     <div className={isReadOnly ? 'sm:col-span-3' : 'sm:col-span-1'}>
                       <label className="block text-xs font-semibold text-gray-800 mb-1">
-                        Precio de venta <span className="text-red-600">*</span>
+                        {isService ? 'Precio de venta' : `Precio de venta por ${measureSingular}`}{' '}
+                        <span className="text-red-600">*</span>
                       </label>
                       <input
                         type="number"
@@ -2532,16 +2829,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-gray-800 mb-1">
-                              A partir de cuántas {unit} (mín. 2) *
+                              A partir de cuántas {measurePlural} (mín. 2) *
                             </label>
                             <input
                               type="number"
-                              step={isUnd ? '1' : '0.001'}
+                              step={measureAllowsDecimals ? '0.001' : '1'}
                               min="2"
                               disabled={isReadOnly}
                               value={wholesaleMinQty}
                               onChange={(e) => setWholesaleMinQty(e.target.value)}
-                              placeholder="Ej. 6"
+                              placeholder={placeholders.wholesaleMinQty}
                               className={`w-full h-11 px-3 rounded-xl border bg-white text-xs font-mono text-gray-900 focus:outline-none ${
                                 fieldErrors.wholesaleMinQty
                                   ? 'border-red-500'
@@ -2677,10 +2974,105 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </div>
                     )}
                   </div>
+                </div>
+              )}
+            </section>
 
-                  {/* Variantes (Ticket 301b): Combinaciones y tabla de precios/stock */}
-                  {!isService && variantsDraft.enabled && (
-                    <div className="pt-4 border-t border-gray-100">
+            {/* SECCIÓN 3: FORMAS DE VENTA (inline, antes de Inventario, paridad Desktop) */}
+            {!isService && (
+              variantsDraft.enabled ? (
+                <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600 flex items-center gap-2.5">
+                  <Stack size={16} className="text-gray-400 shrink-0" />
+                  <span>
+                    <strong className="text-gray-800">Formas de venta:</strong> no podés usar formas de venta y variantes al mismo tiempo. Desactivá las variantes para configurar formas de venta.
+                  </span>
+                </div>
+              ) : (
+                <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection('presentations')}
+                    className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between gap-2 text-left border-b border-gray-100 cursor-pointer"
+                  >
+                    <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5 min-w-0">
+                      <Stack size={15} className="text-purple-700 shrink-0" />
+                      <span className="truncate">{dynamicPresentationTitle}</span>
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0 max-w-[260px]">
+                      <span
+                        className={`text-xs truncate ${
+                          namedSaleFormRows.length > 0
+                            ? 'px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-semibold'
+                            : 'font-normal text-gray-400'
+                        }`}
+                      >
+                        {closedFormsSummary}
+                      </span>
+                      {openSections.presentations ? (
+                        <CaretUp size={16} className="text-gray-600 shrink-0" />
+                      ) : (
+                        <CaretDown size={16} className="text-gray-600 shrink-0" />
+                      )}
+                    </div>
+                  </button>
+
+                  {openSections.presentations && (
+                    <div className="p-4">
+                      <ProductPresentationsSection
+                        rows={saleFormRows}
+                        onChange={(nextRows) => {
+                          setSaleFormRows(nextRows);
+                          if (saleFormsError) setSaleFormsError(null);
+                        }}
+                        productId={product?.id || createdProductId}
+                        unit={unit}
+                        baseUnitName={baseUnitName}
+                        measureDisplayOverride={measureDisplay}
+                        baseUnits={saleUnits.baseUnits}
+                        formSuggestions={saleUnits.formSuggestions}
+                        basePrice={Number(price.replace(',', '.')) || 0}
+                        baseCost={typeof parsedCostValue === 'number' ? parsedCostValue : null}
+                        baseBarcode={barcode}
+                        currency={currency}
+                        isReadOnly={isReadOnly}
+                        isLoading={isLoadingSaleForms}
+                        businessId={business?.id}
+                        error={saleFormsError}
+                      />
+                    </div>
+                  )}
+                </section>
+              )
+            )}
+
+            {/* SECCIÓN 4: VARIANTES (después de Formas de venta y antes de Inventario) */}
+            {!isService && (
+              activePresentationsCount > 0 ? (
+                <div className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600">
+                  <span className="font-semibold text-gray-800 block">Variantes no disponibles</span>
+                  <span>
+                    No podés activar variantes en un producto que tiene formas de venta. Eliminá o quitá las formas de venta si querés usar variantes.
+                  </span>
+                </div>
+              ) : isLoadingVariants ? (
+                <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50 text-xs text-gray-500 animate-pulse">
+                  Cargando variantes del producto...
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <VariantsOptionsSection
+                    state={variantsDraft}
+                    onChange={setVariantsDraft}
+                    fields={productFields}
+                    isEditingExistingParent={isEditingExistingParent}
+                    canToggleVariants={canToggleVariants}
+                    parentPriceNum={Number(price.replace(',', '.')) || 0}
+                    currency={currency}
+                    onRequestCreateField={() => setIsCreateFieldOpen(true)}
+                    commonAttributes={attributes}
+                  />
+                  {variantsDraft.enabled && (
+                    <div className="rounded-2xl border border-gray-200 bg-white p-4">
                       <VariantsTableSection
                         state={variantsDraft}
                         onChange={setVariantsDraft}
@@ -2695,20 +3087,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
                   )}
                 </div>
-              )}
-            </section>
+              )
+            )}
 
-            {/* SECCIÓN 3: INVENTARIO Y STOCK (solo PRODUCTO) */}
+            {/* SECCIÓN 5: INVENTARIO (después de Formas de venta y Variantes, dinámico por medida) */}
             {!isService && (
               <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
                 <button
                   type="button"
                   onClick={() => toggleSection('inventory')}
-                  className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100"
+                  className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100 cursor-pointer"
                 >
-                  <span className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
                     <Stack size={15} className="text-purple-700" />
-                    <span>Inventario y unidades</span>
+                    <span>Inventario</span>
                   </span>
                   {openSections.inventory ? (
                     <CaretUp size={16} className="text-gray-600" />
@@ -2742,47 +3134,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         <div>
                           <div className="flex items-center justify-between mb-1">
                             <label className="block text-xs font-semibold text-gray-800">
-                              Unidad de medida
-                            </label>
-                            {!isReadOnly && (
-                              <button
-                                type="button"
-                                onClick={() => setIsCreateUnitOpen(true)}
-                                className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer"
-                              >
-                                <Plus size={12} weight="bold" />
-                                <span>Crear unidad</span>
-                              </button>
-                            )}
-                          </div>
-                          <select
-                            disabled={isReadOnly}
-                            value={unit}
-                            onChange={(e) => setUnit(e.target.value)}
-                            className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
-                          >
-                            {allAvailableUnits.map((u) => (
-                              <option key={u.value} value={u.value}>
-                                {u.label}
-                              </option>
-                            ))}
-                          </select>
-                          {selectedUnitObj?.allowsDecimals && (
-                            <div className="mt-1 text-xs text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 font-medium">
-                              Se vende por peso o medida
-                            </div>
-                          )}
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-semibold text-gray-800">
-                              Existencia actual
-                              {((product ? presentationsList.length > 0 : draftPresentations.length > 0) || baseUnitName.trim()) && (
-                                <span className="text-purple-700 font-medium">
-                                  {' '}({pluralizeUnitName(baseUnitName.trim() || (unit === 'UND' ? 'Unidad' : unit), 2)})
-                                </span>
-                              )}{' '}
+                              Existencia actual{' '}
+                              <span className="text-purple-700 font-medium">
+                                (en {measurePlural})
+                              </span>{' '}
                               {isPharmacy && <span className="text-red-600">*</span>}
                             </label>
                             {product && !isReadOnly && onRequestStockAdjustment && !variantsDraft.enabled && (
@@ -2802,14 +3157,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 {Object.values(variantsDraft.rows)
                                   .filter((r) => !r.excluded && r.isActive)
                                   .reduce((acc, r) => acc + (Number(r.existingStock) || 0), 0)}{' '}
-                                {unit}
+                                {measurePlural}
                               </span>
                               <span className="text-gray-400 font-normal">Suma de variantes</span>
                             </div>
                           ) : (
                             <input
                               type="number"
-                              step={isUnd ? '1' : '0.001'}
+                              step={measureAllowsDecimals ? '0.001' : '1'}
                               min="0"
                               disabled={
                                 isReadOnly ||
@@ -2849,17 +3204,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                         <div>
                           <label className="block text-xs font-semibold text-gray-800 mb-1">
-                            Existencia mínima
-                            {((product ? presentationsList.length > 0 : draftPresentations.length > 0) || baseUnitName.trim()) && (
-                              <span className="text-purple-700 font-medium">
-                                {' '}({pluralizeUnitName(baseUnitName.trim() || (unit === 'UND' ? 'Unidad' : unit), 2)})
-                              </span>
-                            )}{' '}
+                            Existencia mínima{' '}
+                            <span className="text-purple-700 font-medium">
+                              (en {measurePlural})
+                            </span>{' '}
                             {isPharmacy && <span className="text-red-600">*</span>}
                           </label>
                           <input
                             type="number"
-                            step={isUnd ? '1' : '0.001'}
+                            step={measureAllowsDecimals ? '0.001' : '1'}
                             min="0"
                             disabled={isReadOnly}
                             value={minStock}
@@ -2883,13 +3236,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           )}
                         </div>
 
-                        <div>
+                        <div className="sm:col-span-2">
                           <label className="block text-xs font-semibold text-gray-800 mb-1">
-                            Existencia máxima (opcional)
+                            Existencia máxima{' '}
+                            <span className="font-normal text-gray-500">
+                              (en {measurePlural}, opcional)
+                            </span>
                           </label>
                           <input
                             type="number"
-                            step={isUnd ? '1' : '0.001'}
+                            step={measureAllowsDecimals ? '0.001' : '1'}
                             min="0"
                             disabled={isReadOnly}
                             value={maxStock}
@@ -2904,11 +3260,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     {/* Equivalencia en vivo debajo del stock cuando hay formas de venta (306c #2) */}
                     {trackStock && !variantsDraft.enabled && (() => {
-                      const activeForms = product ? presentationsList : draftPresentations;
                       const eqLine = formatStockEquivalenceLine(
                         Number(stock || 0),
-                        baseUnitName.trim() || (unit === 'UND' ? 'Unidad' : unit),
-                        activeForms,
+                        measureDisplay,
+                        equivalenceForms,
                       );
                       if (!eqLine) return null;
                       return (
@@ -2920,62 +3275,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   </div>
                 )}
               </section>
-            )}
-
-            {/* SECCIÓN FORMAS DE VENTA (Ticket 294 / 306c) */}
-            {!isService && (
-              variantsDraft.enabled ? (
-                <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600 flex items-center gap-2.5">
-                  <Stack size={16} className="text-gray-400 shrink-0" />
-                  <span>
-                    <strong className="text-gray-800">Formas de venta:</strong> no podés usar formas de venta y variantes al mismo tiempo. Desactivá las variantes para configurar formas de venta.
-                  </span>
-                </div>
-              ) : (
-                <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => toggleSection('presentations')}
-                    className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100 cursor-pointer"
-                  >
-                    <span className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                      <Stack size={15} className="text-purple-700" />
-                      <span>Formas de venta</span>
-                      {(product ? presentationsList.length : draftPresentations.length) > 0 && (
-                        <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 text-xs font-bold normal-case">
-                          {product ? presentationsList.length : draftPresentations.length}
-                        </span>
-                      )}
-                    </span>
-                    {openSections.presentations ? (
-                      <CaretUp size={16} className="text-gray-600" />
-                    ) : (
-                      <CaretDown size={16} className="text-gray-600" />
-                    )}
-                  </button>
-
-                  {openSections.presentations && (
-                    <div className="p-4">
-                      <ProductPresentationsSection
-                        productId={product?.id}
-                        unit={unit}
-                        baseUnitName={baseUnitName}
-                        onBaseUnitNameChange={setBaseUnitName}
-                        basePrice={Number(price.replace(',', '.')) || 0}
-                        currentStock={Number(stock || 0)}
-                        currency={currency}
-                        canManageCost={!isReadOnly}
-                        isReadOnly={isReadOnly}
-                        useListPrice={useListPrice}
-                        businessId={business?.id}
-                        draftPresentations={draftPresentations}
-                        onDraftPresentationsChange={setDraftPresentations}
-                        onPresentationsChanged={setPresentationsList}
-                      />
-                    </div>
-                  )}
-                </section>
-              )
             )}
 
             {/* SECCIÓN 4: LOTES Y VENCIMIENTOS (FEFO) */}
@@ -3894,6 +4193,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <span>
                     {isSubmitting
                       ? 'Guardando...'
+                      : createdProductId
+                      ? 'Reintentar guardado'
                       : product
                       ? 'Guardar cambios'
                       : 'Crear producto'}
@@ -3953,6 +4254,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         onCreated={(newUnit) => {
           setUnits((prev) => [newUnit, ...prev.filter((u) => u.id !== newUnit.id)]);
           setUnit(newUnit.code);
+          setMeasureTouched(true);
+          const matchedPreset = saleUnits.baseUnits.find(
+            (u) => u.unitOfMeasure.toUpperCase() === newUnit.code.toUpperCase(),
+          );
+          if (matchedPreset) {
+            setBaseUnitName(matchedPreset.name);
+            setIsCustomMeasure(false);
+          } else {
+            setBaseUnitName(newUnit.name || '');
+            setIsCustomMeasure(true);
+          }
           setIsCreateUnitOpen(false);
         }}
       />
