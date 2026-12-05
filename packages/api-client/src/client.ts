@@ -1,7 +1,12 @@
 import axios from 'axios';
 
-// @ts-ignore: Vite injects import.meta.env during build
-const API_BASE_URL = import.meta.env?.VITE_API_URL || import.meta.env?.VITE_API_BASE_URL || '/api/v1';
+const viteEnv = (import.meta as any).env || {};
+const RAW_API_BASE = (
+  viteEnv.VITE_API_URL ||
+  viteEnv.VITE_API_BASE_URL ||
+  '/api/v1'
+).replace(/\/+$/, '');
+const API_BASE_URL = RAW_API_BASE.endsWith('/api/v1') ? RAW_API_BASE : `${RAW_API_BASE}/api/v1`;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

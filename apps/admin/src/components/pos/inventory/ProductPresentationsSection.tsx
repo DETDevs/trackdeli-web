@@ -1,862 +1,734 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
-  Stack,
   Plus,
-  PencilSimple,
   Trash,
+  Sparkle,
+  CircleNotch,
   WarningCircle,
-  FloppyDisk,
-  X,
-  Check,
+  Package,
 } from '@phosphor-icons/react';
 import {
-  type PosProductPresentation,
-  type CreatePosPresentationDto,
-  getPosPresentations,
   createPosPresentation,
   updatePosPresentation,
   deletePosPresentation,
+  generateNextPosBarcode,
+  type PosProductPresentation,
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
 import {
-  BASE_UNIT_PRESETS,
-  pluralizeUnitName,
-  pluralizePresentationName,
+  getBaseUnitDisplayName,
+  getMeasureLabels,
+  type SuggestedBaseUnit,
+  type SuggestedSaleForm,
 } from '../../../utils/presentationHelpers';
 
-export interface DraftPresentationItem {
-  tempId: string;
+export const MAX_ACTIVE_PRESENTATIONS = 5;
+
+export interface SaleFormDraftRow {
+  key: string;
+  existingId?: string;
   name: string;
-  factor: number;
-  price: number;
-  listPrice?: number | null;
-  wholesalePrice?: number | null;
-  wholesaleMinQty?: number | null;
-  barcode?: string | null;
-  cost?: number | null;
-  isActive: boolean;
+  factorText: string;
+  priceText: string;
+  barcode: string;
+  original?: { name: string; factor: number; price: number; barcode: string };
+  error?: string | null;
+  inUse?: boolean;
+  busy?: boolean;
+}
+
+interface PresentationSuggestion {
+  name: string;
+  factor: number | null;
+}
+
+const newRowKey = () => `form_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+const parseNum = (t: string): number => parseFloat((t || '').replace(',', '.').trim());
+
+const formatQtyClean = (n: number): string => {
+  const rounded = Math.round(n * 1000) / 1000;
+  return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+};
+
+export function draftRowFromPresentation(p: PosProductPresentation): SaleFormDraftRow {
+  return {
+    key: p.id,
+    existingId: p.id,
+    name: p.name,
+    factorText: String(Number(p.factor)),
+    priceText: String(Number(p.price)),
+    barcode: p.barcode || '',
+    original: {
+      name: p.name,
+      factor: Number(p.factor),
+      price: Number(p.price),
+      barcode: p.barcode || '',
+    },
+  };
+}
+
+export function isBlankSaleFormRow(r: SaleFormDraftRow): boolean {
+  return (
+    !r.existingId &&
+    !r.name.trim() &&
+    !r.factorText.trim() &&
+    !r.priceText.trim() &&
+    !r.barcode.trim()
+  );
+}
+
+export function validateSaleFormRows(rows: SaleFormDraftRow[]): {
+  rows: SaleFormDraftRow[];
+  error: string | null;
+} {
+  let error: string | null = null;
+  const names = new Set<string>();
+  const activeRows = rows.filter((r) => !isBlankSaleFormRow(r));
+  const validated = activeRows.map((r) => {
+    let rowErr: string | null = null;
+    const name = r.name.trim();
+    const factor = parseNum(r.factorText);
+    const price = parseNum(r.priceText);
+    if (!name) rowErr = 'Escribí el nombre de la forma de venta.';
+    else if (names.has(name.toLowerCase())) rowErr = 'Ya hay otra forma con ese nombre.';
+    else if (!(factor > 0)) rowErr = '«Contiene» debe ser un número mayor a 0.';
+    else if (isNaN(price) || price < 0) rowErr = 'Ingresá un precio válido (0 o mayor).';
+    if (name) names.add(name.toLowerCase());
+    if (rowErr && !error) error = rowErr;
+    return { ...r, error: rowErr };
+  });
+  return { rows: validated, error };
+}
+
+/**
+ * Sincroniza las formas de venta contra el API al guardar el producto:
+ * crea las nuevas y actualiza solo los campos modificados en las existentes
+ * (sin tocar precio mayorista, precio de etiqueta ni costo existentes).
+ */
+export async function syncSaleFormRows(
+  productId: string,
+  rows: SaleFormDraftRow[],
+  businessId?: string,
+): Promise<{ rows: SaleFormDraftRow[]; failures: number }> {
+  let failures = 0;
+  const out: SaleFormDraftRow[] = [];
+  const activeRows = rows.filter((r) => !isBlankSaleFormRow(r));
+
+  for (let i = 0; i < activeRows.length; i++) {
+    const r = activeRows[i];
+    const name = r.name.trim();
+    const factor = parseNum(r.factorText);
+    const price = parseNum(r.priceText);
+    const barcode = r.barcode.trim();
+
+    try {
+      if (!r.existingId) {
+        const created = await createPosPresentation(
+          productId,
+          {
+            name,
+            factor,
+            price,
+            barcode: barcode || null,
+            sortOrder: i + 1,
+          },
+          businessId,
+        );
+        out.push({ ...draftRowFromPresentation(created), key: r.key });
+      } else {
+        const o = r.original;
+        const patch: Record<string, any> = {};
+        if (!o || o.name !== name) patch.name = name;
+        if (!o || o.factor !== factor) patch.factor = factor;
+        if (!o || o.price !== price) patch.price = price;
+        if (!o || o.barcode !== barcode) patch.barcode = barcode || null;
+
+        if (Object.keys(patch).length > 0) {
+          const updated = await updatePosPresentation(
+            productId,
+            r.existingId,
+            patch,
+            businessId,
+          );
+          out.push({ ...draftRowFromPresentation(updated), key: r.key });
+        } else {
+          out.push({ ...r, error: null });
+        }
+      }
+    } catch (err: any) {
+      failures += 1;
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'No se pudo guardar esta forma de venta.';
+      out.push({ ...r, error: Array.isArray(msg) ? msg.join('. ') : String(msg) });
+    }
+  }
+
+  return { rows: out, failures };
 }
 
 interface ProductPresentationsSectionProps {
-  productId?: string;
+  rows: SaleFormDraftRow[];
+  onChange: (nextRows: SaleFormDraftRow[]) => void;
+  productId?: string | null;
   unit: string;
-  baseUnitName: string;
-  onBaseUnitNameChange?: (value: string) => void;
-  basePrice?: number;
-  currentStock: number;
-  currency: string;
-  canManageCost: boolean;
-  isReadOnly: boolean;
-  useListPrice?: boolean;
+  baseUnitName?: string;
+  measureDisplayOverride?: string;
+  baseUnits?: SuggestedBaseUnit[];
+  formSuggestions?: SuggestedSaleForm[];
+  basePrice: number;
+  baseCost?: number | null;
+  baseBarcode?: string;
+  currency?: string;
+  isReadOnly?: boolean;
+  isLoading?: boolean;
   businessId?: string;
-  draftPresentations?: DraftPresentationItem[];
-  onDraftPresentationsChange?: (items: DraftPresentationItem[]) => void;
-  onPresentationsChanged?: (items: PosProductPresentation[]) => void;
+  error?: string | null;
 }
 
 export const ProductPresentationsSection: React.FC<ProductPresentationsSectionProps> = ({
+  rows,
+  onChange,
   productId,
   unit,
-  baseUnitName,
-  onBaseUnitNameChange,
-  basePrice = 0,
-  currentStock,
-  currency,
-  canManageCost,
-  isReadOnly,
-  useListPrice = false,
+  baseUnitName = '',
+  measureDisplayOverride,
+  baseUnits = [],
+  formSuggestions = [],
+  basePrice,
+  baseCost = null,
+  baseBarcode = '',
+  currency = 'NIO',
+  isReadOnly = false,
+  isLoading = false,
   businessId,
-  draftPresentations = [],
-  onDraftPresentationsChange,
-  onPresentationsChanged,
+  error,
 }) => {
-  const [presentations, setPresentations] = useState<PosProductPresentation[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
+  const nameInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const factorInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const priceInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  // Selector de unidad base ("Otra" permite texto libre)
-  const normalizedBaseUnit = baseUnitName.trim() || 'Unidad';
-  const isPresetUnit = BASE_UNIT_PRESETS.some(
-    (u) => u.toLowerCase() === normalizedBaseUnit.toLowerCase(),
+  const rawBaseName =
+    measureDisplayOverride?.trim() || getBaseUnitDisplayName({ baseUnitName, unit });
+  const measureLabels = useMemo(
+    () => getMeasureLabels(rawBaseName, baseUnits, formSuggestions),
+    [rawBaseName, baseUnits, formSuggestions],
   );
-  const [isCustomBaseUnit, setIsCustomBaseUnit] = useState(!isPresetUnit && Boolean(baseUnitName.trim()));
+  const displayBaseUnit = measureLabels.display;
+  const measureSingular = measureLabels.singular;
+  const measurePlural = measureLabels.plural;
 
-  useEffect(() => {
-    const trimmed = baseUnitName.trim();
-    if (!trimmed) {
-      setIsCustomBaseUnit(false);
-    } else if (!BASE_UNIT_PRESETS.some((u) => u.toLowerCase() === trimmed.toLowerCase())) {
-      setIsCustomBaseUnit(true);
+  // Sugerencias del rubro filtradas por la medida elegida (forBaseUnit === medida o forBaseUnit === null)
+  const suggestions = useMemo<PresentationSuggestion[]>(() => {
+    const baseLower = displayBaseUnit.trim().toLowerCase();
+    if (formSuggestions.length > 0) {
+      return formSuggestions
+        .filter((s) => !s.forBaseUnit || s.forBaseUnit.trim().toLowerCase() === baseLower)
+        .map((s) => ({
+          name: s.name,
+          factor: s.contains != null && s.contains > 0 ? s.contains : null,
+        }));
     }
-  }, [baseUnitName]);
+    return [
+      { name: 'Docena', factor: 12 },
+      { name: 'Caja', factor: null },
+      { name: 'Paquete', factor: null },
+    ];
+  }, [formSuggestions, displayBaseUnit]);
 
-  // Modal para crear / editar forma de venta
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingPres, setEditingPres] = useState<PosProductPresentation | null>(null);
-  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [factor, setFactor] = useState('');
-  const [price, setPrice] = useState('');
-  const [listPrice, setListPrice] = useState('');
-  const [wholesalePrice, setWholesalePrice] = useState('');
-  const [wholesaleMinQty, setWholesaleMinQty] = useState('');
-  const [barcode, setBarcode] = useState('');
-  const [cost, setCost] = useState('');
-  const [formError, setFormError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Confirmación de desactivación cuando PRESENTATION_IN_USE
-  const [inUsePresToDeactivate, setInUsePresToDeactivate] = useState<PosProductPresentation | null>(null);
-
-  const displayBaseUnit = baseUnitName.trim() || (unit === 'UND' ? 'Unidad' : unit);
-
-  const loadPresentations = useCallback(async () => {
-    if (!productId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await getPosPresentations(productId, businessId);
-      const list = Array.isArray(data) ? data : [];
-      setPresentations(list);
-      onPresentationsChanged?.(list);
-    } catch {
-      setError('No se pudieron cargar las formas de venta.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [productId, businessId, onPresentationsChanged]);
-
-  useEffect(() => {
-    loadPresentations();
-  }, [loadPresentations]);
-
-  const handleOpenCreate = () => {
-    setEditingPres(null);
-    setEditingDraftId(null);
-    setName('');
-    setFactor('');
-    setPrice('');
-    setListPrice('');
-    setWholesalePrice('');
-    setWholesaleMinQty('');
-    setBarcode('');
-    setCost('');
-    setFormError(null);
-    setIsFormOpen(true);
+  const updateRow = (key: string, patch: Partial<SaleFormDraftRow>) => {
+    onChange(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   };
 
-  const handleOpenEdit = (pres: PosProductPresentation) => {
-    setEditingPres(pres);
-    setEditingDraftId(null);
-    setName(pres.name);
-    setFactor(String(pres.factor));
-    setPrice(String(pres.price));
-    setListPrice(pres.listPrice != null ? String(pres.listPrice) : '');
-    setWholesalePrice(pres.wholesalePrice != null ? String(pres.wholesalePrice) : '');
-    setWholesaleMinQty(pres.wholesaleMinQty != null ? String(pres.wholesaleMinQty) : '');
-    setBarcode(pres.barcode || '');
-    setCost(pres.cost != null ? String(pres.cost) : '');
-    setFormError(null);
-    setIsFormOpen(true);
+  const removeRowLocal = (key: string) => {
+    onChange(rows.filter((r) => r.key !== key));
   };
 
-  const handleOpenEditDraft = (draft: DraftPresentationItem) => {
-    setEditingPres(null);
-    setEditingDraftId(draft.tempId);
-    setName(draft.name);
-    setFactor(String(draft.factor));
-    setPrice(String(draft.price));
-    setListPrice(draft.listPrice != null ? String(draft.listPrice) : '');
-    setWholesalePrice(draft.wholesalePrice != null ? String(draft.wholesalePrice) : '');
-    setWholesaleMinQty(draft.wholesaleMinQty != null ? String(draft.wholesaleMinQty) : '');
-    setBarcode(draft.barcode || '');
-    setCost(draft.cost != null ? String(draft.cost) : '');
-    setFormError(null);
-    setIsFormOpen(true);
+  const handleAddEmptyRow = () => {
+    if (isReadOnly || rows.length >= MAX_ACTIVE_PRESENTATIONS) return;
+    const key = newRowKey();
+    onChange([...rows, { key, name: '', factorText: '', priceText: '', barcode: '' }]);
+    setTimeout(() => {
+      nameInputRefs.current[key]?.focus();
+    }, 30);
   };
 
-  const parsedFactorPreview = parseFloat(factor.replace(',', '.'));
-  const suggestedFormPrice =
-    basePrice > 0 && Number.isFinite(parsedFactorPreview) && parsedFactorPreview > 0
-      ? Math.round(basePrice * parsedFactorPreview * 100) / 100
-      : null;
+  const handlePickSuggestion = (s: PresentationSuggestion) => {
+    if (isReadOnly) return;
+    const blankRow = rows.find((r) => isBlankSaleFormRow(r));
+    const factorStr = s.factor != null && s.factor > 0 ? String(s.factor) : '';
+    let targetKey: string;
 
-  const handleSaveForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const cleanName = name.trim();
-    const parsedFactor = parseFloat(factor.replace(',', '.'));
-    const parsedPrice = parseFloat(price.replace(',', '.'));
-
-    if (!cleanName) {
-      setFormError('El nombre de la forma de venta es obligatorio.');
-      return;
-    }
-    if (isNaN(parsedFactor) || parsedFactor <= 0) {
-      setFormError('La cantidad que contiene debe ser un número mayor a 0.');
-      return;
-    }
-    if (isNaN(parsedPrice) || parsedPrice < 0) {
-      setFormError('El precio debe ser un número mayor o igual a 0.');
-      return;
-    }
-
-    const parsedWp = wholesalePrice.trim() ? parseFloat(wholesalePrice.replace(',', '.')) : null;
-    const parsedWmq = wholesaleMinQty.trim() ? parseFloat(wholesaleMinQty.replace(',', '.')) : null;
-    if (parsedWp !== null && (isNaN(parsedWp) || parsedWp < 0)) {
-      setFormError('El precio por mayor no puede ser negativo.');
-      return;
-    }
-    if (parsedWmq !== null && (isNaN(parsedWmq) || parsedWmq < 2)) {
-      setFormError('La cantidad mínima por mayor debe ser al menos 2.');
-      return;
-    }
-
-    const parsedCost = cost.trim() ? parseFloat(cost.replace(',', '.')) : null;
-    if (parsedCost !== null && (isNaN(parsedCost) || parsedCost < 0)) {
-      setFormError('El costo no puede ser negativo.');
-      return;
-    }
-
-    // 306c #7: Solo validar/enviar listPrice si useListPrice está encendido
-    let parsedListPrice: number | null | undefined = undefined;
-    if (useListPrice) {
-      if (listPrice.trim() !== '') {
-        const lp = parseFloat(listPrice.replace(',', '.'));
-        if (isNaN(lp) || lp < 0) {
-          setFormError('El precio de etiqueta no puede ser negativo.');
-          return;
-        }
-        parsedListPrice = lp;
-      } else {
-        parsedListPrice = null;
-      }
-    }
-
-    // Modo borrador (producto aún no guardado)
-    if (!productId) {
-      if (!onDraftPresentationsChange) return;
-      const duplicateName = draftPresentations.some(
-        (d) => d.tempId !== editingDraftId && d.name.trim().toLowerCase() === cleanName.toLowerCase(),
+    if (blankRow) {
+      targetKey = blankRow.key;
+      onChange(
+        rows.map((r) =>
+          r.key === blankRow.key
+            ? { ...r, name: s.name, factorText: factorStr, error: null }
+            : r,
+        ),
       );
-      if (duplicateName) {
-        setFormError('Ya existe una forma de venta con ese nombre.');
-        return;
-      }
-      if (!editingDraftId && draftPresentations.filter((d) => d.isActive).length >= 5) {
-        setFormError('Solo podés tener hasta 5 formas de venta activas por producto.');
-        return;
-      }
+    } else {
+      if (rows.length >= MAX_ACTIVE_PRESENTATIONS) return;
+      targetKey = newRowKey();
+      onChange([
+        ...rows,
+        {
+          key: targetKey,
+          name: s.name,
+          factorText: factorStr,
+          priceText: '',
+          barcode: '',
+        },
+      ]);
+    }
 
-      const nextDraft: DraftPresentationItem = {
-        tempId: editingDraftId || `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        name: cleanName,
-        factor: parsedFactor,
-        price: parsedPrice,
-        ...(useListPrice ? { listPrice: parsedListPrice } : {}),
-        wholesalePrice: parsedWp,
-        wholesaleMinQty: parsedWmq,
-        barcode: barcode.trim() || null,
-        cost: canManageCost ? parsedCost : null,
-        isActive: true,
-      };
-
-      if (editingDraftId) {
-        onDraftPresentationsChange(
-          draftPresentations.map((d) => (d.tempId === editingDraftId ? nextDraft : d)),
-        );
+    setTimeout(() => {
+      if (s.factor == null) {
+        factorInputRefs.current[targetKey]?.focus();
       } else {
-        onDraftPresentationsChange([...draftPresentations, nextDraft]);
+        priceInputRefs.current[targetKey]?.focus();
       }
-      setIsFormOpen(false);
+    }, 30);
+  };
+
+  const handleRemove = async (row: SaleFormDraftRow) => {
+    if (isReadOnly) return;
+    if (!row.existingId || !productId) {
+      removeRowLocal(row.key);
       return;
     }
-
-    setIsSubmitting(true);
-    setFormError(null);
+    updateRow(row.key, { busy: true, error: null });
     try {
-      const dto: CreatePosPresentationDto = {
-        name: cleanName,
-        factor: parsedFactor,
-        price: parsedPrice,
-        ...(useListPrice ? { listPrice: parsedListPrice } : {}),
-        wholesalePrice: parsedWp,
-        wholesaleMinQty: parsedWmq,
-        barcode: barcode.trim() || null,
-        ...(canManageCost ? { cost: parsedCost } : {}),
-      };
-
-      if (editingPres) {
-        await updatePosPresentation(productId, editingPres.id, dto, businessId);
-      } else {
-        await createPosPresentation(productId, dto, businessId);
-      }
-
-      setIsFormOpen(false);
-      await loadPresentations();
-    } catch (err: any) {
-      setFormError(
-        err?.response?.data?.message ||
-          'No se pudo guardar la forma de venta. Verificá que el nombre o el código de barras no estén repetidos.',
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleToggleActive = async (pres: PosProductPresentation) => {
-    if (!productId || isReadOnly) return;
-    try {
-      await updatePosPresentation(productId, pres.id, { isActive: !pres.isActive }, businessId);
-      await loadPresentations();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'No se pudo cambiar el estado de la forma de venta.');
-    }
-  };
-
-  const handleDelete = async (pres: PosProductPresentation) => {
-    if (!productId || isReadOnly) return;
-    try {
-      await deletePosPresentation(productId, pres.id, businessId);
-      await loadPresentations();
+      await deletePosPresentation(productId, row.existingId, businessId);
+      removeRowLocal(row.key);
     } catch (err: any) {
       const code = err?.response?.data?.code;
       const msg = err?.response?.data?.message || '';
-      if (code === 'PRESENTATION_IN_USE' || msg.includes('Ya se usó')) {
-        setInUsePresToDeactivate(pres);
+      if (code === 'PRESENTATION_IN_USE' || String(msg).includes('Ya se usó')) {
+        updateRow(row.key, {
+          busy: false,
+          inUse: true,
+          error:
+            'Esta forma ya tiene ventas. La podés desactivar para que no aparezca al vender.',
+        });
       } else {
-        setError(msg || 'No se pudo eliminar la forma de venta.');
+        updateRow(row.key, {
+          busy: false,
+          error: msg || 'No se pudo quitar esta forma de venta.',
+        });
       }
     }
   };
 
-  const handleDeleteDraft = (tempId: string) => {
-    if (!onDraftPresentationsChange) return;
-    onDraftPresentationsChange(draftPresentations.filter((d) => d.tempId !== tempId));
-  };
-
-  const handleConfirmDeactivateInUse = async () => {
-    if (!productId || !inUsePresToDeactivate) return;
+  const handleDeactivate = async (row: SaleFormDraftRow) => {
+    if (isReadOnly || !row.existingId || !productId) return;
+    updateRow(row.key, { busy: true });
     try {
-      await updatePosPresentation(productId, inUsePresToDeactivate.id, { isActive: false }, businessId);
-      setInUsePresToDeactivate(null);
-      await loadPresentations();
-    } catch {
-      setError('No se pudo desactivar la forma de venta.');
+      await updatePosPresentation(productId, row.existingId, { isActive: false }, businessId);
+      removeRowLocal(row.key);
+    } catch (err: any) {
+      updateRow(row.key, {
+        busy: false,
+        error: err?.response?.data?.message || 'No se pudo desactivar esta forma de venta.',
+      });
     }
   };
 
-  const getEquivalenceText = (pres: { name: string; factor: number }) => {
-    if (!pres.factor || pres.factor <= 0) return null;
-    const stockVal = Math.max(0, Number(currentStock) || 0);
-    const fullUnits = Math.floor(stockVal / pres.factor);
-    const remainder = Math.round((stockVal - fullUnits * pres.factor) * 1000) / 1000;
-    const baseLabel = pluralizeUnitName(displayBaseUnit, stockVal);
-    const presLabel = pluralizePresentationName(pres.name, fullUnits);
-    const remLabel = pluralizeUnitName(displayBaseUnit, remainder);
-    const looseWord = remainder === 1 ? 'suelta' : 'sueltas';
-
-    return `${stockVal} ${baseLabel} = ${fullUnits} ${presLabel}${
-      remainder > 0 ? ` y ${remainder} ${remLabel} ${looseWord}` : ''
-    }`;
+  const handleGenerateBarcode = async (row: SaleFormDraftRow) => {
+    if (isReadOnly || row.busy || generatingKey) return;
+    setGeneratingKey(row.key);
+    try {
+      const res = await generateNextPosBarcode();
+      if (res?.barcode) {
+        updateRow(row.key, { barcode: res.barcode, error: null });
+      }
+    } catch (err: any) {
+      updateRow(row.key, {
+        error: err?.response?.data?.message || 'No se pudo generar el código de barras.',
+      });
+    } finally {
+      setGeneratingKey(null);
+    }
   };
 
-  const itemsToRender = productId ? presentations : draftPresentations;
+  const preventEnterSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+    }
+  };
+
+  const helpBoxText = useMemo(() => {
+    const firstValid = rows.find(
+      (r) => r.name.trim().length > 0 && parseNum(r.factorText) > 0,
+    );
+    if (firstValid) {
+      const fName = firstValid.name.trim().toLowerCase();
+      const fFactor = parseNum(firstValid.factorText);
+      const unitWord = fFactor === 1 ? measureSingular : measurePlural;
+      return `Contiene: cuántas ${measurePlural} trae cada forma. Al vender 1 ${fName} se descuentan ${formatQtyClean(fFactor)} ${unitWord} del inventario.`;
+    }
+    return `Contiene: cuántas ${measurePlural} trae cada forma.`;
+  }, [rows, measurePlural, measureSingular]);
+
+  const currencyLabel = currency === 'USD' ? 'US$' : 'C$';
 
   return (
-    <div className="space-y-3.5">
-      {error && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-          <WarningCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Unidad base */}
-      {onBaseUnitNameChange && (
-        <div className="p-3 rounded-xl bg-gray-50/80 border border-gray-200 space-y-2">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <div>
-              <label className="block text-xs font-semibold text-gray-800 mb-1">
-                Unidad base
-              </label>
-              <select
-                disabled={isReadOnly}
-                value={isCustomBaseUnit ? '__OTHER__' : BASE_UNIT_PRESETS.find((u) => u.toLowerCase() === normalizedBaseUnit.toLowerCase()) || 'Unidad'}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === '__OTHER__') {
-                    setIsCustomBaseUnit(true);
-                    if (isPresetUnit) onBaseUnitNameChange('');
-                  } else {
-                    setIsCustomBaseUnit(false);
-                    onBaseUnitNameChange(val);
-                  }
-                }}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-100"
+    <div className="space-y-3">
+      {/* Sugeridas rápidas dinámicas según la medida (paridad Desktop) */}
+      {!isReadOnly && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-gray-600 mr-1">Sugeridas:</span>
+          {suggestions.map((s) => {
+            const label =
+              s.factor != null && s.factor > 0
+                ? `+ ${s.name} (${formatQtyClean(s.factor)} ${
+                    s.factor === 1 ? measureSingular : measurePlural
+                  })`
+                : `+ ${s.name}`;
+            return (
+              <button
+                key={s.name}
+                type="button"
+                disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+                onClick={() => handlePickSuggestion(s)}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-purple-50 text-gray-800 hover:text-purple-800 border border-gray-200 hover:border-purple-300 transition-colors cursor-pointer disabled:opacity-50"
               >
-                {BASE_UNIT_PRESETS.map((preset) => (
-                  <option key={preset} value={preset}>
-                    {preset}
-                  </option>
-                ))}
-                <option value="__OTHER__">Otra...</option>
-              </select>
-            </div>
-
-            {isCustomBaseUnit && (
-              <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Nombre de la unidad base
-                </label>
-                <input
-                  type="text"
-                  disabled={isReadOnly}
-                  value={baseUnitName}
-                  onChange={(e) => onBaseUnitNameChange(e.target.value)}
-                  placeholder="Ej. Ampolla, Parche, Gramo"
-                  maxLength={40}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-100"
-                />
-              </div>
-            )}
-          </div>
-          <p className="text-xs text-gray-600">
-            El inventario se lleva en esta unidad ({pluralizeUnitName(displayBaseUnit, 2)}) y cada forma de venta descuenta su equivalente.
-          </p>
-        </div>
-      )}
-
-      {/* Encabezado de formas de venta */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold text-gray-800">
-            Formas de venta y compra
-          </p>
-          <p className="text-xs text-gray-500">
-            Empaques o múltiplos que descuentan de la unidad base ({displayBaseUnit})
-          </p>
-        </div>
-
-        {!isReadOnly && (
+                {label}
+              </button>
+            );
+          })}
           <button
             type="button"
-            onClick={handleOpenCreate}
-            className="min-h-[36px] px-3 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
+            disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+            onClick={handleAddEmptyRow}
+            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-gray-50 text-gray-800 border border-dashed border-gray-300 hover:border-gray-500 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <Plus size={14} weight="bold" />
-            <span>Nueva forma de venta</span>
+            + Otra
           </button>
-        )}
-      </div>
-
-      {/* Lista de formas de venta */}
-      {isLoading ? (
-        <p className="text-xs text-gray-500 py-3 text-center">Cargando formas de venta...</p>
-      ) : itemsToRender.length === 0 ? (
-        <div className="p-4 rounded-xl bg-gray-50 border border-dashed border-gray-200 text-center text-xs text-gray-500">
-          No hay formas de venta configuradas para este producto.
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {productId
-            ? presentations.map((pres) => {
-                const equivText = getEquivalenceText(pres);
-                return (
-                  <div
-                    key={pres.id}
-                    className={`p-3.5 rounded-xl border transition-colors ${
-                      pres.isActive !== false
-                        ? 'bg-white border-gray-200 shadow-2xs'
-                        : 'bg-gray-50/70 border-gray-200 opacity-70'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="font-bold text-xs sm:text-sm text-gray-900">{pres.name}</h4>
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
-                            Contiene {pres.factor} {pluralizeUnitName(displayBaseUnit, pres.factor)}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-semibold border ${
-                              pres.isActive !== false
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-gray-100 text-gray-600 border-gray-200'
-                            }`}
-                          >
-                            {pres.isActive !== false ? 'Activa' : 'Inactiva'}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-3 text-xs text-gray-600 mt-1 flex-wrap">
-                          <span className="font-bold text-gray-900">
-                            Precio: {formatCurrency(pres.price, currency)}
-                          </span>
-                          {useListPrice && pres.listPrice != null && Number(pres.listPrice) > 0 && (
-                            <span className="text-gray-500">
-                              Etiqueta: {formatCurrency(pres.listPrice, currency)}
-                            </span>
-                          )}
-                          {pres.wholesalePrice != null && (
-                            <span className="text-purple-700">
-                              Mayor: {formatCurrency(pres.wholesalePrice, currency)} (≥ {pres.wholesaleMinQty})
-                            </span>
-                          )}
-                          {canManageCost && pres.cost != null && (
-                            <span className="text-gray-500">
-                              Costo: {formatCurrency(pres.cost, currency)}
-                            </span>
-                          )}
-                          {pres.barcode && (
-                            <span className="font-mono text-gray-500">Código: {pres.barcode}</span>
-                          )}
-                        </div>
-
-                        {equivText && (
-                          <p className="text-xs text-indigo-700 font-medium mt-1 bg-indigo-50/60 px-2 py-0.5 rounded-md inline-block">
-                            Existencia actual: {equivText}
-                          </p>
-                        )}
-                      </div>
-
-                      {!isReadOnly && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleActive(pres)}
-                            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                              pres.isActive !== false
-                                ? 'border-gray-200 text-gray-600 hover:bg-gray-100'
-                                : 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                            }`}
-                            title={pres.isActive !== false ? 'Desactivar forma de venta' : 'Activar forma de venta'}
-                          >
-                            {pres.isActive !== false ? 'Desactivar' : 'Activar'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(pres)}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-600 hover:text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
-                            title="Editar forma de venta"
-                          >
-                            <PencilSimple size={16} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(pres)}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                            title="Eliminar forma de venta"
-                          >
-                            <Trash size={16} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            : draftPresentations.map((draft) => {
-                const equivText = getEquivalenceText(draft);
-                return (
-                  <div
-                    key={draft.tempId}
-                    className="p-3.5 rounded-xl border bg-white border-purple-200/80 shadow-2xs"
-                  >
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="font-bold text-xs sm:text-sm text-gray-900">{draft.name}</h4>
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
-                            Contiene {draft.factor} {pluralizeUnitName(displayBaseUnit, draft.factor)}
-                          </span>
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200">
-                            Se guardará con el producto
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-gray-600 mt-1 flex-wrap">
-                          <span className="font-bold text-gray-900">
-                            Precio: {formatCurrency(draft.price, currency)}
-                          </span>
-                          {useListPrice && draft.listPrice != null && Number(draft.listPrice) > 0 && (
-                            <span className="text-gray-500">
-                              Etiqueta: {formatCurrency(draft.listPrice, currency)}
-                            </span>
-                          )}
-                          {draft.wholesalePrice != null && (
-                            <span className="text-purple-700">
-                              Mayor: {formatCurrency(draft.wholesalePrice, currency)} (≥ {draft.wholesaleMinQty})
-                            </span>
-                          )}
-                          {draft.barcode && (
-                            <span className="font-mono text-gray-500">Código: {draft.barcode}</span>
-                          )}
-                        </div>
-                        {equivText && (
-                          <p className="text-xs text-indigo-700 font-medium mt-1 bg-indigo-50/60 px-2 py-0.5 rounded-md inline-block">
-                            Existencia actual: {equivText}
-                          </p>
-                        )}
-                      </div>
-                      {!isReadOnly && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditDraft(draft)}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-600 hover:text-purple-600 hover:bg-purple-50 transition-colors cursor-pointer"
-                            title="Editar forma de venta"
-                          >
-                            <PencilSimple size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteDraft(draft.tempId)}
-                            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                            title="Quitar forma de venta"
-                          >
-                            <Trash size={16} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
         </div>
       )}
 
-      {/* Modal / Formulario de Forma de venta */}
-      {isFormOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/70">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">
-                  <Stack size={18} />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">
-                    {editingPres || editingDraftId ? 'Editar forma de venta' : 'Nueva forma de venta'}
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Descuenta de la unidad base ({displayBaseUnit})
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFormOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+      {/* Tabla inline de formas de venta (sin modal anidado, paridad Desktop) */}
+      <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+        {/* Encabezado de columnas en pantallas medianas/grandes */}
+        <div className="hidden sm:grid sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2 bg-gray-100/90 text-xs font-semibold text-gray-700 border-b border-gray-200 items-center">
+          <span>Nombre</span>
+          <span>Contiene ({measurePlural})</span>
+          <span>Precio ({currencyLabel})</span>
+          <span>Código de barras</span>
+          <span className="w-8" />
+        </div>
+
+        {/* Fila base fija */}
+        <div className="grid grid-cols-2 sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2.5 items-center bg-gray-50/70 text-xs">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-gray-900 truncate">{displayBaseUnit}</span>
+            <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-200 text-gray-700 shrink-0">
+              Base
+            </span>
+          </div>
+          <span className="font-mono text-gray-700 tabular-nums text-right sm:text-left">
+            <span className="sm:hidden text-gray-500 font-sans mr-1">Contiene:</span>1
+          </span>
+          <span className="font-mono font-semibold text-gray-900 tabular-nums">
+            {formatCurrency(basePrice || 0, currency)}
+          </span>
+          <span
+            className="font-mono text-gray-500 truncate text-right sm:text-left"
+            title="Usa el código de barras del producto"
+          >
+            {baseBarcode?.trim() || 'Usa el código del producto'}
+          </span>
+          <span className="hidden sm:block w-8" />
+        </div>
+
+        {/* Estado cargando */}
+        {isLoading && (
+          <div className="px-3 py-3 border-t border-gray-200 text-xs text-gray-500 text-center">
+            Cargando formas de venta...
+          </div>
+        )}
+
+        {/* Filas editables inline */}
+        {!isLoading &&
+          rows.map((row) => {
+            const factor = parseNum(row.factorText);
+            const priceNum = parseNum(row.priceText);
+            const hasValidPrice =
+              row.priceText.trim() !== '' && !isNaN(priceNum) && priceNum >= 0;
+            const suggested =
+              factor > 0 && basePrice > 0
+                ? Math.round(basePrice * factor * 100) / 100
+                : null;
+            const rowNameClean = row.name.trim();
+            const rowNameLower = rowNameClean.toLowerCase() || 'forma';
+            const unitCostTotal =
+              baseCost !== null && baseCost >= 0 && factor > 0
+                ? Math.round(baseCost * factor * 100) / 100
+                : null;
+            const formProfit =
+              unitCostTotal !== null && hasValidPrice
+                ? Math.round((priceNum - unitCostTotal) * 100) / 100
+                : null;
+
+            const summaryParts: string[] = [];
+            if (factor > 0 && rowNameClean) {
+              summaryParts.push(
+                `1 ${rowNameLower} = ${formatQtyClean(factor)} ${
+                  factor === 1 ? measureSingular : measurePlural
+                }`,
+              );
+            }
+            if (suggested != null) {
+              summaryParts.push(`Sugerido ${formatCurrency(suggested, currency)}`);
+            }
+            if (formProfit !== null && rowNameClean) {
+              summaryParts.push(
+                `Ganancia ${formatCurrency(formProfit, currency)} por ${rowNameLower}`,
+              );
+            }
+
+            const warnContainsOne = factor === 1;
+            const warnLossAmount =
+              unitCostTotal !== null &&
+              unitCostTotal > 0 &&
+              hasValidPrice &&
+              priceNum < unitCostTotal
+                ? Math.round((unitCostTotal - priceNum) * 100) / 100
+                : null;
+
+            return (
+              <div
+                key={row.key}
+                className="px-3 py-2.5 border-t border-gray-200 space-y-2 bg-white"
               >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveForm} className="p-4 space-y-3.5 overflow-y-auto">
-              {formError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-                  <WarningCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
-                  <span>{formError}</span>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Nombre de la forma de venta <span className="text-red-600">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Ej. Blíster x10, Caja x100, Saco 100 lb"
-                  maxLength={100}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
-                  autoFocus
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1">
-                    Contiene ({pluralizeUnitName(displayBaseUnit, 2)}) <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.001"
-                    min="0.001"
-                    value={factor}
-                    onChange={(e) => setFactor(e.target.value)}
-                    placeholder="Ej. 10 o 100"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
-                  />
-                  <p className="mt-1 text-xs text-gray-500">Cantidad de unidades base</p>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <label className="block text-xs font-semibold text-gray-800">
-                      Precio de venta <span className="text-red-600">*</span>
+                <div className="grid grid-cols-1 sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 items-start">
+                  <div>
+                    <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                      Nombre
                     </label>
-                    {suggestedFormPrice !== null && (
-                      <span className="text-xs font-medium text-purple-700 tabular-nums">
-                        Sugerido: {formatCurrency(suggestedFormPrice, currency)}
-                      </span>
+                    <input
+                      ref={(el) => {
+                        nameInputRefs.current[row.key] = el;
+                      }}
+                      type="text"
+                      disabled={isReadOnly || row.busy}
+                      value={row.name}
+                      onKeyDown={preventEnterSubmit}
+                      onChange={(e) =>
+                        updateRow(row.key, { name: e.target.value, error: null })
+                      }
+                      placeholder={
+                        suggestions[0]?.name ? `Ej. ${suggestions[0].name}` : 'Ej. Caja'
+                      }
+                      maxLength={100}
+                      className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:contents gap-2">
+                    <div>
+                      <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                        Contiene ({measurePlural})
+                      </label>
+                      <input
+                        ref={(el) => {
+                          factorInputRefs.current[row.key] = el;
+                        }}
+                        type="text"
+                        inputMode="decimal"
+                        disabled={isReadOnly || row.busy}
+                        value={row.factorText}
+                        onKeyDown={preventEnterSubmit}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(',', '.');
+                          if (v === '' || /^\d*\.?\d*$/.test(v)) {
+                            updateRow(row.key, { factorText: v, error: null });
+                          }
+                        }}
+                        placeholder={
+                          suggestions[0]?.factor ? String(suggestions[0].factor) : '10'
+                        }
+                        className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs font-mono tabular-nums text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                        Precio ({currencyLabel})
+                      </label>
+                      <input
+                        ref={(el) => {
+                          priceInputRefs.current[row.key] = el;
+                        }}
+                        type="text"
+                        inputMode="decimal"
+                        disabled={isReadOnly || row.busy}
+                        value={row.priceText}
+                        onKeyDown={preventEnterSubmit}
+                        onChange={(e) => {
+                          const v = e.target.value.replace(',', '.');
+                          if (v === '' || /^\d*\.?\d*$/.test(v)) {
+                            updateRow(row.key, { priceText: v, error: null });
+                          }
+                        }}
+                        placeholder={suggested != null ? String(suggested) : '0.00'}
+                        className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs font-mono font-semibold tabular-nums text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                      Código de barras (opcional)
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        disabled={isReadOnly || row.busy}
+                        value={row.barcode}
+                        onKeyDown={preventEnterSubmit}
+                        onChange={(e) =>
+                          updateRow(row.key, { barcode: e.target.value, error: null })
+                        }
+                        placeholder="Opcional"
+                        maxLength={50}
+                        className="w-full min-w-0 h-10 border border-gray-200 rounded-lg px-2 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      />
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          disabled={row.busy || generatingKey === row.key}
+                          onClick={() => handleGenerateBarcode(row)}
+                          title="Generar código de barras"
+                          className="h-10 px-2 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-lg text-xs font-medium text-gray-700 hover:text-purple-800 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          {generatingKey === row.key ? (
+                            <CircleNotch size={13} className="animate-spin" />
+                          ) : (
+                            <Sparkle size={13} weight="fill" className="text-amber-500" />
+                          )}
+                          <span>Generar</span>
+                        </button>
+                      )}
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          disabled={row.busy}
+                          onClick={() => handleRemove(row)}
+                          title="Quitar esta forma"
+                          className="sm:hidden w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer disabled:opacity-50"
+                        >
+                          {row.busy ? (
+                            <CircleNotch size={15} className="animate-spin" />
+                          ) : (
+                            <Trash size={16} />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      disabled={row.busy}
+                      onClick={() => handleRemove(row)}
+                      title="Quitar esta forma"
+                      className="hidden sm:flex w-8 h-10 items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer disabled:opacity-50"
+                    >
+                      {row.busy ? (
+                        <CircleNotch size={14} className="animate-spin" />
+                      ) : (
+                        <Trash size={16} />
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {summaryParts.length > 0 && (
+                  <p className="text-xs text-gray-600 tabular-nums">
+                    {summaryParts.join(' · ')}
+                  </p>
+                )}
+
+                {warnContainsOne && (
+                  <p className="text-xs text-amber-800 font-medium flex items-center gap-1.5">
+                    <WarningCircle size={14} weight="fill" className="text-amber-600 shrink-0" />
+                    <span>
+                      Esta forma es igual a la medida base. Usala solo si trae más de 1{' '}
+                      {measureSingular}.
+                    </span>
+                  </p>
+                )}
+
+                {warnLossAmount !== null && (
+                  <p className="text-xs text-amber-800 font-medium flex items-center gap-1.5">
+                    <WarningCircle size={14} weight="fill" className="text-amber-600 shrink-0" />
+                    <span>
+                      Con este precio perdés {formatCurrency(warnLossAmount, currency)} por{' '}
+                      {rowNameLower}.
+                    </span>
+                  </p>
+                )}
+
+                {row.error && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-red-700 font-medium bg-red-50/70 px-2.5 py-2 rounded-lg border border-red-200">
+                    <span className="flex items-center gap-1.5">
+                      <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600" />
+                      <span>{row.error}</span>
+                    </span>
+                    {row.inUse && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeactivate(row)}
+                        className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        Desactivar
+                      </button>
                     )}
                   </div>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 font-bold"
-                  />
-                </div>
+                )}
               </div>
+            );
+          })}
+      </div>
 
-              {useListPrice && (
-                <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1">
-                    Precio de etiqueta (opcional)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={listPrice}
-                    onChange={(e) => setListPrice(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1">
-                    Precio mayorista (opcional)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={wholesalePrice}
-                    onChange={(e) => setWholesalePrice(e.target.value)}
-                    placeholder="Opcional"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1">
-                    Mínimo mayoreo
-                  </label>
-                  <input
-                    type="number"
-                    step="1"
-                    min="2"
-                    value={wholesaleMinQty}
-                    onChange={(e) => setWholesaleMinQty(e.target.value)}
-                    placeholder="Ej. 3"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Código de barras de la forma de venta (opcional)
-                </label>
-                <input
-                  type="text"
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  placeholder="Escaneá o escribí el código del blíster o caja..."
-                  maxLength={50}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
-                />
-              </div>
-
-              {canManageCost && (
-                <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1">
-                    Costo sugerido (solo visible para vos)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={cost}
-                    onChange={(e) => setCost(e.target.value)}
-                    placeholder="Opcional"
-                    className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
-                  />
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={() => setIsFormOpen(false)}
-                  disabled={isSubmitting}
-                  className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="min-h-[40px] px-4 rounded-xl bg-purple-600 text-white hover:bg-purple-700 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <FloppyDisk size={16} weight="bold" />
-                  <span>{isSubmitting ? 'Guardando...' : 'Guardar forma de venta'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Botón agregar forma de venta */}
+      {!isReadOnly && (
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+            onClick={handleAddEmptyRow}
+            className="min-h-[34px] px-2.5 rounded-lg text-xs font-semibold text-purple-700 hover:text-purple-900 hover:bg-purple-50 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus size={13} weight="bold" />
+            <span>Agregar forma de venta</span>
+          </button>
+          {rows.length >= MAX_ACTIVE_PRESENTATIONS && (
+            <span className="text-xs text-gray-500">
+              Máximo {MAX_ACTIVE_PRESENTATIONS} formas activas.
+            </span>
+          )}
         </div>
       )}
 
-      {/* Modal aviso de desactivación cuando PRESENTATION_IN_USE */}
-      {inUsePresToDeactivate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 p-5 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-                <WarningCircle size={22} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-900">Forma de venta con historial</h3>
-                <p className="text-xs text-gray-500">Ya se usó en ventas o compras registradas</p>
-              </div>
-            </div>
+      {/* Ayuda dinámica (paridad Desktop) */}
+      <div className="p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl flex items-start gap-2 text-xs text-blue-900">
+        <Package size={15} className="shrink-0 mt-0.5 text-blue-700" />
+        <span>{helpBoxText}</span>
+      </div>
 
-            <p className="text-xs text-gray-700 leading-relaxed">
-              La forma de venta <strong>"{inUsePresToDeactivate.name}"</strong> no se puede borrar para no alterar los comprobantes existentes. ¿Querés desactivarla para que no aparezca en nuevas ventas ni compras?
-            </p>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-              <button
-                type="button"
-                onClick={() => setInUsePresToDeactivate(null)}
-                className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeactivateInUse}
-                className="min-h-[40px] px-4 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Check size={16} weight="bold" />
-                <span>Desactivar forma de venta</span>
-              </button>
-            </div>
-          </div>
-        </div>
+      {error && (
+        <p className="text-xs text-red-700 font-medium flex items-center gap-1.5">
+          <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600" />
+          <span>{error}</span>
+        </p>
       )}
     </div>
   );

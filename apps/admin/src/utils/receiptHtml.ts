@@ -11,11 +11,13 @@ if (typeof window !== 'undefined') {
   (window as any).html2canvas = html2canvas;
 }
 
+const viteEnv = (import.meta as any).env || {};
+
 export const DOMAINS = {
   BRAND_WEBSITE: 'https://www.nexolsoft.com',
   BRAND_DOMAIN_DISPLAY: 'www.nexolsoft.com',
-  RECEIPT_PUBLIC_URL: 'https://recibo.nexolsoft.com',
-  ADMIN_PANEL_URL: 'https://admin.nexolsoft.com',
+  RECEIPT_PUBLIC_URL: (viteEnv.VITE_TRACKING_URL || 'https://recibo.nexolsoft.com').replace(/\/+$/, ''),
+  ADMIN_PANEL_URL: (viteEnv.VITE_ADMIN_URL || 'https://admin.nexolsoft.com').replace(/\/+$/, ''),
 } as const;
 
 export interface ReceiptHtmlBusiness {

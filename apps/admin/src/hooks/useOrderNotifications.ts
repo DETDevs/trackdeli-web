@@ -14,8 +14,13 @@ export function useOrderNotifications(enabled: boolean = true) {
   useEffect(() => {
     if (!enabled || !accessToken || !user?.businessId) return;
 
-    // @ts-ignore: Vite injects import.meta.env during build
-    const baseUrl = import.meta.env?.VITE_WS_URL || import.meta.env?.VITE_API_BASE_URL?.replace('/api/v1', '') || window.location.origin;
+    const viteEnv = (import.meta as any).env || {};
+    const rawWsBase =
+      viteEnv.VITE_WS_URL ||
+      viteEnv.VITE_API_URL?.replace(/\/api\/v1\/?$/, '') ||
+      viteEnv.VITE_API_BASE_URL?.replace(/\/api\/v1\/?$/, '') ||
+      window.location.origin;
+    const baseUrl = rawWsBase.replace(/\/+$/, '');
     const socket = io(`${baseUrl}/tracking`, {
       path: '/socket.io',
       transports: ['websocket'],

@@ -20,6 +20,7 @@ interface CategoriesModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCategoriesChanged: () => void;
+  onCategoryCreated?: (category: PosCategory) => void;
 }
 
 const PRESET_COLORS = [
@@ -37,6 +38,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   isOpen,
   onClose,
   onCategoriesChanged,
+  onCategoryCreated,
 }) => {
   const [categories, setCategories] = useState<PosCategory[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -91,6 +93,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const trimmed = name.trim();
     if (!trimmed) {
       setError('El nombre de la categoría es obligatorio.');
@@ -106,8 +109,15 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
         await updatePosCategory(editingId, { name: trimmed, color });
         setSuccess('Categoría actualizada correctamente.');
       } else {
-        await createPosCategory({ name: trimmed, color });
+        const created = await createPosCategory({ name: trimmed, color });
         setSuccess('Categoría creada correctamente.');
+        if (onCategoryCreated && created) {
+          resetForm();
+          await loadCategories();
+          onCategoriesChanged();
+          onCategoryCreated(created);
+          return;
+        }
       }
       resetForm();
       await loadCategories();
@@ -147,7 +157,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[65] overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
       <div className="relative bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">

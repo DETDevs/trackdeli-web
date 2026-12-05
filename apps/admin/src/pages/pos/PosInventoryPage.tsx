@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   Package,
   MagnifyingGlass,
@@ -20,7 +20,7 @@ import {
   Barcode,
   Printer,
   ChartBar,
-} from '@phosphor-icons/react';
+} from "@phosphor-icons/react";
 import {
   PosProductItem,
   PosCategory,
@@ -33,53 +33,59 @@ import {
   getMyBusiness,
   getPosSettings,
   getPosPolicies,
-} from 'api-client';
-import { useAuthStore } from '../../store/auth.store';
-import { formatCurrency, formatQuantity } from '../../utils/formatters';
-import { formatCatalogStockWithForms } from '../../utils/presentationHelpers';
-import { getExpiryRelativeInfo } from '../../utils/batchStatus';
-import { isBatchExpiredDate, round3 } from '../../utils/batchExpiry';
-import { getManaguaTodayYMD } from '../../utils/dateManagua';
-import { ProductModal } from '../../components/pos/inventory/ProductModal';
-import { ProductBatchesModal } from '../../components/pos/inventory/ProductBatchesModal';
-import { CategoriesModal } from '../../components/pos/inventory/CategoriesModal';
-import { SuppliersListModal } from '../../components/pos/inventory/SuppliersListModal';
-import { StockAdjustmentModal } from '../../components/pos/inventory/StockAdjustmentModal';
-import { DeleteProductConfirmModal } from '../../components/pos/inventory/DeleteProductConfirmModal';
-import { ImportCatalogModal } from '../../components/pos/inventory/ImportCatalogModal';
-import { GenerateMissingBarcodesModal } from '../../components/pos/inventory/GenerateMissingBarcodesModal';
+} from "api-client";
+import { useAuthStore } from "../../store/auth.store";
+import { formatCurrency, formatQuantity } from "../../utils/formatters";
+import { formatCatalogStockWithForms } from "../../utils/presentationHelpers";
+import { getExpiryRelativeInfo } from "../../utils/batchStatus";
+import { isBatchExpiredDate, round3 } from "../../utils/batchExpiry";
+import { getManaguaTodayYMD } from "../../utils/dateManagua";
+import { ProductModal } from "../../components/pos/inventory/ProductModal";
+import { ProductBatchesModal } from "../../components/pos/inventory/ProductBatchesModal";
+import { CategoriesModal } from "../../components/pos/inventory/CategoriesModal";
+import { SuppliersListModal } from "../../components/pos/inventory/SuppliersListModal";
+import { StockAdjustmentModal } from "../../components/pos/inventory/StockAdjustmentModal";
+import { DeleteProductConfirmModal } from "../../components/pos/inventory/DeleteProductConfirmModal";
+import { ImportCatalogModal } from "../../components/pos/inventory/ImportCatalogModal";
+import { GenerateMissingBarcodesModal } from "../../components/pos/inventory/GenerateMissingBarcodesModal";
 import {
   CategorySelector,
   normalizeCategorySearch,
   type CategorySelectorItem,
-} from '../../components/pos/CategorySelector';
+} from "../../components/pos/CategorySelector";
 
-type StockFilterType = 'all' | 'low' | 'near_low' | 'out' | 'no_cost';
-type SortOrderType = 'name_asc' | 'name_desc' | 'stock_asc' | 'stock_desc' | 'price_asc' | 'price_desc';
+type StockFilterType = "all" | "low" | "near_low" | "out" | "no_cost";
+type SortOrderType =
+  | "name_asc"
+  | "name_desc"
+  | "stock_asc"
+  | "stock_desc"
+  | "price_asc"
+  | "price_desc";
 
 const formatUnitLabel = (unit?: string): string => {
-  const u = (unit || 'UND').trim().toUpperCase();
+  const u = (unit || "UND").trim().toUpperCase();
   switch (u) {
-    case 'LB':
-      return 'por libra';
-    case 'KG':
-      return 'por kilo';
-    case 'LT':
-      return 'por litro';
-    case 'GAL':
-      return 'por galón';
-    case 'UND':
-      return 'por unidad';
-    case 'ROLLO':
-      return 'por rollo';
-    case 'MT':
-      return 'por metro';
-    case 'DOC':
-      return 'por docena';
-    case 'PAR':
-      return 'por par';
-    case 'CAJA':
-      return 'por caja';
+    case "LB":
+      return "por libra";
+    case "KG":
+      return "por kilo";
+    case "LT":
+      return "por litro";
+    case "GAL":
+      return "por galón";
+    case "UND":
+      return "por unidad";
+    case "ROLLO":
+      return "por rollo";
+    case "MT":
+      return "por metro";
+    case "DOC":
+      return "por docena";
+    case "PAR":
+      return "por par";
+    case "CAJA":
+      return "por caja";
     default:
       return `por ${u.toLowerCase()}`;
   }
@@ -88,8 +94,9 @@ const formatUnitLabel = (unit?: string): string => {
 export const PosInventoryPage: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
-  const userRole = String(user?.role || '').toUpperCase();
-  const canManageCatalog = userRole === 'SUPERADMIN' || userRole === 'ENCARGADO';
+  const userRole = String(user?.role || "").toUpperCase();
+  const canManageCatalog =
+    userRole === "SUPERADMIN" || userRole === "ENCARGADO";
   const isReadOnlyRole = !canManageCatalog;
 
   // Data states
@@ -102,27 +109,31 @@ export const PosInventoryPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Filters (persistencia de categoría en la sesión actual)
-  const categorySessionKey = `pos_inventory_category_${user?.businessId || 'default'}`;
-  const recentCategoriesKey = `pos_recent_categories_${user?.businessId || 'default'}`;
-  const [searchTerm, setSearchTerm] = useState('');
+  const categorySessionKey = `pos_inventory_category_${user?.businessId || "default"}`;
+  const recentCategoriesKey = `pos_recent_categories_${user?.businessId || "default"}`;
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'all';
+    if (typeof window === "undefined") return "all";
     try {
-      return window.sessionStorage.getItem(categorySessionKey) || 'all';
+      return window.sessionStorage.getItem(categorySessionKey) || "all";
     } catch {
-      return 'all';
+      return "all";
     }
   });
   const [stockFilter, setStockFilter] = useState<StockFilterType>(() => {
     const st = (location.state as any) || null;
-    const raw = String(st?.stockFilter || st?.filter || '').toLowerCase();
-    return ['all', 'low', 'near_low', 'out', 'no_cost'].includes(raw)
+    const raw = String(st?.stockFilter || st?.filter || "").toLowerCase();
+    return ["all", "low", "near_low", "out", "no_cost"].includes(raw)
       ? (raw as StockFilterType)
-      : 'all';
+      : "all";
   });
-  const [sortBy, setSortBy] = useState<SortOrderType>('name_asc');
-  const [expiredQtyByProduct, setExpiredQtyByProduct] = useState<Record<string, number>>({});
-  const [expandedVariantIds, setExpandedVariantIds] = useState<Set<string>>(new Set());
+  const [sortBy, setSortBy] = useState<SortOrderType>("name_asc");
+  const [expiredQtyByProduct, setExpiredQtyByProduct] = useState<
+    Record<string, number>
+  >({});
+  const [expandedVariantIds, setExpandedVariantIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   const toggleExpandVariants = (productId: string) => {
     setExpandedVariantIds((prev) => {
@@ -136,8 +147,8 @@ export const PosInventoryPage: React.FC = () => {
   useEffect(() => {
     const st = (location.state as any) || null;
     if (!st) return;
-    const raw = String(st.stockFilter || st.filter || '').toLowerCase();
-    if (['all', 'low', 'near_low', 'out', 'no_cost'].includes(raw)) {
+    const raw = String(st.stockFilter || st.filter || "").toLowerCase();
+    if (["all", "low", "near_low", "out", "no_cost"].includes(raw)) {
       setStockFilter(raw as StockFilterType);
       setPage(1);
     }
@@ -157,13 +168,17 @@ export const PosInventoryPage: React.FC = () => {
 
   // Modals
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const [productToEdit, setProductToEdit] = useState<PosProductItem | null>(null);
+  const [productToEdit, setProductToEdit] = useState<PosProductItem | null>(
+    null,
+  );
 
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
   const [isSuppliersModalOpen, setIsSuppliersModalOpen] = useState(false);
 
   const [isAdjustStockModalOpen, setIsAdjustStockModalOpen] = useState(false);
-  const [productToAdjust, setProductToAdjust] = useState<PosProductItem | null>(null);
+  const [productToAdjust, setProductToAdjust] = useState<PosProductItem | null>(
+    null,
+  );
   const [adjustmentPreset, setAdjustmentPreset] = useState<{
     initialType?: PosInventoryAdjustmentType;
     initialBatchId?: string;
@@ -172,17 +187,22 @@ export const PosInventoryPage: React.FC = () => {
   } | null>(null);
 
   const [isBatchesModalOpen, setIsBatchesModalOpen] = useState(false);
-  const [productForBatches, setProductForBatches] = useState<PosProductItem | null>(null);
+  const [productForBatches, setProductForBatches] =
+    useState<PosProductItem | null>(null);
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [productToDelete, setProductToDelete] = useState<PosProductItem | null>(null);
+  const [productToDelete, setProductToDelete] = useState<PosProductItem | null>(
+    null,
+  );
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [isGenerateMissingBarcodesOpen, setIsGenerateMissingBarcodesOpen] = useState(false);
-  const businessIdParam = userRole === 'SUPERADMIN' ? user?.businessId : undefined;
+  const [isGenerateMissingBarcodesOpen, setIsGenerateMissingBarcodesOpen] =
+    useState(false);
+  const businessIdParam =
+    userRole === "SUPERADMIN" ? user?.businessId : undefined;
 
   // Currency & batch policy
-  const currency = business?.currency || 'NIO';
+  const currency = business?.currency || "NIO";
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
   );
@@ -192,13 +212,22 @@ export const PosInventoryPage: React.FC = () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [prodsData, catsData, bizData, settingsData, policiesData, expiringRes] = await Promise.all([
+      const [
+        prodsData,
+        catsData,
+        bizData,
+        settingsData,
+        policiesData,
+        expiringRes,
+      ] = await Promise.all([
         getPosProducts({ isActive: true, groupVariants: true }),
         getPosCategories().catch(() => []),
         getMyBusiness().catch(() => null),
         getPosSettings().catch(() => null),
         getPosPolicies().catch(() => null),
-        canManageCatalog ? getPosExpiringBatches(30).catch(() => null) : Promise.resolve(null),
+        canManageCatalog
+          ? getPosExpiringBatches(30).catch(() => null)
+          : Promise.resolve(null),
       ]);
       const expMap: Record<string, number> = {};
       if (expiringRes && Array.isArray(expiringRes.items)) {
@@ -216,7 +245,9 @@ export const PosInventoryPage: React.FC = () => {
       setCategories(validCategories);
       if (validCategories.length > 0) {
         setSelectedCategoryId((prev) =>
-          prev !== 'all' && !validCategories.some((c) => c.id === prev) ? 'all' : prev,
+          prev !== "all" && !validCategories.some((c) => c.id === prev)
+            ? "all"
+            : prev,
         );
       }
       if (bizData) setBusiness(bizData);
@@ -225,7 +256,7 @@ export const PosInventoryPage: React.FC = () => {
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
-          'No se pudo cargar el catálogo de productos. Inténtalo nuevamente.',
+          "No se pudo cargar el catálogo de productos. Inténtalo nuevamente.",
       );
     } finally {
       setIsLoading(false);
@@ -255,21 +286,22 @@ export const PosInventoryPage: React.FC = () => {
 
     return products.filter((p) => {
       // Category filter
-      if (selectedCategoryId !== 'all') {
+      if (selectedCategoryId !== "all") {
         const catId = p.categoryId || p.category?.id;
         if (catId !== selectedCategoryId) return false;
       }
 
       // Stock status filter
-      const isService = Boolean(p.isService || p.type === 'SERVICE');
+      const isService = Boolean(p.isService || p.type === "SERVICE");
       const rawSt = p.stock ?? 0;
       const expQty = Number(p.expiredQty ?? expiredQtyByProduct[p.id] ?? 0);
       const sellable = Math.max(0, rawSt - expQty);
       const minSt = p.minStock ?? 0;
 
-      if (stockFilter === 'low') {
-        if (isService || minSt <= 0 || sellable > minSt || sellable <= 0) return false;
-      } else if (stockFilter === 'near_low') {
+      if (stockFilter === "low") {
+        if (isService || minSt <= 0 || sellable > minSt || sellable <= 0)
+          return false;
+      } else if (stockFilter === "near_low") {
         if (
           isService ||
           minSt <= 0 ||
@@ -278,18 +310,18 @@ export const PosInventoryPage: React.FC = () => {
         ) {
           return false;
         }
-      } else if (stockFilter === 'out') {
+      } else if (stockFilter === "out") {
         if (isService || sellable > 0) return false;
-      } else if (stockFilter === 'no_cost') {
+      } else if (stockFilter === "no_cost") {
         if (p.cost && p.cost > 0) return false;
       }
 
       // Search term filter (accent-insensitive)
       if (term) {
-        const nameNorm = normalizeCategorySearch(p.name || '');
-        const skuNorm = normalizeCategorySearch(p.sku || '');
-        const barcodeNorm = normalizeCategorySearch(p.barcode || '');
-        const catNorm = normalizeCategorySearch(p.category?.name || '');
+        const nameNorm = normalizeCategorySearch(p.name || "");
+        const skuNorm = normalizeCategorySearch(p.sku || "");
+        const barcodeNorm = normalizeCategorySearch(p.barcode || "");
+        const catNorm = normalizeCategorySearch(p.category?.name || "");
         if (
           !nameNorm.includes(term) &&
           !skuNorm.includes(term) &&
@@ -302,26 +334,32 @@ export const PosInventoryPage: React.FC = () => {
 
       return true;
     });
-  }, [products, searchTerm, selectedCategoryId, stockFilter, expiredQtyByProduct]);
+  }, [
+    products,
+    searchTerm,
+    selectedCategoryId,
+    stockFilter,
+    expiredQtyByProduct,
+  ]);
 
   // Sorted products
   const sortedProducts = useMemo(() => {
     const list = [...filteredProducts];
     list.sort((a, b) => {
       switch (sortBy) {
-        case 'name_desc':
-          return (b.name || '').localeCompare(a.name || '');
-        case 'stock_asc':
+        case "name_desc":
+          return (b.name || "").localeCompare(a.name || "");
+        case "stock_asc":
           return (a.stock ?? 0) - (b.stock ?? 0);
-        case 'stock_desc':
+        case "stock_desc":
           return (b.stock ?? 0) - (a.stock ?? 0);
-        case 'price_asc':
+        case "price_asc":
           return (a.price ?? 0) - (b.price ?? 0);
-        case 'price_desc':
+        case "price_desc":
           return (b.price ?? 0) - (a.price ?? 0);
-        case 'name_asc':
+        case "name_asc":
         default:
-          return (a.name || '').localeCompare(b.name || '');
+          return (a.name || "").localeCompare(b.name || "");
       }
     });
     return list;
@@ -367,12 +405,16 @@ export const PosInventoryPage: React.FC = () => {
 
   const renderBatchPill = (p: PosProductItem) => {
     const isTracked = Boolean(
-      p.tracksBatches || p.hasBatches || (p.activeBatchCount ?? 0) > 0 || (p.batchesCount ?? 0) > 0,
+      p.tracksBatches ||
+      p.hasBatches ||
+      (p.activeBatchCount ?? 0) > 0 ||
+      (p.batchesCount ?? 0) > 0,
     );
     if (!isTracked) return null;
 
     const count = p.activeBatchCount ?? p.batchesCount ?? 0;
-    const countText = count > 0 ? `${count} ${count === 1 ? 'lote' : 'lotes'}` : 'Sin lotes';
+    const countText =
+      count > 0 ? `${count} ${count === 1 ? "lote" : "lotes"}` : "Sin lotes";
 
     if (p.nextExpiryDate) {
       const rel = getExpiryRelativeInfo(p.nextExpiryDate, todayManagua);
@@ -424,9 +466,12 @@ export const PosInventoryPage: React.FC = () => {
   };
 
   const getProductStatus = (p: PosProductItem) => {
-    const isService = Boolean(p.isService || p.type === 'SERVICE');
+    const isService = Boolean(p.isService || p.type === "SERVICE");
     if (isService) {
-      return { label: 'Servicio', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return {
+        label: "Servicio",
+        color: "bg-blue-50 text-blue-700 border-blue-200",
+      };
     }
     const rawSt = p.stock ?? 0;
     const expQty = Number(p.expiredQty ?? expiredQtyByProduct[p.id] ?? 0);
@@ -435,17 +480,32 @@ export const PosInventoryPage: React.FC = () => {
 
     if (sellable <= 0) {
       if (rawSt > 0 && expQty > 0) {
-        return { label: '100% vencido', color: 'bg-red-50 text-red-700 border-red-200' };
+        return {
+          label: "100% vencido",
+          color: "bg-red-50 text-red-700 border-red-200",
+        };
       }
-      return { label: 'Agotado', color: 'bg-red-50 text-red-700 border-red-200' };
+      return {
+        label: "Agotado",
+        color: "bg-red-50 text-red-700 border-red-200",
+      };
     }
     if (minSt > 0 && sellable <= minSt) {
-      return { label: 'Bajo mínimo', color: 'bg-amber-50 text-amber-800 border-amber-200' };
+      return {
+        label: "Bajo mínimo",
+        color: "bg-amber-50 text-amber-800 border-amber-200",
+      };
     }
     if (minSt > 0 && sellable <= Math.max(minSt + 2, Math.ceil(minSt * 1.35))) {
-      return { label: 'Próximo a mín.', color: 'bg-blue-50 text-blue-700 border-blue-200' };
+      return {
+        label: "Próximo a mín.",
+        color: "bg-blue-50 text-blue-700 border-blue-200",
+      };
     }
-    return { label: 'Normal', color: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+    return {
+      label: "Normal",
+      color: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    };
   };
 
   return (
@@ -468,7 +528,8 @@ export const PosInventoryPage: React.FC = () => {
               )}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              Administración de productos, precios, categorías y ajustes de existencias
+              Administración de productos, precios, categorías y ajustes de
+              existencias
             </p>
           </div>
         </div>
@@ -480,7 +541,10 @@ export const PosInventoryPage: React.FC = () => {
             className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
             title="Actualizar listado"
           >
-            <ArrowsClockwise size={16} className={isLoading ? 'animate-spin' : ''} />
+            <ArrowsClockwise
+              size={16}
+              className={isLoading ? "animate-spin" : ""}
+            />
             <span className="hidden sm:inline">Actualizar</span>
           </button>
 
@@ -523,7 +587,7 @@ export const PosInventoryPage: React.FC = () => {
 
               <Link
                 to="/reports"
-                state={{ tab: 'inventory_value' }}
+                state={{ tab: "inventory_value" }}
                 className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
               >
                 <ChartBar size={16} weight="bold" />
@@ -632,13 +696,13 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setStockFilter('all');
+              setStockFilter("all");
               setPage(1);
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === 'all'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+              stockFilter === "all"
+                ? "bg-purple-600 text-white"
+                : "bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200"
             }`}
           >
             Todos ({products.length})
@@ -647,13 +711,13 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setStockFilter('low');
+              setStockFilter("low");
               setPage(1);
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === 'low'
-                ? 'bg-amber-600 text-white'
-                : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+              stockFilter === "low"
+                ? "bg-amber-600 text-white"
+                : "bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200"
             }`}
           >
             Bajo mínimo
@@ -662,13 +726,13 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setStockFilter('near_low');
+              setStockFilter("near_low");
               setPage(1);
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === 'near_low'
-                ? 'bg-blue-600 text-white'
-                : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+              stockFilter === "near_low"
+                ? "bg-blue-600 text-white"
+                : "bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200"
             }`}
           >
             Próximo a mínimo
@@ -677,13 +741,13 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setStockFilter('out');
+              setStockFilter("out");
               setPage(1);
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === 'out'
-                ? 'bg-red-600 text-white'
-                : 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
+              stockFilter === "out"
+                ? "bg-red-600 text-white"
+                : "bg-red-50 text-red-700 hover:bg-red-100 border border-red-200"
             }`}
           >
             Agotados
@@ -692,13 +756,13 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setStockFilter('no_cost');
+              setStockFilter("no_cost");
               setPage(1);
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === 'no_cost'
-                ? 'bg-gray-700 text-white'
-                : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+              stockFilter === "no_cost"
+                ? "bg-gray-700 text-white"
+                : "bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200"
             }`}
           >
             Sin costo
@@ -710,26 +774,32 @@ export const PosInventoryPage: React.FC = () => {
       {isLoading ? (
         <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center space-y-3 shadow-2xs">
           <div className="w-8 h-8 border-3 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-gray-500 text-xs">Cargando catálogo de productos...</p>
+          <p className="text-gray-500 text-xs">
+            Cargando catálogo de productos...
+          </p>
         </div>
       ) : paginatedProducts.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center shadow-2xs space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
             <Package size={26} />
           </div>
-          <h2 className="font-bold text-sm text-gray-900">No se encontraron productos</h2>
+          <h2 className="font-bold text-sm text-gray-900">
+            No se encontraron productos
+          </h2>
           <p className="text-xs text-gray-500 max-w-sm mx-auto">
-            {searchTerm || selectedCategoryId !== 'all' || stockFilter !== 'all'
-              ? 'No hay productos que coincidan con los filtros aplicados.'
-              : 'Aún no has agregado productos a tu catálogo.'}
+            {searchTerm || selectedCategoryId !== "all" || stockFilter !== "all"
+              ? "No hay productos que coincidan con los filtros aplicados."
+              : "Aún no has agregado productos a tu catálogo."}
           </p>
-          {searchTerm || selectedCategoryId !== 'all' || stockFilter !== 'all' ? (
+          {searchTerm ||
+          selectedCategoryId !== "all" ||
+          stockFilter !== "all" ? (
             <button
               type="button"
               onClick={() => {
-                setSearchTerm('');
-                setSelectedCategoryId('all');
-                setStockFilter('all');
+                setSearchTerm("");
+                setSelectedCategoryId("all");
+                setStockFilter("all");
                 setPage(1);
               }}
               className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white hover:bg-black text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
@@ -758,7 +828,9 @@ export const PosInventoryPage: React.FC = () => {
                     <th className="px-4 py-3.5">Producto</th>
                     <th className="px-4 py-3.5">Categoría</th>
                     <th className="px-4 py-3.5">Código / SKU</th>
-                    {canManageCatalog && <th className="px-4 py-3.5 text-right">Costo</th>}
+                    {canManageCatalog && (
+                      <th className="px-4 py-3.5 text-right">Costo</th>
+                    )}
                     <th className="px-4 py-3.5 text-right">Precio venta</th>
                     <th className="px-4 py-3.5 text-right">Existencia</th>
                     <th className="px-4 py-3.5 text-center">Estado</th>
@@ -768,34 +840,54 @@ export const PosInventoryPage: React.FC = () => {
                 <tbody className="divide-y divide-gray-100">
                   {paginatedProducts.map((p) => {
                     const status = getProductStatus(p);
-                    const isService = Boolean(p.isService || p.type === 'SERVICE');
+                    const isService = Boolean(
+                      p.isService || p.type === "SERVICE",
+                    );
                     const wp = p.wholesalePrice ?? (p as any).wholesale_price;
-                    const wmq = p.wholesaleMinQty ?? (p as any).wholesale_min_qty;
+                    const wmq =
+                      p.wholesaleMinQty ?? (p as any).wholesale_min_qty;
                     const hasBatches = Boolean(
                       p.hasBatches ||
-                        p.tracksBatches ||
-                        (p.activeBatchCount ?? 0) > 0 ||
-                        (p.batchesCount ?? 0) > 0,
+                      p.tracksBatches ||
+                      (p.activeBatchCount ?? 0) > 0 ||
+                      (p.batchesCount ?? 0) > 0,
                     );
-                    const hasComponents = Boolean(p.components && p.components.length > 0);
-                    const hasPresentations = Boolean(p.presentations && p.presentations.length > 0);
+                    const hasComponents = Boolean(
+                      p.components && p.components.length > 0,
+                    );
+                    const hasPresentations = Boolean(
+                      p.presentations && p.presentations.length > 0,
+                    );
                     const isVariantParent = Boolean(p.isVariantParent);
                     const variantsCount = p.variants?.length || 0;
                     const isExpanded = expandedVariantIds.has(p.id);
-                    const effectiveStock = isVariantParent && Array.isArray(p.variants) && p.variants.length > 0
-                      ? p.variants.reduce((acc, v) => acc + (v.stock || 0), 0)
-                      : (p.stock ?? 0);
-                    const activeVariants = isVariantParent && Array.isArray(p.variants)
-                      ? p.variants.filter((v: any) => v.isActive !== false)
-                      : [];
-                    const variantPrices = activeVariants.map((v: any) => Number(v.price ?? p.price));
-                    const minVariantPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : Number(p.price);
-                    const maxVariantPrice = variantPrices.length > 0 ? Math.max(...variantPrices) : Number(p.price);
-                    const priceDisplay = isVariantParent && variantPrices.length > 0
-                      ? minVariantPrice === maxVariantPrice
-                        ? formatCurrency(minVariantPrice, currency)
-                        : `${formatCurrency(minVariantPrice, currency)} – ${formatCurrency(maxVariantPrice, currency)}`
-                      : formatCurrency(p.price, currency);
+                    const effectiveStock =
+                      isVariantParent &&
+                      Array.isArray(p.variants) &&
+                      p.variants.length > 0
+                        ? p.variants.reduce((acc, v) => acc + (v.stock || 0), 0)
+                        : (p.stock ?? 0);
+                    const activeVariants =
+                      isVariantParent && Array.isArray(p.variants)
+                        ? p.variants.filter((v: any) => v.isActive !== false)
+                        : [];
+                    const variantPrices = activeVariants.map((v: any) =>
+                      Number(v.price ?? p.price),
+                    );
+                    const minVariantPrice =
+                      variantPrices.length > 0
+                        ? Math.min(...variantPrices)
+                        : Number(p.price);
+                    const maxVariantPrice =
+                      variantPrices.length > 0
+                        ? Math.max(...variantPrices)
+                        : Number(p.price);
+                    const priceDisplay =
+                      isVariantParent && variantPrices.length > 0
+                        ? minVariantPrice === maxVariantPrice
+                          ? formatCurrency(minVariantPrice, currency)
+                          : `${formatCurrency(minVariantPrice, currency)} – ${formatCurrency(maxVariantPrice, currency)}`
+                        : formatCurrency(p.price, currency);
 
                     return (
                       <React.Fragment key={p.id}>
@@ -816,35 +908,50 @@ export const PosInventoryPage: React.FC = () => {
                               )}
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="font-bold text-gray-900">{p.name}</span>
+                                  <span className="font-bold text-gray-900">
+                                    {p.name}
+                                  </span>
                                   {isVariantParent && (
                                     <button
                                       type="button"
                                       onClick={() => toggleExpandVariants(p.id)}
                                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
-                                      title={isExpanded ? 'Ocultar variantes' : 'Mostrar variantes'}
+                                      title={
+                                        isExpanded
+                                          ? "Ocultar variantes"
+                                          : "Mostrar variantes"
+                                      }
                                     >
                                       <span>{variantsCount} variantes</span>
                                       <CaretDown
                                         size={12}
                                         weight="bold"
                                         className={`transition-transform duration-200 ${
-                                          isExpanded ? 'rotate-180' : ''
+                                          isExpanded ? "rotate-180" : ""
                                         }`}
                                       />
                                     </button>
                                   )}
-                                  {hasPresentations && (() => {
-                                    const activeFormsCount = (p.presentations || []).filter((pr) => pr.isActive !== false).length || p.presentations?.length || 0;
-                                    return (
-                                      <span
-                                        title={`${activeFormsCount} ${activeFormsCount === 1 ? 'forma de venta' : 'formas de venta'}`}
-                                        className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                                      >
-                                        {activeFormsCount} {activeFormsCount === 1 ? 'forma' : 'formas'}
-                                      </span>
-                                    );
-                                  })()}
+                                  {hasPresentations &&
+                                    (() => {
+                                      const activeFormsCount =
+                                        (p.presentations || []).filter(
+                                          (pr) => pr.isActive !== false,
+                                        ).length ||
+                                        p.presentations?.length ||
+                                        0;
+                                      return (
+                                        <span
+                                          title={`${activeFormsCount} ${activeFormsCount === 1 ? "forma de venta" : "formas de venta"}`}
+                                          className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                        >
+                                          {activeFormsCount}{" "}
+                                          {activeFormsCount === 1
+                                            ? "forma"
+                                            : "formas"}
+                                        </span>
+                                      );
+                                    })()}
                                   {wp && wmq && wmq >= 2 && (
                                     <span
                                       title={`Precio mayorista ${formatCurrency(wp, currency)} a partir de ${wmq} unidades`}
@@ -870,12 +977,12 @@ export const PosInventoryPage: React.FC = () => {
 
                           {/* Categoría */}
                           <td className="px-4 py-3.5 text-gray-600 whitespace-nowrap">
-                            {p.category?.name || 'Sin categoría'}
+                            {p.category?.name || "Sin categoría"}
                           </td>
 
                           {/* SKU / Barcode */}
                           <td className="px-4 py-3.5 font-mono text-xs text-gray-500 whitespace-nowrap">
-                            {p.sku || p.barcode || '—'}
+                            {p.sku || p.barcode || "—"}
                           </td>
 
                           {/* Costo (solo Encargado/Superadmin) */}
@@ -883,7 +990,7 @@ export const PosInventoryPage: React.FC = () => {
                             <td className="px-4 py-3.5 text-right whitespace-nowrap text-gray-600">
                               {p.cost != null && p.cost > 0
                                 ? formatCurrency(p.cost, currency)
-                                : '—'}
+                                : "—"}
                             </td>
                           )}
 
@@ -902,20 +1009,25 @@ export const PosInventoryPage: React.FC = () => {
                           {/* Existencia */}
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
                             {isService ? (
-                              <span className="text-gray-400 font-medium">Ilimitado</span>
+                              <span className="text-gray-400 font-medium">
+                                Ilimitado
+                              </span>
                             ) : (
                               <div>
                                 <span
                                   className={`font-bold ${
                                     effectiveStock <= 0
-                                      ? 'text-red-700'
+                                      ? "text-red-700"
                                       : effectiveStock <= (p.minStock ?? 0)
-                                      ? 'text-amber-800'
-                                      : 'text-gray-900'
+                                        ? "text-amber-800"
+                                        : "text-gray-900"
                                   }`}
                                 >
                                   {hasPresentations
-                                    ? formatCatalogStockWithForms(effectiveStock, p)
+                                    ? formatCatalogStockWithForms(
+                                        effectiveStock,
+                                        p,
+                                      )
                                     : formatQuantity(effectiveStock, p.unit)}
                                 </span>
                                 {!hasPresentations && (
@@ -992,73 +1104,85 @@ export const PosInventoryPage: React.FC = () => {
                         </tr>
 
                         {/* Filas desplegables de variantes (Ticket 294) */}
-                        {isVariantParent && isExpanded && Array.isArray(p.variants) && p.variants.map((v) => (
-                          <tr key={v.id} className="bg-indigo-50/25 border-b border-indigo-100/60 hover:bg-indigo-50/45 transition-colors">
-                            <td className="px-4 py-2.5 pl-14">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-indigo-400 font-mono">↳</span>
-                                {v.imageUrl ? (
-                                  <img
-                                    src={v.imageUrl}
-                                    alt={v.name}
-                                    className="w-7 h-7 rounded-lg object-cover border border-gray-200 shrink-0"
-                                  />
-                                ) : (
-                                  <div className="w-7 h-7 rounded-lg bg-indigo-100/70 border border-indigo-200 flex items-center justify-center text-indigo-600 text-xs font-bold shrink-0">
-                                    V
-                                  </div>
-                                )}
-                                <span className="font-semibold text-gray-800 text-xs">{v.name}</span>
-                                {!v.isActive && (
-                                  <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200">
-                                    Inactiva
+                        {isVariantParent &&
+                          isExpanded &&
+                          Array.isArray(p.variants) &&
+                          p.variants.map((v) => (
+                            <tr
+                              key={v.id}
+                              className="bg-indigo-50/25 border-b border-indigo-100/60 hover:bg-indigo-50/45 transition-colors"
+                            >
+                              <td className="px-4 py-2.5 pl-14">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs text-indigo-400 font-mono">
+                                    ↳
                                   </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
-                              {p.category?.name || '—'}
-                            </td>
-                            <td className="px-4 py-2.5 font-mono text-xs text-gray-500 whitespace-nowrap">
-                              {v.sku || v.barcode || '—'}
-                            </td>
-                            {canManageCatalog && (
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs text-gray-600">
-                                {v.cost != null && v.cost > 0 ? formatCurrency(v.cost, currency) : '—'}
+                                  {v.imageUrl ? (
+                                    <img
+                                      src={v.imageUrl}
+                                      alt={v.name}
+                                      className="w-7 h-7 rounded-lg object-cover border border-gray-200 shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-7 h-7 rounded-lg bg-indigo-100/70 border border-indigo-200 flex items-center justify-center text-indigo-600 text-xs font-bold shrink-0">
+                                      V
+                                    </div>
+                                  )}
+                                  <span className="font-semibold text-gray-800 text-xs">
+                                    {v.name}
+                                  </span>
+                                  {!v.isActive && (
+                                    <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200">
+                                      Inactiva
+                                    </span>
+                                  )}
+                                </div>
                               </td>
-                            )}
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-bold text-gray-900">
-                              {formatCurrency(v.price, currency)}
-                            </td>
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-semibold text-gray-800">
-                              {formatQuantity(v.stock, p.unit)}
-                            </td>
-                            <td className="px-4 py-2.5 text-center whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
-                                  v.isActive
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : 'bg-gray-100 text-gray-600 border-gray-200'
-                                }`}
-                              >
-                                {v.isActive ? 'Activa' : 'Inactiva'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
+                                {p.category?.name || "—"}
+                              </td>
+                              <td className="px-4 py-2.5 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                {v.sku || v.barcode || "—"}
+                              </td>
                               {canManageCatalog && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEdit(p)}
-                                  className="min-h-[30px] px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition-colors shadow-2xs inline-flex items-center gap-1"
-                                  title="Editar variantes en el producto"
-                                >
-                                  <PencilSimple size={13} />
-                                  <span>Editar</span>
-                                </button>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs text-gray-600">
+                                  {v.cost != null && v.cost > 0
+                                    ? formatCurrency(v.cost, currency)
+                                    : "—"}
+                                </td>
                               )}
-                            </td>
-                          </tr>
-                        ))}
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-bold text-gray-900">
+                                {formatCurrency(v.price, currency)}
+                              </td>
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-semibold text-gray-800">
+                                {formatQuantity(v.stock, p.unit)}
+                              </td>
+                              <td className="px-4 py-2.5 text-center whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                    v.isActive
+                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                      : "bg-gray-100 text-gray-600 border-gray-200"
+                                  }`}
+                                >
+                                  {v.isActive ? "Activa" : "Inactiva"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                {canManageCatalog && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(p)}
+                                    className="min-h-[30px] px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition-colors shadow-2xs inline-flex items-center gap-1"
+                                    title="Editar variantes en el producto"
+                                  >
+                                    <PencilSimple size={13} />
+                                    <span>Editar</span>
+                                  </button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
                       </React.Fragment>
                     );
                   })}
@@ -1071,34 +1195,51 @@ export const PosInventoryPage: React.FC = () => {
           <div className="lg:hidden space-y-3">
             {paginatedProducts.map((p) => {
               const status = getProductStatus(p);
-              const isService = Boolean(p.isService || p.type === 'SERVICE');
+              const isService = Boolean(p.isService || p.type === "SERVICE");
               const wp = p.wholesalePrice ?? (p as any).wholesale_price;
               const wmq = p.wholesaleMinQty ?? (p as any).wholesale_min_qty;
               const hasBatches = Boolean(
                 p.hasBatches ||
-                  p.tracksBatches ||
-                  (p.activeBatchCount ?? 0) > 0 ||
-                  (p.batchesCount ?? 0) > 0,
+                p.tracksBatches ||
+                (p.activeBatchCount ?? 0) > 0 ||
+                (p.batchesCount ?? 0) > 0,
               );
-              const hasComponents = Boolean(p.components && p.components.length > 0);
-              const hasPresentations = Boolean(p.presentations && p.presentations.length > 0);
+              const hasComponents = Boolean(
+                p.components && p.components.length > 0,
+              );
+              const hasPresentations = Boolean(
+                p.presentations && p.presentations.length > 0,
+              );
               const isVariantParent = Boolean(p.isVariantParent);
               const variantsCount = p.variants?.length || 0;
               const isExpanded = expandedVariantIds.has(p.id);
-              const effectiveStock = isVariantParent && Array.isArray(p.variants) && p.variants.length > 0
-                ? p.variants.reduce((acc, v) => acc + (v.stock || 0), 0)
-                : (p.stock ?? 0);
-              const activeVariants = isVariantParent && Array.isArray(p.variants)
-                ? p.variants.filter((v: any) => v.isActive !== false)
-                : [];
-              const variantPrices = activeVariants.map((v: any) => Number(v.price ?? p.price));
-              const minVariantPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : Number(p.price);
-              const maxVariantPrice = variantPrices.length > 0 ? Math.max(...variantPrices) : Number(p.price);
-              const priceDisplay = isVariantParent && variantPrices.length > 0
-                ? minVariantPrice === maxVariantPrice
-                  ? formatCurrency(minVariantPrice, currency)
-                  : `${formatCurrency(minVariantPrice, currency)} – ${formatCurrency(maxVariantPrice, currency)}`
-                : formatCurrency(p.price, currency);
+              const effectiveStock =
+                isVariantParent &&
+                Array.isArray(p.variants) &&
+                p.variants.length > 0
+                  ? p.variants.reduce((acc, v) => acc + (v.stock || 0), 0)
+                  : (p.stock ?? 0);
+              const activeVariants =
+                isVariantParent && Array.isArray(p.variants)
+                  ? p.variants.filter((v: any) => v.isActive !== false)
+                  : [];
+              const variantPrices = activeVariants.map((v: any) =>
+                Number(v.price ?? p.price),
+              );
+              const minVariantPrice =
+                variantPrices.length > 0
+                  ? Math.min(...variantPrices)
+                  : Number(p.price);
+              const maxVariantPrice =
+                variantPrices.length > 0
+                  ? Math.max(...variantPrices)
+                  : Number(p.price);
+              const priceDisplay =
+                isVariantParent && variantPrices.length > 0
+                  ? minVariantPrice === maxVariantPrice
+                    ? formatCurrency(minVariantPrice, currency)
+                    : `${formatCurrency(minVariantPrice, currency)} – ${formatCurrency(maxVariantPrice, currency)}`
+                  : formatCurrency(p.price, currency);
 
               return (
                 <div
@@ -1130,7 +1271,7 @@ export const PosInventoryPage: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-xs text-gray-500 mt-0.5">
-                        {p.category?.name || 'Sin categoría'}
+                        {p.category?.name || "Sin categoría"}
                         {p.sku && ` · SKU: ${p.sku}`}
                         {p.barcode && ` · ${p.barcode}`}
                       </p>
@@ -1150,22 +1291,29 @@ export const PosInventoryPage: React.FC = () => {
                           size={12}
                           weight="bold"
                           className={`transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
+                            isExpanded ? "rotate-180" : ""
                           }`}
                         />
                       </button>
                     )}
-                    {hasPresentations && (() => {
-                      const activeFormsCount = (p.presentations || []).filter((pr) => pr.isActive !== false).length || p.presentations?.length || 0;
-                      return (
-                        <span
-                          title={`${activeFormsCount} ${activeFormsCount === 1 ? 'forma de venta' : 'formas de venta'}`}
-                          className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
-                        >
-                          {activeFormsCount} {activeFormsCount === 1 ? 'forma' : 'formas'}
-                        </span>
-                      );
-                    })()}
+                    {hasPresentations &&
+                      (() => {
+                        const activeFormsCount =
+                          (p.presentations || []).filter(
+                            (pr) => pr.isActive !== false,
+                          ).length ||
+                          p.presentations?.length ||
+                          0;
+                        return (
+                          <span
+                            title={`${activeFormsCount} ${activeFormsCount === 1 ? "forma de venta" : "formas de venta"}`}
+                            className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          >
+                            {activeFormsCount}{" "}
+                            {activeFormsCount === 1 ? "forma" : "formas"}
+                          </span>
+                        );
+                      })()}
                     {wp && wmq && wmq >= 2 && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
                         Mayor: {formatCurrency(wp, currency)} (≥ {wmq})
@@ -1181,45 +1329,60 @@ export const PosInventoryPage: React.FC = () => {
                   </div>
 
                   {/* Lista expandible de variantes en móvil */}
-                  {isVariantParent && isExpanded && Array.isArray(p.variants) && (
-                    <div className="p-2.5 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-2">
-                      <p className="text-xs font-bold text-indigo-900">Variantes ({p.variants.length})</p>
-                      <div className="space-y-1.5 divide-y divide-indigo-100/70">
-                        {p.variants.map((v) => (
-                          <div key={v.id} className="pt-1.5 first:pt-0 flex items-center justify-between text-xs gap-2">
-                            <div className="min-w-0">
-                              <span className="font-semibold text-gray-900 block truncate">{v.name}</span>
-                              <span className="text-xs text-gray-500 font-mono">
-                                {v.barcode || v.sku || 'Sin código'}
-                              </span>
+                  {isVariantParent &&
+                    isExpanded &&
+                    Array.isArray(p.variants) && (
+                      <div className="p-2.5 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-2">
+                        <p className="text-xs font-bold text-indigo-900">
+                          Variantes ({p.variants.length})
+                        </p>
+                        <div className="space-y-1.5 divide-y divide-indigo-100/70">
+                          {p.variants.map((v) => (
+                            <div
+                              key={v.id}
+                              className="pt-1.5 first:pt-0 flex items-center justify-between text-xs gap-2"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-semibold text-gray-900 block truncate">
+                                  {v.name}
+                                </span>
+                                <span className="text-xs text-gray-500 font-mono">
+                                  {v.barcode || v.sku || "Sin código"}
+                                </span>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <span className="font-bold text-gray-900 block">
+                                  {formatCurrency(v.price, currency)}
+                                </span>
+                                <span className="text-xs text-gray-600 font-medium">
+                                  {formatQuantity(v.stock, p.unit)}
+                                </span>
+                              </div>
                             </div>
-                            <div className="text-right shrink-0">
-                              <span className="font-bold text-gray-900 block">{formatCurrency(v.price, currency)}</span>
-                              <span className="text-xs text-gray-600 font-medium">
-                                {formatQuantity(v.stock, p.unit)}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   {/* Datos numéricos: Existencia y Precio */}
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">
                     <div>
-                      <span className="text-gray-400 block font-medium">Existencia</span>
+                      <span className="text-gray-400 block font-medium">
+                        Existencia
+                      </span>
                       {isService ? (
-                        <span className="font-semibold text-gray-600">Servicio</span>
+                        <span className="font-semibold text-gray-600">
+                          Servicio
+                        </span>
                       ) : (
                         <div>
                           <span
                             className={`font-bold ${
                               effectiveStock <= 0
-                                ? 'text-red-700'
+                                ? "text-red-700"
                                 : effectiveStock <= (p.minStock ?? 0)
-                                ? 'text-amber-800'
-                                : 'text-gray-900'
+                                  ? "text-amber-800"
+                                  : "text-gray-900"
                             }`}
                           >
                             {formatQuantity(effectiveStock, p.unit)}
@@ -1237,7 +1400,9 @@ export const PosInventoryPage: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-gray-400 block font-medium">Precio</span>
+                      <span className="text-gray-400 block font-medium">
+                        Precio
+                      </span>
                       <span className="font-bold text-gray-900 text-xs sm:text-sm">
                         {priceDisplay}
                       </span>
@@ -1303,15 +1468,22 @@ export const PosInventoryPage: React.FC = () => {
           {sortedProducts.length > 0 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl border border-gray-200/80 shadow-2xs text-xs">
               <div className="text-gray-500 text-center sm:text-left">
-                Mostrando{' '}
+                Mostrando{" "}
                 <span className="font-semibold text-gray-900">
-                  {Math.min((currentPage - 1) * pageSize + 1, sortedProducts.length)}
-                </span>{' '}
-                a{' '}
+                  {Math.min(
+                    (currentPage - 1) * pageSize + 1,
+                    sortedProducts.length,
+                  )}
+                </span>{" "}
+                a{" "}
                 <span className="font-semibold text-gray-900">
                   {Math.min(currentPage * pageSize, sortedProducts.length)}
-                </span>{' '}
-                de <span className="font-semibold text-gray-900">{sortedProducts.length}</span> productos
+                </span>{" "}
+                de{" "}
+                <span className="font-semibold text-gray-900">
+                  {sortedProducts.length}
+                </span>{" "}
+                productos
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3">
@@ -1380,12 +1552,10 @@ export const PosInventoryPage: React.FC = () => {
           onSaved={() => {
             loadData();
           }}
-          onOpenCategoriesModal={() => {
-            setIsProductModalOpen(false);
-            setIsCategoriesModalOpen(true);
+          onCategoriesChanged={() => {
+            loadData();
           }}
           onRequestStockAdjustment={(prod, preset) => {
-            setIsProductModalOpen(false);
             handleOpenAdjust(prod, preset);
           }}
         />
@@ -1407,7 +1577,7 @@ export const PosInventoryPage: React.FC = () => {
           onWriteOffBatch={(prod, batch) => {
             setIsBatchesModalOpen(false);
             handleOpenAdjust(prod, {
-              initialType: 'EXPIRED',
+              initialType: "EXPIRED",
               initialBatchId: batch.id,
               initialBatchNumber: batch.batchNumber,
               initialQty: batch.quantity,

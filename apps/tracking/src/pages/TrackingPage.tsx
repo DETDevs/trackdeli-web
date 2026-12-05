@@ -24,8 +24,13 @@ import {
 import { toast } from "react-hot-toast";
 import TrackingMap from "../components/TrackingMap";
 
-const API_BASE = import.meta.env.VITE_API_URL || "/api/v1";
-const WS_URL = import.meta.env.VITE_WS_URL || window.location.origin;
+const RAW_API_BASE = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/+$/, "");
+const API_BASE = RAW_API_BASE.endsWith("/api/v1") ? RAW_API_BASE : `${RAW_API_BASE}/api/v1`;
+const WS_URL = (
+  import.meta.env.VITE_WS_URL ||
+  (import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL.replace(/\/api\/v1\/?$/, "") : "") ||
+  window.location.origin
+).replace(/\/+$/, "");
 
 const statusConfig: Record<
   string,

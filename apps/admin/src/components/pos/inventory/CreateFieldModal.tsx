@@ -40,6 +40,7 @@ export const CreateFieldModal: React.FC<CreateFieldModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const cleanLabel = label.trim();
 
     if (!cleanLabel) {
@@ -86,7 +87,7 @@ export const CreateFieldModal: React.FC<CreateFieldModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
         <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/70">
           <div className="flex items-center gap-2">
