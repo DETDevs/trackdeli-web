@@ -34,6 +34,7 @@ import {
   createPosProduct,
   updatePosProduct,
   getPosPresentations,
+  getPosCategories,
   getPosProducts,
   getPosProductComponents,
   setPosProductComponents,
@@ -69,6 +70,7 @@ import { formatManaguaDate } from '../../../utils/dateManagua';
 import { ListFieldSelect, type ProductField } from './ListFieldSelect';
 import { EditBatchModal, type BatchToEdit } from './EditBatchModal';
 import { SupplierModal } from './SupplierModal';
+import { CategoriesModal } from './CategoriesModal';
 import { CreateUnitModal } from './CreateUnitModal';
 import { CreateFieldModal } from './CreateFieldModal';
 import {
@@ -116,6 +118,7 @@ interface ProductModalProps {
   onSaved: () => void;
   onProductCreated?: (product: PosProductItem) => void;
   onOpenCategoriesModal?: () => void;
+  onCategoriesChanged?: () => void;
   onRequestStockAdjustment?: (
     product: PosProductItem,
     opts?: {
@@ -165,7 +168,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onClose,
   onSaved,
   onProductCreated,
-  onOpenCategoriesModal,
+  onCategoriesChanged,
   onRequestStockAdjustment,
 }) => {
   const user = useAuthStore((s) => s.user);
@@ -291,6 +294,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [attributes, setAttributes] = useState<Record<string, any>>({});
 
   // Auxiliary data
+  const [localCategories, setLocalCategories] = useState<PosCategory[]>(categories);
+  const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false);
   const [suppliers, setSuppliers] = useState<PosSupplier[]>([]);
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
   const [productFields, setProductFields] = useState<ProductField[]>([]);
@@ -330,7 +335,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   const initialSnapshotRef = useRef<string>('');
+  const initializedForKeyRef = useRef<string | null>(null);
   const errorBannerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setLocalCategories(categories);
+  }, [categories]);
 
   const isPharmacy = useMemo(
     () => isPharmacyIndustry(business, productFields),
@@ -654,9 +664,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     [],
   );
 
-  // Sync modal fields on open / product change
+  // Sync modal fields on open / product change (una sola vez por apertura para no borrar lo escrito si recargan categorías/campos)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      initializedForKeyRef.current = null;
+      return;
+    }
+    const initKey = product?.id || '__NEW__';
+    if (initializedForKeyRef.current === initKey) return;
+    initializedForKeyRef.current = initKey;
 
     setError(null);
     setFieldErrors({});
@@ -2157,11 +2173,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         <label className="block text-xs font-semibold text-gray-800">
                           Categoría <span className="text-red-600">*</span>
                         </label>
-                        {!isReadOnly && onOpenCategoriesModal && (
+                        {!isReadOnly && (
                           <button
                             type="button"
-                            onClick={onOpenCategoriesModal}
-                            className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5"
+                            onClick={() => setIsCategoriesModalOpen(true)}
+                            className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer"
                           >
                             <Plus size={12} weight="bold" />
                             <span>Nueva</span>
@@ -2184,7 +2200,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         }`}
                       >
                         <option value="">Seleccioná categoría...</option>
-                        {categories.map((c) => (
+                        {localCategories.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
                           </option>
@@ -4216,6 +4232,30 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         onSuccess={() => {
           if (product?.id) loadBatches(product.id);
           onSaved();
+        }}
+      />
+
+      <CategoriesModal
+        isOpen={isOpen && isCategoriesModalOpen}
+        onClose={() => setIsCategoriesModalOpen(false)}
+        onCategoryCreated={(created) => {
+          setLocalCategories((prev) =>
+            [created, ...prev.filter((c) => c.id !== created.id)].sort((a, b) =>
+              a.name.localeCompare(b.name),
+            ),
+          );
+          setCategoryId(created.id);
+          if (fieldErrors.categoryId) {
+            setFieldErrors((p) => ({ ...p, categoryId: '' }));
+          }
+          setIsCategoriesModalOpen(false);
+          onCategoriesChanged?.();
+        }}
+        onCategoriesChanged={() => {
+          getPosCategories()
+            .then((d) => setLocalCategories(Array.isArray(d) ? d : []))
+            .catch(() => {});
+          onCategoriesChanged?.();
         }}
       />
 

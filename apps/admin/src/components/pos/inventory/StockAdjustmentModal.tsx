@@ -224,6 +224,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const validationErr = validateBeforeSubmit();
     if (validationErr) {
       setError(validationErr);

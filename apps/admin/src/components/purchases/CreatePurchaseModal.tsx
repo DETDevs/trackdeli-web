@@ -1073,6 +1073,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
         }}
+        onCategoriesChanged={() => {
+          queryClient.invalidateQueries({ queryKey: ['pos', 'categories'] });
+        }}
         onProductCreated={(newProd) => {
           setSessionProducts((prev) => [newProd, ...prev.filter((p) => p.id !== newProd.id)]);
           addOrIncrementProduct(newProd);

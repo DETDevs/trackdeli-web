@@ -55,6 +55,7 @@ export const EditBatchModal: React.FC<EditBatchModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     const trimmed = batchNumber.trim();
     if (!trimmed) {
       setErrorMsg('El número de lote no puede quedar vacío.');

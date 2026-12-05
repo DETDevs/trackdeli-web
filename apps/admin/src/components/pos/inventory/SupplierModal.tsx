@@ -146,7 +146,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-t-3xl sm:rounded-2xl border border-gray-200 shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0 bg-white">
