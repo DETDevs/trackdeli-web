@@ -28,6 +28,7 @@ import {
   Tag,
   Barcode,
   MapPinLine,
+  ArrowsLeftRight,
 } from '@phosphor-icons/react';
 
 interface SidebarProps {
@@ -53,6 +54,8 @@ interface SidebarProps {
   canSeePreventa?: boolean;
   canSeePreventaEntregas?: boolean;
   isPreventista?: boolean;
+  canSeeTransfers?: boolean;
+  pendingTransfersCount?: number;
 }
 
 interface NavItem {
@@ -62,6 +65,7 @@ interface NavItem {
   show: boolean;
   end?: boolean;
   activePrefix?: string;
+  badge?: number;
 }
 
 interface NavGroup {
@@ -116,6 +120,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   canSeePreventa = false,
   canSeePreventaEntregas = false,
   isPreventista = false,
+  canSeeTransfers = false,
+  pendingTransfersCount = 0,
 }) => {
   const location = useLocation();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(loadOpenGroups);
@@ -302,6 +308,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             show: Boolean(isPosActive && webAdminEnabled),
           },
           {
+            to: '/pos/transfers',
+            label: 'Traslados',
+            icon: ArrowsLeftRight,
+            show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers),
+            badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
+          },
+          {
             to: '/pos/promotions',
             label: 'Promociones',
             icon: Tag,
@@ -415,6 +428,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     isDeliveryActive,
     hasCarteraCobro,
     business?.businessType,
+    canSeeTransfers,
+    pendingTransfersCount,
   ]);
 
   // Abrir automáticamente el grupo que contiene la ruta activa
@@ -496,6 +511,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const Icon = group.icon;
     const hasActiveChild = group.items.some((item) => isItemActive(item));
     const isOpen = Boolean(openGroups[group.id]);
+    const groupBadgeTotal = group.items.reduce(
+      (sum, item) => sum + (item.badge && item.badge > 0 ? item.badge : 0),
+      0,
+    );
 
     return (
       <div key={group.id} className="space-y-0.5">
@@ -504,7 +523,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => toggleGroup(group.id, collapsed)}
           aria-expanded={!collapsed && isOpen}
           title={group.label}
-          className={`w-full flex items-center ${
+          className={`relative w-full flex items-center ${
             collapsed ? 'justify-center px-2' : 'justify-between px-3'
           } py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
             hasActiveChild && (collapsed || !isOpen)
@@ -521,13 +540,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!collapsed && <span className="truncate">{group.label}</span>}
           </span>
           {!collapsed && (
-            <CaretDown
-              size={14}
-              weight="bold"
-              className={`text-gray-400 shrink-0 transition-transform duration-150 ${
-                isOpen ? 'rotate-180 text-gray-700' : ''
-              }`}
-            />
+            <span className="flex items-center gap-1.5 shrink-0">
+              {!isOpen && groupBadgeTotal > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-bold leading-none">
+                  {groupBadgeTotal}
+                </span>
+              )}
+              <CaretDown
+                size={14}
+                weight="bold"
+                className={`text-gray-400 shrink-0 transition-transform duration-150 ${
+                  isOpen ? 'rotate-180 text-gray-700' : ''
+                }`}
+              />
+            </span>
+          )}
+          {collapsed && groupBadgeTotal > 0 && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-500" />
           )}
         </button>
 
@@ -546,7 +575,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={item.label}
                 >
                   <SubIcon size={16} weight={active ? 'bold' : 'regular'} className="shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold leading-none shrink-0 ${
+                        active
+                          ? 'bg-amber-400 text-gray-950'
+                          : 'bg-amber-500 text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
                 </NavLink>
               );
             })}

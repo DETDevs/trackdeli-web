@@ -23,6 +23,7 @@ import { PosSalesPage } from "../pages/pos/PosSalesPage";
 import { PosAnalyticsPage } from "../pages/pos/PosAnalyticsPage";
 import { PosInventoryPage } from "../pages/pos/PosInventoryPage";
 import { PosPurchasesPage } from "../pages/pos/PosPurchasesPage";
+import { PosTransfersPage } from "../pages/pos/PosTransfersPage";
 import { PosTablesPage } from "../pages/pos/PosTablesPage";
 import { PosTableOrderPage } from "../pages/pos/PosTableOrderPage";
 import { PosCashRegistersPage } from "../pages/pos/PosCashRegistersPage";
@@ -124,6 +125,7 @@ const router = createBrowserRouter([
       { path: "pos/labels", element: <PosLabelsPage /> },
       { path: "pos/promotions", element: <PosPromotionsPage /> },
       { path: "pos/purchases", element: <PosPurchasesPage /> },
+      { path: "pos/transfers", element: <PosTransfersPage /> },
       { path: "pos/tables", element: <PosTablesPage /> },
       { path: "pos/tables/:id", element: <PosTableOrderPage /> },
       { path: "pos/cash-registers", element: <PosCashRegistersPage /> },

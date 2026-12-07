@@ -7,7 +7,7 @@ import { useAuthStore } from '../store/auth.store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrderNotifications } from '../hooks/useOrderNotifications';
 import { useQuery } from '@tanstack/react-query';
-import { getMyBusiness } from 'api-client';
+import { getMyBusiness, getPosTransferPendingCount } from 'api-client';
 import { useState, useEffect } from 'react';
 import { useMyProducts } from '../hooks/useMyProducts';
 import { usePosWebAccess } from '../hooks/usePosWebAccess';
@@ -261,6 +261,26 @@ export const AppLayout = () => {
   };
 
   const isOrgOwner = Boolean(user?.isOrgOwner || activeBranch?.isOwner);
+  const hasOrganization = Boolean(
+    user?.organizationId || activeBranch?.organizationId,
+  );
+  const canSeeTransfers = Boolean(
+    isPosActive &&
+      webAdminEnabled &&
+      (isPosManager || isOrgOwner) &&
+      hasOrganization,
+  );
+
+  const { data: pendingTransfersData } = useQuery({
+    queryKey: ['pos', 'transfers', 'pending-count', user?.businessId],
+    queryFn: () => getPosTransferPendingCount(),
+    enabled: canSeeTransfers,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const pendingTransfersCount = pendingTransfersData?.pendingCount ?? 0;
+
   const roleLabel = isOrgOwner
     ? 'Dueño'
     : user?.role
@@ -348,6 +368,11 @@ export const AppLayout = () => {
 
   // Salón (/pos/tables) solo abre en negocios de rubro restaurante (y no taller)
   if (location.pathname.startsWith('/pos/tables') && !isLoadingBusiness && !isRestaurant) {
+    return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
+  }
+
+  // Traslados (/pos/transfers) solo para negocios de grupo y rol ENCARGADO/dueño/SUPERADMIN
+  if (location.pathname.startsWith('/pos/transfers') && !canSeeTransfers) {
     return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
   }
 
@@ -458,6 +483,8 @@ export const AppLayout = () => {
           canSeePreventa={canSeePreventaMenu}
           canSeePreventaEntregas={canCajeroSeePreventaEntregas}
           isPreventista={isPreventista}
+          canSeeTransfers={canSeeTransfers}
+          pendingTransfersCount={pendingTransfersCount}
         />
 
         <main

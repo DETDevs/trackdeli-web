@@ -4134,8 +4134,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                     </span>
                                   </td>
                                   <td className="py-2 px-3 min-w-[160px] text-gray-900">
-                                    <div>{m.concept || '—'}</div>
-                                    {m.reference && (
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span>{m.concept || '—'}</span>
+                                      {String(m.type || '').toUpperCase() === 'TRASLADO' && m.reference && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-mono font-semibold">
+                                          {m.reference}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {String(m.type || '').toUpperCase() !== 'TRASLADO' && m.reference && (
                                       <div className="text-xs text-gray-500 font-mono">
                                         Ref: {m.reference}
                                       </div>
