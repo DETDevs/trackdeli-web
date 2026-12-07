@@ -20,6 +20,7 @@ import {
   Barcode,
   Printer,
   ChartBar,
+  X,
 } from "@phosphor-icons/react";
 import {
   PosProductItem,
@@ -27,6 +28,7 @@ import {
   PosSettingsData,
   PosPoliciesData,
   PosInventoryAdjustmentType,
+  type SharedCatalogWarning,
   getPosProducts,
   getPosCategories,
   getPosExpiringBatches,
@@ -198,6 +200,16 @@ export const PosInventoryPage: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isGenerateMissingBarcodesOpen, setIsGenerateMissingBarcodesOpen] =
     useState(false);
+  const [sharedCatalogWarnings, setSharedCatalogWarnings] = useState<
+    SharedCatalogWarning[]
+  >([]);
+  const hasSharedCatalog = useMemo(
+    () => products.some((p) => Boolean(p.isShared || p.sharedProductId)),
+    [products],
+  );
+  useEffect(() => {
+    setSharedCatalogWarnings([]);
+  }, [user?.businessId]);
   const businessIdParam =
     userRole === "SUPERADMIN" ? user?.businessId : undefined;
 
@@ -770,6 +782,45 @@ export const PosInventoryPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Avisos de réplica del catálogo compartido (no bloqueantes) */}
+      {sharedCatalogWarnings.length > 0 && (
+        <div
+          role="status"
+          className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start justify-between gap-3 shadow-2xs"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <WarningCircle
+              size={18}
+              weight="fill"
+              className="text-amber-600 shrink-0 mt-0.5"
+            />
+            <div className="space-y-1 min-w-0">
+              <p className="font-semibold text-amber-950">
+                El producto se guardó, pero hubo avisos al replicar en otras sucursales:
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5 text-amber-900">
+                {sharedCatalogWarnings.map((w, idx) => (
+                  <li key={`${w.businessId}-${w.code}-${idx}`}>
+                    {w.businessName ? (
+                      <strong className="font-semibold">{w.businessName}: </strong>
+                    ) : null}
+                    {w.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSharedCatalogWarnings([])}
+            aria-label="Cerrar avisos"
+            className="p-1 rounded-lg text-amber-700 hover:bg-amber-100 shrink-0 cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Contenido: Tabla Desktop + Tarjetas Móvil */}
       {isLoading ? (
         <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center space-y-3 shadow-2xs">
@@ -911,6 +962,17 @@ export const PosInventoryPage: React.FC = () => {
                                   <span className="font-bold text-gray-900">
                                     {p.name}
                                   </span>
+                                  {Boolean(p.isShared || p.sharedProductId) && (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
+                                      Compartido
+                                    </span>
+                                  )}
+                                  {Boolean(p.isShared || p.sharedProductId) &&
+                                    Boolean(p.priceOverridden) && (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                                        Precio propio
+                                      </span>
+                                    )}
                                   {isVariantParent && (
                                     <button
                                       type="button"
@@ -1280,6 +1342,17 @@ export const PosInventoryPage: React.FC = () => {
 
                   {/* Pills de Variantes / Presentaciones / Mayoreo / Lotes / Receta */}
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {Boolean(p.isShared || p.sharedProductId) && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
+                        Compartido
+                      </span>
+                    )}
+                    {Boolean(p.isShared || p.sharedProductId) &&
+                      Boolean(p.priceOverridden) && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                          Precio propio
+                        </span>
+                      )}
                     {isVariantParent && (
                       <button
                         type="button"
@@ -1548,6 +1621,10 @@ export const PosInventoryPage: React.FC = () => {
           business={business}
           posSettings={posSettings}
           currency={currency}
+          hasSharedCatalog={hasSharedCatalog}
+          onSharedCatalogWarnings={(warnings) =>
+            setSharedCatalogWarnings(warnings)
+          }
           onClose={() => setIsProductModalOpen(false)}
           onSaved={() => {
             loadData();

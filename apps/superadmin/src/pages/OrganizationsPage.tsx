@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueries } from '@tanstack/react-query';
 import {
   Buildings,
   Plus,
@@ -10,11 +9,9 @@ import {
   Crown,
   CircleNotch,
 } from '@phosphor-icons/react';
-import { getOrganization, type Organization } from 'api-client';
 import { TopBar } from '../components/layout/TopBar';
 import { Modal } from '../components/ui/Modal';
 import {
-  ORGANIZATIONS_KEY,
   useOrganizations,
   useCreateOrganization,
   useSetBusinessOrganization,
@@ -37,24 +34,6 @@ export const OrganizationsPage = () => {
   const [firstBranchId, setFirstBranchId] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
 
-  // El endpoint GET /superadmin/organizations no devuelve dueños; consultamos el detalle para mostrarlos en la lista.
-  const detailQueries = useQueries({
-    queries: organizations.map((org) => ({
-      queryKey: [...ORGANIZATIONS_KEY, org.id],
-      queryFn: () => getOrganization(org.id),
-      staleTime: 30000,
-    })),
-  });
-
-  const detailById = useMemo(() => {
-    const map = new Map<string, Organization>();
-    organizations.forEach((org, idx) => {
-      const detail = detailQueries[idx]?.data;
-      if (detail) map.set(org.id, detail);
-    });
-    return map;
-  }, [organizations, detailQueries]);
-
   const activeIndustries = useMemo(
     () => industries.filter((i) => i.isActive),
     [industries],
@@ -75,9 +54,8 @@ export const OrganizationsPage = () => {
     const q = search.trim().toLowerCase();
     if (!q) return organizations;
     return organizations.filter((org) => {
-      const detail = detailById.get(org.id);
-      const ownerNames = (detail?.owners || [])
-        .map((o) => o.user?.name || '')
+      const ownerNames = (org.owners || [])
+        .map((o) => o.name || '')
         .join(' ')
         .toLowerCase();
       return (
@@ -86,7 +64,7 @@ export const OrganizationsPage = () => {
         ownerNames.includes(q)
       );
     });
-  }, [organizations, search, detailById]);
+  }, [organizations, search]);
 
   const openCreateModal = () => {
     setNewName('');
@@ -213,13 +191,11 @@ export const OrganizationsPage = () => {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {filteredOrgs.map((org) => {
-                    const detail = detailById.get(org.id);
-                    const owners = detail?.owners || [];
-                    const branchCount =
-                      org.businessCount ?? detail?.businesses?.length ?? 0;
+                    const owners = org.owners || [];
+                    const branchCount = org.businessCount ?? 0;
                     const ownerNamesPreview = owners
                       .slice(0, 2)
-                      .map((o) => o.user?.name || 'Dueño')
+                      .map((o) => o.name || o.email || 'Dueño')
                       .join(', ');
 
                     return (
@@ -259,31 +235,27 @@ export const OrganizationsPage = () => {
                           </span>
                         </td>
                         <td className="px-5 py-3.5">
-                          {detail ? (
-                            owners.length === 0 ? (
-                              <span className="text-xs text-gray-400">
-                                Sin dueños asignados
-                              </span>
-                            ) : (
-                              <div className="flex items-center gap-1.5">
-                                <Crown
-                                  size={14}
-                                  className="text-amber-500 shrink-0"
-                                  weight="fill"
-                                />
-                                <span className="text-xs font-medium text-gray-800">
-                                  {owners.length}
-                                </span>
-                                <span className="text-xs text-gray-500 truncate max-w-[200px]">
-                                  · {ownerNamesPreview}
-                                  {owners.length > 2
-                                    ? ` +${owners.length - 2}`
-                                    : ''}
-                                </span>
-                              </div>
-                            )
+                          {owners.length === 0 ? (
+                            <span className="text-xs text-gray-400">
+                              Sin dueños asignados
+                            </span>
                           ) : (
-                            <span className="text-xs text-gray-400">...</span>
+                            <div className="flex items-center gap-1.5">
+                              <Crown
+                                size={14}
+                                className="text-amber-500 shrink-0"
+                                weight="fill"
+                              />
+                              <span className="text-xs font-medium text-gray-800">
+                                {owners.length}
+                              </span>
+                              <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                                · {ownerNamesPreview}
+                                {owners.length > 2
+                                  ? ` +${owners.length - 2}`
+                                  : ''}
+                              </span>
+                            </div>
                           )}
                         </td>
                         <td className="px-5 py-3.5 text-right">
@@ -309,10 +281,8 @@ export const OrganizationsPage = () => {
             {/* Vista tarjetas móvil */}
             <div className="md:hidden space-y-3">
               {filteredOrgs.map((org) => {
-                const detail = detailById.get(org.id);
-                const owners = detail?.owners || [];
-                const branchCount =
-                  org.businessCount ?? detail?.businesses?.length ?? 0;
+                const owners = org.owners || [];
+                const branchCount = org.businessCount ?? 0;
 
                 return (
                   <button

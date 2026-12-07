@@ -1,5 +1,88 @@
 import { apiClient } from '../client';
 
+export interface OrganizationListOwner {
+  userId: string;
+  name: string;
+  email: string;
+}
+
+export interface OrganizationListItem {
+  id: string;
+  name: string;
+  businessCount: number;
+  sharedCatalogEnabled?: boolean;
+  industry: {
+    id: string;
+    name: string;
+  } | null;
+  owners: OrganizationListOwner[];
+  createdAt?: string;
+}
+
+export interface SharedCatalogConflictProduct {
+  businessId: string;
+  businessName: string;
+  productId: string;
+  name: string;
+  barcode: string | null;
+  sku: string | null;
+  price: number;
+}
+
+export interface SharedCatalogConflict {
+  code: string;
+  matchKeyType?: 'barcode' | 'sku';
+  matchKey?: string;
+  reason: string;
+  products: SharedCatalogConflictProduct[];
+}
+
+export interface SharedCatalogActivationSummary {
+  matchedProducts: number;
+  productsToCopy: number;
+  productsCopied: number;
+  matchedCategories: number;
+  categoriesToCopy: number;
+  categoriesCopied: number;
+  conflictsCount: number;
+}
+
+export interface SharedCatalogMatchedItem {
+  sharedProductId: string;
+  matchKeyType: 'barcode' | 'sku';
+  matchKey: string;
+  name: string;
+  pricesDiffer: boolean;
+  branches: Array<{
+    businessId: string;
+    businessName: string;
+    productId: string;
+    price: number;
+  }>;
+}
+
+export interface SharedCatalogToCopyItem {
+  sharedProductId: string;
+  productId: string;
+  name: string;
+  barcode: string | null;
+  sku: string | null;
+  fromBusinessId: string;
+  fromBusinessName: string;
+  toBusinessId: string;
+  toBusinessName: string;
+}
+
+export interface SharedCatalogActivationResult {
+  dryRun: boolean;
+  organizationId: string;
+  sharedCatalogEnabled: boolean;
+  summary: SharedCatalogActivationSummary;
+  matched?: SharedCatalogMatchedItem[];
+  toCopy?: SharedCatalogToCopyItem[];
+  conflicts: SharedCatalogConflict[];
+}
+
 export interface OrganizationOwner {
   id: string;
   organizationId: string;
@@ -19,6 +102,7 @@ export interface Organization {
   id: string;
   name: string;
   businessCount?: number;
+  sharedCatalogEnabled?: boolean;
   createdAt?: string;
   updatedAt?: string;
   industry?: {
@@ -69,13 +153,18 @@ export const createOrganization = async (name: string): Promise<Organization> =>
   return res.data;
 };
 
-export const getOrganizations = async (): Promise<Organization[]> => {
+export const getOrganizations = async (): Promise<OrganizationListItem[]> => {
   const res = await apiClient.get('/superadmin/organizations');
   return res.data;
 };
 
 export const getOrganization = async (id: string): Promise<Organization> => {
   const res = await apiClient.get(`/superadmin/organizations/${id}`);
+  return res.data;
+};
+
+export const deleteOrganization = async (id: string): Promise<{ deleted?: boolean; success?: boolean }> => {
+  const res = await apiClient.delete(`/superadmin/organizations/${id}`);
   return res.data;
 };
 
@@ -120,6 +209,18 @@ export const removeOrganizationOwner = async (
   userId: string
 ): Promise<{ success: boolean }> => {
   const res = await apiClient.delete(`/superadmin/organizations/${organizationId}/owners/${userId}`);
+  return res.data;
+};
+
+export const activateOrganizationSharedCatalog = async (
+  organizationId: string,
+  dryRun: boolean = false
+): Promise<SharedCatalogActivationResult> => {
+  const res = await apiClient.post<SharedCatalogActivationResult>(
+    `/superadmin/organizations/${organizationId}/shared-catalog`,
+    { dryRun },
+    { params: dryRun ? { dryRun: 'true' } : undefined }
+  );
   return res.data;
 };
 

@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useState, useMemo, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
   ArrowRight,
@@ -10,28 +10,42 @@ import {
   Trash,
   Buildings,
   LockSimple,
-} from '@phosphor-icons/react';
-import { setBusinessOrganization } from 'api-client';
-import toast from 'react-hot-toast';
-import apiClient from '../../lib/apiClient';
-import { Modal } from '../ui/Modal';
-import { useCreateBusiness } from '../../hooks/useBusinesses';
-import { useIndustries } from '../../hooks/useIndustries';
-import { ORGANIZATIONS_KEY, useOrganizations } from '../../hooks/useOrganizations';
+} from "@phosphor-icons/react";
+import apiClient from "../../lib/apiClient";
+import { Modal } from "../ui/Modal";
+import { useCreateBusiness } from "../../hooks/useBusinesses";
+import { useIndustries } from "../../hooks/useIndustries";
+import {
+  ORGANIZATIONS_KEY,
+  useOrganizations,
+} from "../../hooks/useOrganizations";
 import {
   useCommercialPricingConfig,
   type CommercialSaleModality,
   type CommercialPaymentType,
   type CommercialEquipmentType,
   SALE_MODALITY_LABELS,
-} from '../../hooks/useCommercial';
+} from "../../hooks/useCommercial";
 
-const SHORT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const SHORT_MONTHS = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
 
 function formatShortDate(input: Date | string): string {
   let d: Date;
-  if (typeof input === 'string') {
-    const [y, m, day] = input.split('-').map(Number);
+  if (typeof input === "string") {
+    const [y, m, day] = input.split("-").map(Number);
     if (!y || !m || !day) return input;
     d = new Date(y, m - 1, day, 12, 0, 0);
   } else {
@@ -59,17 +73,21 @@ function formatTrialEnd(daysRaw: string): string | null {
 }
 
 const PAYMENT_METHODS: Array<{ value: string; label: string }> = [
-  { value: 'TRANSFERENCIA', label: 'Transferencia bancaria' },
-  { value: 'EFECTIVO', label: 'Efectivo' },
-  { value: 'PAYPAL', label: 'PayPal' },
-  { value: 'BINANCE', label: 'Binance' },
-  { value: 'OTRO', label: 'Otro' },
+  { value: "TRANSFERENCIA", label: "Transferencia bancaria" },
+  { value: "EFECTIVO", label: "Efectivo" },
+  { value: "PAYPAL", label: "PayPal" },
+  { value: "BINANCE", label: "Binance" },
+  { value: "OTRO", label: "Otro" },
 ];
 
 interface CreateBusinessWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (credentials: { businessName: string; email: string; password?: string }) => void;
+  onSuccess: (credentials: {
+    businessName: string;
+    email: string;
+    password?: string;
+  }) => void;
   initialOrganizationId?: string | null;
 }
 
@@ -84,99 +102,116 @@ interface EquipmentPieceItem {
   model?: string;
 }
 
-const DEFAULT_COMBO_PIECES: Array<{ equipmentType: CommercialEquipmentType; name: string }> = [
-  { equipmentType: 'COMPUTADORA', name: 'Computadora con Windows' },
-  { equipmentType: 'MONITOR', name: 'Monitor 19" o superior' },
-  { equipmentType: 'TECLADO', name: 'Teclado y mouse USB' },
-  { equipmentType: 'IMPRESORA_TERMICA', name: 'Impresora térmica 80 mm' },
-  { equipmentType: 'GAVETA_DINERO', name: 'Gaveta de dinero' },
-  { equipmentType: 'LECTOR_BARRA', name: 'Lector de código de barras USB' },
-  { equipmentType: 'OTRO', name: 'Rollos de papel térmico' },
+const DEFAULT_COMBO_PIECES: Array<{
+  equipmentType: CommercialEquipmentType;
+  name: string;
+}> = [
+  { equipmentType: "COMPUTADORA", name: "Computadora con Windows" },
+  { equipmentType: "MONITOR", name: 'Monitor 19" o superior' },
+  { equipmentType: "TECLADO", name: "Teclado y mouse USB" },
+  { equipmentType: "IMPRESORA_TERMICA", name: "Impresora térmica 80 mm" },
+  { equipmentType: "GAVETA_DINERO", name: "Gaveta de dinero" },
+  { equipmentType: "LECTOR_BARRA", name: "Lector de código de barras USB" },
+  { equipmentType: "OTRO", name: "Rollos de papel térmico" },
 ];
 
-export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps> = ({
-  isOpen,
-  onClose,
-  onSuccess,
-  initialOrganizationId = null,
-}) => {
+export const CreateBusinessWizardModal: React.FC<
+  CreateBusinessWizardModalProps
+> = ({ isOpen, onClose, onSuccess, initialOrganizationId = null }) => {
   const queryClient = useQueryClient();
   const createMutation = useCreateBusiness();
   const { data: industries = [] } = useIndustries();
   const { data: organizations = [] } = useOrganizations();
   const { data: pricingConfig } = useCommercialPricingConfig();
-  const activeIndustries = useMemo(() => industries.filter((i) => i.isActive), [industries]);
+  const activeIndustries = useMemo(
+    () => industries.filter((i) => i.isActive),
+    [industries],
+  );
 
   // Paso actual (1 a 5)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
   // ── Paso 1: Negocio ──
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
   const [isBranchOfGroup, setIsBranchOfGroup] = useState(false);
-  const [selectedOrganizationId, setSelectedOrganizationId] = useState('');
-  const [isLinkingGroup, setIsLinkingGroup] = useState(false);
-  const [industryId, setIndustryId] = useState('');
-  const [industrySearch, setIndustrySearch] = useState('');
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+  const [industryId, setIndustryId] = useState("");
+  const [industrySearch, setIndustrySearch] = useState("");
   const [isIndustryDropdownOpen, setIsIndustryDropdownOpen] = useState(false);
-  const [posVertical, setPosVertical] = useState<'RESTAURANTE' | 'RETAIL'>('RESTAURANTE');
-  const [salonProfile, setSalonProfile] = useState<'RESTAURANTE' | 'TALLER'>('RESTAURANTE');
+  const [posVertical, setPosVertical] = useState<"RESTAURANTE" | "RETAIL">(
+    "RESTAURANTE",
+  );
+  const [salonProfile, setSalonProfile] = useState<"RESTAURANTE" | "TALLER">(
+    "RESTAURANTE",
+  );
   const [showAdvancedProfile, setShowAdvancedProfile] = useState(false);
 
   // ── Paso 2: Productos contratados y opciones ──
   const [hasPOS, setHasPOS] = useState(true);
-  const [posMonthlyFee, setPosMonthlyFee] = useState('45');
+  const [posMonthlyFee, setPosMonthlyFee] = useState("45");
   const [hasCarteraCobro, setHasCarteraCobro] = useState(false);
-  const [carteraMonthlyFee, setCarteraMonthlyFee] = useState('30');
+  const [carteraMonthlyFee, setCarteraMonthlyFee] = useState("30");
   const [carteraTrialEnabled, setCarteraTrialEnabled] = useState(false);
-  const [carteraTrialDays, setCarteraTrialDays] = useState('7');
+  const [carteraTrialDays, setCarteraTrialDays] = useState("7");
   const [hasDelivery, setHasDelivery] = useState(false);
-  const [deliveryMonthlyFee, setDeliveryMonthlyFee] = useState('35');
+  const [deliveryMonthlyFee, setDeliveryMonthlyFee] = useState("35");
   const [deliveryTrialEnabled, setDeliveryTrialEnabled] = useState(false);
-  const [deliveryTrialDays, setDeliveryTrialDays] = useState('7');
+  const [deliveryTrialDays, setDeliveryTrialDays] = useState("7");
   const [hasCitas, setHasCitas] = useState(false);
-  const [citasMonthlyFee, setCitasMonthlyFee] = useState('25');
+  const [citasMonthlyFee, setCitasMonthlyFee] = useState("25");
   const [citasTrialEnabled, setCitasTrialEnabled] = useState(false);
-  const [citasTrialDays, setCitasTrialDays] = useState('7');
+  const [citasTrialDays, setCitasTrialDays] = useState("7");
   const [hasPreventa, setHasPreventa] = useState(false);
-  const [preventaMonthlyFee, setPreventaMonthlyFee] = useState('30');
-  const [maxRouteSellers, setMaxRouteSellers] = useState('4');
-  const [preventaBillingMode, setPreventaBillingMode] = useState<'OWN_PERIOD' | 'WITH_MEMBERSHIP'>('OWN_PERIOD');
+  const [preventaMonthlyFee, setPreventaMonthlyFee] = useState("30");
+  const [maxRouteSellers, setMaxRouteSellers] = useState("4");
+  const [preventaBillingMode, setPreventaBillingMode] = useState<
+    "OWN_PERIOD" | "WITH_MEMBERSHIP"
+  >("OWN_PERIOD");
   const [preventaTrialEnabled, setPreventaTrialEnabled] = useState(false);
-  const [preventaTrialDays, setPreventaTrialDays] = useState('7');
+  const [preventaTrialDays, setPreventaTrialDays] = useState("7");
 
   // Opciones
   const [tracksBatches, setTracksBatches] = useState(false);
   const [useListPrice, setUseListPrice] = useState(false);
 
   // ── Paso 3: Forma de venta (302a/302b) ──
-  const [saleModality, setSaleModality] = useState<CommercialSaleModality>('MEMBRESIA_MENSUAL');
+  const [saleModality, setSaleModality] =
+    useState<CommercialSaleModality>("MEMBRESIA_MENSUAL");
 
   // Sub-opciones de Membresía mensual
-  const [startType, setStartType] = useState<'TRIAL' | 'PAID'>('TRIAL');
-  const [trialUnit, setTrialUnit] = useState<'HOURS' | 'DAYS'>('HOURS');
+  const [startType, setStartType] = useState<"TRIAL" | "PAID">("TRIAL");
+  const [trialUnit, setTrialUnit] = useState<"HOURS" | "DAYS">("HOURS");
   const trialHoursPreset = 24;
   const trialDaysPreset = 15;
-  const [customTrialDuration, setCustomTrialDuration] = useState('');
+  const [customTrialDuration, setCustomTrialDuration] = useState("");
 
   // Pago inicial membresía
-  const [initialPaidAmount, setInitialPaidAmount] = useState('45');
-  const [initialPaymentMethod, setInitialPaymentMethod] = useState('TRANSFERENCIA');
-  const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const [initialPaidAmount, setInitialPaidAmount] = useState("45");
+  const [initialPaymentMethod, setInitialPaymentMethod] =
+    useState("TRANSFERENCIA");
+  const todayIso = useMemo(() => new Date().toISOString().split("T")[0], []);
   const [initialPaidAt, setInitialPaidAt] = useState(todayIso);
   const [initialProofFile, setInitialProofFile] = useState<File | null>(null);
 
   // Sub-opciones de Pago Único / Combo
-  const [commercialTotalPrice, setCommercialTotalPrice] = useState('800');
-  const [commercialCurrency, setCommercialCurrency] = useState<'USD' | 'NIO'>('USD');
-  const [commercialPaymentType, setCommercialPaymentType] = useState<CommercialPaymentType>('CONTADO');
-  const [commercialDownPayment, setCommercialDownPayment] = useState('400');
-  const [commercialInstallmentsCount, setCommercialInstallmentsCount] = useState<number>(4);
+  const [commercialTotalPrice, setCommercialTotalPrice] = useState("800");
+  const [commercialCurrency, setCommercialCurrency] = useState<"USD" | "NIO">(
+    "USD",
+  );
+  const [commercialPaymentType, setCommercialPaymentType] =
+    useState<CommercialPaymentType>("CONTADO");
+  const [commercialDownPayment, setCommercialDownPayment] = useState("400");
+  const [commercialInstallmentsCount, setCommercialInstallmentsCount] =
+    useState<number>(4);
 
   // Pago recibido hoy para acuerdo comercial
-  const [commercialPaidTodayAmount, setCommercialPaidTodayAmount] = useState('800');
-  const [commercialPaymentMethod, setCommercialPaymentMethod] = useState('TRANSFERENCIA');
+  const [commercialPaidTodayAmount, setCommercialPaidTodayAmount] =
+    useState("800");
+  const [commercialPaymentMethod, setCommercialPaymentMethod] =
+    useState("TRANSFERENCIA");
   const [commercialPaidAt, setCommercialPaidAt] = useState(todayIso);
-  const [commercialReferenceNumber, setCommercialReferenceNumber] = useState('');
+  const [commercialReferenceNumber, setCommercialReferenceNumber] =
+    useState("");
 
   // Equipos entregados
   const [comboPieces, setComboPieces] = useState<EquipmentPieceItem[]>(
@@ -185,37 +220,62 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
       equipmentType: p.equipmentType,
       name: p.name,
       selected: true,
-      serialNumber: '',
-    }))
+      serialNumber: "",
+    })),
   );
 
   // Piezas en combo parcial
   const [partialPieces, setPartialPieces] = useState<EquipmentPieceItem[]>([
-    { id: 'part-1', equipmentType: 'COMPUTADORA', name: 'Computadora', selected: true, price: 280, serialNumber: '' },
-    { id: 'part-2', equipmentType: 'IMPRESORA_TERMICA', name: 'Impresora térmica 80 mm', selected: true, price: 140, serialNumber: '' },
-    { id: 'part-3', equipmentType: 'GAVETA_DINERO', name: 'Gaveta de dinero', selected: true, price: 70, serialNumber: '' },
+    {
+      id: "part-1",
+      equipmentType: "COMPUTADORA",
+      name: "Computadora",
+      selected: true,
+      price: 280,
+      serialNumber: "",
+    },
+    {
+      id: "part-2",
+      equipmentType: "IMPRESORA_TERMICA",
+      name: "Impresora térmica 80 mm",
+      selected: true,
+      price: 140,
+      serialNumber: "",
+    },
+    {
+      id: "part-3",
+      equipmentType: "GAVETA_DINERO",
+      name: "Gaveta de dinero",
+      selected: true,
+      price: 70,
+      serialNumber: "",
+    },
   ]);
 
   // Mantenimiento comercial
-  const [maintenanceFreeMonths, setMaintenanceFreeMonths] = useState<number>(12);
-  const [maintenanceMonthlyNio, setMaintenanceMonthlyNio] = useState<number>(555);
+  const [maintenanceFreeMonths, setMaintenanceFreeMonths] =
+    useState<number>(12);
+  const [maintenanceMonthlyNio, setMaintenanceMonthlyNio] =
+    useState<number>(555);
   const [showEditMaintenance, setShowEditMaintenance] = useState(false);
 
   // ── Paso 4: Equipos y accesos ──
-  const [maxDevices, setMaxDevices] = useState('1');
+  const [maxDevices, setMaxDevices] = useState("1");
   const [isUnlimitedDevices, setIsUnlimitedDevices] = useState(false);
-  const [maxMobileDevices, setMaxMobileDevices] = useState('0');
+  const [maxMobileDevices, setMaxMobileDevices] = useState("0");
   const [webAdminEnabled, setWebAdminEnabled] = useState(true);
   const [webBillingEnabled, setWebBillingEnabled] = useState(false);
-  const [maxWebDevices, setMaxWebDevices] = useState('2');
+  const [maxWebDevices, setMaxWebDevices] = useState("2");
   const [isUnlimitedWebDevices, setIsUnlimitedWebDevices] = useState(false);
-  const [webBillingMonthlyUsd, setWebBillingMonthlyUsd] = useState('');
+  const [webBillingMonthlyUsd, setWebBillingMonthlyUsd] = useState("");
 
   // ── Paso 5: Encargado y confirmación ──
-  const [encargadoMode, setEncargadoMode] = useState<'NEW' | 'OWNERS_ONLY'>('NEW');
-  const [encargadoName, setEncargadoName] = useState('');
-  const [encargadoEmail, setEncargadoEmail] = useState('');
-  const [encargadoPassword, setEncargadoPassword] = useState('');
+  const [encargadoMode, setEncargadoMode] = useState<"NEW" | "OWNERS_ONLY">(
+    "NEW",
+  );
+  const [encargadoName, setEncargadoName] = useState("");
+  const [encargadoEmail, setEncargadoEmail] = useState("");
+  const [encargadoPassword, setEncargadoPassword] = useState("");
 
   // Errores de validación
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -234,40 +294,39 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   useEffect(() => {
     if (!isOpen) return;
     setCurrentStep(1);
-    setName('');
-    const preselectedOrgId = initialOrganizationId || '';
+    setName("");
+    const preselectedOrgId = initialOrganizationId || "";
     setIsBranchOfGroup(Boolean(preselectedOrgId));
     setSelectedOrganizationId(preselectedOrgId);
-    setIsLinkingGroup(false);
-    setIndustryId('');
-    setIndustrySearch('');
+    setIndustryId("");
+    setIndustrySearch("");
     setIsIndustryDropdownOpen(false);
     setHasPOS(true);
-    setPosMonthlyFee('45');
+    setPosMonthlyFee("45");
     setHasCarteraCobro(false);
-    setCarteraMonthlyFee('30');
+    setCarteraMonthlyFee("30");
     setCarteraTrialEnabled(false);
-    setCarteraTrialDays('7');
+    setCarteraTrialDays("7");
     setHasDelivery(false);
-    setDeliveryMonthlyFee('35');
+    setDeliveryMonthlyFee("35");
     setDeliveryTrialEnabled(false);
-    setDeliveryTrialDays('7');
+    setDeliveryTrialDays("7");
     setHasCitas(false);
-    setCitasMonthlyFee('25');
+    setCitasMonthlyFee("25");
     setCitasTrialEnabled(false);
-    setCitasTrialDays('7');
+    setCitasTrialDays("7");
     setHasPreventa(false);
-    setPreventaMonthlyFee('30');
-    setMaxRouteSellers('4');
-    setPreventaBillingMode('OWN_PERIOD');
+    setPreventaMonthlyFee("30");
+    setMaxRouteSellers("4");
+    setPreventaBillingMode("OWN_PERIOD");
     setPreventaTrialEnabled(false);
-    setPreventaTrialDays('7');
-    setSaleModality('MEMBRESIA_MENSUAL');
-    setStartType('TRIAL');
-    setEncargadoMode('NEW');
-    setEncargadoName('');
-    setEncargadoEmail('');
-    setEncargadoPassword('');
+    setPreventaTrialDays("7");
+    setSaleModality("MEMBRESIA_MENSUAL");
+    setStartType("TRIAL");
+    setEncargadoMode("NEW");
+    setEncargadoName("");
+    setEncargadoEmail("");
+    setEncargadoPassword("");
     setErrors({});
   }, [isOpen, initialOrganizationId]);
 
@@ -276,15 +335,17 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     if (selectedOrganization?.industry?.id) {
       setIndustryId(selectedOrganization.industry.id);
       setIsIndustryDropdownOpen(false);
-      setIndustrySearch('');
-      setErrors((prev) => (prev.industryId ? { ...prev, industryId: '' } : prev));
+      setIndustrySearch("");
+      setErrors((prev) =>
+        prev.industryId ? { ...prev, industryId: "" } : prev,
+      );
     }
   }, [selectedOrganization?.industry?.id]);
 
   // Rubro seleccionado
   const selectedIndustry = useMemo(
     () => industries.find((i) => i.id === industryId) || null,
-    [industries, industryId]
+    [industries, industryId],
   );
 
   const filteredIndustries = useMemo(() => {
@@ -300,13 +361,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
         setPosVertical(selectedIndustry.posVertical);
       }
       const isTaller =
-        selectedIndustry.code === 'taller' ||
-        selectedIndustry.name.toLowerCase().includes('taller');
-      setSalonProfile(isTaller ? 'TALLER' : 'RESTAURANTE');
-      if (selectedIndustry.tracksBatches || selectedIndustry.code === 'farmacia') {
+        selectedIndustry.code === "taller" ||
+        selectedIndustry.name.toLowerCase().includes("taller");
+      setSalonProfile(isTaller ? "TALLER" : "RESTAURANTE");
+      if (
+        selectedIndustry.tracksBatches ||
+        selectedIndustry.code === "farmacia"
+      ) {
         setTracksBatches(true);
       }
-      if (selectedIndustry.code === 'farmacia') {
+      if (selectedIndustry.code === "farmacia") {
         setUseListPrice(true);
       }
     }
@@ -315,10 +379,14 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   // Sincronizar precios sugeridos de pricing config
   useEffect(() => {
     if (pricingConfig) {
-      if (saleModality === 'PAGO_UNICO_SISTEMA') {
-        setCommercialTotalPrice(String(pricingConfig.soloSistemaPriceUsd ?? 380));
-      } else if (saleModality === 'COMBO_COMPLETO') {
-        setCommercialTotalPrice(String(pricingConfig.comboCompletoPriceUsd ?? 800));
+      if (saleModality === "PAGO_UNICO_SISTEMA") {
+        setCommercialTotalPrice(
+          String(pricingConfig.soloSistemaPriceUsd ?? 380),
+        );
+      } else if (saleModality === "COMBO_COMPLETO") {
+        setCommercialTotalPrice(
+          String(pricingConfig.comboCompletoPriceUsd ?? 800),
+        );
       }
       if (pricingConfig.maintenanceMonthlyNio) {
         setMaintenanceMonthlyNio(pricingConfig.maintenanceMonthlyNio);
@@ -333,10 +401,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   const totalMonthlyFee = useMemo(() => {
     let sum = 0;
     if (hasPOS) sum += Number(posMonthlyFee) || 0;
-    if (hasCarteraCobro && !carteraTrialEnabled) sum += Number(carteraMonthlyFee) || 0;
-    if (hasDelivery && !deliveryTrialEnabled) sum += Number(deliveryMonthlyFee) || 0;
+    if (hasCarteraCobro && !carteraTrialEnabled)
+      sum += Number(carteraMonthlyFee) || 0;
+    if (hasDelivery && !deliveryTrialEnabled)
+      sum += Number(deliveryMonthlyFee) || 0;
     if (hasCitas && !citasTrialEnabled) sum += Number(citasMonthlyFee) || 0;
-    if (hasPreventa && !preventaTrialEnabled && preventaBillingMode === 'WITH_MEMBERSHIP') {
+    if (
+      hasPreventa &&
+      !preventaTrialEnabled &&
+      preventaBillingMode === "WITH_MEMBERSHIP"
+    ) {
       sum += Number(preventaMonthlyFee) || 0;
     }
     return sum;
@@ -360,17 +434,17 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
   // Sincronizar pago inicial membresía con la tarifa mensual
   useEffect(() => {
-    if (saleModality === 'MEMBRESIA_MENSUAL' && totalMonthlyFee > 0) {
+    if (saleModality === "MEMBRESIA_MENSUAL" && totalMonthlyFee > 0) {
       setInitialPaidAmount(totalMonthlyFee.toFixed(2));
     }
   }, [totalMonthlyFee, saleModality]);
 
   // Sincronizar prima al cambiar precio total en crédito
   useEffect(() => {
-    if (commercialPaymentType === 'CREDITO') {
+    if (commercialPaymentType === "CREDITO") {
       const tot = Number(commercialTotalPrice) || 0;
       const downPct = pricingConfig?.defaultCreditDownPaymentPct ?? 50;
-      const down = Math.round((tot * (downPct / 100)) * 100) / 100;
+      const down = Math.round(tot * (downPct / 100) * 100) / 100;
       setCommercialDownPayment(String(down));
       setCommercialPaidTodayAmount(String(down));
     } else {
@@ -386,14 +460,14 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   }, [partialPieces]);
 
   useEffect(() => {
-    if (saleModality === 'COMBO_PARCIAL') {
+    if (saleModality === "COMBO_PARCIAL") {
       setCommercialTotalPrice(String(partialPiecesSum));
     }
   }, [saleModality, partialPiecesSum]);
 
   // Calendario de cuotas calculado
   const installmentSchedule = useMemo(() => {
-    if (commercialPaymentType !== 'CREDITO') return [];
+    if (commercialPaymentType !== "CREDITO") return [];
     const tot = Number(commercialTotalPrice) || 0;
     const down = Number(commercialDownPayment) || 0;
     const financed = Math.max(0, tot - down);
@@ -414,7 +488,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
       });
     }
     return schedule;
-  }, [commercialPaymentType, commercialTotalPrice, commercialDownPayment, commercialInstallmentsCount]);
+  }, [
+    commercialPaymentType,
+    commercialTotalPrice,
+    commercialDownPayment,
+    commercialInstallmentsCount,
+  ]);
 
   // Fecha en que inicia el cobro de mantenimiento (mes 13)
   const maintenanceStartDateStr = useMemo(() => {
@@ -425,11 +504,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
   // Duración efectiva de la prueba
   const effectiveTrialHours = useMemo(() => {
-    if (trialUnit === 'HOURS') {
-      const v = customTrialDuration.trim() ? parseInt(customTrialDuration, 10) : trialHoursPreset;
+    if (trialUnit === "HOURS") {
+      const v = customTrialDuration.trim()
+        ? parseInt(customTrialDuration, 10)
+        : trialHoursPreset;
       return v > 0 ? v : 24;
     } else {
-      const d = customTrialDuration.trim() ? parseInt(customTrialDuration, 10) : trialDaysPreset;
+      const d = customTrialDuration.trim()
+        ? parseInt(customTrialDuration, 10)
+        : trialDaysPreset;
       return (d > 0 ? d : 15) * 24;
     }
   }, [trialUnit, customTrialDuration, trialHoursPreset, trialDaysPreset]);
@@ -439,83 +522,102 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     const newErrors: Record<string, string> = {};
 
     if (step === 1) {
-      if (!name.trim()) newErrors.name = 'Ingresá el nombre del negocio.';
+      if (!name.trim()) newErrors.name = "Ingresá el nombre del negocio.";
       if (isBranchOfGroup && !selectedOrganizationId) {
-        newErrors.organizationId = 'Seleccioná el grupo al que pertenece esta sucursal.';
+        newErrors.organizationId =
+          "Seleccioná el grupo al que pertenece esta sucursal.";
       }
-      if (!industryId) newErrors.industryId = 'Seleccioná el tipo de negocio.';
+      if (!industryId) newErrors.industryId = "Seleccioná el tipo de negocio.";
     }
 
     if (step === 2) {
-      if (!hasPOS && !hasCarteraCobro && !hasCitas && !hasDelivery && !hasPreventa) {
-        newErrors.products = 'Marcá al menos un producto para el negocio.';
+      if (
+        !hasPOS &&
+        !hasCarteraCobro &&
+        !hasCitas &&
+        !hasDelivery &&
+        !hasPreventa
+      ) {
+        newErrors.products = "Marcá al menos un producto para el negocio.";
       }
-      if (hasPOS && (posMonthlyFee === '' || Number(posMonthlyFee) < 0)) {
-        newErrors.posMonthlyFee = 'Ingresá una tarifa válida para POS.';
+      if (hasPOS && (posMonthlyFee === "" || Number(posMonthlyFee) < 0)) {
+        newErrors.posMonthlyFee = "Ingresá una tarifa válida para POS.";
       }
-      if (hasCarteraCobro && (carteraMonthlyFee === '' || Number(carteraMonthlyFee) < 0)) {
-        newErrors.carteraMonthlyFee = 'Ingresá una tarifa válida para Finanzas.';
+      if (
+        hasCarteraCobro &&
+        (carteraMonthlyFee === "" || Number(carteraMonthlyFee) < 0)
+      ) {
+        newErrors.carteraMonthlyFee =
+          "Ingresá una tarifa válida para Finanzas.";
       }
       if (hasCarteraCobro && carteraTrialEnabled) {
         const d = parseInt(carteraTrialDays, 10);
         if (!Number.isInteger(d) || d < 1 || d > 30) {
-          newErrors.carteraTrialDays = 'Los días de prueba de Finanzas deben estar entre 1 y 30.';
+          newErrors.carteraTrialDays =
+            "Los días de prueba de Finanzas deben estar entre 1 y 30.";
         }
       }
       if (hasDelivery && deliveryTrialEnabled) {
         const d = parseInt(deliveryTrialDays, 10);
         if (!Number.isInteger(d) || d < 1 || d > 30) {
-          newErrors.deliveryTrialDays = 'Los días de prueba de Delivery deben estar entre 1 y 30.';
+          newErrors.deliveryTrialDays =
+            "Los días de prueba de Delivery deben estar entre 1 y 30.";
         }
       }
       if (hasCitas && citasTrialEnabled) {
         const d = parseInt(citasTrialDays, 10);
         if (!Number.isInteger(d) || d < 1 || d > 30) {
-          newErrors.citasTrialDays = 'Los días de prueba de Citas deben estar entre 1 y 30.';
+          newErrors.citasTrialDays =
+            "Los días de prueba de Citas deben estar entre 1 y 30.";
         }
       }
       if (hasPreventa) {
-        if (preventaMonthlyFee === '' || Number(preventaMonthlyFee) < 0) {
-          newErrors.preventaMonthlyFee = 'Ingresá una tarifa válida para Preventa.';
+        if (preventaMonthlyFee === "" || Number(preventaMonthlyFee) < 0) {
+          newErrors.preventaMonthlyFee =
+            "Ingresá una tarifa válida para Preventa.";
         }
         const sellers = parseInt(maxRouteSellers, 10);
         if (!Number.isInteger(sellers) || sellers < 1 || sellers > 4) {
-          newErrors.maxRouteSellers = 'El cupo de vendedores debe estar entre 1 y 4.';
+          newErrors.maxRouteSellers =
+            "El cupo de vendedores debe estar entre 1 y 4.";
         }
         if (preventaTrialEnabled) {
           const d = parseInt(preventaTrialDays, 10);
           if (!Number.isInteger(d) || d < 1 || d > 30) {
-            newErrors.preventaTrialDays = 'Los días de prueba de Preventa deben estar entre 1 y 30.';
+            newErrors.preventaTrialDays =
+              "Los días de prueba de Preventa deben estar entre 1 y 30.";
           }
         }
       }
     }
 
     if (step === 3) {
-      if (saleModality === 'MEMBRESIA_MENSUAL') {
-        if (startType === 'PAID') {
+      if (saleModality === "MEMBRESIA_MENSUAL") {
+        if (startType === "PAID") {
           const amt = Number(initialPaidAmount);
           if (isNaN(amt) || amt <= 0) {
-            newErrors.initialPaidAmount = 'Ingresá un monto mayor a 0.';
+            newErrors.initialPaidAmount = "Ingresá un monto mayor a 0.";
           }
           if (!initialPaidAt) {
-            newErrors.initialPaidAt = 'Indicá la fecha del pago recibido.';
+            newErrors.initialPaidAt = "Indicá la fecha del pago recibido.";
           }
         }
       } else {
         const tot = Number(commercialTotalPrice);
         if (isNaN(tot) || tot <= 0) {
-          newErrors.commercialTotalPrice = 'Ingresá un precio total mayor a 0.';
+          newErrors.commercialTotalPrice = "Ingresá un precio total mayor a 0.";
         }
-        if (commercialPaymentType === 'CREDITO') {
+        if (commercialPaymentType === "CREDITO") {
           const down = Number(commercialDownPayment);
           if (isNaN(down) || down < 0 || down >= tot) {
-            newErrors.commercialDownPayment = 'La prima debe ser menor al total y mayor a 0.';
+            newErrors.commercialDownPayment =
+              "La prima debe ser menor al total y mayor a 0.";
           }
         }
         const paidToday = Number(commercialPaidTodayAmount);
         if (isNaN(paidToday) || paidToday <= 0) {
-          newErrors.commercialPaidTodayAmount = 'Ingresá el monto recibido hoy (mayor a 0).';
+          newErrors.commercialPaidTodayAmount =
+            "Ingresá el monto recibido hoy (mayor a 0).";
         }
       }
     }
@@ -523,26 +625,30 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     if (step === 4) {
       if (!isUnlimitedDevices) {
         const dev = parseInt(maxDevices, 10);
-        if (isNaN(dev) || dev < 1) newErrors.maxDevices = 'Ingresá al menos 1 computadora autorizada.';
+        if (isNaN(dev) || dev < 1)
+          newErrors.maxDevices = "Ingresá al menos 1 computadora autorizada.";
       }
       if (webBillingEnabled && !webAdminEnabled) {
-        newErrors.webBilling = 'La facturación web requiere que el acceso a la web admin esté habilitado.';
+        newErrors.webBilling =
+          "La facturación web requiere que el acceso a la web admin esté habilitado.";
       }
     }
 
     if (step === 5) {
-      const needsNewEncargado = !isBranchOfGroup || encargadoMode === 'NEW';
+      const needsNewEncargado = !isBranchOfGroup || encargadoMode === "NEW";
       if (needsNewEncargado) {
-        if (!encargadoName.trim()) newErrors.encargadoName = 'Ingresá el nombre del encargado.';
+        if (!encargadoName.trim())
+          newErrors.encargadoName = "Ingresá el nombre del encargado.";
         if (!encargadoEmail.trim()) {
-          newErrors.encargadoEmail = 'Ingresá el correo del encargado.';
+          newErrors.encargadoEmail = "Ingresá el correo del encargado.";
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(encargadoEmail.trim())) {
-          newErrors.encargadoEmail = 'Ingresá un correo electrónico válido.';
+          newErrors.encargadoEmail = "Ingresá un correo electrónico válido.";
         }
         if (!encargadoPassword) {
-          newErrors.encargadoPassword = 'Creá una contraseña temporal.';
+          newErrors.encargadoPassword = "Creá una contraseña temporal.";
         } else if (encargadoPassword.length < 6) {
-          newErrors.encargadoPassword = 'La contraseña debe tener al menos 6 caracteres.';
+          newErrors.encargadoPassword =
+            "La contraseña debe tener al menos 6 caracteres.";
         }
       }
     }
@@ -568,20 +674,20 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     if (!validateStep(5)) return;
 
     try {
-      const isOneTime = saleModality !== 'MEMBRESIA_MENSUAL';
+      const isOneTime = saleModality !== "MEMBRESIA_MENSUAL";
 
       let commercialPayload = undefined;
       if (isOneTime) {
         const tot = Number(commercialTotalPrice);
-        const isCred = commercialPaymentType === 'CREDITO';
+        const isCred = commercialPaymentType === "CREDITO";
         const down = isCred ? Number(commercialDownPayment) : tot;
 
         const piecesToSend =
-          saleModality === 'COMBO_COMPLETO'
+          saleModality === "COMBO_COMPLETO"
             ? comboPieces.filter((p) => p.selected)
-            : saleModality === 'COMBO_PARCIAL'
-            ? partialPieces.filter((p) => p.selected)
-            : [];
+            : saleModality === "COMBO_PARCIAL"
+              ? partialPieces.filter((p) => p.selected)
+              : [];
 
         commercialPayload = {
           saleModality,
@@ -595,47 +701,70 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
           equipment: piecesToSend.map((p) => ({
             equipmentType: p.equipmentType,
             name: p.name,
-            brand: p.brand || 'Genérica',
-            model: p.model || 'POS',
+            brand: p.brand || "Genérica",
+            model: p.model || "POS",
             serialNumber: p.serialNumber?.trim() || undefined,
             price: p.price !== undefined ? Number(p.price) : undefined,
-            status: 'ENTREGADO',
+            status: "ENTREGADO",
           })),
-          initialPayment: Number(commercialPaidTodayAmount) > 0 ? {
-            kind: isCred ? 'PRIMA' : 'PAGO',
-            amount: Number(commercialPaidTodayAmount),
-            currency: commercialCurrency,
-            paymentMethod: commercialPaymentMethod,
-            paidAt: commercialPaidAt,
-            referenceNumber: commercialReferenceNumber || undefined,
-          } : undefined,
+          initialPayment:
+            Number(commercialPaidTodayAmount) > 0
+              ? {
+                  kind: isCred ? "PRIMA" : "PAGO",
+                  amount: Number(commercialPaidTodayAmount),
+                  currency: commercialCurrency,
+                  paymentMethod: commercialPaymentMethod,
+                  paidAt: commercialPaidAt,
+                  referenceNumber: commercialReferenceNumber || undefined,
+                }
+              : undefined,
         };
       }
 
       const input: any = {
         name: name.trim(),
         industryId: selectedIndustry?.id || undefined,
+        organizationId:
+          isBranchOfGroup && selectedOrganizationId
+            ? selectedOrganizationId
+            : undefined,
         type: selectedIndustry?.name || undefined,
         hasPOS,
         posMonthlyFee: hasPOS ? Number(posMonthlyFee) : undefined,
         hasCarteraCobro,
-        carteraMonthlyFee: hasCarteraCobro ? Number(carteraMonthlyFee) : undefined,
+        carteraMonthlyFee: hasCarteraCobro
+          ? Number(carteraMonthlyFee)
+          : undefined,
         carteraTrialDays:
-          hasCarteraCobro && carteraTrialEnabled ? parseInt(carteraTrialDays, 10) : undefined,
+          hasCarteraCobro && carteraTrialEnabled
+            ? parseInt(carteraTrialDays, 10)
+            : undefined,
         hasCitas,
         citasMonthlyFee: hasCitas ? Number(citasMonthlyFee) : undefined,
         citasTrialDays:
-          hasCitas && citasTrialEnabled ? parseInt(citasTrialDays, 10) : undefined,
+          hasCitas && citasTrialEnabled
+            ? parseInt(citasTrialDays, 10)
+            : undefined,
         hasDelivery,
-        deliveryMonthlyFee: hasDelivery ? Number(deliveryMonthlyFee) : undefined,
+        deliveryMonthlyFee: hasDelivery
+          ? Number(deliveryMonthlyFee)
+          : undefined,
         deliveryTrialDays:
-          hasDelivery && deliveryTrialEnabled ? parseInt(deliveryTrialDays, 10) : undefined,
+          hasDelivery && deliveryTrialEnabled
+            ? parseInt(deliveryTrialDays, 10)
+            : undefined,
         hasPreventa: hasPreventa || undefined,
-        preventaMonthlyFee: hasPreventa ? Number(preventaMonthlyFee) : undefined,
-        maxRouteSellers: hasPreventa ? parseInt(maxRouteSellers, 10) || 4 : undefined,
+        preventaMonthlyFee: hasPreventa
+          ? Number(preventaMonthlyFee)
+          : undefined,
+        maxRouteSellers: hasPreventa
+          ? parseInt(maxRouteSellers, 10) || 4
+          : undefined,
         preventaBillingMode: hasPreventa ? preventaBillingMode : undefined,
         preventaTrialDays:
-          hasPreventa && preventaTrialEnabled ? parseInt(preventaTrialDays, 10) : undefined,
+          hasPreventa && preventaTrialEnabled
+            ? parseInt(preventaTrialDays, 10)
+            : undefined,
         tracksBatches,
         useListPrice,
         posVertical,
@@ -645,21 +774,28 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
         webAdminEnabled,
         webBillingEnabled,
         maxWebDevices: isUnlimitedWebDevices ? null : Number(maxWebDevices),
-        webBillingMonthlyUsd: webBillingEnabled && webBillingMonthlyUsd ? Number(webBillingMonthlyUsd) : null,
+        webBillingMonthlyUsd:
+          webBillingEnabled && webBillingMonthlyUsd
+            ? Number(webBillingMonthlyUsd)
+            : null,
         saleModality,
         commercial: commercialPayload,
         startType: !isOneTime ? startType : undefined,
-        trialHours: !isOneTime && startType === 'TRIAL' ? effectiveTrialHours : null,
-        trialDays: !isOneTime && startType === 'TRIAL' ? Math.max(1, Math.round(effectiveTrialHours / 24)) : undefined,
+        trialHours:
+          !isOneTime && startType === "TRIAL" ? effectiveTrialHours : null,
+        trialDays:
+          !isOneTime && startType === "TRIAL"
+            ? Math.max(1, Math.round(effectiveTrialHours / 24))
+            : undefined,
         firstPayment:
-          !isOneTime && startType === 'PAID'
+          !isOneTime && startType === "PAID"
             ? {
                 amount: Number(initialPaidAmount),
                 paymentMethod: initialPaymentMethod,
                 paidAt: initialPaidAt,
               }
             : undefined,
-        ...(isBranchOfGroup && encargadoMode === 'OWNERS_ONLY'
+        ...(isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
           ? {}
           : {
               encargado: {
@@ -677,65 +813,66 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
       if (initialProofFile && createdBizId && result?.membership?.id) {
         try {
           const formData = new FormData();
-          formData.append('file', initialProofFile);
+          formData.append("file", initialProofFile);
           await apiClient.post(
             `/superadmin/memberships/${result.membership.id}/proof`,
             formData,
-            { headers: { 'Content-Type': 'multipart/form-data' } }
+            { headers: { "Content-Type": "multipart/form-data" } },
           );
         } catch {
           // Ya se creó el negocio; el comprobante no bloquea
         }
       }
 
-      // Si es sucursal de un grupo, vincularla al grupo seleccionado
-      if (isBranchOfGroup && selectedOrganizationId && createdBizId) {
-        setIsLinkingGroup(true);
-        try {
-          await setBusinessOrganization(createdBizId, selectedOrganizationId);
-          queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
-          queryClient.invalidateQueries({
-            queryKey: [...ORGANIZATIONS_KEY, selectedOrganizationId],
-          });
-          queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
-          queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-enriched'] });
-          if (encargadoMode === 'OWNERS_ONLY') {
-            toast.success(
-              `Sucursal "${name.trim()}" creada y vinculada a ${
-                selectedOrganization?.name || 'el grupo'
-              }.`,
-            );
-          }
-        } catch (linkErr: any) {
-          toast.error(
-            linkErr?.response?.data?.message ||
-              'El negocio se creó, pero no se pudo vincular al grupo automáticamente.',
-          );
-        } finally {
-          setIsLinkingGroup(false);
-        }
-      }
-
-      const createdWithOwnEncargado = !(isBranchOfGroup && encargadoMode === 'OWNERS_ONLY');
+      const createdWithOwnEncargado = !(
+        isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
+      );
       onSuccess({
         businessName: name.trim(),
-        email: createdWithOwnEncargado ? encargadoEmail.trim() : '',
+        email: createdWithOwnEncargado ? encargadoEmail.trim() : "",
         password: createdWithOwnEncargado ? encargadoPassword : undefined,
       });
       onClose();
-    } catch {
-      // Manejado en mutación
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const code = err?.response?.data?.code;
+      const rawMessage = err?.response?.data?.message;
+      const apiMsg = Array.isArray(rawMessage)
+        ? rawMessage.join(", ")
+        : rawMessage;
+
+      if (status === 409 || code === "ORGANIZATION_INDUSTRY_MISMATCH") {
+        const msg =
+          apiMsg ||
+          "El rubro elegido no coincide con el rubro del grupo seleccionado.";
+        setErrors((prev) => ({
+          ...prev,
+          industryId: msg,
+          organizationId: msg,
+        }));
+        setCurrentStep(1);
+      } else if (status === 404 || code === "ORGANIZATION_NOT_FOUND") {
+        const msg =
+          apiMsg ||
+          "El grupo seleccionado ya no existe. Elegí otro grupo o desmarcá esta opción.";
+        queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+        setErrors((prev) => ({
+          ...prev,
+          organizationId: msg,
+        }));
+        setCurrentStep(1);
+      }
     }
   };
 
-  const isSubmitting = createMutation.isPending || isLinkingGroup;
+  const isSubmitting = createMutation.isPending;
 
   const stepsList = [
-    { num: 1, title: 'Negocio' },
-    { num: 2, title: 'Productos' },
-    { num: 3, title: 'Forma de venta' },
-    { num: 4, title: 'Equipos y accesos' },
-    { num: 5, title: 'Encargado y resumen' },
+    { num: 1, title: "Negocio" },
+    { num: 2, title: "Productos" },
+    { num: 3, title: "Forma de venta" },
+    { num: 4, title: "Equipos y accesos" },
+    { num: 5, title: "Encargado y resumen" },
   ];
 
   return (
@@ -787,15 +924,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
               {isSubmitting ? (
                 <>
                   <CircleNotch size={14} className="animate-spin" />
-                  <span>{isLinkingGroup ? 'Vinculando al grupo...' : 'Creando negocio...'}</span>
+                  <span>Creando negocio...</span>
                 </>
               ) : (
                 <span>
-                  {saleModality === 'MEMBRESIA_MENSUAL' && startType === 'PAID'
-                    ? 'Crear negocio y registrar pago'
-                    : saleModality !== 'MEMBRESIA_MENSUAL' && Number(commercialPaidTodayAmount) > 0
-                    ? 'Crear negocio y registrar pago'
-                    : 'Crear negocio'}
+                  {saleModality === "MEMBRESIA_MENSUAL" && startType === "PAID"
+                    ? "Crear negocio y registrar pago"
+                    : saleModality !== "MEMBRESIA_MENSUAL" &&
+                        Number(commercialPaidTodayAmount) > 0
+                      ? "Crear negocio y registrar pago"
+                      : "Crear negocio"}
                 </span>
               )}
             </button>
@@ -816,10 +954,10 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                     <span
                       className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold ${
                         isCurrent
-                          ? 'bg-purple-700 text-white'
+                          ? "bg-purple-700 text-white"
                           : isPassed
-                          ? 'bg-purple-100 text-purple-800'
-                          : 'bg-gray-100 text-gray-500'
+                            ? "bg-purple-100 text-purple-800"
+                            : "bg-gray-100 text-gray-500"
                       }`}
                     >
                       {isPassed ? <Check size={11} weight="bold" /> : s.num}
@@ -827,10 +965,10 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                     <span
                       className={`text-xs ${
                         isCurrent
-                          ? 'font-bold text-gray-900'
+                          ? "font-bold text-gray-900"
                           : isPassed
-                          ? 'text-gray-700'
-                          : 'text-gray-400'
+                            ? "text-gray-700"
+                            : "text-gray-400"
                       }`}
                     >
                       {s.title}
@@ -861,18 +999,23 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);
-                    if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+                    if (errors.name)
+                      setErrors((prev) => ({ ...prev, name: "" }));
                   }}
                   placeholder="Ej. Farmacia San Rafael, Taller Central, Café París"
                   className={`w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
-                    errors.name ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                    errors.name
+                      ? "border-rose-400 ring-1 ring-rose-400"
+                      : "border-gray-300"
                   }`}
                   autoFocus
                 />
                 {errors.name ? (
                   <p className="text-xs text-rose-600 mt-1">{errors.name}</p>
                 ) : (
-                  <p className="text-xs text-gray-500 mt-1">Nombre comercial con el que se identifica el local.</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Nombre comercial con el que se identifica el local.
+                  </p>
                 )}
               </div>
 
@@ -886,10 +1029,13 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       const next = e.target.checked;
                       setIsBranchOfGroup(next);
                       if (!next) {
-                        setSelectedOrganizationId('');
-                        setEncargadoMode('NEW');
+                        setSelectedOrganizationId("");
+                        setEncargadoMode("NEW");
                         if (errors.organizationId) {
-                          setErrors((prev) => ({ ...prev, organizationId: '' }));
+                          setErrors((prev) => ({
+                            ...prev,
+                            organizationId: "",
+                          }));
                         }
                       }
                     }}
@@ -901,7 +1047,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <span>¿Es sucursal de un grupo?</span>
                     </span>
                     <span className="text-xs text-gray-500 block mt-0.5">
-                      Opcional. Si pertenece a un grupo existente, heredará su rubro y aparecerá a los dueños del grupo. La membresía y cobros siguen siendo independientes.
+                      Opcional. Si pertenece a un grupo existente, heredará su
+                      rubro y aparecerá a los dueños del grupo. La membresía y
+                      cobros siguen siendo independientes.
                     </span>
                   </div>
                 </label>
@@ -913,7 +1061,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                     </label>
                     {organizations.length === 0 ? (
                       <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                        Todavía no hay grupos creados. Creá primero un grupo desde la sección Grupos.
+                        Todavía no hay grupos creados. Creá primero un grupo
+                        desde la sección Grupos.
                       </div>
                     ) : (
                       <select
@@ -921,26 +1070,33 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onChange={(e) => {
                           setSelectedOrganizationId(e.target.value);
                           if (errors.organizationId) {
-                            setErrors((prev) => ({ ...prev, organizationId: '' }));
+                            setErrors((prev) => ({
+                              ...prev,
+                              organizationId: "",
+                            }));
                           }
                         }}
                         className={`w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer ${
                           errors.organizationId
-                            ? 'border-rose-400 ring-1 ring-rose-400'
-                            : 'border-gray-300'
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
                         }`}
                       >
                         <option value="">Seleccioná un grupo...</option>
                         {organizations.map((org) => (
                           <option key={org.id} value={org.id}>
                             {org.name}
-                            {org.industry?.name ? ` · ${org.industry.name}` : ' · Sin rubro definido'}
+                            {org.industry?.name
+                              ? ` · ${org.industry.name}`
+                              : " · Sin rubro definido"}
                           </option>
                         ))}
                       </select>
                     )}
                     {errors.organizationId && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.organizationId}</p>
+                      <p className="text-xs text-rose-600 mt-1">
+                        {errors.organizationId}
+                      </p>
                     )}
                   </div>
                 )}
@@ -969,12 +1125,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onFocus={() => setIsIndustryDropdownOpen(true)}
                         placeholder="Buscá un rubro: Farmacia, Taller, Restaurante, Ferretería..."
                         className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
-                          errors.industryId ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                          errors.industryId
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
                         }`}
                       />
                     </div>
                     {errors.industryId && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.industryId}</p>
+                      <p className="text-xs text-rose-600 mt-1">
+                        {errors.industryId}
+                      </p>
                     )}
 
                     {isIndustryDropdownOpen && (
@@ -991,9 +1151,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               onClick={() => {
                                 setIndustryId(ind.id);
                                 setIsIndustryDropdownOpen(false);
-                                setIndustrySearch('');
+                                setIndustrySearch("");
                                 if (errors.industryId) {
-                                  setErrors((prev) => ({ ...prev, industryId: '' }));
+                                  setErrors((prev) => ({
+                                    ...prev,
+                                    industryId: "",
+                                  }));
                                 }
                               }}
                               className="w-full text-left p-2.5 hover:bg-gray-50 transition-colors flex items-center justify-between cursor-pointer"
@@ -1003,10 +1166,14 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                   {ind.name}
                                 </span>
                                 <span className="text-xs text-gray-500 block">
-                                  {ind.posVertical === 'RESTAURANTE' ? 'Restaurante / mesas' : 'Retail / mostrador'}
+                                  {ind.posVertical === "RESTAURANTE"
+                                    ? "Restaurante / mesas"
+                                    : "Retail / mostrador"}
                                 </span>
                               </div>
-                              <span className="text-xs text-purple-700 font-medium">Elegir</span>
+                              <span className="text-xs text-purple-700 font-medium">
+                                Elegir
+                              </span>
                             </button>
                           ))
                         )}
@@ -1017,9 +1184,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div>
                     <div
                       className={`flex items-center justify-between p-3 rounded-lg border ${
-                        isIndustryLockedByOrg
-                          ? 'border-gray-200 bg-gray-50'
-                          : 'border-gray-200 bg-white'
+                        errors.industryId
+                          ? "border-rose-400 ring-1 ring-rose-400 bg-rose-50/30"
+                          : isIndustryLockedByOrg
+                            ? "border-gray-200 bg-gray-50"
+                            : "border-gray-200 bg-white"
                       }`}
                     >
                       <div>
@@ -1028,15 +1197,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             {selectedIndustry.name}
                           </span>
                           <span className="text-xs text-gray-500">
-                            · {selectedIndustry.posVertical === 'RESTAURANTE' ? 'Mesas y comandas' : 'Punto de venta mostrador (Retail)'}
+                            ·{" "}
+                            {selectedIndustry.posVertical === "RESTAURANTE"
+                              ? "Mesas y comandas"
+                              : "Punto de venta mostrador (Retail)"}
                           </span>
                         </div>
                         <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
                           {isIndustryLockedByOrg ? (
                             <>
-                              <LockSimple size={12} className="text-gray-500 shrink-0" />
+                              <LockSimple
+                                size={12}
+                                className="text-gray-500 shrink-0"
+                              />
                               <span>
-                                Rubro fijado por el grupo {selectedOrganization?.name}.
+                                Rubro fijado por el grupo{" "}
+                                {selectedOrganization?.name}.
                               </span>
                             </>
                           ) : (
@@ -1048,8 +1224,14 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         <button
                           type="button"
                           onClick={() => {
-                            setIndustryId('');
+                            setIndustryId("");
                             setIsIndustryDropdownOpen(true);
+                            if (errors.industryId) {
+                              setErrors((prev) => ({
+                                ...prev,
+                                industryId: "",
+                              }));
+                            }
                           }}
                           className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2"
                         >
@@ -1057,6 +1239,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         </button>
                       )}
                     </div>
+                    {errors.industryId && (
+                      <p className="text-xs text-rose-600 mt-1">
+                        {errors.industryId}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -1068,7 +1255,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   onClick={() => setShowAdvancedProfile(!showAdvancedProfile)}
                   className="text-xs text-gray-500 hover:text-gray-700 font-medium cursor-pointer"
                 >
-                  {showAdvancedProfile ? 'Ocultar ajuste de perfil' : 'Personalizar perfil del local (opcional)'}
+                  {showAdvancedProfile
+                    ? "Ocultar ajuste de perfil"
+                    : "Personalizar perfil del local (opcional)"}
                 </button>
 
                 {showAdvancedProfile && (
@@ -1077,8 +1266,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <input
                         type="radio"
                         name="salonProfileRadio"
-                        checked={salonProfile === 'RESTAURANTE'}
-                        onChange={() => setSalonProfile('RESTAURANTE')}
+                        checked={salonProfile === "RESTAURANTE"}
+                        onChange={() => setSalonProfile("RESTAURANTE")}
                         className="text-purple-700 focus:ring-purple-600"
                       />
                       <span className="text-xs font-semibold text-gray-900">
@@ -1089,8 +1278,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <input
                         type="radio"
                         name="salonProfileRadio"
-                        checked={salonProfile === 'TALLER'}
-                        onChange={() => setSalonProfile('TALLER')}
+                        checked={salonProfile === "TALLER"}
+                        onChange={() => setSalonProfile("TALLER")}
                         className="text-purple-700 focus:ring-purple-600"
                       />
                       <span className="text-xs font-semibold text-gray-900">
@@ -1113,7 +1302,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   Productos a contratar
                 </h3>
                 {errors.products && (
-                  <p className="text-xs text-rose-600 mb-2">{errors.products}</p>
+                  <p className="text-xs text-rose-600 mb-2">
+                    {errors.products}
+                  </p>
                 )}
 
                 <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
@@ -1126,8 +1317,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onChange={(e) => {
                           const next = e.target.checked;
                           setHasPOS(next);
-                          if (next && !posMonthlyFee) setPosMonthlyFee('45');
-                          if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                          if (next && !posMonthlyFee) setPosMonthlyFee("45");
+                          if (errors.products)
+                            setErrors((prev) => ({ ...prev, products: "" }));
                         }}
                         className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                       />
@@ -1136,14 +1328,17 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           Sistema POS
                         </span>
                         <span className="text-xs text-gray-500 block">
-                          Punto de venta para computadoras, navegadores y app móvil
+                          Punto de venta para computadoras, navegadores y app
+                          móvil
                         </span>
                       </div>
                     </label>
 
                     {hasPOS && (
                       <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                        <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                        <span className="text-xs text-gray-600 whitespace-nowrap">
+                          Tarifa mensual: US$
+                        </span>
                         <input
                           type="number"
                           step="0.01"
@@ -1166,9 +1361,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           onChange={(e) => {
                             const next = e.target.checked;
                             setHasCarteraCobro(next);
-                            if (next && !carteraMonthlyFee) setCarteraMonthlyFee('30');
+                            if (next && !carteraMonthlyFee)
+                              setCarteraMonthlyFee("30");
                             if (!next) setCarteraTrialEnabled(false);
-                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                            if (errors.products)
+                              setErrors((prev) => ({ ...prev, products: "" }));
                           }}
                           className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                         />
@@ -1177,20 +1374,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             Finanzas
                           </span>
                           <span className="text-xs text-gray-500 block">
-                            Cuentas por pagar, compras, gastos y cartera de crédito
+                            Cuentas por pagar, compras, gastos y cartera de
+                            crédito
                           </span>
                         </div>
                       </label>
 
                       {hasCarteraCobro && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                            Tarifa mensual: US$
+                          </span>
                           <input
                             type="number"
                             step="0.01"
                             min="0"
                             value={carteraMonthlyFee}
-                            onChange={(e) => setCarteraMonthlyFee(e.target.value)}
+                            onChange={(e) =>
+                              setCarteraMonthlyFee(e.target.value)
+                            }
                             className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                           />
                         </div>
@@ -1205,7 +1407,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               Empezar con prueba gratis
                             </span>
                             <span className="text-xs text-gray-500 block">
-                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                              No se cobra. Al terminar, si no paga, el producto
+                              se desactiva solo.
                             </span>
                           </div>
                           <button
@@ -1213,14 +1416,20 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             role="switch"
                             aria-checked={carteraTrialEnabled}
                             aria-label="Empezar Finanzas con prueba gratis"
-                            onClick={() => setCarteraTrialEnabled(!carteraTrialEnabled)}
+                            onClick={() =>
+                              setCarteraTrialEnabled(!carteraTrialEnabled)
+                            }
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                              carteraTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                              carteraTrialEnabled
+                                ? "bg-purple-700"
+                                : "bg-gray-200"
                             }`}
                           >
                             <span
                               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                carteraTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                                carteraTrialEnabled
+                                  ? "translate-x-6"
+                                  : "translate-x-1"
                               }`}
                             />
                           </button>
@@ -1228,22 +1437,29 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                         {carteraTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <span className="text-gray-700 font-medium">
+                              Días de prueba (1 a 30):
+                            </span>
                             <input
                               type="number"
                               min="1"
                               max="30"
                               value={carteraTrialDays}
-                              onChange={(e) => setCarteraTrialDays(e.target.value)}
+                              onChange={(e) =>
+                                setCarteraTrialDays(e.target.value)
+                              }
                               className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(carteraTrialDays) && (
                               <span className="text-amber-800 font-medium">
-                                Prueba gratis hasta {formatTrialEnd(carteraTrialDays)}
+                                Prueba gratis hasta{" "}
+                                {formatTrialEnd(carteraTrialDays)}
                               </span>
                             )}
                             {errors.carteraTrialDays && (
-                              <p className="w-full text-xs text-rose-600">{errors.carteraTrialDays}</p>
+                              <p className="w-full text-xs text-rose-600">
+                                {errors.carteraTrialDays}
+                              </p>
                             )}
                           </div>
                         )}
@@ -1261,9 +1477,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           onChange={(e) => {
                             const next = e.target.checked;
                             setHasDelivery(next);
-                            if (next && !deliveryMonthlyFee) setDeliveryMonthlyFee('35');
+                            if (next && !deliveryMonthlyFee)
+                              setDeliveryMonthlyFee("35");
                             if (!next) setDeliveryTrialEnabled(false);
-                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                            if (errors.products)
+                              setErrors((prev) => ({ ...prev, products: "" }));
                           }}
                           className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                         />
@@ -1272,20 +1490,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             Delivery
                           </span>
                           <span className="text-xs text-gray-500 block">
-                            Despacho de pedidos con motorizados propios o TrackDeli
+                            Despacho de pedidos con motorizados propios o
+                            TrackDeli
                           </span>
                         </div>
                       </label>
 
                       {hasDelivery && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                            Tarifa mensual: US$
+                          </span>
                           <input
                             type="number"
                             step="0.01"
                             min="0"
                             value={deliveryMonthlyFee}
-                            onChange={(e) => setDeliveryMonthlyFee(e.target.value)}
+                            onChange={(e) =>
+                              setDeliveryMonthlyFee(e.target.value)
+                            }
                             className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                           />
                         </div>
@@ -1300,7 +1523,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               Empezar con prueba gratis
                             </span>
                             <span className="text-xs text-gray-500 block">
-                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                              No se cobra. Al terminar, si no paga, el producto
+                              se desactiva solo.
                             </span>
                           </div>
                           <button
@@ -1308,14 +1532,20 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             role="switch"
                             aria-checked={deliveryTrialEnabled}
                             aria-label="Empezar Delivery con prueba gratis"
-                            onClick={() => setDeliveryTrialEnabled(!deliveryTrialEnabled)}
+                            onClick={() =>
+                              setDeliveryTrialEnabled(!deliveryTrialEnabled)
+                            }
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                              deliveryTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                              deliveryTrialEnabled
+                                ? "bg-purple-700"
+                                : "bg-gray-200"
                             }`}
                           >
                             <span
                               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                deliveryTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                                deliveryTrialEnabled
+                                  ? "translate-x-6"
+                                  : "translate-x-1"
                               }`}
                             />
                           </button>
@@ -1323,22 +1553,29 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                         {deliveryTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <span className="text-gray-700 font-medium">
+                              Días de prueba (1 a 30):
+                            </span>
                             <input
                               type="number"
                               min="1"
                               max="30"
                               value={deliveryTrialDays}
-                              onChange={(e) => setDeliveryTrialDays(e.target.value)}
+                              onChange={(e) =>
+                                setDeliveryTrialDays(e.target.value)
+                              }
                               className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(deliveryTrialDays) && (
                               <span className="text-amber-800 font-medium">
-                                Prueba gratis hasta {formatTrialEnd(deliveryTrialDays)}
+                                Prueba gratis hasta{" "}
+                                {formatTrialEnd(deliveryTrialDays)}
                               </span>
                             )}
                             {errors.deliveryTrialDays && (
-                              <p className="w-full text-xs text-rose-600">{errors.deliveryTrialDays}</p>
+                              <p className="w-full text-xs text-rose-600">
+                                {errors.deliveryTrialDays}
+                              </p>
                             )}
                           </div>
                         )}
@@ -1356,9 +1593,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           onChange={(e) => {
                             const next = e.target.checked;
                             setHasCitas(next);
-                            if (next && !citasMonthlyFee) setCitasMonthlyFee('25');
+                            if (next && !citasMonthlyFee)
+                              setCitasMonthlyFee("25");
                             if (!next) setCitasTrialEnabled(false);
-                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                            if (errors.products)
+                              setErrors((prev) => ({ ...prev, products: "" }));
                           }}
                           className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                         />
@@ -1374,7 +1613,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                       {hasCitas && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                            Tarifa mensual: US$
+                          </span>
                           <input
                             type="number"
                             step="0.01"
@@ -1395,7 +1636,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               Empezar con prueba gratis
                             </span>
                             <span className="text-xs text-gray-500 block">
-                              No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                              No se cobra. Al terminar, si no paga, el producto
+                              se desactiva solo.
                             </span>
                           </div>
                           <button
@@ -1403,14 +1645,20 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             role="switch"
                             aria-checked={citasTrialEnabled}
                             aria-label="Empezar Citas con prueba gratis"
-                            onClick={() => setCitasTrialEnabled(!citasTrialEnabled)}
+                            onClick={() =>
+                              setCitasTrialEnabled(!citasTrialEnabled)
+                            }
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                              citasTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                              citasTrialEnabled
+                                ? "bg-purple-700"
+                                : "bg-gray-200"
                             }`}
                           >
                             <span
                               className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                citasTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                                citasTrialEnabled
+                                  ? "translate-x-6"
+                                  : "translate-x-1"
                               }`}
                             />
                           </button>
@@ -1418,22 +1666,29 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                         {citasTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                            <span className="text-gray-700 font-medium">
+                              Días de prueba (1 a 30):
+                            </span>
                             <input
                               type="number"
                               min="1"
                               max="30"
                               value={citasTrialDays}
-                              onChange={(e) => setCitasTrialDays(e.target.value)}
+                              onChange={(e) =>
+                                setCitasTrialDays(e.target.value)
+                              }
                               className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(citasTrialDays) && (
                               <span className="text-amber-800 font-medium">
-                                Prueba gratis hasta {formatTrialEnd(citasTrialDays)}
+                                Prueba gratis hasta{" "}
+                                {formatTrialEnd(citasTrialDays)}
                               </span>
                             )}
                             {errors.citasTrialDays && (
-                              <p className="w-full text-xs text-rose-600">{errors.citasTrialDays}</p>
+                              <p className="w-full text-xs text-rose-600">
+                                {errors.citasTrialDays}
+                              </p>
                             )}
                           </div>
                         )}
@@ -1451,9 +1706,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           onChange={(e) => {
                             const next = e.target.checked;
                             setHasPreventa(next);
-                            if (next && !preventaMonthlyFee) setPreventaMonthlyFee('30');
+                            if (next && !preventaMonthlyFee)
+                              setPreventaMonthlyFee("30");
                             if (!next) setPreventaTrialEnabled(false);
-                            if (errors.products) setErrors((prev) => ({ ...prev, products: '' }));
+                            if (errors.products)
+                              setErrors((prev) => ({ ...prev, products: "" }));
                           }}
                           className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                         />
@@ -1462,20 +1719,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             Preventa
                           </span>
                           <span className="text-xs text-gray-500 block">
-                            Vendedores de ruta que levantan pedidos desde el teléfono
+                            Vendedores de ruta que levantan pedidos desde el
+                            teléfono
                           </span>
                         </div>
                       </label>
 
                       {hasPreventa && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">Tarifa mensual: US$</span>
+                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                            Tarifa mensual: US$
+                          </span>
                           <input
                             type="number"
                             step="0.01"
                             min="0"
                             value={preventaMonthlyFee}
-                            onChange={(e) => setPreventaMonthlyFee(e.target.value)}
+                            onChange={(e) =>
+                              setPreventaMonthlyFee(e.target.value)
+                            }
                             className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                           />
                         </div>
@@ -1494,11 +1756,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               min="1"
                               max="4"
                               value={maxRouteSellers}
-                              onChange={(e) => setMaxRouteSellers(e.target.value)}
+                              onChange={(e) =>
+                                setMaxRouteSellers(e.target.value)
+                              }
                               className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                             />
                             {errors.maxRouteSellers && (
-                              <p className="text-xs text-rose-600 mt-1">{errors.maxRouteSellers}</p>
+                              <p className="text-xs text-rose-600 mt-1">
+                                {errors.maxRouteSellers}
+                              </p>
                             )}
                           </div>
 
@@ -1509,22 +1775,26 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             <div className="flex flex-wrap gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => setPreventaBillingMode('OWN_PERIOD')}
+                                onClick={() =>
+                                  setPreventaBillingMode("OWN_PERIOD")
+                                }
                                 className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                                  preventaBillingMode === 'OWN_PERIOD'
-                                    ? 'border-purple-700 bg-purple-50 text-purple-900'
-                                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                  preventaBillingMode === "OWN_PERIOD"
+                                    ? "border-purple-700 bg-purple-50 text-purple-900"
+                                    : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                               >
                                 Con su propia fecha
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setPreventaBillingMode('WITH_MEMBERSHIP')}
+                                onClick={() =>
+                                  setPreventaBillingMode("WITH_MEMBERSHIP")
+                                }
                                 className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                                  preventaBillingMode === 'WITH_MEMBERSHIP'
-                                    ? 'border-purple-700 bg-purple-50 text-purple-900'
-                                    : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                                  preventaBillingMode === "WITH_MEMBERSHIP"
+                                    ? "border-purple-700 bg-purple-50 text-purple-900"
+                                    : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
                                 }`}
                               >
                                 Junto con la membresía
@@ -1540,7 +1810,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                 Empezar con prueba gratis
                               </span>
                               <span className="text-xs text-gray-500 block">
-                                No se cobra. Al terminar, si no paga, el producto se desactiva solo.
+                                No se cobra. Al terminar, si no paga, el
+                                producto se desactiva solo.
                               </span>
                             </div>
                             <button
@@ -1548,14 +1819,20 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               role="switch"
                               aria-checked={preventaTrialEnabled}
                               aria-label="Empezar Preventa con prueba gratis"
-                              onClick={() => setPreventaTrialEnabled(!preventaTrialEnabled)}
+                              onClick={() =>
+                                setPreventaTrialEnabled(!preventaTrialEnabled)
+                              }
                               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                                preventaTrialEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                                preventaTrialEnabled
+                                  ? "bg-purple-700"
+                                  : "bg-gray-200"
                               }`}
                             >
                               <span
                                 className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                                  preventaTrialEnabled ? 'translate-x-6' : 'translate-x-1'
+                                  preventaTrialEnabled
+                                    ? "translate-x-6"
+                                    : "translate-x-1"
                                 }`}
                               />
                             </button>
@@ -1563,22 +1840,29 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                           {preventaTrialEnabled && (
                             <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                              <span className="text-gray-700 font-medium">Días de prueba (1 a 30):</span>
+                              <span className="text-gray-700 font-medium">
+                                Días de prueba (1 a 30):
+                              </span>
                               <input
                                 type="number"
                                 min="1"
                                 max="30"
                                 value={preventaTrialDays}
-                                onChange={(e) => setPreventaTrialDays(e.target.value)}
+                                onChange={(e) =>
+                                  setPreventaTrialDays(e.target.value)
+                                }
                                 className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
                               />
                               {formatTrialEnd(preventaTrialDays) && (
                                 <span className="text-amber-800 font-medium">
-                                  Prueba gratis hasta {formatTrialEnd(preventaTrialDays)}
+                                  Prueba gratis hasta{" "}
+                                  {formatTrialEnd(preventaTrialDays)}
                                 </span>
                               )}
                               {errors.preventaTrialDays && (
-                                <p className="w-full text-xs text-rose-600">{errors.preventaTrialDays}</p>
+                                <p className="w-full text-xs text-rose-600">
+                                  {errors.preventaTrialDays}
+                                </p>
                               )}
                             </div>
                           )}
@@ -1601,7 +1885,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         Control de lotes y vencimientos
                       </span>
                       <span className="text-xs text-gray-500 block">
-                        Seguimiento de números de lote y fecha de vencimiento en inventario
+                        Seguimiento de números de lote y fecha de vencimiento en
+                        inventario
                       </span>
                     </div>
                     <button
@@ -1610,12 +1895,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       aria-checked={tracksBatches}
                       onClick={() => setTracksBatches(!tracksBatches)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        tracksBatches ? 'bg-purple-700' : 'bg-gray-200'
+                        tracksBatches ? "bg-purple-700" : "bg-gray-200"
                       }`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          tracksBatches ? 'translate-x-6' : 'translate-x-1'
+                          tracksBatches ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
                     </button>
@@ -1627,7 +1912,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         Precio de etiqueta
                       </span>
                       <span className="text-xs text-gray-500 block">
-                        Mostrar precio tachado y porcentaje de descuento en tickets
+                        Mostrar precio tachado y porcentaje de descuento en
+                        tickets
                       </span>
                     </div>
                     <button
@@ -1636,12 +1922,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       aria-checked={useListPrice}
                       onClick={() => setUseListPrice(!useListPrice)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        useListPrice ? 'bg-purple-700' : 'bg-gray-200'
+                        useListPrice ? "bg-purple-700" : "bg-gray-200"
                       }`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          useListPrice ? 'translate-x-6' : 'translate-x-1'
+                          useListPrice ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
                     </button>
@@ -1665,24 +1951,24 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   {(
                     [
                       {
-                        key: 'MEMBRESIA_MENSUAL',
-                        title: 'Membresía mensual',
-                        desc: 'Suscripción mes a mes con prueba gratis o cobro inicial de mensualidad.',
+                        key: "MEMBRESIA_MENSUAL",
+                        title: "Membresía mensual",
+                        desc: "Suscripción mes a mes con prueba gratis o cobro inicial de mensualidad.",
                       },
                       {
-                        key: 'PAGO_UNICO_SISTEMA',
-                        title: 'Solo sistema (pago único)',
-                        desc: 'Licencia del software sin equipos incluidos.',
+                        key: "PAGO_UNICO_SISTEMA",
+                        title: "Solo sistema (pago único)",
+                        desc: "Licencia del software sin equipos incluidos.",
                       },
                       {
-                        key: 'COMBO_COMPLETO',
-                        title: 'Combo completo (pago único)',
-                        desc: 'Computadora, monitor, impresora 80 mm, gaveta y lector de barra.',
+                        key: "COMBO_COMPLETO",
+                        title: "Combo completo (pago único)",
+                        desc: "Computadora, monitor, impresora 80 mm, gaveta y lector de barra.",
                       },
                       {
-                        key: 'COMBO_PARCIAL',
-                        title: 'Combo parcial',
-                        desc: 'Piezas de equipo seleccionadas individualmente.',
+                        key: "COMBO_PARCIAL",
+                        title: "Combo parcial",
+                        desc: "Piezas de equipo seleccionadas individualmente.",
                       },
                     ] as const
                   ).map((opt) => (
@@ -1690,8 +1976,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       key={opt.key}
                       className={`flex items-start gap-3 p-3 rounded-lg border transition-all cursor-pointer ${
                         saleModality === opt.key
-                          ? 'border-purple-700 bg-purple-50/20 ring-1 ring-purple-700'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
+                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
+                          : "border-gray-200 hover:border-gray-300 bg-white"
                       }`}
                     >
                       <input
@@ -1715,7 +2001,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
               </div>
 
               {/* OPCIÓN A: MEMBRESÍA MENSUAL */}
-              {saleModality === 'MEMBRESIA_MENSUAL' && (
+              {saleModality === "MEMBRESIA_MENSUAL" && (
                 <div className="space-y-4 pt-4 border-t border-gray-100">
                   <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
                     Inicio de la membresía
@@ -1723,16 +2009,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label
                       className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
-                        startType === 'TRIAL'
-                          ? 'border-purple-700 bg-purple-50/20 ring-1 ring-purple-700'
-                          : 'border-gray-200 bg-white'
+                        startType === "TRIAL"
+                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
+                          : "border-gray-200 bg-white"
                       }`}
                     >
                       <input
                         type="radio"
                         name="startTypeRadio"
-                        checked={startType === 'TRIAL'}
-                        onChange={() => setStartType('TRIAL')}
+                        checked={startType === "TRIAL"}
+                        onChange={() => setStartType("TRIAL")}
                         className="text-purple-700 focus:ring-purple-600"
                       />
                       <span className="text-xs font-semibold text-gray-900">
@@ -1742,18 +2028,19 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                     <label
                       className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
-                        startType === 'PAID'
-                          ? 'border-purple-700 bg-purple-50/20 ring-1 ring-purple-700'
-                          : 'border-gray-200 bg-white'
+                        startType === "PAID"
+                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
+                          : "border-gray-200 bg-white"
                       }`}
                     >
                       <input
                         type="radio"
                         name="startTypeRadio"
-                        checked={startType === 'PAID'}
+                        checked={startType === "PAID"}
                         onChange={() => {
-                          setStartType('PAID');
-                          if (totalMonthlyFee > 0) setInitialPaidAmount(totalMonthlyFee.toFixed(2));
+                          setStartType("PAID");
+                          if (totalMonthlyFee > 0)
+                            setInitialPaidAmount(totalMonthlyFee.toFixed(2));
                         }}
                         className="text-purple-700 focus:ring-purple-600"
                       />
@@ -1763,15 +2050,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                     </label>
                   </div>
 
-                  {startType === 'TRIAL' ? (
+                  {startType === "TRIAL" ? (
                     <div className="space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
                       <div className="flex items-center gap-4 text-xs">
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type="radio"
                             name="trialUnitRadio"
-                            checked={trialUnit === 'HOURS'}
-                            onChange={() => setTrialUnit('HOURS')}
+                            checked={trialUnit === "HOURS"}
+                            onChange={() => setTrialUnit("HOURS")}
                             className="text-purple-700"
                           />
                           <span>En horas</span>
@@ -1780,8 +2067,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           <input
                             type="radio"
                             name="trialUnitRadio"
-                            checked={trialUnit === 'DAYS'}
-                            onChange={() => setTrialUnit('DAYS')}
+                            checked={trialUnit === "DAYS"}
+                            onChange={() => setTrialUnit("DAYS")}
                             className="text-purple-700"
                           />
                           <span>En días</span>
@@ -1792,13 +2079,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         <input
                           type="number"
                           min="1"
-                          value={customTrialDuration || (trialUnit === 'HOURS' ? trialHoursPreset : trialDaysPreset)}
-                          onChange={(e) => setCustomTrialDuration(e.target.value)}
-                          placeholder={trialUnit === 'HOURS' ? '24' : '15'}
+                          value={
+                            customTrialDuration ||
+                            (trialUnit === "HOURS"
+                              ? trialHoursPreset
+                              : trialDaysPreset)
+                          }
+                          onChange={(e) =>
+                            setCustomTrialDuration(e.target.value)
+                          }
+                          placeholder={trialUnit === "HOURS" ? "24" : "15"}
                           className="w-24 h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 font-semibold"
                         />
                         <span className="text-xs text-gray-600">
-                          {trialUnit === 'HOURS' ? 'horas de prueba para POS' : 'días de prueba'}
+                          {trialUnit === "HOURS"
+                            ? "horas de prueba para POS"
+                            : "días de prueba"}
                         </span>
                       </div>
                     </div>
@@ -1817,15 +2113,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             onChange={(e) => {
                               setInitialPaidAmount(e.target.value);
                               if (errors.initialPaidAmount) {
-                                setErrors((prev) => ({ ...prev, initialPaidAmount: '' }));
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  initialPaidAmount: "",
+                                }));
                               }
                             }}
                             className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-white font-semibold text-gray-900 ${
-                              errors.initialPaidAmount ? 'border-rose-400' : 'border-gray-300'
+                              errors.initialPaidAmount
+                                ? "border-rose-400"
+                                : "border-gray-300"
                             }`}
                           />
                           {errors.initialPaidAmount && (
-                            <p className="text-xs text-rose-600 mt-1">{errors.initialPaidAmount}</p>
+                            <p className="text-xs text-rose-600 mt-1">
+                              {errors.initialPaidAmount}
+                            </p>
                           )}
                         </div>
 
@@ -1835,7 +2138,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           </label>
                           <select
                             value={initialPaymentMethod}
-                            onChange={(e) => setInitialPaymentMethod(e.target.value)}
+                            onChange={(e) =>
+                              setInitialPaymentMethod(e.target.value)
+                            }
                             className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
                           >
                             {PAYMENT_METHODS.map((m) => (
@@ -1865,7 +2170,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           <input
                             type="file"
                             accept="image/*,.pdf"
-                            onChange={(e) => setInitialProofFile(e.target.files?.[0] || null)}
+                            onChange={(e) =>
+                              setInitialProofFile(e.target.files?.[0] || null)
+                            }
                             className="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300"
                           />
                         </div>
@@ -1876,7 +2183,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
               )}
 
               {/* OPCIÓN B, C, D: PAGO ÚNICO / COMBOS */}
-              {saleModality !== 'MEMBRESIA_MENSUAL' && (
+              {saleModality !== "MEMBRESIA_MENSUAL" && (
                 <div className="space-y-5 pt-4 border-t border-gray-100">
                   {/* Precio y forma de pago */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1887,7 +2194,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <div className="flex items-center gap-2">
                         <select
                           value={commercialCurrency}
-                          onChange={(e) => setCommercialCurrency(e.target.value as 'USD' | 'NIO')}
+                          onChange={(e) =>
+                            setCommercialCurrency(
+                              e.target.value as "USD" | "NIO",
+                            )
+                          }
                           className="w-20 h-9 px-2 rounded-lg border border-gray-300 text-xs bg-white font-bold text-gray-900"
                         >
                           <option value="USD">USD</option>
@@ -1897,25 +2208,36 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           type="number"
                           step="0.01"
                           min="0"
-                          disabled={saleModality === 'COMBO_PARCIAL'}
+                          disabled={saleModality === "COMBO_PARCIAL"}
                           value={commercialTotalPrice}
                           onChange={(e) => {
                             setCommercialTotalPrice(e.target.value);
                             if (errors.commercialTotalPrice) {
-                              setErrors((prev) => ({ ...prev, commercialTotalPrice: '' }));
+                              setErrors((prev) => ({
+                                ...prev,
+                                commercialTotalPrice: "",
+                              }));
                             }
                           }}
                           className={`flex-1 h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 font-semibold ${
-                            errors.commercialTotalPrice ? 'border-rose-400' : 'border-gray-300'
+                            errors.commercialTotalPrice
+                              ? "border-rose-400"
+                              : "border-gray-300"
                           }`}
                         />
                       </div>
                       {errors.commercialTotalPrice ? (
-                        <p className="text-xs text-rose-600 mt-1">{errors.commercialTotalPrice}</p>
-                      ) : saleModality === 'COMBO_PARCIAL' ? (
-                        <p className="text-xs text-gray-500 mt-1">Suma de las piezas seleccionadas abajo.</p>
+                        <p className="text-xs text-rose-600 mt-1">
+                          {errors.commercialTotalPrice}
+                        </p>
+                      ) : saleModality === "COMBO_PARCIAL" ? (
+                        <p className="text-xs text-gray-500 mt-1">
+                          Suma de las piezas seleccionadas abajo.
+                        </p>
                       ) : (
-                        <p className="text-xs text-gray-500 mt-1">Precio sugerido, editable.</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Precio sugerido, editable.
+                        </p>
                       )}
                     </div>
 
@@ -1926,16 +2248,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <div className="grid grid-cols-2 gap-2 h-9">
                         <label
                           className={`flex items-center justify-center gap-1.5 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            commercialPaymentType === 'CONTADO'
-                              ? 'border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700'
-                              : 'border-gray-200 text-gray-600 bg-white'
+                            commercialPaymentType === "CONTADO"
+                              ? "border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700"
+                              : "border-gray-200 text-gray-600 bg-white"
                           }`}
                         >
                           <input
                             type="radio"
                             name="commercialPaymentTypeRadio"
-                            checked={commercialPaymentType === 'CONTADO'}
-                            onChange={() => setCommercialPaymentType('CONTADO')}
+                            checked={commercialPaymentType === "CONTADO"}
+                            onChange={() => setCommercialPaymentType("CONTADO")}
                             className="sr-only"
                           />
                           <span>Contado</span>
@@ -1943,16 +2265,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                         <label
                           className={`flex items-center justify-center gap-1.5 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                            commercialPaymentType === 'CREDITO'
-                              ? 'border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700'
-                              : 'border-gray-200 text-gray-600 bg-white'
+                            commercialPaymentType === "CREDITO"
+                              ? "border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700"
+                              : "border-gray-200 text-gray-600 bg-white"
                           }`}
                         >
                           <input
                             type="radio"
                             name="commercialPaymentTypeRadio"
-                            checked={commercialPaymentType === 'CREDITO'}
-                            onChange={() => setCommercialPaymentType('CREDITO')}
+                            checked={commercialPaymentType === "CREDITO"}
+                            onChange={() => setCommercialPaymentType("CREDITO")}
                             className="sr-only"
                           />
                           <span>Crédito</span>
@@ -1962,7 +2284,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   </div>
 
                   {/* Si es crédito: prima y cuotas */}
-                  {commercialPaymentType === 'CREDITO' && (
+                  {commercialPaymentType === "CREDITO" && (
                     <div className="p-3.5 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
@@ -1971,7 +2293,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           </label>
                           <div className="relative">
                             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
-                              {commercialCurrency === 'USD' ? '$' : 'C$'}
+                              {commercialCurrency === "USD" ? "$" : "C$"}
                             </span>
                             <input
                               type="number"
@@ -1982,16 +2304,23 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                 setCommercialDownPayment(e.target.value);
                                 setCommercialPaidTodayAmount(e.target.value);
                                 if (errors.commercialDownPayment) {
-                                  setErrors((prev) => ({ ...prev, commercialDownPayment: '' }));
+                                  setErrors((prev) => ({
+                                    ...prev,
+                                    commercialDownPayment: "",
+                                  }));
                                 }
                               }}
                               className="w-full h-9 pl-7 pr-3 rounded-lg border border-gray-300 text-xs bg-white font-semibold text-gray-900"
                             />
                           </div>
                           {errors.commercialDownPayment ? (
-                            <p className="text-xs text-rose-600 mt-1">{errors.commercialDownPayment}</p>
+                            <p className="text-xs text-rose-600 mt-1">
+                              {errors.commercialDownPayment}
+                            </p>
                           ) : (
-                            <p className="text-xs text-gray-500 mt-0.5">Sugerido 50 %, editable.</p>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              Sugerido 50 %, editable.
+                            </p>
                           )}
                         </div>
 
@@ -2001,7 +2330,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           </label>
                           <select
                             value={commercialInstallmentsCount}
-                            onChange={(e) => setCommercialInstallmentsCount(Number(e.target.value))}
+                            onChange={(e) =>
+                              setCommercialInstallmentsCount(
+                                Number(e.target.value),
+                              )
+                            }
                             className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 font-semibold"
                           >
                             <option value={1}>1 cuota mensual</option>
@@ -2022,9 +2355,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             <table className="w-full text-xs text-left">
                               <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
                                 <tr>
-                                  <th className="py-1.5 px-3 font-semibold">Cuota</th>
-                                  <th className="py-1.5 px-3 font-semibold">Vencimiento</th>
-                                  <th className="py-1.5 px-3 font-semibold text-right">Monto</th>
+                                  <th className="py-1.5 px-3 font-semibold">
+                                    Cuota
+                                  </th>
+                                  <th className="py-1.5 px-3 font-semibold">
+                                    Vencimiento
+                                  </th>
+                                  <th className="py-1.5 px-3 font-semibold text-right">
+                                    Monto
+                                  </th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-gray-100">
@@ -2037,7 +2376,10 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                       {inst.dueDateStr}
                                     </td>
                                     <td className="py-1.5 px-3 text-right font-mono font-semibold text-gray-900">
-                                      {commercialCurrency === 'USD' ? '$' : 'C$'} {inst.amount}
+                                      {commercialCurrency === "USD"
+                                        ? "$"
+                                        : "C$"}{" "}
+                                      {inst.amount}
                                     </td>
                                   </tr>
                                 ))}
@@ -2067,15 +2409,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           onChange={(e) => {
                             setCommercialPaidTodayAmount(e.target.value);
                             if (errors.commercialPaidTodayAmount) {
-                              setErrors((prev) => ({ ...prev, commercialPaidTodayAmount: '' }));
+                              setErrors((prev) => ({
+                                ...prev,
+                                commercialPaidTodayAmount: "",
+                              }));
                             }
                           }}
                           className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-white font-semibold text-gray-900 ${
-                            errors.commercialPaidTodayAmount ? 'border-rose-400' : 'border-gray-300'
+                            errors.commercialPaidTodayAmount
+                              ? "border-rose-400"
+                              : "border-gray-300"
                           }`}
                         />
                         {errors.commercialPaidTodayAmount && (
-                          <p className="text-xs text-rose-600 mt-1">{errors.commercialPaidTodayAmount}</p>
+                          <p className="text-xs text-rose-600 mt-1">
+                            {errors.commercialPaidTodayAmount}
+                          </p>
                         )}
                       </div>
 
@@ -2085,7 +2434,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         </label>
                         <select
                           value={commercialPaymentMethod}
-                          onChange={(e) => setCommercialPaymentMethod(e.target.value)}
+                          onChange={(e) =>
+                            setCommercialPaymentMethod(e.target.value)
+                          }
                           className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
                         >
                           {PAYMENT_METHODS.map((m) => (
@@ -2115,7 +2466,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         <input
                           type="text"
                           value={commercialReferenceNumber}
-                          onChange={(e) => setCommercialReferenceNumber(e.target.value)}
+                          onChange={(e) =>
+                            setCommercialReferenceNumber(e.target.value)
+                          }
                           placeholder="Ej. Depósito #10492"
                           className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
                         />
@@ -2124,13 +2477,14 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   </div>
 
                   {/* Equipo entregado en combos */}
-                  {(saleModality === 'COMBO_COMPLETO' || saleModality === 'COMBO_PARCIAL') && (
+                  {(saleModality === "COMBO_COMPLETO" ||
+                    saleModality === "COMBO_PARCIAL") && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-gray-900 uppercase tracking-wider block">
                           Equipo entregado
                         </span>
-                        {saleModality === 'COMBO_PARCIAL' && (
+                        {saleModality === "COMBO_PARCIAL" && (
                           <button
                             type="button"
                             onClick={() => {
@@ -2139,11 +2493,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                 ...partialPieces,
                                 {
                                   id: newId,
-                                  equipmentType: 'OTRO',
-                                  name: 'Pieza adicional',
+                                  equipmentType: "OTRO",
+                                  name: "Pieza adicional",
                                   price: 50,
                                   selected: true,
-                                  serialNumber: '',
+                                  serialNumber: "",
                                 },
                               ]);
                             }}
@@ -2155,7 +2509,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         )}
                       </div>
 
-                      {saleModality === 'COMBO_COMPLETO' ? (
+                      {saleModality === "COMBO_COMPLETO" ? (
                         <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
                           {comboPieces.map((p, idx) => (
                             <div
@@ -2173,7 +2527,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                   }}
                                   className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
                                 />
-                                <span className={`text-xs ${p.selected ? 'font-semibold text-gray-900' : 'text-gray-400'}`}>
+                                <span
+                                  className={`text-xs ${p.selected ? "font-semibold text-gray-900" : "text-gray-400"}`}
+                                >
                                   {p.name}
                                 </span>
                               </label>
@@ -2181,7 +2537,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                               {p.selected && (
                                 <input
                                   type="text"
-                                  value={p.serialNumber || ''}
+                                  value={p.serialNumber || ""}
                                   onChange={(e) => {
                                     const next = [...comboPieces];
                                     next[idx].serialNumber = e.target.value;
@@ -2226,14 +2582,17 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                               <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-1">
-                                  <span className="text-xs text-gray-400">$</span>
+                                  <span className="text-xs text-gray-400">
+                                    $
+                                  </span>
                                   <input
                                     type="number"
                                     min="0"
                                     value={p.price ?? 0}
                                     onChange={(e) => {
                                       const next = [...partialPieces];
-                                      next[idx].price = Number(e.target.value) || 0;
+                                      next[idx].price =
+                                        Number(e.target.value) || 0;
                                       setPartialPieces(next);
                                     }}
                                     className="w-20 h-7 px-1.5 rounded border border-gray-200 text-xs font-mono text-gray-900"
@@ -2241,7 +2600,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                 </div>
                                 <input
                                   type="text"
-                                  value={p.serialNumber || ''}
+                                  value={p.serialNumber || ""}
                                   onChange={(e) => {
                                     const next = [...partialPieces];
                                     next[idx].serialNumber = e.target.value;
@@ -2254,7 +2613,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      setPartialPieces(partialPieces.filter((_, i) => i !== idx));
+                                      setPartialPieces(
+                                        partialPieces.filter(
+                                          (_, i) => i !== idx,
+                                        ),
+                                      );
                                     }}
                                     className="text-gray-400 hover:text-rose-600 p-1 cursor-pointer"
                                   >
@@ -2273,39 +2636,54 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <p className="text-gray-700">
-                        Incluye <strong>{maintenanceFreeMonths} meses</strong> de mantenimiento. Desde el mes{' '}
-                        {maintenanceFreeMonths + 1} se cobran{' '}
-                        <strong>C$ {maintenanceMonthlyNio} al mes</strong> (desde el{' '}
-                        {maintenanceStartDateStr}).
+                        Incluye <strong>{maintenanceFreeMonths} meses</strong>{" "}
+                        de mantenimiento. Desde el mes{" "}
+                        {maintenanceFreeMonths + 1} se cobran{" "}
+                        <strong>C$ {maintenanceMonthlyNio} al mes</strong>{" "}
+                        (desde el {maintenanceStartDateStr}).
                       </p>
                       <button
                         type="button"
-                        onClick={() => setShowEditMaintenance(!showEditMaintenance)}
+                        onClick={() =>
+                          setShowEditMaintenance(!showEditMaintenance)
+                        }
                         className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2 shrink-0 ml-2"
                       >
-                        {showEditMaintenance ? 'Cerrar' : 'Cambiar monto'}
+                        {showEditMaintenance ? "Cerrar" : "Cambiar monto"}
                       </button>
                     </div>
 
                     {showEditMaintenance && (
                       <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-200 text-xs">
                         <div>
-                          <label className="block text-gray-600 mb-1">Meses de mantenimiento incluidos</label>
+                          <label className="block text-gray-600 mb-1">
+                            Meses de mantenimiento incluidos
+                          </label>
                           <input
                             type="number"
                             min="0"
                             value={maintenanceFreeMonths}
-                            onChange={(e) => setMaintenanceFreeMonths(Number(e.target.value) || 0)}
+                            onChange={(e) =>
+                              setMaintenanceFreeMonths(
+                                Number(e.target.value) || 0,
+                              )
+                            }
                             className="w-full h-8 px-2 rounded border border-gray-300 text-xs bg-white text-gray-900"
                           />
                         </div>
                         <div>
-                          <label className="block text-gray-600 mb-1">Cuota mensual en córdobas (NIO)</label>
+                          <label className="block text-gray-600 mb-1">
+                            Cuota mensual en córdobas (NIO)
+                          </label>
                           <input
                             type="number"
                             min="0"
                             value={maintenanceMonthlyNio}
-                            onChange={(e) => setMaintenanceMonthlyNio(Number(e.target.value) || 0)}
+                            onChange={(e) =>
+                              setMaintenanceMonthlyNio(
+                                Number(e.target.value) || 0,
+                              )
+                            }
                             className="w-full h-8 px-2 rounded border border-gray-300 text-xs bg-white text-gray-900"
                           />
                         </div>
@@ -2342,7 +2720,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <input
                         type="checkbox"
                         checked={isUnlimitedDevices}
-                        onChange={(e) => setIsUnlimitedDevices(e.target.checked)}
+                        onChange={(e) =>
+                          setIsUnlimitedDevices(e.target.checked)
+                        }
                         className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-3.5 h-3.5"
                       />
                       <span>Ilimitado</span>
@@ -2351,11 +2731,13 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       type="number"
                       min="1"
                       disabled={isUnlimitedDevices}
-                      value={isUnlimitedDevices ? '' : maxDevices}
+                      value={isUnlimitedDevices ? "" : maxDevices}
                       onChange={(e) => setMaxDevices(e.target.value)}
-                      placeholder={isUnlimitedDevices ? 'Sin límite' : '1'}
+                      placeholder={isUnlimitedDevices ? "Sin límite" : "1"}
                       className={`w-20 h-8 px-2 rounded-lg border text-xs text-gray-900 font-semibold ${
-                        isUnlimitedDevices ? 'bg-gray-100 text-gray-400 border-gray-200' : 'bg-white border-gray-300'
+                        isUnlimitedDevices
+                          ? "bg-gray-100 text-gray-400 border-gray-200"
+                          : "bg-white border-gray-300"
                       }`}
                     />
                   </div>
@@ -2368,7 +2750,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       Cupo de navegadores (web)
                     </span>
                     <span className="text-xs text-gray-500 block">
-                      Número máximo de navegadores web autorizados para este negocio.
+                      Número máximo de navegadores web autorizados para este
+                      negocio.
                     </span>
                   </div>
                   <div className="flex items-center gap-3 self-end sm:self-auto">
@@ -2376,7 +2759,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       <input
                         type="checkbox"
                         checked={isUnlimitedWebDevices}
-                        onChange={(e) => setIsUnlimitedWebDevices(e.target.checked)}
+                        onChange={(e) =>
+                          setIsUnlimitedWebDevices(e.target.checked)
+                        }
                         className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-3.5 h-3.5"
                       />
                       <span>Ilimitado</span>
@@ -2385,11 +2770,13 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       type="number"
                       min="1"
                       disabled={isUnlimitedWebDevices}
-                      value={isUnlimitedWebDevices ? '' : maxWebDevices}
+                      value={isUnlimitedWebDevices ? "" : maxWebDevices}
                       onChange={(e) => setMaxWebDevices(e.target.value)}
-                      placeholder={isUnlimitedWebDevices ? 'Sin límite' : '2'}
+                      placeholder={isUnlimitedWebDevices ? "Sin límite" : "2"}
                       className={`w-20 h-8 px-2 rounded-lg border text-xs text-gray-900 font-semibold ${
-                        isUnlimitedWebDevices ? 'bg-gray-100 text-gray-400 border-gray-200' : 'bg-white border-gray-300'
+                        isUnlimitedWebDevices
+                          ? "bg-gray-100 text-gray-400 border-gray-200"
+                          : "bg-white border-gray-300"
                       }`}
                     />
                   </div>
@@ -2424,7 +2811,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       Acceso web admin básico
                     </span>
                     <span className="text-xs text-gray-500 block">
-                      Panel web para que el encargado gestione catálogo y reportes.
+                      Panel web para que el encargado gestione catálogo y
+                      reportes.
                     </span>
                   </div>
                   <button
@@ -2437,12 +2825,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       if (!next) setWebBillingEnabled(false);
                     }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                      webAdminEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                      webAdminEnabled ? "bg-purple-700" : "bg-gray-200"
                     }`}
                   >
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                        webAdminEnabled ? 'translate-x-6' : 'translate-x-1'
+                        webAdminEnabled ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
                   </button>
@@ -2456,7 +2844,8 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         Facturación desde navegador web
                       </span>
                       <span className="text-xs text-gray-500 block">
-                        Permite cobrar y emitir comprobantes directamente desde la web.
+                        Permite cobrar y emitir comprobantes directamente desde
+                        la web.
                       </span>
                     </div>
                     <button
@@ -2466,12 +2855,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       disabled={!webAdminEnabled}
                       onClick={() => setWebBillingEnabled(!webBillingEnabled)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-40 ${
-                        webBillingEnabled ? 'bg-purple-700' : 'bg-gray-200'
+                        webBillingEnabled ? "bg-purple-700" : "bg-gray-200"
                       }`}
                     >
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          webBillingEnabled ? 'translate-x-6' : 'translate-x-1'
+                          webBillingEnabled ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
                     </button>
@@ -2487,7 +2876,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         step="0.01"
                         min="0"
                         value={webBillingMonthlyUsd}
-                        onChange={(e) => setWebBillingMonthlyUsd(e.target.value)}
+                        onChange={(e) =>
+                          setWebBillingMonthlyUsd(e.target.value)
+                        }
                         placeholder="Ej. 15.00"
                         className="w-full h-8 px-2 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
                       />
@@ -2506,23 +2897,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
               {/* Datos del primer encargado */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                  {isBranchOfGroup ? 'Acceso inicial a la sucursal' : 'Primer encargado del negocio'}
+                  {isBranchOfGroup
+                    ? "Acceso inicial a la sucursal"
+                    : "Primer encargado del negocio"}
                 </h3>
 
                 {isBranchOfGroup && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                        encargadoMode === 'NEW'
-                          ? 'border-purple-600 bg-purple-50/40'
-                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                        encargadoMode === "NEW"
+                          ? "border-purple-600 bg-purple-50/40"
+                          : "border-gray-200 bg-white hover:bg-gray-50"
                       }`}
                     >
                       <input
                         type="radio"
                         name="encargadoMode"
-                        checked={encargadoMode === 'NEW'}
-                        onChange={() => setEncargadoMode('NEW')}
+                        checked={encargadoMode === "NEW"}
+                        onChange={() => setEncargadoMode("NEW")}
                         className="mt-0.5 text-purple-700 focus:ring-purple-600"
                       />
                       <div>
@@ -2530,29 +2923,30 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           Crear un encargado nuevo
                         </span>
                         <span className="text-xs text-gray-500 block mt-0.5">
-                          Tendrá su propio usuario y contraseña para esta sucursal.
+                          Tendrá su propio usuario y contraseña para esta
+                          sucursal.
                         </span>
                       </div>
                     </label>
 
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
-                        encargadoMode === 'OWNERS_ONLY'
-                          ? 'border-purple-600 bg-purple-50/40'
-                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                        encargadoMode === "OWNERS_ONLY"
+                          ? "border-purple-600 bg-purple-50/40"
+                          : "border-gray-200 bg-white hover:bg-gray-50"
                       }`}
                     >
                       <input
                         type="radio"
                         name="encargadoMode"
-                        checked={encargadoMode === 'OWNERS_ONLY'}
+                        checked={encargadoMode === "OWNERS_ONLY"}
                         onChange={() => {
-                          setEncargadoMode('OWNERS_ONLY');
+                          setEncargadoMode("OWNERS_ONLY");
                           setErrors((prev) => ({
                             ...prev,
-                            encargadoName: '',
-                            encargadoEmail: '',
-                            encargadoPassword: '',
+                            encargadoName: "",
+                            encargadoEmail: "",
+                            encargadoPassword: "",
                           }));
                         }}
                         className="mt-0.5 text-purple-700 focus:ring-purple-600"
@@ -2562,14 +2956,16 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                           Dejar solo a los dueños del grupo
                         </span>
                         <span className="text-xs text-gray-500 block mt-0.5">
-                          Los dueños de {selectedOrganization?.name || 'el grupo'} verán esta sucursal de inmediato.
+                          Los dueños de{" "}
+                          {selectedOrganization?.name || "el grupo"} verán esta
+                          sucursal de inmediato.
                         </span>
                       </div>
                     </label>
                   </div>
                 )}
 
-                {(!isBranchOfGroup || encargadoMode === 'NEW') ? (
+                {!isBranchOfGroup || encargadoMode === "NEW" ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -2581,16 +2977,23 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onChange={(e) => {
                           setEncargadoName(e.target.value);
                           if (errors.encargadoName) {
-                            setErrors((prev) => ({ ...prev, encargadoName: '' }));
+                            setErrors((prev) => ({
+                              ...prev,
+                              encargadoName: "",
+                            }));
                           }
                         }}
                         placeholder="Ej. Carlos Mendoza"
                         className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                          errors.encargadoName ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                          errors.encargadoName
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
                         }`}
                       />
                       {errors.encargadoName && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoName}</p>
+                        <p className="text-xs text-rose-600 mt-1">
+                          {errors.encargadoName}
+                        </p>
                       )}
                     </div>
 
@@ -2604,16 +3007,23 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onChange={(e) => {
                           setEncargadoEmail(e.target.value);
                           if (errors.encargadoEmail) {
-                            setErrors((prev) => ({ ...prev, encargadoEmail: '' }));
+                            setErrors((prev) => ({
+                              ...prev,
+                              encargadoEmail: "",
+                            }));
                           }
                         }}
                         placeholder="carlos@demo.com"
                         className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                          errors.encargadoEmail ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                          errors.encargadoEmail
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
                         }`}
                       />
                       {errors.encargadoEmail && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoEmail}</p>
+                        <p className="text-xs text-rose-600 mt-1">
+                          {errors.encargadoEmail}
+                        </p>
                       )}
                     </div>
 
@@ -2627,23 +3037,34 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                         onChange={(e) => {
                           setEncargadoPassword(e.target.value);
                           if (errors.encargadoPassword) {
-                            setErrors((prev) => ({ ...prev, encargadoPassword: '' }));
+                            setErrors((prev) => ({
+                              ...prev,
+                              encargadoPassword: "",
+                            }));
                           }
                         }}
                         placeholder="Mínimo 6 caracteres"
                         className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                          errors.encargadoPassword ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                          errors.encargadoPassword
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
                         }`}
                       />
                       {errors.encargadoPassword && (
-                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoPassword}</p>
+                        <p className="text-xs text-rose-600 mt-1">
+                          {errors.encargadoPassword}
+                        </p>
                       )}
                     </div>
                   </div>
                 ) : (
                   <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
-                    No se creará un usuario encargado nuevo. Los dueños del grupo{' '}
-                    <strong className="text-gray-900">{selectedOrganization?.name}</strong> tendrán acceso automático a esta sucursal desde su selector.
+                    No se creará un usuario encargado nuevo. Los dueños del
+                    grupo{" "}
+                    <strong className="text-gray-900">
+                      {selectedOrganization?.name}
+                    </strong>{" "}
+                    tendrán acceso automático a esta sucursal desde su selector.
                   </div>
                 )}
               </div>
@@ -2659,7 +3080,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div className="flex items-center justify-between pb-2">
                     <span className="text-gray-500">Negocio y rubro</span>
                     <span className="font-semibold text-gray-900">
-                      {name || '—'} · {selectedIndustry?.name || 'General'}
+                      {name || "—"} · {selectedIndustry?.name || "General"}
                     </span>
                   </div>
 
@@ -2674,75 +3095,104 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                   {/* Línea 2: Productos detallados (tarifa, cómo se cobra, prueba si aplica) */}
                   <div className="py-2 space-y-1.5">
-                    <span className="text-gray-500 block">Productos seleccionados</span>
+                    <span className="text-gray-500 block">
+                      Productos seleccionados
+                    </span>
                     <div className="space-y-1.5">
                       {hasPOS && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">Sistema POS</span>
+                          <span className="font-semibold text-gray-900">
+                            Sistema POS
+                          </span>
                           <span className="text-gray-700 text-right">
-                            <span className="font-mono font-semibold">${Number(posMonthlyFee || 0).toFixed(2)}/mes</span>
-                            {' · '}Junto con la membresía
+                            <span className="font-mono font-semibold">
+                              ${Number(posMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {" · "}Junto con la membresía
                           </span>
                         </div>
                       )}
                       {hasCarteraCobro && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">Finanzas</span>
+                          <span className="font-semibold text-gray-900">
+                            Finanzas
+                          </span>
                           <span className="text-gray-700 text-right">
-                            <span className="font-mono font-semibold">${Number(carteraMonthlyFee || 0).toFixed(2)}/mes</span>
-                            {' · '}Junto con la membresía
-                            {carteraTrialEnabled && formatTrialEnd(carteraTrialDays) && (
-                              <span className="text-amber-800 font-semibold">
-                                {' · '}Prueba gratis hasta {formatTrialEnd(carteraTrialDays)}
-                              </span>
-                            )}
+                            <span className="font-mono font-semibold">
+                              ${Number(carteraMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {" · "}Junto con la membresía
+                            {carteraTrialEnabled &&
+                              formatTrialEnd(carteraTrialDays) && (
+                                <span className="text-amber-800 font-semibold">
+                                  {" · "}Prueba gratis hasta{" "}
+                                  {formatTrialEnd(carteraTrialDays)}
+                                </span>
+                              )}
                           </span>
                         </div>
                       )}
                       {hasDelivery && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">Delivery</span>
+                          <span className="font-semibold text-gray-900">
+                            Delivery
+                          </span>
                           <span className="text-gray-700 text-right">
-                            <span className="font-mono font-semibold">${Number(deliveryMonthlyFee || 0).toFixed(2)}/mes</span>
-                            {' · '}Junto con la membresía
-                            {deliveryTrialEnabled && formatTrialEnd(deliveryTrialDays) && (
-                              <span className="text-amber-800 font-semibold">
-                                {' · '}Prueba gratis hasta {formatTrialEnd(deliveryTrialDays)}
-                              </span>
-                            )}
+                            <span className="font-mono font-semibold">
+                              ${Number(deliveryMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {" · "}Junto con la membresía
+                            {deliveryTrialEnabled &&
+                              formatTrialEnd(deliveryTrialDays) && (
+                                <span className="text-amber-800 font-semibold">
+                                  {" · "}Prueba gratis hasta{" "}
+                                  {formatTrialEnd(deliveryTrialDays)}
+                                </span>
+                              )}
                           </span>
                         </div>
                       )}
                       {hasCitas && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">Citas</span>
+                          <span className="font-semibold text-gray-900">
+                            Citas
+                          </span>
                           <span className="text-gray-700 text-right">
-                            <span className="font-mono font-semibold">${Number(citasMonthlyFee || 0).toFixed(2)}/mes</span>
-                            {' · '}Junto con la membresía
-                            {citasTrialEnabled && formatTrialEnd(citasTrialDays) && (
-                              <span className="text-amber-800 font-semibold">
-                                {' · '}Prueba gratis hasta {formatTrialEnd(citasTrialDays)}
-                              </span>
-                            )}
+                            <span className="font-mono font-semibold">
+                              ${Number(citasMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {" · "}Junto con la membresía
+                            {citasTrialEnabled &&
+                              formatTrialEnd(citasTrialDays) && (
+                                <span className="text-amber-800 font-semibold">
+                                  {" · "}Prueba gratis hasta{" "}
+                                  {formatTrialEnd(citasTrialDays)}
+                                </span>
+                              )}
                           </span>
                         </div>
                       )}
                       {hasPreventa && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
                           <span className="font-semibold text-gray-900">
-                            Preventa ({parseInt(maxRouteSellers, 10) || 4} vendedores)
+                            Preventa ({parseInt(maxRouteSellers, 10) || 4}{" "}
+                            vendedores)
                           </span>
                           <span className="text-gray-700 text-right">
-                            <span className="font-mono font-semibold">${Number(preventaMonthlyFee || 0).toFixed(2)}/mes</span>
-                            {' · '}
-                            {preventaBillingMode === 'OWN_PERIOD'
-                              ? 'Con su propia fecha'
-                              : 'Junto con la membresía'}
-                            {preventaTrialEnabled && formatTrialEnd(preventaTrialDays) && (
-                              <span className="text-amber-800 font-semibold">
-                                {' · '}Prueba gratis hasta {formatTrialEnd(preventaTrialDays)}
-                              </span>
-                            )}
+                            <span className="font-mono font-semibold">
+                              ${Number(preventaMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {" · "}
+                            {preventaBillingMode === "OWN_PERIOD"
+                              ? "Con su propia fecha"
+                              : "Junto con la membresía"}
+                            {preventaTrialEnabled &&
+                              formatTrialEnd(preventaTrialDays) && (
+                                <span className="text-amber-800 font-semibold">
+                                  {" · "}Prueba gratis hasta{" "}
+                                  {formatTrialEnd(preventaTrialDays)}
+                                </span>
+                              )}
                           </span>
                         </div>
                       )}
@@ -2753,26 +3203,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div className="flex items-center justify-between py-2">
                     <span className="text-gray-500">Forma de venta</span>
                     <span className="font-semibold text-gray-900 text-right">
-                      {saleModality === 'MEMBRESIA_MENSUAL' ? (
-                        startType === 'TRIAL'
+                      {saleModality === "MEMBRESIA_MENSUAL"
+                        ? startType === "TRIAL"
                           ? `Membresía mensual · Prueba gratis (${effectiveTrialHours}h)`
                           : `Membresía mensual · Primer mes pagado ($${Number(initialPaidAmount || totalMonthlyFee).toFixed(2)} USD)`
-                      ) : (
-                        `${SALE_MODALITY_LABELS[saleModality]} · ${
-                          commercialPaymentType === 'CREDITO'
-                            ? `Crédito ${commercialInstallmentsCount} cuotas (Prima $${commercialDownPayment})`
-                            : 'Contado'
-                        }`
-                      )}
+                        : `${SALE_MODALITY_LABELS[saleModality]} · ${
+                            commercialPaymentType === "CREDITO"
+                              ? `Crédito ${commercialInstallmentsCount} cuotas (Prima $${commercialDownPayment})`
+                              : "Contado"
+                          }`}
                     </span>
                   </div>
 
                   {/* Línea 4: Equipo entregado */}
-                  {(saleModality === 'COMBO_COMPLETO' || saleModality === 'COMBO_PARCIAL') && (
+                  {(saleModality === "COMBO_COMPLETO" ||
+                    saleModality === "COMBO_PARCIAL") && (
                     <div className="flex items-center justify-between py-2">
                       <span className="text-gray-500">Equipo entregado</span>
                       <span className="font-semibold text-gray-900">
-                        {saleModality === 'COMBO_COMPLETO'
+                        {saleModality === "COMBO_COMPLETO"
                           ? `${comboPieces.filter((p) => p.selected).length} piezas de combo`
                           : `${partialPieces.filter((p) => p.selected).length} piezas seleccionadas`}
                       </span>
@@ -2780,11 +3229,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   )}
 
                   {/* Línea 5: Mantenimiento */}
-                  {saleModality !== 'MEMBRESIA_MENSUAL' && (
+                  {saleModality !== "MEMBRESIA_MENSUAL" && (
                     <div className="flex items-center justify-between py-2">
                       <span className="text-gray-500">Mantenimiento</span>
                       <span className="font-semibold text-gray-900">
-                        {maintenanceFreeMonths} meses incluidos (luego C$ {maintenanceMonthlyNio}/mes)
+                        {maintenanceFreeMonths} meses incluidos (luego C${" "}
+                        {maintenanceMonthlyNio}/mes)
                       </span>
                     </div>
                   )}
@@ -2793,21 +3243,23 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   <div className="flex items-center justify-between py-2">
                     <span className="text-gray-500">Acceso inicial</span>
                     <span className="font-semibold text-gray-900">
-                      {isBranchOfGroup && encargadoMode === 'OWNERS_ONLY'
-                        ? 'Solo dueños del grupo'
-                        : `${encargadoName.trim() || '—'} (${encargadoEmail.trim() || '—'})`}
+                      {isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
+                        ? "Solo dueños del grupo"
+                        : `${encargadoName.trim() || "—"} (${encargadoEmail.trim() || "—"})`}
                     </span>
                   </div>
 
                   {/* Línea 7: Total */}
                   <div className="flex items-center justify-between pt-2 border-t border-gray-100">
                     <span className="text-xs font-bold text-gray-900">
-                      {saleModality === 'MEMBRESIA_MENSUAL' ? 'Total mensual estimado' : 'Total acordado de la venta'}
+                      {saleModality === "MEMBRESIA_MENSUAL"
+                        ? "Total mensual estimado"
+                        : "Total acordado de la venta"}
                     </span>
                     <span className="text-sm font-black text-purple-900 font-mono">
-                      {saleModality === 'MEMBRESIA_MENSUAL'
+                      {saleModality === "MEMBRESIA_MENSUAL"
                         ? `$${totalMonthlyFee.toFixed(2)} USD / mes`
-                        : `${commercialCurrency === 'USD' ? '$' : 'C$'} ${Number(commercialTotalPrice).toFixed(2)}`}
+                        : `${commercialCurrency === "USD" ? "$" : "C$"} ${Number(commercialTotalPrice).toFixed(2)}`}
                     </span>
                   </div>
                 </div>

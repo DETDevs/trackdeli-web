@@ -92,6 +92,14 @@ export interface PosCategory {
   };
 }
 
+export interface SharedCatalogWarning {
+  businessId: string;
+  businessName: string;
+  code: string;
+  message: string;
+  details?: Record<string, any>;
+}
+
 export interface PosProductItem {
   id: string;
   name: string;
@@ -116,6 +124,10 @@ export interface PosProductItem {
   supplierId?: string | null;
   supplier?: { id: string; name: string };
   isActive?: boolean;
+  sharedProductId?: string | null;
+  priceOverridden?: boolean;
+  isShared?: boolean;
+  sharedCatalogWarnings?: SharedCatalogWarning[];
   wholesalePrice?: number | null;
   wholesaleMinQty?: number | null;
   wholesale_price?: number | null;
@@ -3276,6 +3288,10 @@ export interface PosProductPresentation {
   sortOrder?: number;
   isActive?: boolean;
   availableUnits?: number;
+  sharedPresentationId?: string | null;
+  priceOverridden?: boolean;
+  isShared?: boolean;
+  sharedCatalogWarnings?: SharedCatalogWarning[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -3307,6 +3323,7 @@ export interface UpdatePosPresentationDto {
   isDefaultPurchase?: boolean;
   sortOrder?: number;
   isActive?: boolean;
+  priceOverridden?: boolean;
 }
 
 export const getPosPresentations = async (

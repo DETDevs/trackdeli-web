@@ -3,19 +3,23 @@ import {
   getOrganizations,
   getOrganization,
   createOrganization,
+  deleteOrganization,
   setBusinessOrganization,
   grantOrganizationAccess,
   revokeOrganizationAccess,
   addOrganizationOwner,
   removeOrganizationOwner,
+  activateOrganizationSharedCatalog,
   type Organization,
+  type OrganizationListItem,
+  type SharedCatalogActivationResult,
 } from 'api-client';
 import toast from 'react-hot-toast';
 
 export const ORGANIZATIONS_KEY = ['superadmin', 'organizations'];
 
 export const useOrganizations = () => {
-  return useQuery<Organization[]>({
+  return useQuery<OrganizationListItem[]>({
     queryKey: ORGANIZATIONS_KEY,
     queryFn: getOrganizations,
     staleTime: 30000,
@@ -41,6 +45,21 @@ export const useCreateOrganization = () => {
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || 'No se pudo crear el grupo.');
+    },
+  });
+};
+
+export const useDeleteOrganization = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteOrganization(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+      queryClient.removeQueries({ queryKey: [...ORGANIZATIONS_KEY, id] });
+      toast.success('Grupo eliminado correctamente.');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'No se pudo eliminar el grupo.');
     },
   });
 };
@@ -143,6 +162,37 @@ export const useRevokeOrganizationAccess = () => {
     },
     onError: (err: any) => {
       toast.error(err?.response?.data?.message || 'No se pudo revocar el acceso.');
+    },
+  });
+};
+
+export const useActivateSharedCatalog = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    SharedCatalogActivationResult,
+    any,
+    { organizationId: string; dryRun: boolean }
+  >({
+    mutationFn: ({ organizationId, dryRun }) =>
+      activateOrganizationSharedCatalog(organizationId, dryRun),
+    onSuccess: (data, vars) => {
+      if (!vars.dryRun) {
+        queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+        queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
+        toast.success(
+          data.summary.conflictsCount > 0
+            ? `Catálogo compartido activado con ${data.summary.conflictsCount} conflicto(s) por revisar.`
+            : 'Catálogo compartido activado correctamente.',
+        );
+      }
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message;
+      toast.error(
+        Array.isArray(msg)
+          ? msg.join(', ')
+          : msg || 'No se pudo procesar el catálogo compartido.',
+      );
     },
   });
 };

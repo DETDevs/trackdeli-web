@@ -12,7 +12,11 @@ import {
   CircleNotch,
   MagnifyingGlass,
   ArrowSquareOut,
+  Stack,
+  CheckCircle,
+  Eye,
 } from '@phosphor-icons/react';
+import type { SharedCatalogActivationResult } from 'api-client';
 import { TopBar } from '../components/layout/TopBar';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -20,11 +24,13 @@ import { CreateBusinessWizardModal } from '../components/modals/CreateBusinessWi
 import { BusinessCredentialsModal } from '../components/modals/BusinessCredentialsModal';
 import {
   useOrganization,
+  useDeleteOrganization,
   useSetBusinessOrganization,
   useAddOrganizationOwner,
   useRemoveOrganizationOwner,
   useGrantOrganizationAccess,
   useRevokeOrganizationAccess,
+  useActivateSharedCatalog,
 } from '../hooks/useOrganizations';
 import { useBusinesses, type BusinessItem } from '../hooks/useBusinesses';
 import { useSuperAdminUsers } from '../hooks/useSuperAdminUsers';
@@ -57,11 +63,22 @@ export const OrganizationDetailPage = () => {
   const { data: allBusinesses = [] } = useBusinesses();
   const { data: allUsers = [] } = useSuperAdminUsers();
 
+  const deleteOrgMutation = useDeleteOrganization();
   const setBusinessOrgMutation = useSetBusinessOrganization();
   const addOwnerMutation = useAddOrganizationOwner();
   const removeOwnerMutation = useRemoveOrganizationOwner();
   const grantAccessMutation = useGrantOrganizationAccess();
   const revokeAccessMutation = useRevokeOrganizationAccess();
+  const activateSharedCatalogMutation = useActivateSharedCatalog();
+
+  // Modal eliminar grupo
+  const [isDeleteOrgOpen, setIsDeleteOrgOpen] = useState(false);
+  const [deleteOrgError, setDeleteOrgError] = useState<string | null>(null);
+
+  // Catálogo compartido (vista previa y activación)
+  const [sharedCatalogResult, setSharedCatalogResult] =
+    useState<SharedCatalogActivationResult | null>(null);
+  const [isActivateConfirmOpen, setIsActivateConfirmOpen] = useState(false);
 
   // Modales de sucursales
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
@@ -250,6 +267,68 @@ export const OrganizationDetailPage = () => {
     } catch {}
   };
 
+  const handleConfirmDeleteOrg = async () => {
+    if (!id) return;
+    setDeleteOrgError(null);
+    try {
+      await deleteOrgMutation.mutateAsync(id);
+      setIsDeleteOrgOpen(false);
+      navigate('/organizations', { replace: true });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message ||
+        'No se pudo eliminar el grupo. Verificá que no tenga sucursales vinculadas.';
+      setDeleteOrgError(Array.isArray(msg) ? msg.join(', ') : msg);
+    }
+  };
+
+  const handlePreviewSharedCatalog = async () => {
+    if (!id) return;
+    try {
+      const res = await activateSharedCatalogMutation.mutateAsync({
+        organizationId: id,
+        dryRun: true,
+      });
+      setSharedCatalogResult(res);
+    } catch {}
+  };
+
+  const handleConfirmActivateSharedCatalog = async () => {
+    if (!id) return;
+    try {
+      const res = await activateSharedCatalogMutation.mutateAsync({
+        organizationId: id,
+        dryRun: false,
+      });
+      setSharedCatalogResult(res);
+      setIsActivateConfirmOpen(false);
+    } catch {}
+  };
+
+  const isSharedCatalogEnabled = Boolean(
+    org?.sharedCatalogEnabled ||
+      (sharedCatalogResult && !sharedCatalogResult.dryRun && sharedCatalogResult.sharedCatalogEnabled),
+  );
+
+  const copiesByBranch = useMemo(() => {
+    const list = sharedCatalogResult?.toCopy || [];
+    if (list.length === 0) return [];
+    const counts = new Map<string, { businessId: string; businessName: string; count: number }>();
+    for (const item of list) {
+      const existing = counts.get(item.toBusinessId);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(item.toBusinessId, {
+          businessId: item.toBusinessId,
+          businessName: item.toBusinessName,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(counts.values());
+  }, [sharedCatalogResult?.toCopy]);
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#fafafa]">
@@ -302,14 +381,29 @@ export const OrganizationDetailPage = () => {
             : 'Sin rubro fijado todavía (se define al vincular la primera sucursal)'
         }
         actions={
-          <button
-            type="button"
-            onClick={() => navigate('/organizations')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
-          >
-            <ArrowLeft size={14} />
-            <span>Volver a Grupos</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {orgBusinesses.length === 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteOrgError(null);
+                  setIsDeleteOrgOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-xs font-semibold text-red-600 transition-colors cursor-pointer"
+              >
+                <Trash size={14} />
+                <span>Eliminar grupo</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/organizations')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
+            >
+              <ArrowLeft size={14} />
+              <span>Volver a Grupos</span>
+            </button>
+          </div>
         }
       />
 
@@ -482,7 +576,244 @@ export const OrganizationDetailPage = () => {
           )}
         </section>
 
-        {/* 2. Dueños */}
+        {/* 2. Catálogo compartido */}
+        <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                  <Stack size={18} className="text-gray-700" />
+                  <span>Catálogo compartido</span>
+                </h2>
+                <Badge
+                  variant={isSharedCatalogEnabled ? 'success' : 'neutral'}
+                  dot
+                  size="sm"
+                >
+                  {isSharedCatalogEnabled ? 'Activo' : 'Inactivo'}
+                </Badge>
+              </div>
+              <p className="text-xs text-gray-500">
+                {isSharedCatalogEnabled
+                  ? 'Las sucursales del grupo comparten nombres, categorías, códigos y formas de venta. Cada sucursal mantiene su propia existencia, costo y precios propios si los marca.'
+                  : 'Vinculá los productos entre las sucursales del grupo para administrar un catálogo unificado sin alterar existencias, costos ni precios actuales.'}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <button
+                type="button"
+                onClick={handlePreviewSharedCatalog}
+                disabled={
+                  activateSharedCatalogMutation.isPending ||
+                  orgBusinesses.length === 0
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {activateSharedCatalogMutation.isPending &&
+                activateSharedCatalogMutation.variables?.dryRun ? (
+                  <CircleNotch size={14} className="animate-spin" />
+                ) : (
+                  <Eye size={14} />
+                )}
+                <span>
+                  {isSharedCatalogEnabled
+                    ? 'Revisar estado actual'
+                    : 'Revisar antes de activar'}
+                </span>
+              </button>
+
+              {!isSharedCatalogEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setIsActivateConfirmOpen(true)}
+                  disabled={
+                    activateSharedCatalogMutation.isPending ||
+                    orgBusinesses.length === 0
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCircle size={14} weight="bold" />
+                  <span>Activar catálogo compartido</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {sharedCatalogResult && (
+            <div className="space-y-4 pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="text-xs font-semibold text-gray-900">
+                  {sharedCatalogResult.dryRun
+                    ? 'Vista previa (no se aplicó ningún cambio)'
+                    : 'Resumen de activación del catálogo compartido'}
+                </p>
+                <span className="text-xs text-gray-500">
+                  {sharedCatalogResult.summary.matchedCategories}{' '}
+                  {sharedCatalogResult.summary.matchedCategories === 1
+                    ? 'categoría vinculada'
+                    : 'categorías vinculadas'}{' '}
+                  ·{' '}
+                  {sharedCatalogResult.dryRun
+                    ? `${sharedCatalogResult.summary.categoriesToCopy} por copiar`
+                    : `${sharedCatalogResult.summary.categoriesCopied} copiadas`}
+                </span>
+              </div>
+
+              {/* Métricas principales */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70">
+                  <p className="text-xs text-gray-500">
+                    {sharedCatalogResult.dryRun
+                      ? 'Productos que se vinculan'
+                      : 'Productos vinculados'}
+                  </p>
+                  <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">
+                    {sharedCatalogResult.summary.matchedProducts}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70">
+                  <p className="text-xs text-gray-500">
+                    {sharedCatalogResult.dryRun
+                      ? 'Productos que se copian'
+                      : 'Productos copiados'}
+                  </p>
+                  <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">
+                    {sharedCatalogResult.dryRun
+                      ? sharedCatalogResult.summary.productsToCopy
+                      : sharedCatalogResult.summary.productsCopied}
+                  </p>
+                </div>
+
+                <div
+                  className={`p-3.5 rounded-xl border ${
+                    sharedCatalogResult.summary.conflictsCount > 0
+                      ? 'border-amber-200 bg-amber-50/70'
+                      : 'border-gray-200 bg-gray-50/70'
+                  }`}
+                >
+                  <p className="text-xs text-gray-600">
+                    {sharedCatalogResult.dryRun
+                      ? 'Conflictos detectados'
+                      : 'Conflictos pendientes'}
+                  </p>
+                  <p
+                    className={`text-base font-bold mt-0.5 font-mono ${
+                      sharedCatalogResult.summary.conflictsCount > 0
+                        ? 'text-amber-800'
+                        : 'text-gray-900'
+                    }`}
+                  >
+                    {sharedCatalogResult.summary.conflictsCount}
+                  </p>
+                </div>
+              </div>
+
+              {/* Copias por sucursal (en vista previa) */}
+              {sharedCatalogResult.dryRun && copiesByBranch.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-gray-800">
+                    Productos a copiar por sucursal (con existencia 0)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    {copiesByBranch.map((entry) => (
+                      <div
+                        key={entry.businessId}
+                        className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs"
+                      >
+                        <span className="font-medium text-gray-800 truncate">
+                          {entry.businessName}
+                        </span>
+                        <span className="font-mono font-semibold text-gray-900 shrink-0">
+                          +{entry.count}{' '}
+                          {entry.count === 1 ? 'producto' : 'productos'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Lista de conflictos */}
+              {sharedCatalogResult.conflicts.length > 0 ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
+                    <WarningCircle size={15} weight="fill" className="text-amber-600" />
+                    <span>
+                      {sharedCatalogResult.dryRun
+                        ? 'Conflictos encontrados (no se vincularán automáticamente)'
+                        : 'Conflictos pendientes de revisión manual'}
+                    </span>
+                  </p>
+                  <div className="overflow-x-auto rounded-xl border border-amber-200">
+                    <table className="w-full text-left text-xs text-gray-700 min-w-[600px]">
+                      <thead className="bg-amber-50 text-xs font-semibold text-amber-900 border-b border-amber-200">
+                        <tr>
+                          <th className="px-3.5 py-2.5">Producto</th>
+                          <th className="px-3.5 py-2.5">Código</th>
+                          <th className="px-3.5 py-2.5">Sucursal</th>
+                          <th className="px-3.5 py-2.5">Motivo</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-amber-100 bg-white">
+                        {sharedCatalogResult.conflicts.flatMap((conflict, cIdx) => {
+                          const prods =
+                            conflict.products && conflict.products.length > 0
+                              ? conflict.products
+                              : [
+                                  {
+                                    businessId: `c-${cIdx}`,
+                                    businessName: '—',
+                                    productId: `p-${cIdx}`,
+                                    name: '—',
+                                    barcode: conflict.matchKey || null,
+                                    sku: null,
+                                    price: 0,
+                                  },
+                                ];
+                          return prods.map((prod, pIdx) => (
+                            <tr
+                              key={`${cIdx}-${prod.productId}-${pIdx}`}
+                              className="hover:bg-amber-50/40"
+                            >
+                              <td className="px-3.5 py-2.5 font-semibold text-gray-900">
+                                {prod.name}
+                              </td>
+                              <td className="px-3.5 py-2.5 font-mono text-gray-700">
+                                {prod.barcode ||
+                                  prod.sku ||
+                                  conflict.matchKey ||
+                                  'Sin código'}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-gray-800">
+                                {prod.businessName}
+                              </td>
+                              <td className="px-3.5 py-2.5 text-amber-900">
+                                {conflict.reason}
+                              </td>
+                            </tr>
+                          ));
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
+                  <CheckCircle size={15} weight="fill" className="text-emerald-600 shrink-0" />
+                  <span>
+                    {sharedCatalogResult.dryRun
+                      ? 'No se detectaron conflictos. Todo está listo para activar el catálogo compartido.'
+                      : 'Activación completada sin conflictos pendientes.'}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* 3. Dueños */}
         <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -1042,6 +1373,97 @@ export const OrganizationDetailPage = () => {
                 <CircleNotch size={14} className="animate-spin" />
               )}
               <span>Quitar acceso</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal: Confirmar activar catálogo compartido */}
+      <Modal
+        isOpen={isActivateConfirmOpen}
+        onClose={() =>
+          !activateSharedCatalogMutation.isPending &&
+          setIsActivateConfirmOpen(false)
+        }
+        title="Activar catálogo compartido"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4 text-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center shrink-0">
+              <Stack size={20} />
+            </div>
+            <p className="text-xs text-gray-700 leading-relaxed">
+              Los productos se van a vincular entre sucursales. Ningún precio, costo ni existencia actual cambia. Los productos que solo existen en una sucursal se copian a las demás con existencia 0.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setIsActivateConfirmOpen(false)}
+              disabled={activateSharedCatalogMutation.isPending}
+              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmActivateSharedCatalog}
+              disabled={activateSharedCatalogMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {activateSharedCatalogMutation.isPending && (
+                <CircleNotch size={14} className="animate-spin" />
+              )}
+              <span>Activar catálogo compartido</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal: Confirmar eliminar grupo */}
+      <Modal
+        isOpen={isDeleteOrgOpen}
+        onClose={() => !deleteOrgMutation.isPending && setIsDeleteOrgOpen(false)}
+        title="Eliminar grupo"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4 text-xs">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+              <WarningCircle size={20} weight="fill" />
+            </div>
+            <p className="text-xs text-gray-700">
+              ¿Querés eliminar el grupo <strong className="text-gray-900">{org.name}</strong>? Esta acción no se puede deshacer.
+            </p>
+          </div>
+
+          {deleteOrgError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+              {deleteOrgError}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setIsDeleteOrgOpen(false)}
+              disabled={deleteOrgMutation.isPending}
+              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmDeleteOrg}
+              disabled={deleteOrgMutation.isPending}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {deleteOrgMutation.isPending && (
+                <CircleNotch size={14} className="animate-spin" />
+              )}
+              <span>Eliminar grupo</span>
             </button>
           </div>
         </div>

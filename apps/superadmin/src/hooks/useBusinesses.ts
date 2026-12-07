@@ -342,6 +342,7 @@ export interface CreateBusinessInput {
   altCommissionDistanceKm?: number;
   dispatchTimeoutMin?: number;
   industryId?: string;
+  organizationId?: string;
   hasDelivery?: boolean;
   deliveryMonthlyFee?: number;
   hasPOS?: boolean;
@@ -541,12 +542,22 @@ export function useCreateBusiness() {
       const { data } = await apiClient.post('/superadmin/businesses', input);
       return data;
     },
-    onSuccess: () => {
-      toast.success('Negocio y encargado creados exitosamente');
+    onSuccess: (_data, variables) => {
+      toast.success(
+        variables.organizationId && !variables.encargado
+          ? 'Sucursal creada y vinculada al grupo.'
+          : 'Negocio y encargado creados exitosamente',
+      );
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-summary'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'summary'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-metrics'] });
+      if (variables.organizationId) {
+        queryClient.invalidateQueries({ queryKey: ['superadmin', 'organizations'] });
+        queryClient.invalidateQueries({
+          queryKey: ['superadmin', 'organizations', variables.organizationId],
+        });
+      }
     },
     onError: (err: any) => {
       const msg = err.response?.data?.message;

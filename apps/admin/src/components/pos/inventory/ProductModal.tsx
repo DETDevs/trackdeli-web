@@ -31,6 +31,7 @@ import {
   type PosSupplier,
   type PosRecipeComponentItem,
   type PosUnit,
+  type SharedCatalogWarning,
   createPosProduct,
   updatePosProduct,
   getPosPresentations,
@@ -114,6 +115,8 @@ interface ProductModalProps {
   initialName?: string;
   initialBarcode?: string;
   lockInitialStockZero?: boolean;
+  hasSharedCatalog?: boolean;
+  onSharedCatalogWarnings?: (warnings: SharedCatalogWarning[]) => void;
   onClose: () => void;
   onSaved: () => void;
   onProductCreated?: (product: PosProductItem) => void;
@@ -165,6 +168,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   initialName = '',
   initialBarcode = '',
   lockInitialStockZero = false,
+  hasSharedCatalog = false,
+  onSharedCatalogWarnings,
   onClose,
   onSaved,
   onProductCreated,
@@ -174,6 +179,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const user = useAuthStore((s) => s.user);
   const userRole = String(user?.role || '').toUpperCase();
   const isReadOnly = userRole !== 'SUPERADMIN' && userRole !== 'ENCARGADO';
+  const isSharedCatalogContext = Boolean(
+    hasSharedCatalog || product?.isShared || product?.sharedProductId,
+  );
 
   const [fetchedSettings, setFetchedSettings] = useState<PosSettingsData | null>(
     posSettingsProp ?? null,
@@ -235,6 +243,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
 
   const [price, setPrice] = useState('');
+  const [priceOverridden, setPriceOverridden] = useState(false);
   const [cost, setCost] = useState('');
   const [markupPct, setMarkupPct] = useState('');
   const [taxable, setTaxable] = useState(false);
@@ -765,6 +774,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSupplierId(nextSuppId);
       setUnit(nextUnit);
       setPrice(nextPrice);
+      setPriceOverridden(Boolean(product.priceOverridden));
       setCost(nextCost);
       setMarkupPct(nextMarkup);
       setTaxable(nextTaxable);
@@ -945,6 +955,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setIsCustomMeasure(false);
       setMeasureTouched(false);
       setPrice('');
+      setPriceOverridden(false);
       setCost('');
       setMarkupPct('');
       setTaxable(false);
@@ -1617,11 +1628,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }
 
     const targetProductId = product?.id || createdProductId;
+    if (isSharedCatalogContext && targetProductId) {
+      payload.priceOverridden = priceOverridden;
+      const wasOverridden = Boolean(product?.priceOverridden);
+      const priceUnchanged =
+        product?.price != null && Math.round(Number(product.price) * 100) === Math.round(numPrice * 100);
+      if (wasOverridden && !priceOverridden && priceUnchanged) {
+        delete payload.price;
+      }
+    }
+
     setIsSubmitting(true);
     try {
+      const collectedWarnings: SharedCatalogWarning[] = [];
       let savedProduct: PosProductItem;
       if (targetProductId) {
         savedProduct = await updatePosProduct(targetProductId, payload);
+        if (Array.isArray(savedProduct?.sharedCatalogWarnings)) {
+          collectedWarnings.push(...savedProduct.sharedCatalogWarnings);
+        }
         if (product && canManageBatches && tracksBatches && singleBatchId && originalSingleBatch) {
           if (
             singleBatchNumber.trim() !== originalSingleBatch.number ||
@@ -1635,13 +1660,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         }
       } else {
         savedProduct = await createPosProduct(payload);
+        if (Array.isArray(savedProduct?.sharedCatalogWarnings)) {
+          collectedWarnings.push(...savedProduct.sharedCatalogWarnings);
+        }
+        if (isSharedCatalogContext && priceOverridden && savedProduct?.id) {
+          const overrideRes = await updatePosProduct(savedProduct.id, { priceOverridden: true });
+          if (Array.isArray(overrideRes?.sharedCatalogWarnings)) {
+            collectedWarnings.push(...overrideRes.sharedCatalogWarnings);
+          }
+          savedProduct = overrideRes;
+        }
       }
 
       // Sincronizar formas de venta inline (crear nuevas y actualizar las que cambiaron, paridad Desktop)
       if (!isService && !variantsDraft.enabled) {
         const nonBlankForms = saleFormRows.filter((r) => !isBlankSaleFormRow(r));
         if (nonBlankForms.length > 0) {
-          const syncResult = await syncSaleFormRows(savedProduct.id, saleFormRows, business?.id);
+          const syncResult = await syncSaleFormRows(
+            savedProduct.id,
+            saleFormRows,
+            business?.id,
+            isSharedCatalogContext,
+          );
+          if (syncResult.warnings.length > 0) {
+            collectedWarnings.push(...syncResult.warnings);
+          }
           setSaleFormRows(syncResult.rows);
           if (syncResult.failures > 0) {
             if (!product) setCreatedProductId(savedProduct.id);
@@ -1659,13 +1702,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
 
       if (isService) {
-        await setPosProductComponents(
+        const compRes: any = await setPosProductComponents(
           savedProduct.id,
           recipeComponents.map((c) => ({
             productId: c.productId,
             quantity: Number(c.quantity),
           })),
         );
+        if (Array.isArray(compRes?.sharedCatalogWarnings)) {
+          collectedWarnings.push(...compRes.sharedCatalogWarnings);
+        }
       } else if (product?.isRecipe) {
         await setPosProductComponents(savedProduct.id, []);
       }
@@ -1832,6 +1878,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         }
       }
 
+      if (collectedWarnings.length > 0) {
+        onSharedCatalogWarnings?.(collectedWarnings);
+        const firstMsg = collectedWarnings[0]?.message || 'Hubo avisos al replicar en otras sucursales.';
+        toast(
+          collectedWarnings.length === 1
+            ? `Guardado con aviso: ${firstMsg}`
+            : `Guardado con ${collectedWarnings.length} avisos de réplica: ${firstMsg}`,
+          { icon: '⚠️', duration: 6000 },
+        );
+      }
+
       if (!product) {
         onProductCreated?.(savedProduct);
       }
@@ -1981,6 +2038,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <Info size={18} className="shrink-0 text-blue-700 mt-0.5" />
                 <span>
                   Solo un Encargado o Administrador puede crear o modificar productos y lotes.
+                </span>
+              </div>
+            )}
+
+            {isSharedCatalogContext && (
+              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl flex items-start gap-2.5 text-xs text-sky-950">
+                <Info size={18} className="shrink-0 text-sky-700 mt-0.5" />
+                <span>
+                  Los cambios en nombre, categoría, código y formas de venta se aplican en todas las sucursales del grupo. La existencia y el costo son solo de esta sucursal.
                 </span>
               </div>
             )}
@@ -2734,6 +2800,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
                   </div>
 
+                  {/* Casilla de precio propio (solo en catálogo compartido) */}
+                  {isSharedCatalogContext && (
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl border border-amber-200/80 bg-amber-50/40 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        disabled={isReadOnly}
+                        checked={priceOverridden}
+                        onChange={(e) => setPriceOverridden(e.target.checked)}
+                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 disabled:opacity-60"
+                      />
+                      <div className="min-w-0 text-xs">
+                        <span className="font-semibold text-gray-900 block">
+                          Usar precio propio en esta sucursal
+                        </span>
+                        <span className="text-gray-600 block mt-0.5">
+                          {priceOverridden
+                            ? 'El precio de esta sucursal es propio y no cambia cuando se edite el producto en otras sucursales.'
+                            : 'Al guardar, este precio se copia a las sucursales que no tengan precio propio.'}
+                        </span>
+                      </div>
+                    </label>
+                  )}
+
                   {/* Precio sugerido según margen (paridad con desktop) */}
                   {!isReadOnly && suggestedPrice !== null && (
                     <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -3052,6 +3141,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         currency={currency}
                         isReadOnly={isReadOnly}
                         isLoading={isLoadingSaleForms}
+                        isSharedCatalog={isSharedCatalogContext}
                         businessId={business?.id}
                         error={saleFormsError}
                       />

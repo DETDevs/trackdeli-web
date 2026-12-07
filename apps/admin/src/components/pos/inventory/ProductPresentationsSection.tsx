@@ -13,6 +13,7 @@ import {
   deletePosPresentation,
   generateNextPosBarcode,
   type PosProductPresentation,
+  type SharedCatalogWarning,
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
 import {
@@ -31,7 +32,14 @@ export interface SaleFormDraftRow {
   factorText: string;
   priceText: string;
   barcode: string;
-  original?: { name: string; factor: number; price: number; barcode: string };
+  priceOverridden?: boolean;
+  original?: {
+    name: string;
+    factor: number;
+    price: number;
+    barcode: string;
+    priceOverridden?: boolean;
+  };
   error?: string | null;
   inUse?: boolean;
   busy?: boolean;
@@ -59,11 +67,13 @@ export function draftRowFromPresentation(p: PosProductPresentation): SaleFormDra
     factorText: String(Number(p.factor)),
     priceText: String(Number(p.price)),
     barcode: p.barcode || '',
+    priceOverridden: Boolean(p.priceOverridden),
     original: {
       name: p.name,
       factor: Number(p.factor),
       price: Number(p.price),
       barcode: p.barcode || '',
+      priceOverridden: Boolean(p.priceOverridden),
     },
   };
 }
@@ -110,9 +120,11 @@ export async function syncSaleFormRows(
   productId: string,
   rows: SaleFormDraftRow[],
   businessId?: string,
-): Promise<{ rows: SaleFormDraftRow[]; failures: number }> {
+  isSharedCatalog: boolean = false,
+): Promise<{ rows: SaleFormDraftRow[]; failures: number; warnings: SharedCatalogWarning[] }> {
   let failures = 0;
   const out: SaleFormDraftRow[] = [];
+  const warnings: SharedCatalogWarning[] = [];
   const activeRows = rows.filter((r) => !isBlankSaleFormRow(r));
 
   for (let i = 0; i < activeRows.length; i++) {
@@ -121,10 +133,11 @@ export async function syncSaleFormRows(
     const factor = parseNum(r.factorText);
     const price = parseNum(r.priceText);
     const barcode = r.barcode.trim();
+    const nextPriceOverridden = Boolean(r.priceOverridden);
 
     try {
       if (!r.existingId) {
-        const created = await createPosPresentation(
+        let created = await createPosPresentation(
           productId,
           {
             name,
@@ -135,14 +148,35 @@ export async function syncSaleFormRows(
           },
           businessId,
         );
+        if (Array.isArray(created.sharedCatalogWarnings)) {
+          warnings.push(...created.sharedCatalogWarnings);
+        }
+        if (isSharedCatalog && nextPriceOverridden && created.id) {
+          created = await updatePosPresentation(
+            productId,
+            created.id,
+            { priceOverridden: true },
+            businessId,
+          );
+          if (Array.isArray(created.sharedCatalogWarnings)) {
+            warnings.push(...created.sharedCatalogWarnings);
+          }
+        }
         out.push({ ...draftRowFromPresentation(created), key: r.key });
       } else {
         const o = r.original;
         const patch: Record<string, any> = {};
+        const priceChanged = !o || o.price !== price;
+        const overrideChanged =
+          isSharedCatalog && Boolean(o?.priceOverridden) !== nextPriceOverridden;
+
         if (!o || o.name !== name) patch.name = name;
         if (!o || o.factor !== factor) patch.factor = factor;
-        if (!o || o.price !== price) patch.price = price;
+        if (priceChanged) patch.price = price;
         if (!o || o.barcode !== barcode) patch.barcode = barcode || null;
+        if (overrideChanged) {
+          patch.priceOverridden = nextPriceOverridden;
+        }
 
         if (Object.keys(patch).length > 0) {
           const updated = await updatePosPresentation(
@@ -151,6 +185,9 @@ export async function syncSaleFormRows(
             patch,
             businessId,
           );
+          if (Array.isArray(updated.sharedCatalogWarnings)) {
+            warnings.push(...updated.sharedCatalogWarnings);
+          }
           out.push({ ...draftRowFromPresentation(updated), key: r.key });
         } else {
           out.push({ ...r, error: null });
@@ -166,7 +203,7 @@ export async function syncSaleFormRows(
     }
   }
 
-  return { rows: out, failures };
+  return { rows: out, failures, warnings };
 }
 
 interface ProductPresentationsSectionProps {
@@ -184,6 +221,7 @@ interface ProductPresentationsSectionProps {
   currency?: string;
   isReadOnly?: boolean;
   isLoading?: boolean;
+  isSharedCatalog?: boolean;
   businessId?: string;
   error?: string | null;
 }
@@ -203,6 +241,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
   currency = 'NIO',
   isReadOnly = false,
   isLoading = false,
+  isSharedCatalog = false,
   businessId,
   error,
 }) => {
@@ -654,6 +693,34 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                   <p className="text-xs text-gray-600 tabular-nums">
                     {summaryParts.join(' · ')}
                   </p>
+                )}
+
+                {isSharedCatalog && (
+                  <label className="inline-flex items-start gap-2 pt-0.5 text-xs text-gray-700 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      disabled={isReadOnly || row.busy}
+                      checked={Boolean(row.priceOverridden)}
+                      onChange={(e) =>
+                        updateRow(row.key, {
+                          priceOverridden: e.target.checked,
+                          error: null,
+                        })
+                      }
+                      className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 disabled:opacity-60"
+                    />
+                    <span>
+                      <span className="font-medium text-gray-800">
+                        Usar precio propio en esta sucursal
+                      </span>
+                      <span className="text-gray-500">
+                        {' '}
+                        {row.priceOverridden
+                          ? '(no cambia al editar en otras sucursales)'
+                          : '(se copia a sucursales sin precio propio)'}
+                      </span>
+                    </span>
+                  </label>
                 )}
 
                 {warnContainsOne && (
