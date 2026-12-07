@@ -26,6 +26,8 @@ import {
   type PosProductItem,
   type PosCategory,
   type PosProductBatchItem,
+  type PosBatchStockBalance,
+  type PosStockMovementItem,
   type PosSettingsData,
   type PosInventoryAdjustmentType,
   type PosSupplier,
@@ -42,6 +44,7 @@ import {
   getPosSuppliers,
   getPosProductFields,
   getPosProductBatches,
+  getPosProductStockMovements,
   updatePosBatch,
   getPosSettings,
   getPosUnits,
@@ -67,9 +70,11 @@ import {
 } from '../../../utils/productCost';
 import { getBatchStatusMeta } from '../../../utils/batchStatus';
 import { formatCurrency, formatQuantity } from '../../../utils/formatters';
-import { formatManaguaDate } from '../../../utils/dateManagua';
+import { formatManaguaDateTime } from '../../../utils/dateManagua';
+import { extractDateYmd, formatCalendarDate } from '../../../utils/batchExpiry';
 import { ListFieldSelect, type ProductField } from './ListFieldSelect';
 import { EditBatchModal, type BatchToEdit } from './EditBatchModal';
+import { RegularizeBatchesModal } from './RegularizeBatchesModal';
 import { SupplierModal } from './SupplierModal';
 import { CategoriesModal } from './CategoriesModal';
 import { CreateUnitModal } from './CreateUnitModal';
@@ -150,7 +155,33 @@ type SectionKey =
   | 'presentations'
   | 'variants'
   | 'batches'
+  | 'kardex'
   | 'operation';
+
+const KARDEX_TYPE_META: Record<string, { label: string; badgeClass: string }> = {
+  COMPRA: { label: 'Compra', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
+  PURCHASE: { label: 'Compra', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
+  VENTA: { label: 'Venta', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+  AJUSTE: { label: 'Ajuste', badgeClass: 'bg-gray-100 text-gray-800 border-gray-200' },
+  DEVOLUCION: { label: 'Devolución', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200' },
+  PERDIDA: { label: 'Pérdida', badgeClass: 'bg-red-50 text-red-800 border-red-200' },
+  TRASLADO: { label: 'Traslado', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  INITIAL: { label: 'Stock inicial', badgeClass: 'bg-purple-50 text-purple-800 border-purple-200' },
+  REGULARIZACION: {
+    label: 'Regularización',
+    badgeClass: 'bg-violet-50 text-violet-900 border-violet-200',
+  },
+};
+
+const getKardexMovementMeta = (type?: string | null) => {
+  const key = String(type || '').toUpperCase();
+  return (
+    KARDEX_TYPE_META[key] || {
+      label: type || 'Movimiento',
+      badgeClass: 'bg-gray-100 text-gray-800 border-gray-200',
+    }
+  );
+};
 
 const normalizeDynamicAttributeValue = (val: any): string => {
   if (val === undefined || val === null) return '';
@@ -179,6 +210,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const user = useAuthStore((s) => s.user);
   const userRole = String(user?.role || '').toUpperCase();
   const isReadOnly = userRole !== 'SUPERADMIN' && userRole !== 'ENCARGADO';
+  const canRegularizeBatches =
+    userRole === 'SUPERADMIN' ||
+    userRole === 'ENCARGADO' ||
+    Boolean(user?.isOrgOwner);
   const isSharedCatalogContext = Boolean(
     hasSharedCatalog || product?.isShared || product?.sharedProductId,
   );
@@ -258,6 +293,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const [trackStock, setTrackStock] = useState(true);
   const [stock, setStock] = useState('0');
+  const [stockAdjustmentReason, setStockAdjustmentReason] = useState('');
   const [minStock, setMinStock] = useState('5');
   const [maxStock, setMaxStock] = useState('');
 
@@ -272,6 +308,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [initialExpiryDate, setInitialExpiryDate] = useState('');
 
   const [batches, setBatches] = useState<PosProductBatchItem[]>([]);
+  const [batchesStockBalance, setBatchesStockBalance] = useState<PosBatchStockBalance | null>(null);
   const [isLoadingBatches, setIsLoadingBatches] = useState(false);
   const [batchesError, setBatchesError] = useState<string | null>(null);
   const [singleBatchId, setSingleBatchId] = useState<string | null>(null);
@@ -284,6 +321,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const [batchToEdit, setBatchToEdit] = useState<BatchToEdit | null>(null);
   const [isEditBatchOpen, setIsEditBatchOpen] = useState(false);
+  const [isRegularizeOpen, setIsRegularizeOpen] = useState(false);
+
+  // Kárdex y trazabilidad de movimientos de inventario (Ticket 344c)
+  const [kardexMovements, setKardexMovements] = useState<PosStockMovementItem[]>([]);
+  const [kardexTotal, setKardexTotal] = useState(0);
+  const [isLoadingKardex, setIsLoadingKardex] = useState(false);
+  const [kardexError, setKardexError] = useState<string | null>(null);
+  const [kardexTypeFilter, setKardexTypeFilter] = useState('');
 
   // Operation states
   const [sendToKitchen, setSendToKitchen] = useState(true);
@@ -336,6 +381,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     presentations: false,
     variants: false,
     batches: true,
+    kardex: false,
     operation: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -613,9 +659,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       const res = await getPosProductBatches(productId);
       const list = Array.isArray(res?.batches) ? res.batches : [];
       setBatches(list);
+      setBatchesStockBalance(res?.stockBalance ?? null);
       if (list.length === 1) {
         const b = list[0];
-        const exp = b.expiryDate ? String(b.expiryDate).slice(0, 10) : '';
+        const exp = b.expiryDateYmd || extractDateYmd(b.expiryDate) || '';
         setSingleBatchId(b.id);
         setSingleBatchNumber(b.batchNumber || '');
         setSingleBatchExpiry(exp);
@@ -629,8 +676,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     } catch (err: any) {
       setBatchesError(extractApiErrorMessage(err, 'No se pudieron cargar los lotes.'));
       setBatches([]);
+      setBatchesStockBalance(null);
     } finally {
       setIsLoadingBatches(false);
+    }
+  }, []);
+
+  const loadKardex = useCallback(async (productId: string, typeFilter = '') => {
+    setIsLoadingKardex(true);
+    setKardexError(null);
+    try {
+      const res = await getPosProductStockMovements(productId, {
+        limit: 100,
+        ...(typeFilter ? { type: typeFilter } : {}),
+      });
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setKardexMovements(list);
+      setKardexTotal(res?.pagination?.total ?? list.length);
+    } catch (err: any) {
+      setKardexError(
+        extractApiErrorMessage(err, 'No se pudo cargar el kárdex de movimientos.'),
+      );
+      setKardexMovements([]);
+      setKardexTotal(0);
+    } finally {
+      setIsLoadingKardex(false);
     }
   }, []);
 
@@ -787,6 +857,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setPromoDiscountPct(nextPromoPct);
       setTrackStock(nextTrackStock);
       setStock(nextStock);
+      setStockAdjustmentReason('');
       setMinStock(nextMinStock);
       setMaxStock(nextMaxStock);
       setTracksBatches(nextTracksBatches);
@@ -795,6 +866,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSendToKitchen(nextSendToKitchen);
       setIsActive(nextIsActive);
       setAttributes(nextAttrs);
+      setKardexTypeFilter('');
+      setKardexError(null);
       setOpenSections({
         basic: true,
         pricing: true,
@@ -802,6 +875,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         presentations: false,
         variants: false,
         batches: Boolean(businessTracksBatches && nextTracksBatches),
+        kardex: false,
         operation: Boolean(isRestaurant),
       });
 
@@ -840,14 +914,22 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         attributes: nextAttrs,
       });
 
-      if (canManageBatches && nextTracksBatches && product.id) {
+      if (businessTracksBatches && nextTracksBatches && product.id) {
         loadBatches(product.id);
       } else {
         setBatches([]);
+        setBatchesStockBalance(null);
         setSingleBatchId(null);
         setSingleBatchNumber('');
         setSingleBatchExpiry('');
         setOriginalSingleBatch(null);
+      }
+
+      if (product.id && nextType !== 'SERVICE') {
+        loadKardex(product.id, '');
+      } else {
+        setKardexMovements([]);
+        setKardexTotal(0);
       }
 
       setIncludeLaborInService(false);
@@ -968,6 +1050,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setPromoDiscountPct('');
       setTrackStock(defaultTrackStock);
       setStock('0');
+      setStockAdjustmentReason('');
       setMinStock('5');
       setMaxStock('');
       setTracksBatches(defaultTracksBatches);
@@ -977,10 +1060,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setIsActive(true);
       setAttributes({});
       setBatches([]);
+      setBatchesStockBalance(null);
       setSingleBatchId(null);
       setSingleBatchNumber('');
       setSingleBatchExpiry('');
       setOriginalSingleBatch(null);
+      setKardexMovements([]);
+      setKardexTotal(0);
+      setKardexError(null);
+      setKardexTypeFilter('');
       setRecipeComponents([]);
       setIncludeLaborInService(false);
       setServiceLaborAmount('');
@@ -998,6 +1086,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         presentations: false,
         variants: false,
         batches: defaultTracksBatches,
+        kardex: false,
         operation: Boolean(isRestaurant),
       });
 
@@ -1493,6 +1582,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         presentations: hasSaleFormsValidationError ? true : prev.presentations,
         variants: false,
         batches: Boolean(canManageBatches && tracksBatches),
+        kardex: prev.kardex,
         operation: Boolean(isRestaurant),
       }));
       setError(
@@ -1596,6 +1686,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       // No sobrescribir stock directamente cuando tiene lotes activos para preservar SUM(ProductBatch.quantity)
       if (!isService && trackStock && !tracksBatches) {
         payload.stock = parsedStock;
+        if (
+          parsedStock !== Number(product.stock ?? 0) &&
+          stockAdjustmentReason.trim()
+        ) {
+          payload.stockAdjustmentReason = stockAdjustmentReason.trim();
+        }
       }
       if (canManageBatches && trackStock) {
         payload.tracksBatches = tracksBatches;
@@ -1897,6 +1993,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       onClose();
     } catch (err: any) {
       const msg = extractApiErrorMessage(err, 'No se pudo guardar el producto.');
+      if (
+        err?.response?.status === 422 ||
+        err?.response?.data?.code === 'BATCH_PRODUCT_DIRECT_STOCK_EDIT_FORBIDDEN'
+      ) {
+        setFieldErrors((prev) => ({ ...prev, stock: msg }));
+        setOpenSections((prev) => ({ ...prev, inventory: true }));
+      }
       setError(msg);
       errorBannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } finally {
@@ -3297,10 +3400,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           )}
                           {!variantsDraft.enabled && product && tracksBatches && (
                             <p className="mt-1 text-xs text-gray-600">
-                              Con control de lotes, modificá la existencia con{' '}
-                              <strong>Ajustar</strong> para mantener integridad por lote.
+                              Este producto controla lotes. Cambiá el stock con Compras, Ajuste de inventario o Regularizar lotes.
                             </p>
                           )}
+                          {!variantsDraft.enabled &&
+                            product &&
+                            !isReadOnly &&
+                            !tracksBatches &&
+                            !isService &&
+                            trackStock &&
+                            Number((stock || '0').replace(',', '.')) !== Number(product.stock ?? 0) && (
+                              <div className="mt-2">
+                                <label className="block text-xs font-semibold text-gray-800 mb-1">
+                                  Motivo del cambio de stock{' '}
+                                  <span className="font-normal text-gray-500">(opcional)</span>
+                                </label>
+                                <input
+                                  type="text"
+                                  maxLength={200}
+                                  value={stockAdjustmentReason}
+                                  onChange={(e) => setStockAdjustmentReason(e.target.value)}
+                                  placeholder="Ej. Conteo físico, corrección de ingreso..."
+                                  className="w-full h-10 px-3 rounded-xl border border-purple-200 bg-purple-50/30 text-xs text-gray-900 focus:outline-none focus:border-purple-600 focus:bg-white"
+                                />
+                              </div>
+                            )}
                           {fieldErrors.stock && (
                             <p className="mt-1 text-xs text-red-700 font-medium">
                               {fieldErrors.stock}
@@ -3529,6 +3653,33 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     {/* Caso EDITAR producto */}
                     {product && tracksBatches && (
                       <>
+                        {!isLoadingBatches &&
+                          !batchesError &&
+                          batchesStockBalance &&
+                          batchesStockBalance.difference !== 0 && (
+                            <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs text-amber-950">
+                              <div className="flex items-start gap-2">
+                                <WarningCircle
+                                  size={16}
+                                  weight="fill"
+                                  className="text-amber-600 shrink-0 mt-0.5"
+                                />
+                                <span className="font-medium">
+                                  El stock del producto ({batchesStockBalance.productStock}) no coincide con sus lotes ({batchesStockBalance.batchesSum}). Diferencia: {batchesStockBalance.difference}.
+                                </span>
+                              </div>
+                              {canRegularizeBatches && (
+                                <button
+                                  type="button"
+                                  onClick={() => setIsRegularizeOpen(true)}
+                                  className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
+                                >
+                                  Regularizar lotes
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                         {isLoadingBatches ? (
                           <div className="py-5 text-center text-xs text-gray-600 flex items-center justify-center gap-2">
                             <ArrowsClockwise size={16} className="animate-spin text-purple-600" />
@@ -3553,19 +3704,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               </span>
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${
-                                  getBatchStatusMeta(batches[0].status, batches[0].expiryDate)
-                                    .badgeClass
+                                  getBatchStatusMeta(
+                                    batches[0].status,
+                                    batches[0].expiryDateYmd ?? batches[0].expiryDate,
+                                  ).badgeClass
                                 }`}
                               >
                                 <span
                                   className={`w-1.5 h-1.5 rounded-full ${
-                                    getBatchStatusMeta(batches[0].status, batches[0].expiryDate)
-                                      .dotClass
+                                    getBatchStatusMeta(
+                                      batches[0].status,
+                                      batches[0].expiryDateYmd ?? batches[0].expiryDate,
+                                    ).dotClass
                                   }`}
                                 />
                                 {
-                                  getBatchStatusMeta(batches[0].status, batches[0].expiryDate)
-                                    .label
+                                  getBatchStatusMeta(
+                                    batches[0].status,
+                                    batches[0].expiryDateYmd ?? batches[0].expiryDate,
+                                  ).label
                                 }
                               </span>
                             </div>
@@ -3659,197 +3816,362 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                     const firstMissing = batches.find(
                                       (b) => !b.expiryDate && b.quantity > 0,
                                     );
-                                    if (firstMissing) {
-                                      setBatchToEdit({
-                                        id: firstMissing.id,
-                                        batchNumber: firstMissing.batchNumber,
-                                        expiryDate: firstMissing.expiryDate,
-                                        quantity: firstMissing.quantity,
-                                        productName: product.name,
-                                        unit,
-                                      });
-                                      setIsEditBatchOpen(true);
-                                    }
-                                  }}
-                                  className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
-                                >
-                                  Completar
-                                </button>
-                              </div>
-                            )}
-
-                            {/* Tarjetas responsive para 375 px y tabla en pantallas mayores */}
-                            <div className="space-y-2 sm:hidden">
-                              {batches.map((b) => {
-                                const meta = getBatchStatusMeta(b.status, b.expiryDate);
-                                return (
-                                  <div
-                                    key={b.id}
-                                    className="p-3 rounded-xl border border-gray-200 bg-gray-50/40 space-y-2 text-xs"
+                                      if (firstMissing) {
+                                        setBatchToEdit({
+                                          id: firstMissing.id,
+                                          batchNumber: firstMissing.batchNumber,
+                                          expiryDate: firstMissing.expiryDate,
+                                          expiryDateYmd: firstMissing.expiryDateYmd ?? null,
+                                          quantity: firstMissing.quantity,
+                                          productName: product.name,
+                                          unit,
+                                        });
+                                        setIsEditBatchOpen(true);
+                                      }
+                                    }}
+                                    className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
                                   >
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="font-mono font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
-                                        {b.batchNumber}
-                                      </span>
-                                      <span
-                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${meta.badgeClass}`}
-                                      >
-                                        <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
-                                        {meta.label}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-gray-700">
-                                      <span>
-                                        Vence:{' '}
-                                        {b.expiryDate
-                                          ? formatManaguaDate(b.expiryDate)
-                                          : 'Sin fecha'}
-                                      </span>
-                                      <span className="font-bold text-gray-900">
-                                        {formatQuantity(b.quantity, unit)}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-2 pt-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setBatchToEdit({
-                                            id: b.id,
-                                            batchNumber: b.batchNumber,
-                                            expiryDate: b.expiryDate,
-                                            quantity: b.quantity,
-                                            productName: product.name,
-                                            unit,
-                                          });
-                                          setIsEditBatchOpen(true);
-                                        }}
-                                        className="flex-1 min-h-[40px] px-3 rounded-xl bg-white border border-gray-200 text-gray-800 font-semibold inline-flex items-center justify-center gap-1"
-                                      >
-                                        <PencilSimple size={14} weight="bold" />
-                                        <span>Editar</span>
-                                      </button>
-                                      {b.status === 'VENCIDO' &&
-                                        b.quantity > 0 &&
-                                        onRequestStockAdjustment && (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              onRequestStockAdjustment(product, {
-                                                initialType: 'EXPIRED',
-                                                initialBatchId: b.id,
-                                                initialBatchNumber: b.batchNumber,
-                                                initialQty: b.quantity,
-                                              })
-                                            }
-                                            className="min-h-[40px] px-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-semibold inline-flex items-center justify-center gap-1"
-                                          >
-                                            <Trash size={14} weight="bold" />
-                                            <span>Baja</span>
-                                          </button>
-                                        )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                                    Completar
+                                  </button>
+                                </div>
+                              )}
 
-                            <div className="hidden sm:block rounded-xl border border-gray-200 overflow-hidden">
-                              <table className="w-full text-left text-xs text-gray-700">
-                                <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
-                                  <tr>
-                                    <th className="py-2.5 px-3">Lote</th>
-                                    <th className="py-2.5 px-3">Vence</th>
-                                    <th className="py-2.5 px-3 text-right">Existencia</th>
-                                    <th className="py-2.5 px-3 text-center">Estado</th>
-                                    <th className="py-2.5 px-3 text-right">Acciones</th>
-                                  </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-100">
-                                  {batches.map((b) => {
-                                    const meta = getBatchStatusMeta(b.status, b.expiryDate);
-                                    return (
-                                      <tr key={b.id} className="hover:bg-gray-50/70">
-                                        <td className="py-2 px-3 font-mono font-semibold text-gray-900">
+                              {/* Tarjetas responsive para 375 px y tabla en pantallas mayores */}
+                              <div className="space-y-2 sm:hidden">
+                                {batches.map((b) => {
+                                  const meta = getBatchStatusMeta(
+                                    b.status,
+                                    b.expiryDateYmd ?? b.expiryDate,
+                                  );
+                                  const expValue = b.expiryDateYmd ?? b.expiryDate;
+                                  return (
+                                    <div
+                                      key={b.id}
+                                      className="p-3 rounded-xl border border-gray-200 bg-gray-50/40 space-y-2 text-xs"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-mono font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
                                           {b.batchNumber}
-                                        </td>
-                                        <td className="py-2 px-3 whitespace-nowrap">
-                                          {b.expiryDate
-                                            ? formatManaguaDate(b.expiryDate)
-                                            : 'Sin fecha'}
-                                        </td>
-                                        <td className="py-2 px-3 text-right font-semibold text-gray-900 tabular-nums">
+                                        </span>
+                                        <span
+                                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${meta.badgeClass}`}
+                                        >
+                                          <span className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`} />
+                                          {meta.label}
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center justify-between text-gray-700">
+                                        <span>
+                                          Vence:{' '}
+                                          {expValue ? formatCalendarDate(expValue) : 'Sin fecha'}
+                                        </span>
+                                        <span className="font-bold text-gray-900">
                                           {formatQuantity(b.quantity, unit)}
-                                        </td>
-                                        <td className="py-2 px-3 text-center whitespace-nowrap">
-                                          <span
-                                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${meta.badgeClass}`}
-                                          >
-                                            <span
-                                              className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`}
-                                            />
-                                            {meta.label}
-                                          </span>
-                                        </td>
-                                        <td className="py-2 px-3 text-right whitespace-nowrap">
-                                          <div className="inline-flex items-center gap-1">
+                                        </span>
+                                      </div>
+                                      <div className="flex items-center gap-2 pt-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setBatchToEdit({
+                                              id: b.id,
+                                              batchNumber: b.batchNumber,
+                                              expiryDate: b.expiryDate,
+                                              expiryDateYmd: b.expiryDateYmd ?? null,
+                                              quantity: b.quantity,
+                                              productName: product.name,
+                                              unit,
+                                            });
+                                            setIsEditBatchOpen(true);
+                                          }}
+                                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-white border border-gray-200 text-gray-800 font-semibold inline-flex items-center justify-center gap-1"
+                                        >
+                                          <PencilSimple size={14} weight="bold" />
+                                          <span>Editar</span>
+                                        </button>
+                                        {b.status === 'VENCIDO' &&
+                                          b.quantity > 0 &&
+                                          onRequestStockAdjustment && (
                                             <button
                                               type="button"
-                                              onClick={() => {
-                                                setBatchToEdit({
-                                                  id: b.id,
-                                                  batchNumber: b.batchNumber,
-                                                  expiryDate: b.expiryDate,
-                                                  quantity: b.quantity,
-                                                  productName: product.name,
-                                                  unit,
-                                                });
-                                                setIsEditBatchOpen(true);
-                                              }}
-                                              className="px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold inline-flex items-center gap-1"
+                                              onClick={() =>
+                                                onRequestStockAdjustment(product, {
+                                                  initialType: 'EXPIRED',
+                                                  initialBatchId: b.id,
+                                                  initialBatchNumber: b.batchNumber,
+                                                  initialQty: b.quantity,
+                                                })
+                                              }
+                                              className="min-h-[40px] px-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-semibold inline-flex items-center justify-center gap-1"
                                             >
-                                              <PencilSimple size={13} weight="bold" />
-                                              <span>Editar</span>
+                                              <Trash size={14} weight="bold" />
+                                              <span>Baja</span>
                                             </button>
-                                            {b.status === 'VENCIDO' &&
-                                              b.quantity > 0 &&
-                                              onRequestStockAdjustment && (
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    onRequestStockAdjustment(product, {
-                                                      initialType: 'EXPIRED',
-                                                      initialBatchId: b.id,
-                                                      initialBatchNumber: b.batchNumber,
-                                                      initialQty: b.quantity,
-                                                    })
-                                                  }
-                                                  className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-semibold"
-                                                >
-                                                  Baja
-                                                </button>
-                                              )}
-                                          </div>
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
+                                          )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="hidden sm:block rounded-xl border border-gray-200 overflow-hidden">
+                                <table className="w-full text-left text-xs text-gray-700">
+                                  <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
+                                    <tr>
+                                      <th className="py-2.5 px-3">Lote</th>
+                                      <th className="py-2.5 px-3">Vence</th>
+                                      <th className="py-2.5 px-3 text-right">Existencia</th>
+                                      <th className="py-2.5 px-3 text-center">Estado</th>
+                                      <th className="py-2.5 px-3 text-right">Acciones</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-gray-100">
+                                    {batches.map((b) => {
+                                      const meta = getBatchStatusMeta(
+                                        b.status,
+                                        b.expiryDateYmd ?? b.expiryDate,
+                                      );
+                                      const expValue = b.expiryDateYmd ?? b.expiryDate;
+                                      return (
+                                        <tr key={b.id} className="hover:bg-gray-50/70">
+                                          <td className="py-2 px-3 font-mono font-semibold text-gray-900">
+                                            {b.batchNumber}
+                                          </td>
+                                          <td className="py-2 px-3 whitespace-nowrap">
+                                            {expValue ? formatCalendarDate(expValue) : 'Sin fecha'}
+                                          </td>
+                                          <td className="py-2 px-3 text-right font-semibold text-gray-900 tabular-nums">
+                                            {formatQuantity(b.quantity, unit)}
+                                          </td>
+                                          <td className="py-2 px-3 text-center whitespace-nowrap">
+                                            <span
+                                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${meta.badgeClass}`}
+                                            >
+                                              <span
+                                                className={`w-1.5 h-1.5 rounded-full ${meta.dotClass}`}
+                                              />
+                                              {meta.label}
+                                            </span>
+                                          </td>
+                                          <td className="py-2 px-3 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center gap-1">
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  setBatchToEdit({
+                                                    id: b.id,
+                                                    batchNumber: b.batchNumber,
+                                                    expiryDate: b.expiryDate,
+                                                    expiryDateYmd: b.expiryDateYmd ?? null,
+                                                    quantity: b.quantity,
+                                                    productName: product.name,
+                                                    unit,
+                                                  });
+                                                  setIsEditBatchOpen(true);
+                                                }}
+                                                className="px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold inline-flex items-center gap-1"
+                                              >
+                                                <PencilSimple size={13} weight="bold" />
+                                                <span>Editar</span>
+                                              </button>
+                                              {b.status === 'VENCIDO' &&
+                                                b.quantity > 0 &&
+                                                onRequestStockAdjustment && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      onRequestStockAdjustment(product, {
+                                                        initialType: 'EXPIRED',
+                                                        initialBatchId: b.id,
+                                                        initialBatchNumber: b.batchNumber,
+                                                        initialQty: b.quantity,
+                                                      })
+                                                    }
+                                                    className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-semibold"
+                                                  >
+                                                    Baja
+                                                  </button>
+                                                )}
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
                             </div>
-                          </div>
-                        ) : (parseFloat(stock) || (product?.stock ?? 0)) > 0 ? (
-                          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
-                            <p className="font-semibold">Sin lote asignado todavía</p>
-                            <p className="mt-0.5 text-amber-800">
-                              Al guardar cambios se generará un lote INICIAL con la existencia actual para que puedas editar su código y vencimiento.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 text-center">
-                            Sin lotes registrados (existencia en 0). Los lotes nuevos se agregan desde Compras en NEXOL POS de escritorio o por Ajuste de existencia.
-                          </div>
-                        )}
-                      </>
+                          ) : (parseFloat(stock) || (product?.stock ?? 0)) > 0 ? (
+                            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+                              <p className="font-semibold">Sin lote asignado todavía</p>
+                              <p className="mt-0.5 text-amber-800">
+                                Al guardar cambios se generará un lote INICIAL con la existencia actual para que puedas editar su código y vencimiento.
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 text-center">
+                              Sin lotes registrados (existencia en 0). Los lotes nuevos se agregan desde Compras en NEXOL POS de escritorio o por Ajuste de existencia.
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+
+            {/* SECCIÓN 5: KÁRDEX Y TRAZABILIDAD DE MOVIMIENTOS DE INVENTARIO (Ticket 344c) */}
+            {product?.id && !isService && (
+              <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => toggleSection('kardex')}
+                  className="w-full px-4 py-3 bg-gray-50/80 flex items-center justify-between text-left border-b border-gray-100"
+                >
+                  <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                    <Clock size={15} className="text-purple-700" />
+                    <span>Kárdex y trazabilidad de movimientos de inventario</span>
+                    {!isLoadingKardex && (
+                      <span className="ml-1 px-2 py-0.5 rounded-full bg-gray-200/80 text-gray-800 text-xs font-semibold">
+                        {kardexTotal}
+                      </span>
+                    )}
+                  </span>
+                  {openSections.kardex ? (
+                    <CaretUp size={16} className="text-gray-600" />
+                  ) : (
+                    <CaretDown size={16} className="text-gray-600" />
+                  )}
+                </button>
+
+                {openSections.kardex && (
+                  <div className="p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <select
+                        value={kardexTypeFilter}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setKardexTypeFilter(next);
+                          loadKardex(product.id, next);
+                        }}
+                        aria-label="Filtrar movimientos por tipo"
+                        className="h-9 px-3 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:outline-none focus:border-purple-600 focus:bg-white"
+                      >
+                        <option value="">Todos los movimientos</option>
+                        <option value="COMPRA">Compra</option>
+                        <option value="VENTA">Venta</option>
+                        <option value="AJUSTE">Ajuste</option>
+                        <option value="DEVOLUCION">Devolución</option>
+                        <option value="PERDIDA">Pérdida</option>
+                        <option value="TRASLADO">Traslado</option>
+                        <option value="INITIAL">Stock inicial</option>
+                        <option value="REGULARIZACION">Regularización</option>
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => loadKardex(product.id, kardexTypeFilter)}
+                        disabled={isLoadingKardex}
+                        className="h-9 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 disabled:opacity-50"
+                      >
+                        <ArrowsClockwise
+                          size={14}
+                          className={isLoadingKardex ? 'animate-spin' : ''}
+                        />
+                        <span>Actualizar</span>
+                      </button>
+                    </div>
+
+                    {isLoadingKardex ? (
+                      <div className="py-6 text-center text-xs text-gray-600 flex items-center justify-center gap-2">
+                        <ArrowsClockwise size={16} className="animate-spin text-purple-600" />
+                        <span>Cargando movimientos...</span>
+                      </div>
+                    ) : kardexError ? (
+                      <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center justify-between gap-2">
+                        <span>{kardexError}</span>
+                        <button
+                          type="button"
+                          onClick={() => loadKardex(product.id, kardexTypeFilter)}
+                          className="font-semibold underline shrink-0"
+                        >
+                          Reintentar
+                        </button>
+                      </div>
+                    ) : kardexMovements.length === 0 ? (
+                      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600 text-center">
+                        Sin movimientos registrados para este producto.
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-gray-200 overflow-x-auto">
+                        <table className="w-full text-left text-xs text-gray-700">
+                          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
+                            <tr>
+                              <th className="py-2.5 px-3">Tipo</th>
+                              <th className="py-2.5 px-3">Concepto</th>
+                              <th className="py-2.5 px-3 text-right">Cantidad</th>
+                              <th className="py-2.5 px-3 text-right">Antes → después</th>
+                              <th className="py-2.5 px-3">Lote</th>
+                              <th className="py-2.5 px-3">Usuario</th>
+                              <th className="py-2.5 px-3">Fecha</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100">
+                            {kardexMovements.map((m) => {
+                              const typeMeta = getKardexMovementMeta(m.type);
+                              const batchNum =
+                                m.batch?.batchNumber ||
+                                (m.batchId
+                                  ? batches.find((b) => b.id === m.batchId)?.batchNumber
+                                  : null) ||
+                                '—';
+                              const qtyNum = Number(m.quantity ?? 0);
+                              return (
+                                <tr key={m.id} className="hover:bg-gray-50/70">
+                                  <td className="py-2 px-3 whitespace-nowrap">
+                                    <span
+                                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${typeMeta.badgeClass}`}
+                                    >
+                                      {typeMeta.label}
+                                    </span>
+                                  </td>
+                                  <td className="py-2 px-3 min-w-[160px] text-gray-900">
+                                    <div>{m.concept || '—'}</div>
+                                    {m.reference && (
+                                      <div className="text-xs text-gray-500 font-mono">
+                                        Ref: {m.reference}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td
+                                    className={`py-2 px-3 text-right font-mono font-semibold whitespace-nowrap ${
+                                      qtyNum > 0
+                                        ? 'text-emerald-700'
+                                        : qtyNum < 0
+                                          ? 'text-red-700'
+                                          : 'text-gray-700'
+                                    }`}
+                                  >
+                                    {qtyNum > 0 ? `+${qtyNum}` : qtyNum}
+                                  </td>
+                                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap text-gray-800">
+                                    {m.stockBefore} → {m.stockAfter}
+                                  </td>
+                                  <td className="py-2 px-3 font-mono whitespace-nowrap text-gray-700">
+                                    {batchNum}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap text-gray-700">
+                                    {m.user?.name || 'Sistema'}
+                                  </td>
+                                  <td className="py-2 px-3 whitespace-nowrap text-gray-600">
+                                    {formatManaguaDateTime(m.createdAt)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     )}
                   </div>
                 )}
@@ -4320,7 +4642,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           setBatchToEdit(null);
         }}
         onSuccess={() => {
-          if (product?.id) loadBatches(product.id);
+          if (product?.id) {
+            loadBatches(product.id);
+            loadKardex(product.id, kardexTypeFilter);
+          }
+          onSaved();
+        }}
+      />
+
+      <RegularizeBatchesModal
+        isOpen={isOpen && isRegularizeOpen}
+        productId={product?.id || null}
+        productName={product?.name || name || 'Producto'}
+        unit={unit}
+        onClose={() => setIsRegularizeOpen(false)}
+        onSuccess={(res) => {
+          setIsRegularizeOpen(false);
+          if (res?.product?.stock !== undefined) {
+            setStock(String(res.product.stock));
+          }
+          if (product?.id) {
+            loadBatches(product.id);
+            loadKardex(product.id, kardexTypeFilter);
+          }
           onSaved();
         }}
       />

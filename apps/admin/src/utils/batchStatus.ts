@@ -1,5 +1,6 @@
 import type { PosBatchStatus } from 'api-client';
-import { formatManaguaDate, getManaguaTodayYMD, getManaguaYMD } from './dateManagua';
+import { getManaguaTodayYMD } from './dateManagua';
+import { extractDateYmd, formatCalendarDate } from './batchExpiry';
 
 export interface BatchStatusMeta {
   label: string;
@@ -56,7 +57,7 @@ export function getExpiryRelativeInfo(
   nextExpiryDate: string,
   todayYmd: string = getManaguaTodayYMD(),
 ): ExpiryRelativeInfo {
-  const ymd = getManaguaYMD(nextExpiryDate) || nextExpiryDate.slice(0, 10);
+  const ymd = extractDateYmd(nextExpiryDate) || nextExpiryDate.slice(0, 10);
   const expMs = new Date(`${ymd}T00:00:00Z`).getTime();
   const todayMs = new Date(`${todayYmd}T00:00:00Z`).getTime();
   const diffDays = Math.round((expMs - todayMs) / (1000 * 60 * 60 * 24));
@@ -91,7 +92,7 @@ export function getExpiryRelativeInfo(
     };
   }
   return {
-    text: `Vence ${formatManaguaDate(ymd)}`,
+    text: `Vence ${formatCalendarDate(ymd)}`,
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     tone: 'ok',
   };

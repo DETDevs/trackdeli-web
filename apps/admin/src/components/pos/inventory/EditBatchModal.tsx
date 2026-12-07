@@ -3,11 +3,13 @@ import { X, WarningCircle, FloppyDisk, Clock, Tag } from '@phosphor-icons/react'
 import { updatePosBatch } from 'api-client';
 import { extractApiErrorMessage } from '../../../utils/productCost';
 import { formatQuantity } from '../../../utils/formatters';
+import { extractDateYmd } from '../../../utils/batchExpiry';
 
 export interface BatchToEdit {
   id: string;
   batchNumber: string;
   expiryDate: string | null;
+  expiryDateYmd?: string | null;
   quantity?: number;
   productName?: string;
   unit?: string;
@@ -34,24 +36,15 @@ export const EditBatchModal: React.FC<EditBatchModalProps> = ({
   useEffect(() => {
     if (isOpen && batch) {
       setBatchNumber(batch.batchNumber || '');
-      if (batch.expiryDate) {
-        const str = String(batch.expiryDate);
-        if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
-          setExpiryDate(str.slice(0, 10));
-        } else {
-          const d = new Date(str);
-          setExpiryDate(!isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '');
-        }
-      } else {
-        setExpiryDate('');
-      }
+      const ymd = batch.expiryDateYmd || extractDateYmd(batch.expiryDate);
+      setExpiryDate(ymd || '');
       setErrorMsg(null);
     }
   }, [isOpen, batch]);
 
   if (!isOpen || !batch) return null;
 
-  const isWithoutDate = !batch.expiryDate;
+  const isWithoutDate = !(batch.expiryDateYmd || batch.expiryDate);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

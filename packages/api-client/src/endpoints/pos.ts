@@ -1660,10 +1660,18 @@ export const getPosSaleReceipt = async (
 
 export type PosBatchStatus = 'VENCIDO' | 'CRITICO' | 'PROXIMO' | 'NORMAL';
 
+export interface PosBatchStockBalance {
+  productStock: number;
+  batchesSum: number;
+  difference: number;
+}
+
 export interface PosProductBatchItem {
   id: string;
   batchNumber: string;
   expiryDate: string | null;
+  expiryDateYmd?: string | null;
+  daysRemaining?: number | null;
   quantity: number;
   cost: number | null;
   status: PosBatchStatus;
@@ -1678,7 +1686,91 @@ export interface PosProductBatchesResponse {
     tracksBatches: boolean;
     stock: number;
   };
+  stockBalance?: PosBatchStockBalance;
   batches: PosProductBatchItem[];
+}
+
+export interface PosBatchMismatchItem {
+  productId: string;
+  name: string;
+  sku: string | null;
+  productStock: number;
+  batchesSum: number;
+  difference: number;
+}
+
+export interface PosBatchMismatchesResponse {
+  data: PosBatchMismatchItem[];
+  total: number;
+}
+
+export type RegularizeBatchMode =
+  | 'CREATE_BATCH'
+  | 'ASSIGN_TO_BATCH'
+  | 'MATCH_BATCHES'
+  | 'REDUCE_BATCH';
+
+export interface RegularizeBatchDto {
+  mode: RegularizeBatchMode;
+  batchNumber?: string;
+  expiryDate?: string | null;
+  batchId?: string;
+  reason: string;
+}
+
+export interface RegularizeBatchResponse {
+  product: {
+    id: string;
+    name: string;
+    sku: string | null;
+    stock: number;
+  };
+  mode: RegularizeBatchMode;
+  stockBalance: PosBatchStockBalance;
+  batch: {
+    id: string;
+    batchNumber: string;
+    expiryDate: string | null;
+    expiryDateYmd?: string | null;
+    quantity: number;
+  } | null;
+  movementId: string;
+  adjustmentId: string;
+}
+
+export interface PosStockMovementItem {
+  id: string;
+  businessId?: string;
+  productId: string;
+  userId?: string | null;
+  type: string;
+  quantity: number;
+  stockBefore: number;
+  stockAfter: number;
+  cost?: number | null;
+  concept: string;
+  reference?: string | null;
+  batchId?: string | null;
+  batch?: { id: string; batchNumber: string } | null;
+  user?: { id: string; name: string; email?: string } | null;
+  createdAt: string;
+}
+
+export interface PosStockMovementsResponse {
+  product: {
+    id: string;
+    name: string;
+    currentStock: number;
+    unit: string;
+    trackStock: boolean;
+  };
+  data: PosStockMovementItem[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface UpdatePosBatchDto {
@@ -1696,6 +1788,55 @@ export const getPosProductBatches = async (
       ...(businessId ? { businessId } : {}),
     },
   });
+  return res.data;
+};
+
+export const getPosBatchMismatches = async (
+  businessId?: string,
+): Promise<PosBatchMismatchesResponse> => {
+  const res = await apiClient.get<PosBatchMismatchesResponse>('/pos/batches/mismatches', {
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const regularizePosProductBatches = async (
+  productId: string,
+  dto: RegularizeBatchDto,
+  businessId?: string,
+): Promise<RegularizeBatchResponse> => {
+  const res = await apiClient.post<RegularizeBatchResponse>(
+    `/pos/products/${productId}/batches/regularize`,
+    dto,
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const getPosProductStockMovements = async (
+  productId: string,
+  params?: {
+    type?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+    businessId?: string;
+  },
+): Promise<PosStockMovementsResponse> => {
+  const cleanParams: Record<string, any> = {};
+  if (params?.type) cleanParams.type = params.type;
+  if (params?.from) cleanParams.from = params.from;
+  if (params?.to) cleanParams.to = params.to;
+  if (params?.page) cleanParams.page = params.page;
+  if (params?.limit) cleanParams.limit = params.limit;
+  if (params?.businessId) cleanParams.businessId = params.businessId;
+  const res = await apiClient.get<PosStockMovementsResponse>(
+    `/pos/products/${productId}/stock-movements`,
+    { params: cleanParams },
+  );
   return res.data;
 };
 
@@ -1878,6 +2019,7 @@ export interface BatchTraceabilityData {
     id: string;
     batchNumber: string;
     expiryDate: string | null;
+    expiryDateYmd?: string | null;
     currentQuantity: number;
     cost: number | null;
     effectiveCost?: number;
@@ -1907,6 +2049,7 @@ export interface BatchTraceabilityData {
     totalReturned: number;
     totalExpired: number;
     totalAdjusted: number;
+    totalRegularized?: number;
     currentBalance: number;
     sellableBalance?: number;
     expiredInStock?: number;
@@ -1947,6 +2090,7 @@ export interface ExpiredLossItem {
   batchId: string | null;
   batchNumber: string | null;
   expiryDate: string | null;
+  expiryDateYmd?: string | null;
   daysExpired?: number;
   quantity: number;
   unitCost: number;

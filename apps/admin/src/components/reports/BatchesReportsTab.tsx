@@ -18,6 +18,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 import {
+  getPosBatchMismatches,
   getPosBatchTraceability,
   getPosExpiredLossReport,
   getPosExpiringBatches,
@@ -28,16 +29,20 @@ import {
   type BatchTraceabilityData,
   type BatchTraceabilityFinancials,
   type ExpiredLossItem,
+  type PosBatchMismatchItem,
+  type PosBatchStockBalance,
   type PosPoliciesData,
   type PosProductBatchItem,
   type PosProductItem,
 } from 'api-client';
 import { PeriodSelector } from './PeriodSelector';
 import { EditBatchModal, type BatchToEdit } from '../pos/inventory/EditBatchModal';
+import { RegularizeBatchesModal } from '../pos/inventory/RegularizeBatchesModal';
 import { StockAdjustmentModal } from '../pos/inventory/StockAdjustmentModal';
+import { useAuthStore } from '../../store/auth.store';
 import { useNotificationCenterStore } from '../../store/notificationCenter.store';
 import type { PeriodType } from '../../types/reports';
-import { formatManaguaDate } from '../../utils/dateManagua';
+import { formatManaguaDate, formatManaguaDateTime } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { getBatchStatusMeta } from '../../utils/batchStatus';
 import {
@@ -71,6 +76,18 @@ function normalizeInitialFilter(raw?: string): ExpiryStatusFilter {
   return 'ALL';
 }
 
+const BATCH_MOVEMENT_LABELS: Record<string, string> = {
+  COMPRA: 'Compra',
+  PURCHASE: 'Compra',
+  VENTA: 'Venta',
+  AJUSTE: 'Ajuste',
+  DEVOLUCION: 'Devolución',
+  PERDIDA: 'Pérdida',
+  TRASLADO: 'Traslado',
+  INITIAL: 'Stock inicial',
+  REGULARIZACION: 'Regularización',
+};
+
 function resolveTraceabilityMetrics(
   traceabilityData: BatchTraceabilityData,
   productBatches: PosProductBatchItem[],
@@ -85,7 +102,7 @@ function resolveTraceabilityMetrics(
   productInvestment: BatchProductInvestment;
 } {
   const { batch, totals, sales } = traceabilityData;
-  const fallbackInfo = getBatchStatusInfo(batch.expiryDate);
+  const fallbackInfo = getBatchStatusInfo(batch.expiryDateYmd ?? batch.expiryDate);
   const status = batch.status ?? fallbackInfo.status;
   const daysToExpiry =
     batch.daysToExpiry !== undefined
@@ -185,7 +202,7 @@ function resolveTraceabilityMetrics(
       const pbCost = round2(Number(pb.cost ?? batch.product.cost ?? 0));
       const pbInv = round2(pbQty * pbCost);
       const pbExpired =
-        pb.status === 'VENCIDO' || isBatchExpiredDate(pb.expiryDate);
+        pb.status === 'VENCIDO' || isBatchExpiredDate(pb.expiryDateYmd ?? pb.expiryDate);
 
       totalStock = round3(totalStock + pbQty);
       totalInvestedCost = round2(totalInvestedCost + pbInv);
@@ -228,14 +245,31 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   initialStatusFilter,
   navTrigger,
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const userRole = String(user?.role || '').toUpperCase();
+  const canRegularizeBatches =
+    userRole === 'SUPERADMIN' ||
+    userRole === 'ENCARGADO' ||
+    Boolean(user?.isOrgOwner);
+
   const [subTab, setSubTab] = useState<BatchesSubTabKey>(initialSubTab);
 
   // Estado compartido de catálogo y políticas para modales de baja y edición
   const [products, setProducts] = useState<PosProductItem[]>([]);
   const [policies, setPolicies] = useState<PosPoliciesData | null>(null);
 
+  // Productos con desfase entre stock y suma de lotes (Ticket 344c)
+  const [mismatches, setMismatches] = useState<PosBatchMismatchItem[]>([]);
+  const [mismatchesTotal, setMismatchesTotal] = useState(0);
+  const [showMismatchesList, setShowMismatchesList] = useState(false);
+
   // Modales compartidos
   const [batchToEdit, setBatchToEdit] = useState<BatchToEdit | null>(null);
+  const [regularizeTarget, setRegularizeTarget] = useState<{
+    productId: string;
+    productName: string;
+    unit?: string;
+  } | null>(null);
   const [adjustTarget, setAdjustTarget] = useState<{
     product: PosProductItem;
     batchId: string;
@@ -256,6 +290,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   // Subtab 2: Trazabilidad por lote
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [productBatches, setProductBatches] = useState<PosProductBatchItem[]>([]);
+  const [productStockBalance, setProductStockBalance] =
+    useState<PosBatchStockBalance | null>(null);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('');
   const [traceabilityData, setTraceabilityData] =
     useState<BatchTraceabilityData | null>(null);
@@ -299,9 +335,25 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     if (pol) setPolicies(pol);
   }, []);
 
+  const loadMismatches = useCallback(async () => {
+    try {
+      const res = await getPosBatchMismatches();
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setMismatches(list);
+      setMismatchesTotal(res?.total ?? list.length);
+      if (list.length === 0) {
+        setShowMismatchesList(false);
+      }
+    } catch {
+      setMismatches([]);
+      setMismatchesTotal(0);
+    }
+  }, []);
+
   useEffect(() => {
     loadCatalogAndPolicies();
-  }, [loadCatalogAndPolicies]);
+    loadMismatches();
+  }, [loadCatalogAndPolicies, loadMismatches]);
 
   // Carga Subtab 1: Alertas de vencimiento
   const loadExpiring = useCallback(async () => {
@@ -346,6 +398,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     async (prodId: string, preferredBatchId?: string) => {
       if (!prodId) {
         setProductBatches([]);
+        setProductStockBalance(null);
         setSelectedBatchId('');
         return;
       }
@@ -353,6 +406,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         const res = await getPosProductBatches(prodId);
         const list = Array.isArray(res?.batches) ? res.batches : [];
         setProductBatches(list);
+        setProductStockBalance(res?.stockBalance ?? null);
         if (preferredBatchId && list.some((b) => b.id === preferredBatchId)) {
           setSelectedBatchId(preferredBatchId);
         } else if (list.length > 0) {
@@ -365,6 +419,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         }
       } catch {
         setProductBatches([]);
+        setProductStockBalance(null);
       }
     },
     [],
@@ -484,9 +539,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         resolvedPending = rawList
           .filter((b) => {
             const qty = Number(b.quantity ?? 0);
-            if (qty <= 0 || !isBatchExpiredDate(b.expiryDate)) return false;
+            const expRaw = b.expiryDateYmd ?? b.expiryDate;
+            if (qty <= 0 || !isBatchExpiredDate(expRaw)) return false;
             if (upperYmd) {
-              const expYmd = extractDateYmd(b.expiryDate);
+              const expYmd = extractDateYmd(expRaw);
               if (expYmd && expYmd > upperYmd) return false;
             }
             return true;
@@ -501,10 +557,11 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
             const unitPrice = round2(
               Number(b.product?.price ?? prod?.price ?? 0),
             );
-            const days = getDaysToExpiry(b.expiryDate) ?? -1;
+            const expRaw = b.expiryDateYmd ?? b.expiryDate;
+            const days = getDaysToExpiry(expRaw) ?? -1;
             return {
               id: `pending-batch-${b.id}`,
-              date: b.expiryDate,
+              date: expRaw,
               productId: pid,
               productName: b.product?.name || prod?.name || 'Producto',
               productSku: b.product?.sku ?? prod?.sku ?? null,
@@ -513,6 +570,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               batchId: b.id,
               batchNumber: b.batchNumber,
               expiryDate: b.expiryDate,
+              expiryDateYmd: b.expiryDateYmd ?? null,
               daysExpired: Math.abs(days),
               quantity: qty,
               unitCost,
@@ -547,13 +605,14 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   // Cálculos Subtab 1 (Alertas)
   const expNormalized = useMemo(() => {
     return expiringItems.map((b) => {
-      const info = getBatchStatusInfo(b.expiryDate);
+      const expRaw = b.expiryDateYmd ?? b.expiryDate;
+      const info = getBatchStatusInfo(expRaw);
       const qty = round3(Number(b.quantity ?? 0));
       const unitCost = round2(
         Number(b.unitCost ?? b.cost ?? b.product?.cost ?? 0),
       );
       const investment = round2(qty * unitCost);
-      const bucket: ExpiryStatusFilter = !b.expiryDate
+      const bucket: ExpiryStatusFilter = !expRaw
         ? 'NO_DATE'
         : info.isExpired || b.status === 'VENCIDO'
           ? 'EXPIRED'
@@ -742,15 +801,16 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     for (const it of filteredLosses) {
       const estado =
         it.source === 'EXPIRED_IN_STOCK' ? 'En stock sin baja' : 'Baja aplicada';
+      const expRaw = it.expiryDateYmd ?? it.expiryDate;
       const fecha =
         it.source === 'EXPIRED_IN_STOCK'
-          ? formatCalendarDate(it.expiryDate)
+          ? formatCalendarDate(expRaw)
           : formatManaguaDate(it.date);
       const rev = Number(
         it.potentialRevenueLoss ??
           Number(it.quantity || 0) * Number(it.unitPrice || 0),
       );
-      csv += `"${estado}","${fecha}","${it.productName.replace(/"/g, '""')}","${it.productSku || ''}","${it.batchNumber || '—'}","${formatCalendarDate(it.expiryDate)}",${it.quantity},${it.unitCost},${it.lossAmount},${rev},"${String(it.notes || it.reason || '').replace(/"/g, '""')}"\n`;
+      csv += `"${estado}","${fecha}","${it.productName.replace(/"/g, '""')}","${it.productSku || ''}","${it.batchNumber || '—'}","${formatCalendarDate(expRaw)}",${it.quantity},${it.unitCost},${it.lossAmount},${rev},"${String(it.notes || it.reason || '').replace(/"/g, '""')}"\n`;
     }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -765,6 +825,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
 
   const refreshActiveSubTab = () => {
     loadCatalogAndPolicies();
+    loadMismatches();
     if (subTab === 'expirations') loadExpiring();
     else if (subTab === 'traceability' && selectedBatchId) {
       loadTraceability(selectedBatchId);
@@ -774,6 +835,101 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Aviso de productos desfasados (Ticket 344c — oculto si total === 0) */}
+      {mismatchesTotal > 0 && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-3 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 text-xs text-amber-950">
+              <WarningCircle
+                size={18}
+                weight="fill"
+                className="text-amber-600 shrink-0 mt-0.5"
+              />
+              <div>
+                <p className="font-bold text-sm text-amber-950">
+                  {mismatchesTotal === 1
+                    ? 'Hay 1 producto cuyo stock no coincide con sus lotes'
+                    : `Hay ${mismatchesTotal} productos cuyo stock no coincide con sus lotes`}
+                </p>
+                <p className="text-xs text-amber-900 mt-0.5">
+                  Revisá la lista para regularizar el inventario sin alterar ventas registradas.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowMismatchesList((prev) => !prev)}
+              className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              {showMismatchesList ? 'Ocultar lista' : 'Ver productos desfasados'}
+            </button>
+          </div>
+
+          {showMismatchesList && mismatches.length > 0 && (
+            <div className="bg-white rounded-xl border border-amber-200 overflow-x-auto">
+              <table className="w-full text-left text-xs text-gray-700">
+                <thead className="bg-amber-50/70 border-b border-amber-200 text-amber-950 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-3">Producto</th>
+                    <th className="py-2.5 px-3 text-right">Stock del producto</th>
+                    <th className="py-2.5 px-3 text-right">Suma de lotes</th>
+                    <th className="py-2.5 px-3 text-right">Diferencia</th>
+                    <th className="py-2.5 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {mismatches.map((item) => {
+                    const prod = productMap.get(item.productId);
+                    const unit = prod?.unit || 'UND';
+                    return (
+                      <tr key={item.productId} className="hover:bg-amber-50/30">
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-gray-900">
+                            {item.name}
+                          </div>
+                          {item.sku && (
+                            <div className="text-xs text-gray-500 font-mono">
+                              SKU: {item.sku}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-gray-900 whitespace-nowrap">
+                          {formatQuantity(item.productStock, unit)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-gray-800 whitespace-nowrap">
+                          {formatQuantity(item.batchesSum, unit)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-900 whitespace-nowrap">
+                          {item.difference > 0 ? `+${item.difference}` : item.difference}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          {canRegularizeBatches ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRegularizeTarget({
+                                  productId: item.productId,
+                                  productName: item.name,
+                                  unit,
+                                })
+                              }
+                              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+                            >
+                              Regularizar
+                            </button>
+                          ) : (
+                            <span className="text-xs text-gray-500">Solo encargado</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
       {/* Sub-navegación de Lotes y vencimientos */}
       <div className="bg-white rounded-2xl border border-gray-200/80 p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -981,7 +1137,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {filteredExpItems.map((it) => {
-                    const meta = getBatchStatusMeta(it.status, it.expiryDate);
+                    const expVal = it.expiryDateYmd ?? it.expiryDate;
+                    const meta = getBatchStatusMeta(it.status, expVal);
                     const unit = productMap.get(it.product?.id)?.unit || 'UND';
                     return (
                       <tr key={it.id} className="hover:bg-gray-50/70">
@@ -1001,9 +1158,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap tabular-nums">
-                          {it.expiryDate
-                            ? formatCalendarDate(it.expiryDate)
-                            : 'Sin fecha'}
+                          {expVal ? formatCalendarDate(expVal) : 'Sin fecha'}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span
@@ -1033,6 +1188,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                                   id: it.id,
                                   batchNumber: it.batchNumber,
                                   expiryDate: it.expiryDate,
+                                  expiryDateYmd: it.expiryDateYmd ?? null,
                                   quantity: it.qty,
                                   productName: it.product?.name,
                                   unit,
@@ -1041,7 +1197,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                               className="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <PencilSimple size={13} weight="bold" />
-                              <span>{it.expiryDate ? 'Editar' : 'Fecha'}</span>
+                              <span>{expVal ? 'Editar' : 'Fecha'}</span>
                             </button>
 
                             <button
@@ -1131,15 +1287,18 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                 {productBatches.length === 0 ? (
                   <option value="">Este producto no tiene lotes registrados</option>
                 ) : (
-                  productBatches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      Lote {b.batchNumber} ·{' '}
-                      {b.expiryDate
-                        ? `Vence ${formatCalendarDate(b.expiryDate)}`
-                        : 'Sin fecha'}{' '}
-                      · Cant: {b.quantity}
-                    </option>
-                  ))
+                  productBatches.map((b) => {
+                    const expVal = b.expiryDateYmd ?? b.expiryDate;
+                    return (
+                      <option key={b.id} value={b.id}>
+                        Lote {b.batchNumber} ·{' '}
+                        {expVal
+                          ? `Vence ${formatCalendarDate(expVal)}`
+                          : 'Sin fecha'}{' '}
+                        · Cant: {b.quantity}
+                      </option>
+                    );
+                  })
                 )}
               </select>
             </div>
@@ -1197,7 +1356,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                     <p className="text-xs text-gray-600 mt-0.5">
                       Vencimiento:{' '}
                       <strong className="text-gray-900">
-                        {formatCalendarDate(traceabilityData.batch.expiryDate)}
+                        {formatCalendarDate(
+                          traceabilityData.batch.expiryDateYmd ??
+                            traceabilityData.batch.expiryDate,
+                        )}
                       </strong>{' '}
                       · Costo unitario:{' '}
                       <strong className="font-mono whitespace-nowrap">
@@ -1372,12 +1534,24 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                         {traceabilityData.batch.product.unit}
                       </span>
                     </div>
-                    <div className="col-span-2 p-3 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between">
-                      <span className="text-gray-600 font-semibold">
-                        Capital total invertido actualmente (
-                        {resolvedTrace.productInvestment.activeBatchCount}{' '}
-                        lotes activos)
-                      </span>
+                    <div className="col-span-2 p-3 rounded-xl bg-gray-50 border border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-gray-700 font-semibold block">
+                          Capital total en el producto (
+                          {resolvedTrace.productInvestment.activeBatchCount}{' '}
+                          {resolvedTrace.productInvestment.activeBatchCount === 1
+                            ? 'lote activo'
+                            : 'lotes activos'}
+                          )
+                        </span>
+                        {productStockBalance && productStockBalance.difference !== 0 && (
+                          <span className="text-xs text-amber-800 block mt-0.5">
+                            Calculado solo con lo que está registrado en lotes (
+                            {productStockBalance.batchesSum}{' '}
+                            {traceabilityData.batch.product.unit}).
+                          </span>
+                        )}
+                      </div>
                       <span className="font-mono font-bold text-sm text-gray-900 whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.productInvestment.totalInvestedCost,
@@ -1392,13 +1566,51 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               {/* Balance de movimientos */}
               <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase text-gray-800">
-                    Balance y cuadre de movimientos
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold uppercase text-gray-800">
+                      Balance y cuadre de movimientos
+                    </span>
+                    {productStockBalance && productStockBalance.difference === 0 && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        <CheckCircle size={13} weight="fill" className="text-emerald-600" />
+                        <span>Cuadre verificado</span>
+                      </span>
+                    )}
+                  </div>
                   <span className="text-xs text-gray-500 font-mono">
                     Recibido − Ventas + Devoluciones − Bajas ± Ajustes = Saldo actual
                   </span>
                 </div>
+
+                {productStockBalance && productStockBalance.difference !== 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-2 text-xs text-amber-950">
+                      <WarningCircle
+                        size={18}
+                        weight="fill"
+                        className="text-amber-600 shrink-0 mt-0.5"
+                      />
+                      <span className="font-semibold">
+                        El stock del producto ({productStockBalance.productStock}) no coincide con sus lotes ({productStockBalance.batchesSum}). Diferencia: {productStockBalance.difference}.
+                      </span>
+                    </div>
+                    {canRegularizeBatches && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRegularizeTarget({
+                            productId: traceabilityData.batch.product.id,
+                            productName: traceabilityData.batch.product.name,
+                            unit: traceabilityData.batch.product.unit,
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        Regularizar lotes
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
                   <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200">
                     <span className="text-blue-700 font-semibold block">
@@ -1508,6 +1720,77 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Movimientos registrados en este lote */}
+              {Array.isArray(traceabilityData.movements) &&
+                traceabilityData.movements.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-gray-800">
+                      <span>
+                        Movimientos del lote ({traceabilityData.movements.length})
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-gray-700">
+                        <thead className="bg-gray-50 border-b border-gray-200 text-gray-600">
+                          <tr>
+                            <th className="py-2.5 px-3">Tipo</th>
+                            <th className="py-2.5 px-3">Concepto</th>
+                            <th className="py-2.5 px-3 text-right">Cantidad</th>
+                            <th className="py-2.5 px-3 text-right">Antes → después</th>
+                            <th className="py-2.5 px-3">Usuario</th>
+                            <th className="py-2.5 px-3">Fecha</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {traceabilityData.movements.map((m) => {
+                            const key = String(m.type || '').toUpperCase();
+                            const typeLabel = BATCH_MOVEMENT_LABELS[key] || m.type;
+                            const qtyNum = Number(m.quantity ?? 0);
+                            return (
+                              <tr key={m.id}>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                      key === 'REGULARIZACION'
+                                        ? 'bg-violet-50 text-violet-900 border-violet-200'
+                                        : 'bg-gray-100 text-gray-800 border-gray-200'
+                                    }`}
+                                  >
+                                    {typeLabel}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-gray-900">
+                                  {m.concept || '—'}
+                                </td>
+                                <td
+                                  className={`py-2 px-3 text-right font-mono font-semibold whitespace-nowrap ${
+                                    qtyNum > 0
+                                      ? 'text-emerald-700'
+                                      : qtyNum < 0
+                                        ? 'text-red-700'
+                                        : 'text-gray-700'
+                                  }`}
+                                >
+                                  {qtyNum > 0 ? `+${qtyNum}` : qtyNum}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono whitespace-nowrap">
+                                  {m.stockBefore} → {m.stockAfter}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  {m.userName || 'Sistema'}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap text-gray-600">
+                                  {formatManaguaDateTime(m.date)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
             </>
           )}
         </div>
@@ -1706,8 +1989,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                           </div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap tabular-nums">
-                          {it.expiryDate
-                            ? formatCalendarDate(it.expiryDate)
+                          {it.expiryDateYmd || it.expiryDate
+                            ? formatCalendarDate(it.expiryDateYmd ?? it.expiryDate)
                             : formatManaguaDate(it.date)}
                         </td>
                         <td className="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap">
@@ -1777,6 +2060,39 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         onSuccess={() => {
           setBatchToEdit(null);
           refreshActiveSubTab();
+          useNotificationCenterStore
+            .getState()
+            .fetchNotifications(true)
+            .catch(() => {});
+        }}
+      />
+
+      {/* Modal regularizar lotes (Ticket 344c) */}
+      <RegularizeBatchesModal
+        isOpen={Boolean(regularizeTarget)}
+        productId={regularizeTarget?.productId || null}
+        productName={regularizeTarget?.productName || 'Producto'}
+        unit={regularizeTarget?.unit || 'UND'}
+        onClose={() => setRegularizeTarget(null)}
+        onSuccess={(res) => {
+          const targetProdId = regularizeTarget?.productId;
+          setRegularizeTarget(null);
+          loadMismatches();
+          loadCatalogAndPolicies();
+          if (subTab === 'expirations') {
+            loadExpiring();
+          } else if (subTab === 'traceability') {
+            if (targetProdId && targetProdId === selectedProductId) {
+              const nextBatchId = res?.batch?.id || selectedBatchId;
+              loadProductBatches(selectedProductId, nextBatchId || undefined);
+              if (nextBatchId) loadTraceability(nextBatchId);
+            } else if (selectedProductId) {
+              loadProductBatches(selectedProductId, selectedBatchId || undefined);
+              if (selectedBatchId) loadTraceability(selectedBatchId);
+            }
+          } else if (subTab === 'losses') {
+            loadLosses();
+          }
           useNotificationCenterStore
             .getState()
             .fetchNotifications(true)

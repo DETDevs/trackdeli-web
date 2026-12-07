@@ -26,7 +26,8 @@ import {
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { usePosWebDevice } from '../../hooks/usePosWebDevice';
-import { getManaguaTodayYMD, formatManaguaDate } from '../../utils/dateManagua';
+import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
+import { formatCalendarDate } from '../../utils/batchExpiry';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
 import { SupplierModal } from '../pos/inventory/SupplierModal';
@@ -961,7 +962,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 {expiredItemsToConfirm.map((it) => (
                   <li key={it.productId} className="break-words">
                     • <strong>{it.productName}</strong> — vence el{' '}
-                    {formatManaguaDate(it.expiryDate)}
+                    {formatCalendarDate(it.expiryDate)}
                   </li>
                 ))}
               </ul>

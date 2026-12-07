@@ -20,7 +20,7 @@ import {
 } from 'api-client';
 import { useAuthStore } from '../../../store/auth.store';
 import { formatQuantity } from '../../../utils/formatters';
-import { formatManaguaDate } from '../../../utils/dateManagua';
+import { formatCalendarDate } from '../../../utils/batchExpiry';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../../utils/productCost';
 
 interface StockAdjustmentModalProps {
@@ -441,7 +441,9 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                 {batches.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.batchNumber} · {formatQuantity(b.quantity, unit)} ·{' '}
-                    {b.expiryDate ? `Vence ${formatManaguaDate(b.expiryDate)}` : 'Sin fecha'}
+                    {b.expiryDateYmd || b.expiryDate
+                      ? `Vence ${formatCalendarDate(b.expiryDateYmd ?? b.expiryDate)}`
+                      : 'Sin fecha'}
                   </option>
                 ))}
               </select>

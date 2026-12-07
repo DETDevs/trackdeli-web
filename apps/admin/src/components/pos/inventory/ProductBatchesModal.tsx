@@ -12,15 +12,22 @@ import {
 } from '@phosphor-icons/react';
 import {
   getPosProductBatches,
+  type PosBatchStockBalance,
   type PosProductItem,
   type PosProductBatchItem,
 } from 'api-client';
-import { formatManaguaDate } from '../../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../../utils/formatters';
 import { getBatchStatusMeta } from '../../../utils/batchStatus';
-import { isBatchExpiredDate, round2, round3 } from '../../../utils/batchExpiry';
+import {
+  formatCalendarDate,
+  isBatchExpiredDate,
+  round2,
+  round3,
+} from '../../../utils/batchExpiry';
 import { extractApiErrorMessage } from '../../../utils/productCost';
 import { EditBatchModal, type BatchToEdit } from './EditBatchModal';
+import { RegularizeBatchesModal } from './RegularizeBatchesModal';
+import { useAuthStore } from '../../../store/auth.store';
 
 interface ProductBatchesModalProps {
   isOpen: boolean;
@@ -41,11 +48,20 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
   onBatchesUpdated,
   onWriteOffBatch,
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const roleUpper = String(user?.role || '').toUpperCase();
+  const canRegularize =
+    roleUpper === 'SUPERADMIN' ||
+    roleUpper === 'ENCARGADO' ||
+    Boolean(user?.isOrgOwner);
+
   const [batches, setBatches] = useState<PosProductBatchItem[]>([]);
+  const [stockBalance, setStockBalance] = useState<PosBatchStockBalance | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [batchToEdit, setBatchToEdit] = useState<BatchToEdit | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isRegularizeOpen, setIsRegularizeOpen] = useState(false);
 
   const loadBatches = useCallback(async () => {
     if (!product?.id) return;
@@ -54,9 +70,11 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
     try {
       const res = await getPosProductBatches(product.id);
       setBatches(Array.isArray(res?.batches) ? res.batches : []);
+      setStockBalance(res?.stockBalance ?? null);
     } catch (err: any) {
       setErrorMsg(extractApiErrorMessage(err, 'No se pudieron cargar los lotes del producto.'));
       setBatches([]);
+      setStockBalance(null);
     } finally {
       setIsLoading(false);
     }
@@ -67,6 +85,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
       loadBatches();
     } else {
       setBatches([]);
+      setStockBalance(null);
       setErrorMsg(null);
     }
   }, [isOpen, product?.id, loadBatches]);
@@ -74,7 +93,9 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
   if (!isOpen || !product) return null;
 
   const unit = (product.unit || 'UND').toUpperCase();
-  const batchesWithoutDateCount = batches.filter((b) => !b.expiryDate && b.quantity > 0).length;
+  const batchesWithoutDateCount = batches.filter(
+    (b) => !(b.expiryDateYmd || b.expiryDate) && b.quantity > 0,
+  ).length;
   const activeBatches = batches.filter((b) => b.quantity > 0);
   const emptyBatches = batches.filter((b) => b.quantity <= 0);
   const orderedBatches = [...activeBatches, ...emptyBatches];
@@ -84,7 +105,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
       const qty = round3(Number(b.quantity ?? 0));
       const unitCost = round2(Number(b.cost ?? product.cost ?? 0));
       const inv = round2(qty * unitCost);
-      const isExp = b.status === 'VENCIDO' || isBatchExpiredDate(b.expiryDate);
+      const isExp =
+        b.status === 'VENCIDO' || isBatchExpiredDate(b.expiryDateYmd ?? b.expiryDate);
       if (isExp) {
         acc.expiredUnits = round3(acc.expiredUnits + qty);
         acc.expiredInvestment = round2(acc.expiredInvestment + inv);
@@ -102,6 +124,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
       id: b.id,
       batchNumber: b.batchNumber,
       expiryDate: b.expiryDate,
+      expiryDateYmd: b.expiryDateYmd,
       quantity: b.quantity,
       productName: product.name,
       unit,
@@ -173,6 +196,26 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                 >
                   Reintentar
                 </button>
+              </div>
+            )}
+
+            {stockBalance && stockBalance.difference !== 0 && (
+              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <WarningCircle size={18} weight="fill" className="shrink-0 text-amber-600 mt-0.5" />
+                  <p className="font-semibold">
+                    El stock del producto ({stockBalance.productStock}) no coincide con sus lotes ({stockBalance.batchesSum}). Diferencia: {stockBalance.difference}.
+                  </p>
+                </div>
+                {canRegularize && (
+                  <button
+                    type="button"
+                    onClick={() => setIsRegularizeOpen(true)}
+                    className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Regularizar lotes
+                  </button>
+                )}
               </div>
             )}
 
@@ -277,7 +320,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                 {/* Mobile Cards (< sm) */}
                 <div className="sm:hidden space-y-2.5">
                   {orderedBatches.map((b) => {
-                    const meta = getBatchStatusMeta(b.status, b.expiryDate);
+                    const effectiveExpiry = b.expiryDateYmd ?? b.expiryDate;
+                    const meta = getBatchStatusMeta(b.status, effectiveExpiry);
                     const isExpiredWithStock = b.status === 'VENCIDO' && b.quantity > 0;
                     return (
                       <div
@@ -303,7 +347,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                             <p className="text-xs text-gray-600 mt-1">
                               Vence:{' '}
                               <span className="font-medium text-gray-900">
-                                {b.expiryDate ? formatManaguaDate(b.expiryDate) : 'Sin fecha'}
+                                {effectiveExpiry ? formatCalendarDate(effectiveExpiry) : 'Sin fecha'}
                               </span>
                             </p>
                           </div>
@@ -333,13 +377,13 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                               type="button"
                               onClick={() => handleOpenEdit(b)}
                               className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
-                                !b.expiryDate
+                                !effectiveExpiry
                                   ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
                                   : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
                               }`}
                             >
                               <PencilSimple size={15} weight="bold" />
-                              <span>{!b.expiryDate ? 'Completar fecha' : 'Editar'}</span>
+                              <span>{!effectiveExpiry ? 'Completar fecha' : 'Editar'}</span>
                             </button>
                             {onWriteOffBatch && isExpiredWithStock && (
                               <button
@@ -374,7 +418,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {orderedBatches.map((b) => {
-                        const meta = getBatchStatusMeta(b.status, b.expiryDate);
+                        const effectiveExpiry = b.expiryDateYmd ?? b.expiryDate;
+                        const meta = getBatchStatusMeta(b.status, effectiveExpiry);
                         const isExpiredWithStock = b.status === 'VENCIDO' && b.quantity > 0;
                         return (
                           <tr
@@ -396,9 +441,9 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                               </div>
                             </td>
                             <td className="py-2.5 px-3.5 whitespace-nowrap">
-                              {b.expiryDate ? (
+                              {effectiveExpiry ? (
                                 <span className="tabular-nums text-gray-900">
-                                  {formatManaguaDate(b.expiryDate)}
+                                  {formatCalendarDate(effectiveExpiry)}
                                 </span>
                               ) : (
                                 <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
@@ -435,14 +480,14 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                                     type="button"
                                     onClick={() => handleOpenEdit(b)}
                                     className={`min-h-[36px] px-2.5 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors ${
-                                      !b.expiryDate
+                                      !effectiveExpiry
                                         ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
                                         : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
                                     }`}
-                                    title={!b.expiryDate ? 'Completar fecha de vencimiento' : 'Editar lote'}
+                                    title={!effectiveExpiry ? 'Completar fecha de vencimiento' : 'Editar lote'}
                                   >
                                     <PencilSimple size={14} weight="bold" />
-                                    <span>{!b.expiryDate ? 'Completar' : 'Editar'}</span>
+                                    <span>{!effectiveExpiry ? 'Completar' : 'Editar'}</span>
                                   </button>
                                   {onWriteOffBatch && isExpiredWithStock && (
                                     <button
@@ -488,6 +533,18 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
           setIsEditOpen(false);
           setBatchToEdit(null);
         }}
+        onSuccess={() => {
+          loadBatches();
+          onBatchesUpdated();
+        }}
+      />
+
+      <RegularizeBatchesModal
+        isOpen={isRegularizeOpen}
+        productId={product.id}
+        productName={product.name}
+        unit={unit}
+        onClose={() => setIsRegularizeOpen(false)}
         onSuccess={() => {
           loadBatches();
           onBatchesUpdated();
