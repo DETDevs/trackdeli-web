@@ -68,6 +68,7 @@ export interface Business {
   wholesaleEnabled?: boolean;
   wholesale_enabled?: boolean;
   tracksBatches?: boolean;
+  sharedCatalogEnabled?: boolean;
   useListPrice?: boolean;
   defaultMarkupPct?: number | null;
   autoUpdatePriceOnPurchase?: boolean;

@@ -3452,6 +3452,7 @@ export interface CreatePosPresentationDto {
   cost?: number | null;
   isDefaultPurchase?: boolean;
   sortOrder?: number;
+  priceOverridden?: boolean;
 }
 
 export interface UpdatePosPresentationDto {

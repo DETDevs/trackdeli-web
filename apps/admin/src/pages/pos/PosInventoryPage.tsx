@@ -96,6 +96,7 @@ const formatUnitLabel = (unit?: string): string => {
 export const PosInventoryPage: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
+  const sharedCatalogEnabled = useAuthStore((s) => s.sharedCatalogEnabled);
   const userRole = String(user?.role || "").toUpperCase();
   const canManageCatalog =
     userRole === "SUPERADMIN" || userRole === "ENCARGADO";
@@ -203,9 +204,10 @@ export const PosInventoryPage: React.FC = () => {
   const [sharedCatalogWarnings, setSharedCatalogWarnings] = useState<
     SharedCatalogWarning[]
   >([]);
-  const hasSharedCatalog = useMemo(
-    () => products.some((p) => Boolean(p.isShared || p.sharedProductId)),
-    [products],
+  const hasSharedCatalog = Boolean(
+    sharedCatalogEnabled ||
+      (user?.business?.sharedCatalogEnabled === undefined &&
+        business?.sharedCatalogEnabled),
   );
   useEffect(() => {
     setSharedCatalogWarnings([]);
@@ -262,7 +264,15 @@ export const PosInventoryPage: React.FC = () => {
             : prev,
         );
       }
-      if (bizData) setBusiness(bizData);
+      if (bizData) {
+        setBusiness(bizData);
+        if (bizData.sharedCatalogEnabled !== undefined) {
+          useAuthStore.getState().syncBusinessFlags({
+            id: bizData.id,
+            sharedCatalogEnabled: Boolean(bizData.sharedCatalogEnabled),
+          });
+        }
+      }
       if (settingsData) setPosSettings(settingsData);
       if (policiesData) setPolicies(policiesData);
     } catch (err: any) {
@@ -962,12 +972,13 @@ export const PosInventoryPage: React.FC = () => {
                                   <span className="font-bold text-gray-900">
                                     {p.name}
                                   </span>
-                                  {Boolean(p.isShared || p.sharedProductId) && (
+                                  {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
                                       Compartido
                                     </span>
                                   )}
-                                  {Boolean(p.isShared || p.sharedProductId) &&
+                                  {hasSharedCatalog &&
+                                    Boolean(p.isShared || p.sharedProductId) &&
                                     Boolean(p.priceOverridden) && (
                                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
                                         Precio propio
@@ -1342,12 +1353,13 @@ export const PosInventoryPage: React.FC = () => {
 
                   {/* Pills de Variantes / Presentaciones / Mayoreo / Lotes / Receta */}
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {Boolean(p.isShared || p.sharedProductId) && (
+                    {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200">
                         Compartido
                       </span>
                     )}
-                    {Boolean(p.isShared || p.sharedProductId) &&
+                    {hasSharedCatalog &&
+                      Boolean(p.isShared || p.sharedProductId) &&
                       Boolean(p.priceOverridden) && (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
                           Precio propio

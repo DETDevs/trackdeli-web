@@ -208,6 +208,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   onRequestStockAdjustment,
 }) => {
   const user = useAuthStore((s) => s.user);
+  const authSharedCatalogEnabled = useAuthStore((s) => s.sharedCatalogEnabled);
   const userRole = String(user?.role || '').toUpperCase();
   const isReadOnly = userRole !== 'SUPERADMIN' && userRole !== 'ENCARGADO';
   const canRegularizeBatches =
@@ -215,7 +216,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     userRole === 'ENCARGADO' ||
     Boolean(user?.isOrgOwner);
   const isSharedCatalogContext = Boolean(
-    hasSharedCatalog || product?.isShared || product?.sharedProductId,
+    authSharedCatalogEnabled ||
+      (user?.business?.sharedCatalogEnabled === undefined &&
+        (business?.sharedCatalogEnabled ?? hasSharedCatalog)),
   );
 
   const [fetchedSettings, setFetchedSettings] = useState<PosSettingsData | null>(
@@ -1732,6 +1735,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       if (wasOverridden && !priceOverridden && priceUnchanged) {
         delete payload.price;
       }
+    } else if (isSharedCatalogContext && !targetProductId && priceOverridden) {
+      payload.priceOverridden = true;
     }
 
     setIsSubmitting(true);
@@ -1758,13 +1763,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         savedProduct = await createPosProduct(payload);
         if (Array.isArray(savedProduct?.sharedCatalogWarnings)) {
           collectedWarnings.push(...savedProduct.sharedCatalogWarnings);
-        }
-        if (isSharedCatalogContext && priceOverridden && savedProduct?.id) {
-          const overrideRes = await updatePosProduct(savedProduct.id, { priceOverridden: true });
-          if (Array.isArray(overrideRes?.sharedCatalogWarnings)) {
-            collectedWarnings.push(...overrideRes.sharedCatalogWarnings);
-          }
-          savedProduct = overrideRes;
         }
       }
 

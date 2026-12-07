@@ -137,7 +137,7 @@ export async function syncSaleFormRows(
 
     try {
       if (!r.existingId) {
-        let created = await createPosPresentation(
+        const created = await createPosPresentation(
           productId,
           {
             name,
@@ -145,22 +145,12 @@ export async function syncSaleFormRows(
             price,
             barcode: barcode || null,
             sortOrder: i + 1,
+            ...(isSharedCatalog && nextPriceOverridden ? { priceOverridden: true } : {}),
           },
           businessId,
         );
         if (Array.isArray(created.sharedCatalogWarnings)) {
           warnings.push(...created.sharedCatalogWarnings);
-        }
-        if (isSharedCatalog && nextPriceOverridden && created.id) {
-          created = await updatePosPresentation(
-            productId,
-            created.id,
-            { priceOverridden: true },
-            businessId,
-          );
-          if (Array.isArray(created.sharedCatalogWarnings)) {
-            warnings.push(...created.sharedCatalogWarnings);
-          }
         }
         out.push({ ...draftRowFromPresentation(created), key: r.key });
       } else {

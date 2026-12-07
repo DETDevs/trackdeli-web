@@ -70,6 +70,19 @@ export const AppLayout = () => {
     retry: false,
   });
 
+  useEffect(() => {
+    if (
+      business &&
+      business.id === user?.businessId &&
+      business.sharedCatalogEnabled !== undefined
+    ) {
+      useAuthStore.getState().syncBusinessFlags({
+        id: business.id,
+        sharedCatalogEnabled: Boolean(business.sharedCatalogEnabled),
+      });
+    }
+  }, [business?.id, business?.sharedCatalogEnabled, user?.businessId]);
+
   const isRestaurant = isRestaurantSalonBusiness(business, (user as any)?.business);
 
   useEffect(() => {
