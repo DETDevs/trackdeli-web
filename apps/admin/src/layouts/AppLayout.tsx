@@ -77,15 +77,24 @@ export const AppLayout = () => {
   }, [location.pathname]);
 
   useEffect(() => {
+    setPaymentRequiredMessage(null);
+  }, [user?.businessId]);
+
+  useEffect(() => {
     const handlePaymentRequired = (e: Event) => {
       const customEvent = e as CustomEvent;
       const msg = customEvent.detail?.message || 'Tu membresía está vencida o requiere pago.';
       setPaymentRequiredMessage(msg);
     };
+    const handleBranchSwitched = () => {
+      setPaymentRequiredMessage(null);
+    };
 
     window.addEventListener('trackdeli:payment_required', handlePaymentRequired);
+    window.addEventListener('trackdeli:branch_switched', handleBranchSwitched);
     return () => {
       window.removeEventListener('trackdeli:payment_required', handlePaymentRequired);
+      window.removeEventListener('trackdeli:branch_switched', handleBranchSwitched);
     };
   }, []);
 
@@ -238,7 +247,12 @@ export const AppLayout = () => {
     SUPERADMIN: 'Super Admin',
   };
 
-  const roleLabel = user?.role ? (roleLabels[user.role] || user.role) : 'Usuario';
+  const isOrgOwner = Boolean(user?.isOrgOwner || activeBranch?.isOwner);
+  const roleLabel = isOrgOwner
+    ? 'Dueño'
+    : user?.role
+      ? (roleLabels[user.role] || user.role)
+      : 'Usuario';
 
   const handleLogout = () => {
     logout();
@@ -415,6 +429,7 @@ export const AppLayout = () => {
           onCloseMobile={() => setSidebarOpen(false)}
           onLogout={handleLogout}
           user={user}
+          roleLabel={roleLabel}
           business={business}
           businessName={businessName}
           isPosActive={isPosActive}

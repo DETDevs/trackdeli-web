@@ -3,8 +3,12 @@ import { apiClient } from '../client';
 export interface Branch {
   id: string;
   name: string;
-  slug?: string;
+  slug?: string | null;
+  role?: string;
+  isOwner?: boolean;
   isPrimary?: boolean;
+  organizationId?: string | null;
+  organizationName?: string | null;
 }
 
 export interface AuthLoginResponse {
@@ -16,6 +20,8 @@ export interface AuthLoginResponse {
     email: string;
     role: string;
     businessId: string;
+    isOrgOwner?: boolean;
+    organizationId?: string | null;
   };
   branches?: Branch[];
 }

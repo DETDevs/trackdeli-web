@@ -236,8 +236,8 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="text-xs font-medium text-[#0F0F0F] truncate max-w-[140px]">
             {user?.name || 'Usuario'}
           </div>
-          <div className="text-xs text-gray-500 font-normal capitalize">
-            {roleLabel.toLowerCase()}
+          <div className="text-xs text-gray-500 font-normal">
+            {roleLabel}
           </div>
         </div>
       </div>

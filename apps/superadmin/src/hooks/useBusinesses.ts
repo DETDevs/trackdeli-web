@@ -202,6 +202,7 @@ export interface BusinessItem {
     id: string;
     name: string;
   };
+  organizationId?: string | null;
   hasPOS?: boolean;
   hasTrackDeli?: boolean;
   hasCarteraCobro?: boolean;

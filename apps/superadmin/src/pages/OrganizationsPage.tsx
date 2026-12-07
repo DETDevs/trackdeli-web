@@ -1,0 +1,463 @@
+import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueries } from '@tanstack/react-query';
+import {
+  Buildings,
+  Plus,
+  MagnifyingGlass,
+  ArrowRight,
+  Storefront,
+  Crown,
+  CircleNotch,
+} from '@phosphor-icons/react';
+import { getOrganization, type Organization } from 'api-client';
+import { TopBar } from '../components/layout/TopBar';
+import { Modal } from '../components/ui/Modal';
+import {
+  ORGANIZATIONS_KEY,
+  useOrganizations,
+  useCreateOrganization,
+  useSetBusinessOrganization,
+} from '../hooks/useOrganizations';
+import { useIndustries } from '../hooks/useIndustries';
+import { useBusinesses } from '../hooks/useBusinesses';
+
+export const OrganizationsPage = () => {
+  const navigate = useNavigate();
+  const { data: organizations = [], isLoading } = useOrganizations();
+  const { data: industries = [] } = useIndustries();
+  const { data: allBusinesses = [] } = useBusinesses();
+  const createOrgMutation = useCreateOrganization();
+  const setBusinessOrgMutation = useSetBusinessOrganization();
+
+  const [search, setSearch] = useState('');
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [selectedIndustryId, setSelectedIndustryId] = useState('');
+  const [firstBranchId, setFirstBranchId] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
+
+  // El endpoint GET /superadmin/organizations no devuelve dueños; consultamos el detalle para mostrarlos en la lista.
+  const detailQueries = useQueries({
+    queries: organizations.map((org) => ({
+      queryKey: [...ORGANIZATIONS_KEY, org.id],
+      queryFn: () => getOrganization(org.id),
+      staleTime: 30000,
+    })),
+  });
+
+  const detailById = useMemo(() => {
+    const map = new Map<string, Organization>();
+    organizations.forEach((org, idx) => {
+      const detail = detailQueries[idx]?.data;
+      if (detail) map.set(org.id, detail);
+    });
+    return map;
+  }, [organizations, detailQueries]);
+
+  const activeIndustries = useMemo(
+    () => industries.filter((i) => i.isActive),
+    [industries],
+  );
+
+  // Negocios disponibles sin grupo (filtrados por el rubro seleccionado en el modal)
+  const availableFirstBranches = useMemo(() => {
+    return allBusinesses.filter((b) => {
+      if (b.organizationId) return false;
+      const bizIndustryId = b.industry?.id || null;
+      if (!bizIndustryId) return false;
+      if (selectedIndustryId) return bizIndustryId === selectedIndustryId;
+      return true;
+    });
+  }, [allBusinesses, selectedIndustryId]);
+
+  const filteredOrgs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return organizations;
+    return organizations.filter((org) => {
+      const detail = detailById.get(org.id);
+      const ownerNames = (detail?.owners || [])
+        .map((o) => o.user?.name || '')
+        .join(' ')
+        .toLowerCase();
+      return (
+        org.name.toLowerCase().includes(q) ||
+        (org.industry?.name || '').toLowerCase().includes(q) ||
+        ownerNames.includes(q)
+      );
+    });
+  }, [organizations, search, detailById]);
+
+  const openCreateModal = () => {
+    setNewName('');
+    setSelectedIndustryId('');
+    setFirstBranchId('');
+    setCreateError(null);
+    setIsCreateOpen(true);
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed) {
+      setCreateError('Ingresá el nombre del grupo.');
+      return;
+    }
+    setCreateError(null);
+    try {
+      const created = await createOrgMutation.mutateAsync(trimmed);
+      if (firstBranchId && created?.id) {
+        await setBusinessOrgMutation.mutateAsync({
+          businessId: firstBranchId,
+          organizationId: created.id,
+        });
+      }
+      setIsCreateOpen(false);
+      if (created?.id) {
+        navigate(`/organizations/${created.id}`);
+      }
+    } catch (err: any) {
+      setCreateError(
+        err?.response?.data?.message || 'No se pudo crear el grupo.',
+      );
+    }
+  };
+
+  const isSaving = createOrgMutation.isPending || setBusinessOrgMutation.isPending;
+
+  return (
+    <div className="min-h-screen bg-[#fafafa] pb-12">
+      <TopBar
+        title="Grupos"
+        subtitle="Administrá cadenas y negocios con múltiples sucursales del mismo rubro"
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus size={15} weight="bold" />
+            <span>Nuevo grupo</span>
+          </button>
+        }
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        {/* Buscador y resumen */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-sm">
+            <MagnifyingGlass
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar por nombre, rubro o dueño..."
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900"
+            />
+          </div>
+          <p className="text-xs text-gray-500">
+            {filteredOrgs.length}{' '}
+            {filteredOrgs.length === 1 ? 'grupo registrado' : 'grupos registrados'}
+          </p>
+        </div>
+
+        {/* Estado de carga o vacío */}
+        {isLoading ? (
+          <div className="bg-white rounded-2xl border border-gray-200/80 p-10 text-center text-xs text-gray-400">
+            Cargando grupos...
+          </div>
+        ) : filteredOrgs.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-gray-200/80 p-10 text-center space-y-3">
+            <div className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-500 flex items-center justify-center mx-auto">
+              <Buildings size={22} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-gray-900">
+                {search.trim()
+                  ? 'No hay grupos que coincidan con tu búsqueda'
+                  : 'Todavía no hay grupos creados'}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                {search.trim()
+                  ? 'Probá con otro nombre o rubro.'
+                  : 'Creá un grupo para vincular varias sucursales del mismo rubro y asignar dueños.'}
+              </p>
+            </div>
+            {!search.trim() && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Plus size={14} weight="bold" />
+                <span>Nuevo grupo</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Vista tabla desktop */}
+            <div className="hidden md:block bg-white rounded-2xl border border-gray-200/80 overflow-hidden">
+              <table className="w-full text-left text-xs text-gray-700">
+                <thead className="bg-gray-50/80 border-b border-gray-200/80 text-xs font-semibold text-gray-500">
+                  <tr>
+                    <th className="px-5 py-3.5">Nombre del grupo</th>
+                    <th className="px-5 py-3.5">Rubro</th>
+                    <th className="px-5 py-3.5">Sucursales</th>
+                    <th className="px-5 py-3.5">Dueños</th>
+                    <th className="px-5 py-3.5 text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filteredOrgs.map((org) => {
+                    const detail = detailById.get(org.id);
+                    const owners = detail?.owners || [];
+                    const branchCount =
+                      org.businessCount ?? detail?.businesses?.length ?? 0;
+                    const ownerNamesPreview = owners
+                      .slice(0, 2)
+                      .map((o) => o.user?.name || 'Dueño')
+                      .join(', ');
+
+                    return (
+                      <tr
+                        key={org.id}
+                        onClick={() => navigate(`/organizations/${org.id}`)}
+                        className="hover:bg-gray-50/80 transition-colors cursor-pointer"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+                              <Buildings size={18} />
+                            </div>
+                            <span className="text-sm font-semibold text-gray-900">
+                              {org.name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {org.industry?.name ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200/70">
+                              {org.industry.name}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-400">
+                              Sin sucursales todavía
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800">
+                            <Storefront size={14} className="text-gray-400" />
+                            <span>
+                              {branchCount}{' '}
+                              {branchCount === 1 ? 'sucursal' : 'sucursales'}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {detail ? (
+                            owners.length === 0 ? (
+                              <span className="text-xs text-gray-400">
+                                Sin dueños asignados
+                              </span>
+                            ) : (
+                              <div className="flex items-center gap-1.5">
+                                <Crown
+                                  size={14}
+                                  className="text-amber-500 shrink-0"
+                                  weight="fill"
+                                />
+                                <span className="text-xs font-medium text-gray-800">
+                                  {owners.length}
+                                </span>
+                                <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                                  · {ownerNamesPreview}
+                                  {owners.length > 2
+                                    ? ` +${owners.length - 2}`
+                                    : ''}
+                                </span>
+                              </div>
+                            )
+                          ) : (
+                            <span className="text-xs text-gray-400">...</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/organizations/${org.id}`);
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors cursor-pointer"
+                          >
+                            <span>Ver detalle</span>
+                            <ArrowRight size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Vista tarjetas móvil */}
+            <div className="md:hidden space-y-3">
+              {filteredOrgs.map((org) => {
+                const detail = detailById.get(org.id);
+                const owners = detail?.owners || [];
+                const branchCount =
+                  org.businessCount ?? detail?.businesses?.length ?? 0;
+
+                return (
+                  <button
+                    key={org.id}
+                    type="button"
+                    onClick={() => navigate(`/organizations/${org.id}`)}
+                    className="w-full text-left bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 hover:border-gray-300 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+                          <Buildings size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">
+                            {org.name}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {org.industry?.name || 'Rubro sin definir'}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={16} className="text-gray-400 shrink-0 mt-1" />
+                    </div>
+                    <div className="flex items-center gap-4 pt-2 border-t border-gray-100 text-xs text-gray-600">
+                      <span className="inline-flex items-center gap-1">
+                        <Storefront size={14} className="text-gray-400" />
+                        {branchCount} {branchCount === 1 ? 'sucursal' : 'sucursales'}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Crown size={14} className="text-amber-500" weight="fill" />
+                        {owners.length} {owners.length === 1 ? 'dueño' : 'dueños'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Modal: Nuevo grupo */}
+      <Modal
+        isOpen={isCreateOpen}
+        onClose={() => !isSaving && setIsCreateOpen(false)}
+        title="Nuevo grupo"
+        subtitle="Agrupá sucursales del mismo rubro bajo una misma administración"
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
+          {createError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+              {createError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Nombre del grupo *
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={newName}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                if (createError) setCreateError(null);
+              }}
+              placeholder="Ej. Ferretería El Sol"
+              className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Rubro del grupo
+            </label>
+            <select
+              value={selectedIndustryId}
+              onChange={(e) => {
+                setSelectedIndustryId(e.target.value);
+                setFirstBranchId('');
+              }}
+              className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+            >
+              <option value="">Definir al vincular la primera sucursal</option>
+              {activeIndustries.map((ind) => (
+                <option key={ind.id} value={ind.id}>
+                  {ind.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-gray-500 mt-1">
+              El rubro del grupo queda fijado por la primera sucursal vinculada. Solo se podrán sumar negocios de ese mismo rubro.
+            </p>
+          </div>
+
+          {selectedIndustryId && (
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Primera sucursal (opcional)
+              </label>
+              {availableFirstBranches.length === 0 ? (
+                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                  No hay negocios disponibles sin grupo en ese rubro. Podés crear el grupo y sumar sucursales después.
+                </div>
+              ) : (
+                <select
+                  value={firstBranchId}
+                  onChange={(e) => setFirstBranchId(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                >
+                  <option value="">Vincular sucursales después...</option>
+                  {availableFirstBranches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(false)}
+              disabled={isSaving}
+              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || !newName.trim()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {isSaving && <CircleNotch size={14} className="animate-spin" />}
+              <span>Crear grupo</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

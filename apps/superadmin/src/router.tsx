@@ -5,6 +5,8 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { BusinessesPage } from './pages/BusinessesPage';
 import { BusinessDetailPage } from './pages/BusinessDetailPage';
+import { OrganizationsPage } from './pages/OrganizationsPage';
+import { OrganizationDetailPage } from './pages/OrganizationDetailPage';
 import { UsersPage } from './pages/UsersPage';
 import { RidersPage } from './pages/RidersPage';
 import { LogsPage } from './pages/LogsPage';
@@ -58,6 +60,14 @@ export const router = createBrowserRouter([
           {
             path: '/businesses/:id',
             element: <BusinessDetailPage />,
+          },
+          {
+            path: '/organizations',
+            element: <OrganizationsPage />,
+          },
+          {
+            path: '/organizations/:id',
+            element: <OrganizationDetailPage />,
           },
           {
             path: '/users',

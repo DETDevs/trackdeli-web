@@ -37,6 +37,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onLogout: () => void;
   user?: any;
+  roleLabel?: string;
   business?: any;
   businessName?: string;
   isPosActive: boolean;
@@ -99,6 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onLogout,
   user,
+  roleLabel,
   business,
   businessName,
   isPosActive,
@@ -669,8 +671,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="font-semibold text-xs text-gray-900 truncate">
                 {businessName || 'NEXOL POS'}
               </div>
-              <div className="text-xs text-gray-500 font-normal capitalize">
-                {user?.role?.toLowerCase() || 'usuario'}
+              <div className="text-xs text-gray-500 font-normal">
+                {roleLabel || user?.role || 'Usuario'}
               </div>
             </div>
           </div>

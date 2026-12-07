@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   ArrowRight,
@@ -7,11 +8,16 @@ import {
   CircleNotch,
   Plus,
   Trash,
+  Buildings,
+  LockSimple,
 } from '@phosphor-icons/react';
+import { setBusinessOrganization } from 'api-client';
+import toast from 'react-hot-toast';
 import apiClient from '../../lib/apiClient';
 import { Modal } from '../ui/Modal';
 import { useCreateBusiness } from '../../hooks/useBusinesses';
 import { useIndustries } from '../../hooks/useIndustries';
+import { ORGANIZATIONS_KEY, useOrganizations } from '../../hooks/useOrganizations';
 import {
   useCommercialPricingConfig,
   type CommercialSaleModality,
@@ -64,6 +70,7 @@ interface CreateBusinessWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (credentials: { businessName: string; email: string; password?: string }) => void;
+  initialOrganizationId?: string | null;
 }
 
 interface EquipmentPieceItem {
@@ -91,9 +98,12 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   isOpen,
   onClose,
   onSuccess,
+  initialOrganizationId = null,
 }) => {
+  const queryClient = useQueryClient();
   const createMutation = useCreateBusiness();
   const { data: industries = [] } = useIndustries();
+  const { data: organizations = [] } = useOrganizations();
   const { data: pricingConfig } = useCommercialPricingConfig();
   const activeIndustries = useMemo(() => industries.filter((i) => i.isActive), [industries]);
 
@@ -102,6 +112,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
   // ── Paso 1: Negocio ──
   const [name, setName] = useState('');
+  const [isBranchOfGroup, setIsBranchOfGroup] = useState(false);
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState('');
+  const [isLinkingGroup, setIsLinkingGroup] = useState(false);
   const [industryId, setIndustryId] = useState('');
   const [industrySearch, setIndustrySearch] = useState('');
   const [isIndustryDropdownOpen, setIsIndustryDropdownOpen] = useState(false);
@@ -199,6 +212,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   const [webBillingMonthlyUsd, setWebBillingMonthlyUsd] = useState('');
 
   // ── Paso 5: Encargado y confirmación ──
+  const [encargadoMode, setEncargadoMode] = useState<'NEW' | 'OWNERS_ONLY'>('NEW');
   const [encargadoName, setEncargadoName] = useState('');
   const [encargadoEmail, setEncargadoEmail] = useState('');
   const [encargadoPassword, setEncargadoPassword] = useState('');
@@ -206,11 +220,25 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
   // Errores de validación
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Grupo seleccionado (si se marca como sucursal de un grupo)
+  const selectedOrganization = useMemo(
+    () =>
+      isBranchOfGroup && selectedOrganizationId
+        ? organizations.find((o) => o.id === selectedOrganizationId) || null
+        : null,
+    [isBranchOfGroup, selectedOrganizationId, organizations],
+  );
+  const isIndustryLockedByOrg = Boolean(selectedOrganization?.industry?.id);
+
   // Reiniciar el asistente cada vez que se abre
   useEffect(() => {
     if (!isOpen) return;
     setCurrentStep(1);
     setName('');
+    const preselectedOrgId = initialOrganizationId || '';
+    setIsBranchOfGroup(Boolean(preselectedOrgId));
+    setSelectedOrganizationId(preselectedOrgId);
+    setIsLinkingGroup(false);
     setIndustryId('');
     setIndustrySearch('');
     setIsIndustryDropdownOpen(false);
@@ -236,11 +264,22 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     setPreventaTrialDays('7');
     setSaleModality('MEMBRESIA_MENSUAL');
     setStartType('TRIAL');
+    setEncargadoMode('NEW');
     setEncargadoName('');
     setEncargadoEmail('');
     setEncargadoPassword('');
     setErrors({});
-  }, [isOpen]);
+  }, [isOpen, initialOrganizationId]);
+
+  // Si el grupo elegido ya tiene rubro fijado, sincronizar y bloquear el rubro
+  useEffect(() => {
+    if (selectedOrganization?.industry?.id) {
+      setIndustryId(selectedOrganization.industry.id);
+      setIsIndustryDropdownOpen(false);
+      setIndustrySearch('');
+      setErrors((prev) => (prev.industryId ? { ...prev, industryId: '' } : prev));
+    }
+  }, [selectedOrganization?.industry?.id]);
 
   // Rubro seleccionado
   const selectedIndustry = useMemo(
@@ -401,6 +440,9 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
     if (step === 1) {
       if (!name.trim()) newErrors.name = 'Ingresá el nombre del negocio.';
+      if (isBranchOfGroup && !selectedOrganizationId) {
+        newErrors.organizationId = 'Seleccioná el grupo al que pertenece esta sucursal.';
+      }
       if (!industryId) newErrors.industryId = 'Seleccioná el tipo de negocio.';
     }
 
@@ -489,16 +531,19 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
     }
 
     if (step === 5) {
-      if (!encargadoName.trim()) newErrors.encargadoName = 'Ingresá el nombre del encargado.';
-      if (!encargadoEmail.trim()) {
-        newErrors.encargadoEmail = 'Ingresá el correo del encargado.';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(encargadoEmail.trim())) {
-        newErrors.encargadoEmail = 'Ingresá un correo electrónico válido.';
-      }
-      if (!encargadoPassword) {
-        newErrors.encargadoPassword = 'Creá una contraseña temporal.';
-      } else if (encargadoPassword.length < 6) {
-        newErrors.encargadoPassword = 'La contraseña debe tener al menos 6 caracteres.';
+      const needsNewEncargado = !isBranchOfGroup || encargadoMode === 'NEW';
+      if (needsNewEncargado) {
+        if (!encargadoName.trim()) newErrors.encargadoName = 'Ingresá el nombre del encargado.';
+        if (!encargadoEmail.trim()) {
+          newErrors.encargadoEmail = 'Ingresá el correo del encargado.';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(encargadoEmail.trim())) {
+          newErrors.encargadoEmail = 'Ingresá un correo electrónico válido.';
+        }
+        if (!encargadoPassword) {
+          newErrors.encargadoPassword = 'Creá una contraseña temporal.';
+        } else if (encargadoPassword.length < 6) {
+          newErrors.encargadoPassword = 'La contraseña debe tener al menos 6 caracteres.';
+        }
       }
     }
 
@@ -614,11 +659,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                 paidAt: initialPaidAt,
               }
             : undefined,
-        encargado: {
-          name: encargadoName.trim(),
-          email: encargadoEmail.trim(),
-          password: encargadoPassword,
-        },
+        ...(isBranchOfGroup && encargadoMode === 'OWNERS_ONLY'
+          ? {}
+          : {
+              encargado: {
+                name: encargadoName.trim(),
+                email: encargadoEmail.trim(),
+                password: encargadoPassword,
+              },
+            }),
       };
 
       const result = await createMutation.mutateAsync(input);
@@ -639,16 +688,47 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
         }
       }
 
+      // Si es sucursal de un grupo, vincularla al grupo seleccionado
+      if (isBranchOfGroup && selectedOrganizationId && createdBizId) {
+        setIsLinkingGroup(true);
+        try {
+          await setBusinessOrganization(createdBizId, selectedOrganizationId);
+          queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+          queryClient.invalidateQueries({
+            queryKey: [...ORGANIZATIONS_KEY, selectedOrganizationId],
+          });
+          queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
+          queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-enriched'] });
+          if (encargadoMode === 'OWNERS_ONLY') {
+            toast.success(
+              `Sucursal "${name.trim()}" creada y vinculada a ${
+                selectedOrganization?.name || 'el grupo'
+              }.`,
+            );
+          }
+        } catch (linkErr: any) {
+          toast.error(
+            linkErr?.response?.data?.message ||
+              'El negocio se creó, pero no se pudo vincular al grupo automáticamente.',
+          );
+        } finally {
+          setIsLinkingGroup(false);
+        }
+      }
+
+      const createdWithOwnEncargado = !(isBranchOfGroup && encargadoMode === 'OWNERS_ONLY');
       onSuccess({
         businessName: name.trim(),
-        email: encargadoEmail.trim(),
-        password: encargadoPassword,
+        email: createdWithOwnEncargado ? encargadoEmail.trim() : '',
+        password: createdWithOwnEncargado ? encargadoPassword : undefined,
       });
       onClose();
     } catch {
       // Manejado en mutación
     }
   };
+
+  const isSubmitting = createMutation.isPending || isLinkingGroup;
 
   const stepsList = [
     { num: 1, title: 'Negocio' },
@@ -671,7 +751,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
             <button
               type="button"
               onClick={handleBack}
-              disabled={createMutation.isPending}
+              disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
@@ -681,7 +761,7 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
             <button
               type="button"
               onClick={onClose}
-              disabled={createMutation.isPending}
+              disabled={isSubmitting}
               className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
             >
               Cancelar
@@ -701,13 +781,13 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={createMutation.isPending}
+              disabled={isSubmitting}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
-              {createMutation.isPending ? (
+              {isSubmitting ? (
                 <>
                   <CircleNotch size={14} className="animate-spin" />
-                  <span>Creando negocio...</span>
+                  <span>{isLinkingGroup ? 'Vinculando al grupo...' : 'Creando negocio...'}</span>
                 </>
               ) : (
                 <span>
@@ -796,6 +876,76 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                 )}
               </div>
 
+              {/* Bloque opcional: ¿Es sucursal de un grupo? */}
+              <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 space-y-3">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isBranchOfGroup}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setIsBranchOfGroup(next);
+                      if (!next) {
+                        setSelectedOrganizationId('');
+                        setEncargadoMode('NEW');
+                        if (errors.organizationId) {
+                          setErrors((prev) => ({ ...prev, organizationId: '' }));
+                        }
+                      }
+                    }}
+                    className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
+                      <Buildings size={14} className="text-gray-600" />
+                      <span>¿Es sucursal de un grupo?</span>
+                    </span>
+                    <span className="text-xs text-gray-500 block mt-0.5">
+                      Opcional. Si pertenece a un grupo existente, heredará su rubro y aparecerá a los dueños del grupo. La membresía y cobros siguen siendo independientes.
+                    </span>
+                  </div>
+                </label>
+
+                {isBranchOfGroup && (
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Grupo *
+                    </label>
+                    {organizations.length === 0 ? (
+                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                        Todavía no hay grupos creados. Creá primero un grupo desde la sección Grupos.
+                      </div>
+                    ) : (
+                      <select
+                        value={selectedOrganizationId}
+                        onChange={(e) => {
+                          setSelectedOrganizationId(e.target.value);
+                          if (errors.organizationId) {
+                            setErrors((prev) => ({ ...prev, organizationId: '' }));
+                          }
+                        }}
+                        className={`w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer ${
+                          errors.organizationId
+                            ? 'border-rose-400 ring-1 ring-rose-400'
+                            : 'border-gray-300'
+                        }`}
+                      >
+                        <option value="">Seleccioná un grupo...</option>
+                        {organizations.map((org) => (
+                          <option key={org.id} value={org.id}>
+                            {org.name}
+                            {org.industry?.name ? ` · ${org.industry.name}` : ' · Sin rubro definido'}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {errors.organizationId && (
+                      <p className="text-xs text-rose-600 mt-1">{errors.organizationId}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Selector de rubro / tipo */}
               <div className="relative">
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -865,9 +1015,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                   </div>
                 ) : (
                   <div>
-                    <div className="flex items-center justify-between p-3 rounded-lg border border-gray-200 bg-white">
+                    <div
+                      className={`flex items-center justify-between p-3 rounded-lg border ${
+                        isIndustryLockedByOrg
+                          ? 'border-gray-200 bg-gray-50'
+                          : 'border-gray-200 bg-white'
+                      }`}
+                    >
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-xs font-bold text-gray-900">
                             {selectedIndustry.name}
                           </span>
@@ -875,20 +1031,31 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                             · {selectedIndustry.posVertical === 'RESTAURANTE' ? 'Mesas y comandas' : 'Punto de venta mostrador (Retail)'}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-400 mt-0.5">
-                          Configuración base aplicada
+                        <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                          {isIndustryLockedByOrg ? (
+                            <>
+                              <LockSimple size={12} className="text-gray-500 shrink-0" />
+                              <span>
+                                Rubro fijado por el grupo {selectedOrganization?.name}.
+                              </span>
+                            </>
+                          ) : (
+                            <span>Configuración base aplicada</span>
+                          )}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIndustryId('');
-                          setIsIndustryDropdownOpen(true);
-                        }}
-                        className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2"
-                      >
-                        Cambiar
-                      </button>
+                      {!isIndustryLockedByOrg && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIndustryId('');
+                            setIsIndustryDropdownOpen(true);
+                          }}
+                          className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2"
+                        >
+                          Cambiar
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -2339,79 +2506,146 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
               {/* Datos del primer encargado */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                  Primer encargado del negocio
+                  {isBranchOfGroup ? 'Acceso inicial a la sucursal' : 'Primer encargado del negocio'}
                 </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Nombre completo *
-                    </label>
-                    <input
-                      type="text"
-                      value={encargadoName}
-                      onChange={(e) => {
-                        setEncargadoName(e.target.value);
-                        if (errors.encargadoName) {
-                          setErrors((prev) => ({ ...prev, encargadoName: '' }));
-                        }
-                      }}
-                      placeholder="Ej. Carlos Mendoza"
-                      className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                        errors.encargadoName ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                {isBranchOfGroup && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                        encargadoMode === 'NEW'
+                          ? 'border-purple-600 bg-purple-50/40'
+                          : 'border-gray-200 bg-white hover:bg-gray-50'
                       }`}
-                    />
-                    {errors.encargadoName && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.encargadoName}</p>
-                    )}
-                  </div>
+                    >
+                      <input
+                        type="radio"
+                        name="encargadoMode"
+                        checked={encargadoMode === 'NEW'}
+                        onChange={() => setEncargadoMode('NEW')}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div>
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Crear un encargado nuevo
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          Tendrá su propio usuario y contraseña para esta sucursal.
+                        </span>
+                      </div>
+                    </label>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Correo electrónico *
-                    </label>
-                    <input
-                      type="email"
-                      value={encargadoEmail}
-                      onChange={(e) => {
-                        setEncargadoEmail(e.target.value);
-                        if (errors.encargadoEmail) {
-                          setErrors((prev) => ({ ...prev, encargadoEmail: '' }));
-                        }
-                      }}
-                      placeholder="carlos@demo.com"
-                      className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                        errors.encargadoEmail ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                        encargadoMode === 'OWNERS_ONLY'
+                          ? 'border-purple-600 bg-purple-50/40'
+                          : 'border-gray-200 bg-white hover:bg-gray-50'
                       }`}
-                    />
-                    {errors.encargadoEmail && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.encargadoEmail}</p>
-                    )}
+                    >
+                      <input
+                        type="radio"
+                        name="encargadoMode"
+                        checked={encargadoMode === 'OWNERS_ONLY'}
+                        onChange={() => {
+                          setEncargadoMode('OWNERS_ONLY');
+                          setErrors((prev) => ({
+                            ...prev,
+                            encargadoName: '',
+                            encargadoEmail: '',
+                            encargadoPassword: '',
+                          }));
+                        }}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div>
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Dejar solo a los dueños del grupo
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          Los dueños de {selectedOrganization?.name || 'el grupo'} verán esta sucursal de inmediato.
+                        </span>
+                      </div>
+                    </label>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Contraseña temporal *
-                    </label>
-                    <input
-                      type="password"
-                      value={encargadoPassword}
-                      onChange={(e) => {
-                        setEncargadoPassword(e.target.value);
-                        if (errors.encargadoPassword) {
-                          setErrors((prev) => ({ ...prev, encargadoPassword: '' }));
-                        }
-                      }}
-                      placeholder="Mínimo 6 caracteres"
-                      className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
-                        errors.encargadoPassword ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
-                      }`}
-                    />
-                    {errors.encargadoPassword && (
-                      <p className="text-xs text-rose-600 mt-1">{errors.encargadoPassword}</p>
-                    )}
+                {(!isBranchOfGroup || encargadoMode === 'NEW') ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Nombre completo *
+                      </label>
+                      <input
+                        type="text"
+                        value={encargadoName}
+                        onChange={(e) => {
+                          setEncargadoName(e.target.value);
+                          if (errors.encargadoName) {
+                            setErrors((prev) => ({ ...prev, encargadoName: '' }));
+                          }
+                        }}
+                        placeholder="Ej. Carlos Mendoza"
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                          errors.encargadoName ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                      {errors.encargadoName && (
+                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoName}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Correo electrónico *
+                      </label>
+                      <input
+                        type="email"
+                        value={encargadoEmail}
+                        onChange={(e) => {
+                          setEncargadoEmail(e.target.value);
+                          if (errors.encargadoEmail) {
+                            setErrors((prev) => ({ ...prev, encargadoEmail: '' }));
+                          }
+                        }}
+                        placeholder="carlos@demo.com"
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                          errors.encargadoEmail ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                      {errors.encargadoEmail && (
+                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoEmail}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        Contraseña temporal *
+                      </label>
+                      <input
+                        type="password"
+                        value={encargadoPassword}
+                        onChange={(e) => {
+                          setEncargadoPassword(e.target.value);
+                          if (errors.encargadoPassword) {
+                            setErrors((prev) => ({ ...prev, encargadoPassword: '' }));
+                          }
+                        }}
+                        placeholder="Mínimo 6 caracteres"
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                          errors.encargadoPassword ? 'border-rose-400 ring-1 ring-rose-400' : 'border-gray-300'
+                        }`}
+                      />
+                      {errors.encargadoPassword && (
+                        <p className="text-xs text-rose-600 mt-1">{errors.encargadoPassword}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                    No se creará un usuario encargado nuevo. Los dueños del grupo{' '}
+                    <strong className="text-gray-900">{selectedOrganization?.name}</strong> tendrán acceso automático a esta sucursal desde su selector.
+                  </div>
+                )}
               </div>
 
               {/* Resumen en líneas simples (sin cajas anidadas ni paneles de color) */}
@@ -2428,6 +2662,15 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
                       {name || '—'} · {selectedIndustry?.name || 'General'}
                     </span>
                   </div>
+
+                  {selectedOrganization && (
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-gray-500">Grupo</span>
+                      <span className="font-semibold text-gray-900">
+                        {selectedOrganization.name} (membresía independiente)
+                      </span>
+                    </div>
+                  )}
 
                   {/* Línea 2: Productos detallados (tarifa, cómo se cobra, prueba si aplica) */}
                   <div className="py-2 space-y-1.5">
@@ -2548,9 +2791,11 @@ export const CreateBusinessWizardModal: React.FC<CreateBusinessWizardModalProps>
 
                   {/* Línea 6: Primer encargado */}
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-gray-500">Primer encargado</span>
+                    <span className="text-gray-500">Acceso inicial</span>
                     <span className="font-semibold text-gray-900">
-                      {encargadoName.trim() || '—'} ({encargadoEmail.trim() || '—'})
+                      {isBranchOfGroup && encargadoMode === 'OWNERS_ONLY'
+                        ? 'Solo dueños del grupo'
+                        : `${encargadoName.trim() || '—'} (${encargadoEmail.trim() || '—'})`}
                     </span>
                   </div>
 

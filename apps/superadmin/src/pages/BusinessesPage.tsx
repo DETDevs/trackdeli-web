@@ -819,7 +819,9 @@ export const BusinessesPage = () => {
         onClose={() => setIsModalOpen(false)}
         onSuccess={(credentials) => {
           setIsModalOpen(false);
-          setCreatedCredentials(credentials);
+          if (credentials.email) {
+            setCreatedCredentials(credentials);
+          }
         }}
       />
 

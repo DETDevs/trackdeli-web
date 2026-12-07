@@ -11,6 +11,8 @@ interface User {
   email: string;
   role: string;
   businessId: string;
+  isOrgOwner?: boolean;
+  organizationId?: string | null;
 }
 
 interface AuthState {
