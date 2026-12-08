@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
             {themeMenuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-nx-surface border border-nx-border shadow-lg p-3 z-50 space-y-2"
+                className="absolute right-0 top-full mt-2 w-[264px] rounded-2xl bg-nx-surface border border-nx-border shadow-lg p-3 z-50 space-y-2"
               >
                 <p className="text-xs font-semibold text-nx-ink-2">Apariencia</p>
                 <ThemeSelector
@@ -138,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setTheme(next);
                     setThemeMenuOpen(false);
                   }}
-                  className="w-full [&>button]:flex-1 [&>button]:px-2"
+                  className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:gap-1"
                 />
               </div>
             )}

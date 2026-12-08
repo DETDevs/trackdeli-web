@@ -1,5 +1,5 @@
-import React from 'react';
-import type { Category } from '../types/mesero';
+import React from "react";
+import type { Category } from "../types/mesero";
 
 interface CategoryPillsProps {
   categories: Category[];
@@ -19,8 +19,8 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
         onClick={() => onSelectCategory(null)}
         className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all shrink-0 cursor-pointer touch-manipulation shadow-2xs ${
           selectedCategoryId === null
-            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
-            : 'bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border'
+            ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs"
+            : "bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border"
         }`}
       >
         Todas
@@ -35,8 +35,8 @@ export const CategoryPills: React.FC<CategoryPillsProps> = ({
             onClick={() => onSelectCategory(cat.id)}
             className={`px-4 py-2 rounded-2xl text-xs font-bold transition-all shrink-0 cursor-pointer touch-manipulation shadow-2xs flex items-center gap-1.5 ${
               isSelected
-                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
-                : 'bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border'
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs"
+                : "bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border"
             }`}
           >
             {cat.icon && <span className="text-sm">{cat.icon}</span>}

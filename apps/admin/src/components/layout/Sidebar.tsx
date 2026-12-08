@@ -739,7 +739,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <ThemeSelector
               value={theme}
               onChange={setTheme}
-              className="w-full [&>button]:flex-1 [&>button]:px-2"
+              className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:gap-1"
             />
           </div>
           <button
