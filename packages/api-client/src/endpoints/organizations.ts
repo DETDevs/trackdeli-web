@@ -98,9 +98,51 @@ export interface OrganizationOwner {
   };
 }
 
+export interface OrganizationBranchPlan {
+  saleModality: string;
+  paymentType?: string | null;
+  agreementStatus?: string | null;
+  totalAmount?: number | null;
+  currency?: string;
+  monthlyAmountUsd?: number | null;
+  activeProducts?: string[];
+  maxDevices?: number | null;
+  maxWebDevices?: number | null;
+  maxMobileDevices?: number | null;
+}
+
+export interface OrganizationBranchBilling {
+  status: string;
+  dueDate?: string | null;
+  daysUntilDue?: number | null;
+  coverageSource?: string | null;
+  isTrial?: boolean;
+  commercialOverdue?: boolean;
+  isCommercialBlocked?: boolean;
+}
+
+export interface OrganizationBranch {
+  id: string;
+  name: string;
+  slug?: string | null;
+  isActive?: boolean;
+  isPrimary?: boolean;
+  type?: string | null;
+  accountType?: string | null;
+  businessType?: string;
+  industryId?: string | null;
+  industry?: {
+    id: string;
+    name: string;
+  } | null;
+  plan?: OrganizationBranchPlan;
+  billing?: OrganizationBranchBilling;
+}
+
 export interface Organization {
   id: string;
   name: string;
+  industryId?: string | null;
   businessCount?: number;
   sharedCatalogEnabled?: boolean;
   createdAt?: string;
@@ -109,20 +151,7 @@ export interface Organization {
     id: string;
     name: string;
   } | null;
-  businesses?: Array<{
-    id: string;
-    name: string;
-    slug?: string | null;
-    isActive?: boolean;
-    isPrimary?: boolean;
-    type?: string | null;
-    businessType?: string;
-    industryId?: string | null;
-    industry?: {
-      id: string;
-      name: string;
-    } | null;
-  }>;
+  businesses?: OrganizationBranch[];
   owners?: OrganizationOwner[];
   accesses?: OrganizationAccess[];
 }

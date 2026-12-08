@@ -13,12 +13,14 @@ import {
 } from "@phosphor-icons/react";
 import apiClient from "../../lib/apiClient";
 import { Modal } from "../ui/Modal";
-import { useCreateBusiness } from "../../hooks/useBusinesses";
+import { useBusinesses, useCreateBusiness } from "../../hooks/useBusinesses";
 import { useIndustries } from "../../hooks/useIndustries";
 import {
   ORGANIZATIONS_KEY,
+  useOrganization,
   useOrganizations,
 } from "../../hooks/useOrganizations";
+import { useSuperAdminUsers } from "../../hooks/useSuperAdminUsers";
 import {
   useCommercialPricingConfig,
   type CommercialSaleModality,
@@ -80,15 +82,35 @@ const PAYMENT_METHODS: Array<{ value: string; label: string }> = [
   { value: "OTRO", label: "Otro" },
 ];
 
+export interface CreatedBusinessSummary {
+  businessId?: string;
+  businessName: string;
+  email: string;
+  password?: string;
+  organization?: {
+    id: string;
+    name: string;
+    industryId?: string | null;
+    sharedCatalogEnabled?: boolean;
+    created?: boolean;
+  } | null;
+  catalogSync?: {
+    mode: string;
+    sourceBusinessId?: string | null;
+    synced: boolean;
+    categoriesCopied: number;
+    productsCopied: number;
+    presentationsCopied: number;
+  } | null;
+  warnings?: string[];
+}
+
 interface CreateBusinessWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (credentials: {
-    businessName: string;
-    email: string;
-    password?: string;
-  }) => void;
+  onSuccess: (summary: CreatedBusinessSummary) => void;
   initialOrganizationId?: string | null;
+  initialSourceBusinessId?: string | null;
 }
 
 interface EquipmentPieceItem {
@@ -117,11 +139,19 @@ const DEFAULT_COMBO_PIECES: Array<{
 
 export const CreateBusinessWizardModal: React.FC<
   CreateBusinessWizardModalProps
-> = ({ isOpen, onClose, onSuccess, initialOrganizationId = null }) => {
+> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialOrganizationId = null,
+  initialSourceBusinessId = null,
+}) => {
   const queryClient = useQueryClient();
   const createMutation = useCreateBusiness();
   const { data: industries = [] } = useIndustries();
   const { data: organizations = [] } = useOrganizations();
+  const { data: allBusinesses = [] } = useBusinesses();
+  const { data: allUsers = [] } = useSuperAdminUsers();
   const { data: pricingConfig } = useCommercialPricingConfig();
   const activeIndustries = useMemo(
     () => industries.filter((i) => i.isActive),
@@ -131,10 +161,18 @@ export const CreateBusinessWizardModal: React.FC<
   // Paso actual (1 a 5)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
-  // ── Paso 1: Negocio ──
+  // ── Paso 1: Negocio y sucursales (345b) ──
   const [name, setName] = useState("");
-  const [isBranchOfGroup, setIsBranchOfGroup] = useState(false);
+  const [branchMode, setBranchMode] = useState<
+    "SINGLE" | "NEW_GROUP" | "EXISTING_GROUP"
+  >("SINGLE");
+  const [groupName, setGroupName] = useState("");
+  const [showCustomGroupName, setShowCustomGroupName] = useState(false);
   const [selectedOrganizationId, setSelectedOrganizationId] = useState("");
+  const [selectedSourceBusinessId, setSelectedSourceBusinessId] = useState("");
+  const [parentSearch, setParentSearch] = useState("");
+  const [isParentDropdownOpen, setIsParentDropdownOpen] = useState(false);
+  const [ownerUserId, setOwnerUserId] = useState("");
   const [industryId, setIndustryId] = useState("");
   const [industrySearch, setIndustrySearch] = useState("");
   const [isIndustryDropdownOpen, setIsIndustryDropdownOpen] = useState(false);
@@ -146,7 +184,12 @@ export const CreateBusinessWizardModal: React.FC<
   );
   const [showAdvancedProfile, setShowAdvancedProfile] = useState(false);
 
-  // ── Paso 2: Productos contratados y opciones ──
+  // ── Paso 2: Catálogo de sucursal (345b) y productos contratados ──
+  const [productsMode, setProductsMode] = useState<
+    "SHARED" | "COPY_ONCE" | "EMPTY"
+  >("SHARED");
+  const [copySourceBusinessId, setCopySourceBusinessId] = useState("");
+  const [enableSharedCatalog, setEnableSharedCatalog] = useState(true);
   const [hasPOS, setHasPOS] = useState(true);
   const [posMonthlyFee, setPosMonthlyFee] = useState("45");
   const [hasCarteraCobro, setHasCarteraCobro] = useState(false);
@@ -270,9 +313,10 @@ export const CreateBusinessWizardModal: React.FC<
   const [webBillingMonthlyUsd, setWebBillingMonthlyUsd] = useState("");
 
   // ── Paso 5: Encargado y confirmación ──
-  const [encargadoMode, setEncargadoMode] = useState<"NEW" | "OWNERS_ONLY">(
-    "NEW",
-  );
+  const [encargadoMode, setEncargadoMode] = useState<
+    "NEW" | "EXISTING" | "OWNERS_ONLY"
+  >("NEW");
+  const [selectedManagerUserId, setSelectedManagerUserId] = useState("");
   const [encargadoName, setEncargadoName] = useState("");
   const [encargadoEmail, setEncargadoEmail] = useState("");
   const [encargadoPassword, setEncargadoPassword] = useState("");
@@ -280,15 +324,150 @@ export const CreateBusinessWizardModal: React.FC<
   // Errores de validación
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Grupo seleccionado (si se marca como sucursal de un grupo)
+  // Detalle del grupo seleccionado (para sucursales origen, dueños y encargados existentes)
+  const isExistingGroupMode = branchMode === "EXISTING_GROUP";
   const selectedOrganization = useMemo(
     () =>
-      isBranchOfGroup && selectedOrganizationId
+      isExistingGroupMode && selectedOrganizationId
         ? organizations.find((o) => o.id === selectedOrganizationId) || null
         : null,
-    [isBranchOfGroup, selectedOrganizationId, organizations],
+    [isExistingGroupMode, selectedOrganizationId, organizations],
   );
-  const isIndustryLockedByOrg = Boolean(selectedOrganization?.industry?.id);
+  const { data: selectedOrgDetail } = useOrganization(
+    isOpen && isExistingGroupMode && selectedOrganizationId
+      ? selectedOrganizationId
+      : null,
+  );
+  const selectedStandaloneBusiness = useMemo(
+    () =>
+      isExistingGroupMode && !selectedOrganizationId && selectedSourceBusinessId
+        ? allBusinesses.find((b) => b.id === selectedSourceBusinessId) || null
+        : null,
+    [isExistingGroupMode, selectedOrganizationId, selectedSourceBusinessId, allBusinesses],
+  );
+  const isConvertingSingleBusiness = Boolean(selectedStandaloneBusiness);
+
+  const lockedIndustryId =
+    selectedOrgDetail?.industryId ||
+    selectedOrgDetail?.industry?.id ||
+    selectedOrganization?.industry?.id ||
+    selectedStandaloneBusiness?.industry?.id ||
+    null;
+  const isIndustryLockedByOrg = Boolean(isExistingGroupMode && lockedIndustryId);
+
+  const targetSharedCatalogEnabled = Boolean(
+    selectedOrgDetail?.sharedCatalogEnabled ??
+      selectedOrganization?.sharedCatalogEnabled ??
+      false,
+  );
+
+  // Negocios independientes y grupos disponibles para "Es una sucursal de un negocio existente"
+  // Si ya hay un rubro seleccionado (y no fijado aún por un target), filtra estrictamente por ese rubro
+  const filteredParentTargets = useMemo(() => {
+    const q = parentSearch.trim().toLowerCase();
+    const filterByIndustryId = !isIndustryLockedByOrg && industryId ? industryId : null;
+
+    const items: Array<{
+      kind: "ORG" | "BUSINESS";
+      id: string;
+      name: string;
+      industryId: string | null;
+      industryName: string | null;
+      branchCount?: number;
+      sharedCatalogEnabled?: boolean;
+    }> = [];
+
+    for (const org of organizations) {
+      const orgIndId = org.industry?.id || null;
+      if (filterByIndustryId && orgIndId && orgIndId !== filterByIndustryId) continue;
+      if (filterByIndustryId && !orgIndId) continue;
+      if (
+        q &&
+        !org.name.toLowerCase().includes(q) &&
+        !(org.industry?.name || "").toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      items.push({
+        kind: "ORG",
+        id: org.id,
+        name: org.name,
+        industryId: orgIndId,
+        industryName: org.industry?.name || null,
+        branchCount: org.businessCount ?? 0,
+        sharedCatalogEnabled: Boolean(org.sharedCatalogEnabled),
+      });
+    }
+
+    for (const biz of allBusinesses) {
+      if (biz.organizationId) continue;
+      if (!biz.isActive) continue;
+      const bizIndId = biz.industry?.id || null;
+      if (!bizIndId) continue;
+      if (filterByIndustryId && bizIndId !== filterByIndustryId) continue;
+      if (
+        q &&
+        !biz.name.toLowerCase().includes(q) &&
+        !(biz.industry?.name || "").toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      items.push({
+        kind: "BUSINESS",
+        id: biz.id,
+        name: biz.name,
+        industryId: bizIndId,
+        industryName: biz.industry?.name || null,
+      });
+    }
+
+    return items;
+  }, [
+    organizations,
+    allBusinesses,
+    parentSearch,
+    industryId,
+    isIndustryLockedByOrg,
+  ]);
+
+  // Sucursales disponibles para "Copiar productos una sola vez"
+  const copySourceBranches = useMemo(() => {
+    if (selectedOrgDetail?.businesses && selectedOrgDetail.businesses.length > 0) {
+      return selectedOrgDetail.businesses.map((b) => ({ id: b.id, name: b.name }));
+    }
+    if (selectedStandaloneBusiness) {
+      return [{ id: selectedStandaloneBusiness.id, name: selectedStandaloneBusiness.name }];
+    }
+    return [];
+  }, [selectedOrgDetail?.businesses, selectedStandaloneBusiness]);
+
+  // Encargados activos del grupo o negocio origen (para managerMode = 'EXISTING')
+  const eligibleGroupManagers = useMemo(() => {
+    const branchIds = new Set<string>();
+    if (selectedOrgDetail?.businesses) {
+      for (const b of selectedOrgDetail.businesses) branchIds.add(b.id);
+    }
+    if (selectedStandaloneBusiness) {
+      branchIds.add(selectedStandaloneBusiness.id);
+    }
+    if (branchIds.size === 0) return [];
+    return allUsers.filter(
+      (u) =>
+        u.isActive &&
+        u.role === "ENCARGADO" &&
+        Boolean(u.businessId && branchIds.has(u.businessId)),
+    );
+  }, [allUsers, selectedOrgDetail?.businesses, selectedStandaloneBusiness]);
+
+  // Usuarios activos del negocio único (para elegir dueño del grupo al convertirlo)
+  const eligibleSingleBusinessOwners = useMemo(() => {
+    if (!selectedStandaloneBusiness) return [];
+    const usersOfBiz = allUsers.filter(
+      (u) => u.isActive && u.businessId === selectedStandaloneBusiness.id,
+    );
+    const encargados = usersOfBiz.filter((u) => u.role === "ENCARGADO");
+    return encargados.length > 0 ? encargados : usersOfBiz;
+  }, [allUsers, selectedStandaloneBusiness]);
 
   // Reiniciar el asistente cada vez que se abre
   useEffect(() => {
@@ -296,8 +475,20 @@ export const CreateBusinessWizardModal: React.FC<
     setCurrentStep(1);
     setName("");
     const preselectedOrgId = initialOrganizationId || "";
-    setIsBranchOfGroup(Boolean(preselectedOrgId));
+    const preselectedSourceId = !preselectedOrgId ? initialSourceBusinessId || "" : "";
+    setBranchMode(
+      preselectedOrgId || preselectedSourceId ? "EXISTING_GROUP" : "SINGLE",
+    );
+    setGroupName("");
+    setShowCustomGroupName(false);
     setSelectedOrganizationId(preselectedOrgId);
+    setSelectedSourceBusinessId(preselectedSourceId);
+    setParentSearch("");
+    setIsParentDropdownOpen(false);
+    setOwnerUserId("");
+    setProductsMode("SHARED");
+    setCopySourceBusinessId(preselectedSourceId);
+    setEnableSharedCatalog(true);
     setIndustryId("");
     setIndustrySearch("");
     setIsIndustryDropdownOpen(false);
@@ -324,23 +515,49 @@ export const CreateBusinessWizardModal: React.FC<
     setSaleModality("MEMBRESIA_MENSUAL");
     setStartType("TRIAL");
     setEncargadoMode("NEW");
+    setSelectedManagerUserId("");
     setEncargadoName("");
     setEncargadoEmail("");
     setEncargadoPassword("");
     setErrors({});
-  }, [isOpen, initialOrganizationId]);
+  }, [isOpen, initialOrganizationId, initialSourceBusinessId]);
 
-  // Si el grupo elegido ya tiene rubro fijado, sincronizar y bloquear el rubro
+  // Sincronizar rubro fijado por el grupo o negocio padre
   useEffect(() => {
-    if (selectedOrganization?.industry?.id) {
-      setIndustryId(selectedOrganization.industry.id);
+    if (isExistingGroupMode && lockedIndustryId) {
+      setIndustryId(lockedIndustryId);
       setIsIndustryDropdownOpen(false);
       setIndustrySearch("");
       setErrors((prev) =>
         prev.industryId ? { ...prev, industryId: "" } : prev,
       );
     }
-  }, [selectedOrganization?.industry?.id]);
+  }, [isExistingGroupMode, lockedIndustryId]);
+
+  // Auto-seleccionar sucursal origen al usar COPY_ONCE y dueño por defecto al convertir negocio único
+  useEffect(() => {
+    if (productsMode === "COPY_ONCE" && copySourceBranches.length > 0) {
+      if (!copySourceBranches.some((b) => b.id === copySourceBusinessId)) {
+        setCopySourceBusinessId(copySourceBranches[0].id);
+      }
+    }
+  }, [productsMode, copySourceBranches, copySourceBusinessId]);
+
+  useEffect(() => {
+    if (isConvertingSingleBusiness && eligibleSingleBusinessOwners.length > 0) {
+      if (!eligibleSingleBusinessOwners.some((u) => u.id === ownerUserId)) {
+        setOwnerUserId(eligibleSingleBusinessOwners[0].id);
+      }
+    }
+  }, [isConvertingSingleBusiness, eligibleSingleBusinessOwners, ownerUserId]);
+
+  useEffect(() => {
+    if (encargadoMode === "EXISTING" && eligibleGroupManagers.length > 0) {
+      if (!eligibleGroupManagers.some((u) => u.id === selectedManagerUserId)) {
+        setSelectedManagerUserId(eligibleGroupManagers[0].id);
+      }
+    }
+  }, [encargadoMode, eligibleGroupManagers, selectedManagerUserId]);
 
   // Rubro seleccionado
   const selectedIndustry = useMemo(
@@ -523,14 +740,23 @@ export const CreateBusinessWizardModal: React.FC<
 
     if (step === 1) {
       if (!name.trim()) newErrors.name = "Ingresá el nombre del negocio.";
-      if (isBranchOfGroup && !selectedOrganizationId) {
+      if (isExistingGroupMode && !selectedOrganizationId && !selectedSourceBusinessId) {
         newErrors.organizationId =
-          "Seleccioná el grupo al que pertenece esta sucursal.";
+          "Elegí el negocio o grupo al que pertenece esta sucursal.";
       }
       if (!industryId) newErrors.industryId = "Seleccioná el tipo de negocio.";
     }
 
     if (step === 2) {
+      if (
+        isExistingGroupMode &&
+        productsMode === "COPY_ONCE" &&
+        !copySourceBusinessId &&
+        !selectedSourceBusinessId
+      ) {
+        newErrors.copySourceBusinessId =
+          "Elegí de qué sucursal querés copiar los productos.";
+      }
       if (
         !hasPOS &&
         !hasCarteraCobro &&
@@ -635,7 +861,7 @@ export const CreateBusinessWizardModal: React.FC<
     }
 
     if (step === 5) {
-      const needsNewEncargado = !isBranchOfGroup || encargadoMode === "NEW";
+      const needsNewEncargado = !isExistingGroupMode || encargadoMode === "NEW";
       if (needsNewEncargado) {
         if (!encargadoName.trim())
           newErrors.encargadoName = "Ingresá el nombre del encargado.";
@@ -649,6 +875,11 @@ export const CreateBusinessWizardModal: React.FC<
         } else if (encargadoPassword.length < 6) {
           newErrors.encargadoPassword =
             "La contraseña debe tener al menos 6 caracteres.";
+        }
+      } else if (isExistingGroupMode && encargadoMode === "EXISTING") {
+        if (!selectedManagerUserId) {
+          newErrors.managerUserId =
+            "Elegí un encargado del grupo para darle acceso a esta sucursal.";
         }
       }
     }
@@ -721,13 +952,52 @@ export const CreateBusinessWizardModal: React.FC<
         };
       }
 
+      // Campos de sucursal / grupo (345a) — en SINGLE todo queda igual
+      const branchPayload: Record<string, any> = {};
+      if (branchMode === "NEW_GROUP") {
+        branchPayload.branchMode = "NEW_GROUP";
+        branchPayload.groupName = groupName.trim() || name.trim();
+      } else if (branchMode === "EXISTING_GROUP") {
+        branchPayload.branchMode = "EXISTING_GROUP";
+        if (selectedOrganizationId) {
+          branchPayload.organizationId = selectedOrganizationId;
+        } else if (selectedSourceBusinessId) {
+          branchPayload.sourceBusinessId = selectedSourceBusinessId;
+          branchPayload.groupName =
+            groupName.trim() || selectedStandaloneBusiness?.name || undefined;
+          if (ownerUserId) {
+            branchPayload.ownerUserId = ownerUserId;
+          }
+        }
+        branchPayload.productsMode = productsMode;
+        if (productsMode === "COPY_ONCE") {
+          const copySrc = copySourceBusinessId || selectedSourceBusinessId;
+          if (copySrc) {
+            branchPayload.sourceBusinessId = copySrc;
+          }
+        }
+        if (
+          productsMode === "SHARED" &&
+          !targetSharedCatalogEnabled &&
+          enableSharedCatalog
+        ) {
+          branchPayload.enableSharedCatalog = true;
+        }
+        if (encargadoMode === "EXISTING" && selectedManagerUserId) {
+          branchPayload.managerMode = "EXISTING";
+          branchPayload.managerUserId = selectedManagerUserId;
+        } else if (encargadoMode === "NEW") {
+          branchPayload.managerMode = "NEW";
+        }
+      }
+
+      const includeNewEncargado =
+        !isExistingGroupMode || encargadoMode === "NEW";
+
       const input: any = {
         name: name.trim(),
         industryId: selectedIndustry?.id || undefined,
-        organizationId:
-          isBranchOfGroup && selectedOrganizationId
-            ? selectedOrganizationId
-            : undefined,
+        ...branchPayload,
         type: selectedIndustry?.name || undefined,
         hasPOS,
         posMonthlyFee: hasPOS ? Number(posMonthlyFee) : undefined,
@@ -795,15 +1065,15 @@ export const CreateBusinessWizardModal: React.FC<
                 paidAt: initialPaidAt,
               }
             : undefined,
-        ...(isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
-          ? {}
-          : {
+        ...(includeNewEncargado
+          ? {
               encargado: {
                 name: encargadoName.trim(),
                 email: encargadoEmail.trim(),
                 password: encargadoPassword,
               },
-            }),
+            }
+          : {}),
       };
 
       const result = await createMutation.mutateAsync(input);
@@ -824,13 +1094,14 @@ export const CreateBusinessWizardModal: React.FC<
         }
       }
 
-      const createdWithOwnEncargado = !(
-        isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
-      );
       onSuccess({
+        businessId: createdBizId,
         businessName: name.trim(),
-        email: createdWithOwnEncargado ? encargadoEmail.trim() : "",
-        password: createdWithOwnEncargado ? encargadoPassword : undefined,
+        email: includeNewEncargado ? encargadoEmail.trim() : "",
+        password: includeNewEncargado ? encargadoPassword : undefined,
+        organization: result?.organization || null,
+        catalogSync: result?.catalogSync || null,
+        warnings: Array.isArray(result?.warnings) ? result.warnings : [],
       });
       onClose();
     } catch (err: any) {
@@ -854,7 +1125,7 @@ export const CreateBusinessWizardModal: React.FC<
       } else if (status === 404 || code === "ORGANIZATION_NOT_FOUND") {
         const msg =
           apiMsg ||
-          "El grupo seleccionado ya no existe. Elegí otro grupo o desmarcá esta opción.";
+          "El grupo seleccionado ya no existe. Elegí otro negocio o cambiá esta opción.";
         queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
         setErrors((prev) => ({
           ...prev,
@@ -1019,84 +1290,357 @@ export const CreateBusinessWizardModal: React.FC<
                 )}
               </div>
 
-              {/* Bloque opcional: ¿Es sucursal de un grupo? */}
+              {/* Pregunta de sucursales (345b) */}
               <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 space-y-3">
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isBranchOfGroup}
-                    onChange={(e) => {
-                      const next = e.target.checked;
-                      setIsBranchOfGroup(next);
-                      if (!next) {
-                        setSelectedOrganizationId("");
-                        setEncargadoMode("NEW");
-                        if (errors.organizationId) {
-                          setErrors((prev) => ({
-                            ...prev,
-                            organizationId: "",
-                          }));
-                        }
-                      }
-                    }}
-                    className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600"
-                  />
-                  <div className="min-w-0">
-                    <span className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
-                      <Buildings size={14} className="text-gray-600" />
-                      <span>¿Es sucursal de un grupo?</span>
-                    </span>
-                    <span className="text-xs text-gray-500 block mt-0.5">
-                      Opcional. Si pertenece a un grupo existente, heredará su
-                      rubro y aparecerá a los dueños del grupo. La membresía y
-                      cobros siguen siendo independientes.
-                    </span>
-                  </div>
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <Buildings size={15} className="text-gray-700" />
+                  <span className="text-xs font-semibold text-gray-900">
+                    ¿Cuántas sucursales tiene este negocio?
+                  </span>
+                </div>
 
-                {isBranchOfGroup && (
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Grupo *
-                    </label>
-                    {organizations.length === 0 ? (
-                      <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                        Todavía no hay grupos creados. Creá primero un grupo
-                        desde la sección Grupos.
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label
+                    className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      branchMode === "SINGLE"
+                        ? "border-purple-600 bg-purple-50/50"
+                        : "border-gray-200 bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="branchMode"
+                      checked={branchMode === "SINGLE"}
+                      onChange={() => {
+                        setBranchMode("SINGLE");
+                        setSelectedOrganizationId("");
+                        setSelectedSourceBusinessId("");
+                        setOwnerUserId("");
+                        setGroupName("");
+                        setShowCustomGroupName(false);
+                        setEncargadoMode("NEW");
+                        setErrors((prev) => ({
+                          ...prev,
+                          organizationId: "",
+                        }));
+                      }}
+                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-900 block">
+                        Una sola
+                      </span>
+                      <span className="text-xs text-gray-500 block mt-0.5">
+                        Negocio independiente, sin grupo.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      branchMode === "NEW_GROUP"
+                        ? "border-purple-600 bg-purple-50/50"
+                        : "border-gray-200 bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="branchMode"
+                      checked={branchMode === "NEW_GROUP"}
+                      onChange={() => {
+                        setBranchMode("NEW_GROUP");
+                        setSelectedOrganizationId("");
+                        setSelectedSourceBusinessId("");
+                        setOwnerUserId("");
+                        setEncargadoMode("NEW");
+                        setErrors((prev) => ({
+                          ...prev,
+                          organizationId: "",
+                        }));
+                      }}
+                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-900 block">
+                        Varias, esta es la primera
+                      </span>
+                      <span className="text-xs text-gray-500 block mt-0.5">
+                        Crea el grupo y hace dueño al encargado.
+                      </span>
+                    </div>
+                  </label>
+
+                  <label
+                    className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      branchMode === "EXISTING_GROUP"
+                        ? "border-purple-600 bg-purple-50/50"
+                        : "border-gray-200 bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="branchMode"
+                      checked={branchMode === "EXISTING_GROUP"}
+                      onChange={() => {
+                        setBranchMode("EXISTING_GROUP");
+                        setGroupName("");
+                        setShowCustomGroupName(false);
+                        setErrors((prev) => ({
+                          ...prev,
+                          organizationId: "",
+                        }));
+                      }}
+                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                    />
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-gray-900 block">
+                        Es una sucursal de un negocio existente
+                      </span>
+                      <span className="text-xs text-gray-500 block mt-0.5">
+                        Se vincula a un grupo o negocio del mismo rubro.
+                      </span>
+                    </div>
+                  </label>
+                </div>
+
+                {/* Detalle cuando es primera sucursal de un grupo nuevo */}
+                {branchMode === "NEW_GROUP" && (
+                  <div className="p-3 rounded-lg bg-white border border-purple-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <p className="text-xs text-gray-800">
+                        Se creará el grupo{" "}
+                        <strong className="text-gray-900">
+                          «{groupName.trim() || name.trim() || "Nombre del negocio"}»
+                        </strong>
+                        .
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowCustomGroupName((prev) => !prev)
+                        }
+                        className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 cursor-pointer"
+                      >
+                        {showCustomGroupName
+                          ? "Usar el nombre del negocio"
+                          : "Cambiar nombre del grupo"}
+                      </button>
+                    </div>
+                    {showCustomGroupName && (
+                      <div>
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Nombre del grupo (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={groupName}
+                          onChange={(e) => setGroupName(e.target.value)}
+                          placeholder={
+                            name.trim()
+                              ? `Ej. Grupo ${name.trim()}`
+                              : "Ej. Grupo Farmacias San Rafael"
+                          }
+                          className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Detalle cuando es sucursal de un negocio o grupo existente */}
+                {branchMode === "EXISTING_GROUP" && (
+                  <div className="space-y-3">
+                    {!selectedOrganization && !selectedStandaloneBusiness ? (
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <label className="block text-xs font-semibold text-gray-700">
+                            Buscá el negocio o grupo *
+                          </label>
+                          {selectedIndustry && (
+                            <span className="text-xs text-purple-700 font-medium">
+                              Solo rubro {selectedIndustry.name}
+                            </span>
+                          )}
+                        </div>
+                        <div className="relative">
+                          <MagnifyingGlass
+                            size={16}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                          />
+                          <input
+                            type="text"
+                            value={parentSearch}
+                            onChange={(e) => {
+                              setParentSearch(e.target.value);
+                              setIsParentDropdownOpen(true);
+                            }}
+                            onFocus={() => setIsParentDropdownOpen(true)}
+                            placeholder="Escribí el nombre de un negocio o grupo del mismo rubro..."
+                            className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
+                              errors.organizationId
+                                ? "border-rose-400 ring-1 ring-rose-400"
+                                : "border-gray-300"
+                            }`}
+                          />
+                        </div>
+
+                        {errors.organizationId && (
+                          <p className="text-xs text-rose-600 mt-1">
+                            {errors.organizationId}
+                          </p>
+                        )}
+
+                        {(isParentDropdownOpen || parentSearch.trim().length > 0) && (
+                          <div className="mt-1.5 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-sm divide-y divide-gray-100">
+                            {filteredParentTargets.length === 0 ? (
+                              <div className="p-3 text-xs text-gray-500 text-center">
+                                {selectedIndustry
+                                  ? `No hay grupos ni negocios del rubro ${selectedIndustry.name} con esa búsqueda.`
+                                  : "No se encontraron negocios ni grupos con esa búsqueda."}
+                              </div>
+                            ) : (
+                              filteredParentTargets.map((item) => (
+                                <button
+                                  key={`${item.kind}-${item.id}`}
+                                  type="button"
+                                  onClick={() => {
+                                    if (item.kind === "ORG") {
+                                      setSelectedOrganizationId(item.id);
+                                      setSelectedSourceBusinessId("");
+                                    } else {
+                                      setSelectedOrganizationId("");
+                                      setSelectedSourceBusinessId(item.id);
+                                      setCopySourceBusinessId(item.id);
+                                    }
+                                    setParentSearch("");
+                                    setIsParentDropdownOpen(false);
+                                    setErrors((prev) => ({
+                                      ...prev,
+                                      organizationId: "",
+                                      industryId: "",
+                                    }));
+                                  }}
+                                  className="w-full text-left p-2.5 hover:bg-gray-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-xs font-semibold text-gray-900">
+                                        {item.name}
+                                      </span>
+                                      <span
+                                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
+                                          item.kind === "ORG"
+                                            ? "bg-purple-50 text-purple-700"
+                                            : "bg-gray-100 text-gray-700"
+                                        }`}
+                                      >
+                                        {item.kind === "ORG"
+                                          ? `Grupo (${item.branchCount ?? 0} suc.)`
+                                          : "Negocio único"}
+                                      </span>
+                                    </div>
+                                    <span className="text-xs text-gray-500 block mt-0.5">
+                                      {item.industryName || "Sin rubro definido"}
+                                    </span>
+                                  </div>
+                                  <span className="text-xs text-purple-700 font-semibold shrink-0">
+                                    Elegir
+                                  </span>
+                                </button>
+                              ))
+                            )}
+                          </div>
+                        )}
                       </div>
                     ) : (
-                      <select
-                        value={selectedOrganizationId}
-                        onChange={(e) => {
-                          setSelectedOrganizationId(e.target.value);
-                          if (errors.organizationId) {
-                            setErrors((prev) => ({
-                              ...prev,
-                              organizationId: "",
-                            }));
-                          }
-                        }}
-                        className={`w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer ${
-                          errors.organizationId
-                            ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
-                        }`}
-                      >
-                        <option value="">Seleccioná un grupo...</option>
-                        {organizations.map((org) => (
-                          <option key={org.id} value={org.id}>
-                            {org.name}
-                            {org.industry?.name
-                              ? ` · ${org.industry.name}`
-                              : " · Sin rubro definido"}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                    {errors.organizationId && (
-                      <p className="text-xs text-rose-600 mt-1">
-                        {errors.organizationId}
-                      </p>
+                      <div className="p-3 rounded-lg bg-white border border-purple-200 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-gray-900 block">
+                              {selectedOrganization
+                                ? selectedOrganization.name
+                                : selectedStandaloneBusiness?.name}
+                            </span>
+                            <span className="text-xs text-gray-500 block mt-0.5">
+                              {selectedOrganization
+                                ? `Grupo existente · ${selectedOrganization.businessCount ?? selectedOrgDetail?.businesses?.length ?? 0} sucursales · Membresía y cobros independientes.`
+                                : "Negocio independiente que pasará a ser grupo."}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedOrganizationId("");
+                              setSelectedSourceBusinessId("");
+                              setCopySourceBusinessId("");
+                              setOwnerUserId("");
+                              setIsParentDropdownOpen(true);
+                            }}
+                            className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 shrink-0 cursor-pointer"
+                          >
+                            Cambiar
+                          </button>
+                        </div>
+
+                        {selectedStandaloneBusiness && (
+                          <div className="pt-2.5 border-t border-gray-100 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <p className="text-xs text-gray-800">
+                                Se creará el grupo{" "}
+                                <strong className="text-gray-900">
+                                  «{groupName.trim() || selectedStandaloneBusiness.name}»
+                                </strong>
+                                .
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShowCustomGroupName((prev) => !prev)
+                                }
+                                className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 cursor-pointer"
+                              >
+                                {showCustomGroupName
+                                  ? "Usar nombre del negocio"
+                                  : "Cambiar nombre del grupo"}
+                              </button>
+                            </div>
+
+                            {showCustomGroupName && (
+                              <input
+                                type="text"
+                                value={groupName}
+                                onChange={(e) => setGroupName(e.target.value)}
+                                placeholder={`Ej. Grupo ${selectedStandaloneBusiness.name}`}
+                                className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              />
+                            )}
+
+                            <div>
+                              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                Dueño del grupo
+                              </label>
+                              {eligibleSingleBusinessOwners.length > 0 ? (
+                                <select
+                                  value={ownerUserId}
+                                  onChange={(e) => setOwnerUserId(e.target.value)}
+                                  className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer"
+                                >
+                                  {eligibleSingleBusinessOwners.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                      {u.name} ({u.email})
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <p className="text-xs text-gray-500">
+                                  Se asignará automáticamente al encargado principal de{" "}
+                                  {selectedStandaloneBusiness.name}.
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -1211,8 +1755,9 @@ export const CreateBusinessWizardModal: React.FC<
                                 className="text-gray-500 shrink-0"
                               />
                               <span>
-                                Rubro fijado por el grupo{" "}
-                                {selectedOrganization?.name}.
+                                {selectedOrganization
+                                  ? `Rubro fijado por el grupo ${selectedOrganization.name}.`
+                                  : `Rubro fijado por ${selectedStandaloneBusiness?.name || "el negocio seleccionado"}.`}
                               </span>
                             </>
                           ) : (
@@ -1297,6 +1842,158 @@ export const CreateBusinessWizardModal: React.FC<
           {/* ═══════════════════════════════════════════════ */}
           {currentStep === 2 && (
             <div className="space-y-5">
+              {isExistingGroupMode && (
+                <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/30 space-y-3">
+                  <div>
+                    <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                      Catálogo de productos de la sucursal
+                    </h3>
+                    <p className="text-xs text-gray-600 mt-0.5">
+                      Elegí cómo va a arrancar el catálogo en esta sucursal. Los
+                      productos que se copien llegan con stock en 0.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                        productsMode === "SHARED"
+                          ? "border-purple-600 bg-white"
+                          : "border-gray-200 bg-white/80 hover:bg-white"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="productsMode"
+                        checked={productsMode === "SHARED"}
+                        onChange={() => setProductsMode("SHARED")}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Usar catálogo compartido del grupo
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          Los cambios en productos del catálogo se mantienen
+                          sincronizados entre las sucursales del grupo.
+                        </span>
+
+                        {productsMode === "SHARED" && !targetSharedCatalogEnabled && (
+                          <div className="mt-2.5 pt-2.5 border-t border-gray-100">
+                            <label className="flex items-start gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={enableSharedCatalog}
+                                onChange={(e) =>
+                                  setEnableSharedCatalog(e.target.checked)
+                                }
+                                className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600"
+                              />
+                              <span className="text-xs text-gray-700">
+                                <strong className="text-gray-900">
+                                  Activar el catálogo compartido del grupo
+                                </strong>{" "}
+                                al crear esta sucursal para vincular y copiar
+                                los productos automáticamente con stock en 0.
+                              </span>
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </label>
+
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                        productsMode === "COPY_ONCE"
+                          ? "border-purple-600 bg-white"
+                          : "border-gray-200 bg-white/80 hover:bg-white"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="productsMode"
+                        checked={productsMode === "COPY_ONCE"}
+                        onChange={() => setProductsMode("COPY_ONCE")}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Copiar productos una sola vez
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          Copia el catálogo actual con stock en 0 y después cada
+                          sucursal edita sus productos por aparte.
+                        </span>
+
+                        {productsMode === "COPY_ONCE" && (
+                          <div className="mt-2.5 pt-2.5 border-t border-gray-100">
+                            <label className="block text-xs font-semibold text-gray-700 mb-1">
+                              Sucursal de origen *
+                            </label>
+                            {copySourceBranches.length > 0 ? (
+                              <select
+                                value={copySourceBusinessId}
+                                onChange={(e) => {
+                                  setCopySourceBusinessId(e.target.value);
+                                  if (errors.copySourceBusinessId) {
+                                    setErrors((prev) => ({
+                                      ...prev,
+                                      copySourceBusinessId: "",
+                                    }));
+                                  }
+                                }}
+                                className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer"
+                              >
+                                {copySourceBranches.map((b) => (
+                                  <option key={b.id} value={b.id}>
+                                    {b.name}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <p className="text-xs text-amber-800">
+                                Este grupo todavía no tiene sucursales con
+                                productos para copiar.
+                              </p>
+                            )}
+                            {errors.copySourceBusinessId && (
+                              <p className="text-xs text-rose-600 mt-1">
+                                {errors.copySourceBusinessId}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </label>
+
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
+                        productsMode === "EMPTY"
+                          ? "border-purple-600 bg-white"
+                          : "border-gray-200 bg-white/80 hover:bg-white"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="productsMode"
+                        checked={productsMode === "EMPTY"}
+                        onChange={() => setProductsMode("EMPTY")}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Empezar sin productos
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          La sucursal arranca con el catálogo vacío para cargar
+                          su inventario desde cero.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
                   Productos a contratar
@@ -2897,13 +3594,13 @@ export const CreateBusinessWizardModal: React.FC<
               {/* Datos del primer encargado */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                  {isBranchOfGroup
+                  {isExistingGroupMode
                     ? "Acceso inicial a la sucursal"
                     : "Primer encargado del negocio"}
                 </h3>
 
-                {isBranchOfGroup && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {isExistingGroupMode && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         encargadoMode === "NEW"
@@ -2915,15 +3612,54 @@ export const CreateBusinessWizardModal: React.FC<
                         type="radio"
                         name="encargadoMode"
                         checked={encargadoMode === "NEW"}
-                        onChange={() => setEncargadoMode("NEW")}
+                        onChange={() => {
+                          setEncargadoMode("NEW");
+                          setErrors((prev) => ({
+                            ...prev,
+                            managerUserId: "",
+                          }));
+                        }}
                         className="mt-0.5 text-purple-700 focus:ring-purple-600"
                       />
                       <div>
                         <span className="text-xs font-semibold text-gray-900 block">
-                          Crear un encargado nuevo
+                          Crear encargado nuevo
                         </span>
                         <span className="text-xs text-gray-500 block mt-0.5">
                           Tendrá su propio usuario y contraseña para esta
+                          sucursal.
+                        </span>
+                      </div>
+                    </label>
+
+                    <label
+                      className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
+                        encargadoMode === "EXISTING"
+                          ? "border-purple-600 bg-purple-50/40"
+                          : "border-gray-200 bg-white hover:bg-gray-50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="encargadoMode"
+                        checked={encargadoMode === "EXISTING"}
+                        onChange={() => {
+                          setEncargadoMode("EXISTING");
+                          setErrors((prev) => ({
+                            ...prev,
+                            encargadoName: "",
+                            encargadoEmail: "",
+                            encargadoPassword: "",
+                          }));
+                        }}
+                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      />
+                      <div>
+                        <span className="text-xs font-semibold text-gray-900 block">
+                          Dar acceso a un encargado del grupo
+                        </span>
+                        <span className="text-xs text-gray-500 block mt-0.5">
+                          Reutiliza un encargado activo del grupo en esta
                           sucursal.
                         </span>
                       </div>
@@ -2947,25 +3683,29 @@ export const CreateBusinessWizardModal: React.FC<
                             encargadoName: "",
                             encargadoEmail: "",
                             encargadoPassword: "",
+                            managerUserId: "",
                           }));
                         }}
                         className="mt-0.5 text-purple-700 focus:ring-purple-600"
                       />
                       <div>
                         <span className="text-xs font-semibold text-gray-900 block">
-                          Dejar solo a los dueños del grupo
+                          Solo los dueños del grupo
                         </span>
                         <span className="text-xs text-gray-500 block mt-0.5">
                           Los dueños de{" "}
-                          {selectedOrganization?.name || "el grupo"} verán esta
-                          sucursal de inmediato.
+                          {selectedOrganization?.name ||
+                            groupName.trim() ||
+                            selectedStandaloneBusiness?.name ||
+                            "el grupo"}{" "}
+                          verán esta sucursal de inmediato.
                         </span>
                       </div>
                     </label>
                   </div>
                 )}
 
-                {!isBranchOfGroup || encargadoMode === "NEW" ? (
+                {!isExistingGroupMode || encargadoMode === "NEW" ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -3057,14 +3797,64 @@ export const CreateBusinessWizardModal: React.FC<
                       )}
                     </div>
                   </div>
+                ) : encargadoMode === "EXISTING" ? (
+                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
+                    <label className="block text-xs font-semibold text-gray-700">
+                      Encargado del grupo *
+                    </label>
+                    {eligibleGroupManagers.length === 0 ? (
+                      <p className="text-xs text-amber-800">
+                        No hay encargados activos disponibles en las sucursales
+                        de este grupo. Elegí crear un encargado nuevo o dejar
+                        solo a los dueños.
+                      </p>
+                    ) : (
+                      <select
+                        value={selectedManagerUserId}
+                        onChange={(e) => {
+                          setSelectedManagerUserId(e.target.value);
+                          if (errors.managerUserId) {
+                            setErrors((prev) => ({
+                              ...prev,
+                              managerUserId: "",
+                            }));
+                          }
+                        }}
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer ${
+                          errors.managerUserId
+                            ? "border-rose-400 ring-1 ring-rose-400"
+                            : "border-gray-300"
+                        }`}
+                      >
+                        <option value="">Seleccioná un encargado...</option>
+                        {eligibleGroupManagers.map((u) => {
+                          const branchName = copySourceBranches.find(
+                            (b) => b.id === u.businessId,
+                          )?.name;
+                          return (
+                            <option key={u.id} value={u.id}>
+                              {u.name} ({u.email})
+                              {branchName ? ` · ${branchName}` : ""}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
+                    {errors.managerUserId && (
+                      <p className="text-xs text-rose-600">
+                        {errors.managerUserId}
+                      </p>
+                    )}
+                  </div>
                 ) : (
                   <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
-                    No se creará un usuario encargado nuevo. Los dueños del
-                    grupo{" "}
+                    No se creará un usuario encargado nuevo. El dueño del grupo{" "}
                     <strong className="text-gray-900">
-                      {selectedOrganization?.name}
+                      {selectedOrganization?.name ||
+                        groupName.trim() ||
+                        selectedStandaloneBusiness?.name}
                     </strong>{" "}
-                    tendrán acceso automático a esta sucursal desde su selector.
+                    verá esta sucursal de inmediato desde su selector.
                   </div>
                 )}
               </div>
@@ -3084,13 +3874,54 @@ export const CreateBusinessWizardModal: React.FC<
                     </span>
                   </div>
 
-                  {selectedOrganization && (
-                    <div className="flex items-center justify-between py-2">
+                  {branchMode === "NEW_GROUP" && (
+                    <div className="flex items-center justify-between py-2 gap-2">
                       <span className="text-gray-500">Grupo</span>
-                      <span className="font-semibold text-gray-900">
-                        {selectedOrganization.name} (membresía independiente)
+                      <span className="font-semibold text-gray-900 text-right">
+                        Se creará el grupo «{groupName.trim() || name.trim()}» ·
+                        El encargado será dueño
                       </span>
                     </div>
+                  )}
+
+                  {isExistingGroupMode && (
+                    <>
+                      <div className="flex items-center justify-between py-2 gap-2">
+                        <span className="text-gray-500">Grupo</span>
+                        <span className="font-semibold text-gray-900 text-right">
+                          {selectedOrganization
+                            ? `${selectedOrganization.name} (membresía independiente)`
+                            : `Se creará el grupo «${groupName.trim() || selectedStandaloneBusiness?.name || "—"}»`}
+                          <span className="block text-xs font-normal text-gray-500">
+                            El dueño del grupo verá esta sucursal
+                          </span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between py-2 gap-2">
+                        <span className="text-gray-500">Catálogo</span>
+                        <span className="font-semibold text-gray-900 text-right">
+                          {productsMode === "SHARED"
+                            ? "Usar catálogo compartido del grupo"
+                            : productsMode === "COPY_ONCE"
+                              ? `Copiar una sola vez desde ${
+                                  copySourceBranches.find(
+                                    (b) => b.id === copySourceBusinessId,
+                                  )?.name ||
+                                  selectedStandaloneBusiness?.name ||
+                                  "sucursal"
+                                }`
+                              : "Empezar sin productos"}
+                          {productsMode === "SHARED" &&
+                            !targetSharedCatalogEnabled &&
+                            enableSharedCatalog && (
+                              <span className="block text-xs font-medium text-purple-700">
+                                Se activará el catálogo compartido del grupo
+                              </span>
+                            )}
+                        </span>
+                      </div>
+                    </>
                   )}
 
                   {/* Línea 2: Productos detallados (tarifa, cómo se cobra, prueba si aplica) */}
@@ -3240,12 +4071,21 @@ export const CreateBusinessWizardModal: React.FC<
                   )}
 
                   {/* Línea 6: Primer encargado */}
-                  <div className="flex items-center justify-between py-2">
+                  <div className="flex items-center justify-between py-2 gap-2">
                     <span className="text-gray-500">Acceso inicial</span>
-                    <span className="font-semibold text-gray-900">
-                      {isBranchOfGroup && encargadoMode === "OWNERS_ONLY"
+                    <span className="font-semibold text-gray-900 text-right">
+                      {isExistingGroupMode && encargadoMode === "OWNERS_ONLY"
                         ? "Solo dueños del grupo"
-                        : `${encargadoName.trim() || "—"} (${encargadoEmail.trim() || "—"})`}
+                        : isExistingGroupMode && encargadoMode === "EXISTING"
+                          ? (() => {
+                              const mgr = eligibleGroupManagers.find(
+                                (u) => u.id === selectedManagerUserId,
+                              );
+                              return mgr
+                                ? `${mgr.name} (${mgr.email})`
+                                : "Encargado del grupo";
+                            })()
+                          : `${encargadoName.trim() || "—"} (${encargadoEmail.trim() || "—"})`}
                     </span>
                   </div>
 

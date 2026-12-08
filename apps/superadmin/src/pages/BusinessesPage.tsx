@@ -27,7 +27,10 @@ import { useBusinessesSummary } from '../hooks/useSuperAdminSummary';
 
 import { DeactivateBusinessModal } from '../components/modals/DeactivateBusinessModal';
 import { BusinessCredentialsModal } from '../components/modals/BusinessCredentialsModal';
-import { CreateBusinessWizardModal } from '../components/modals/CreateBusinessWizardModal';
+import {
+  CreateBusinessWizardModal,
+  type CreatedBusinessSummary,
+} from '../components/modals/CreateBusinessWizardModal';
 import { DeleteBusinessModal } from '../components/modals/DeleteBusinessModal';
 import { RegisterMembershipModal } from '../components/modals/RegisterMembershipModal';
 import { formatDueText, getMembershipPillInfo, formatDateClean } from '../utils/membershipDates';
@@ -213,13 +216,10 @@ export const BusinessesPage = () => {
   const toggleMutation = useToggleBusiness();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [wizardInitialOrgId, setWizardInitialOrgId] = useState<string | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const [createdCredentials, setCreatedCredentials] = useState<{
-    businessName: string;
-    email: string;
-    password?: string;
-  } | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<CreatedBusinessSummary | null>(null);
 
   const [deactivatingBusiness, setDeactivatingBusiness] = useState<{
     id: string;
@@ -630,7 +630,10 @@ export const BusinessesPage = () => {
         subtitle={subtitleText}
         actions={
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={() => {
+              setWizardInitialOrgId(null);
+              setIsModalOpen(true);
+            }}
             className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors cursor-pointer"
           >
             <Plus size={14} weight="bold" />
@@ -816,11 +819,20 @@ export const BusinessesPage = () => {
       {/* Modal Nuevo negocio */}
       <CreateBusinessWizardModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={(credentials) => {
+        onClose={() => {
           setIsModalOpen(false);
-          if (credentials.email) {
-            setCreatedCredentials(credentials);
+          setWizardInitialOrgId(null);
+        }}
+        initialOrganizationId={wizardInitialOrgId}
+        onSuccess={(summary) => {
+          setIsModalOpen(false);
+          setWizardInitialOrgId(null);
+          if (
+            summary.email ||
+            summary.organization ||
+            (summary.warnings && summary.warnings.length > 0)
+          ) {
+            setCreatedCredentials(summary);
           }
         }}
       />
@@ -833,6 +845,18 @@ export const BusinessesPage = () => {
           businessName={createdCredentials.businessName}
           email={createdCredentials.email}
           password={createdCredentials.password}
+          organization={createdCredentials.organization}
+          catalogSync={createdCredentials.catalogSync}
+          warnings={createdCredentials.warnings}
+          onAddAnotherBranch={(orgId) => {
+            setCreatedCredentials(null);
+            setWizardInitialOrgId(orgId);
+            setIsModalOpen(true);
+          }}
+          onGoToOrganization={(orgId) => {
+            setCreatedCredentials(null);
+            navigate(`/organizations/${orgId}`);
+          }}
         />
       )}
 

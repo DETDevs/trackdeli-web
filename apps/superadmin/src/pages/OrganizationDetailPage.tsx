@@ -20,7 +20,10 @@ import type { SharedCatalogActivationResult } from 'api-client';
 import { TopBar } from '../components/layout/TopBar';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
-import { CreateBusinessWizardModal } from '../components/modals/CreateBusinessWizardModal';
+import {
+  CreateBusinessWizardModal,
+  type CreatedBusinessSummary,
+} from '../components/modals/CreateBusinessWizardModal';
 import { BusinessCredentialsModal } from '../components/modals/BusinessCredentialsModal';
 import {
   useOrganization,
@@ -35,6 +38,24 @@ import {
 import { useBusinesses, type BusinessItem } from '../hooks/useBusinesses';
 import { useSuperAdminUsers } from '../hooks/useSuperAdminUsers';
 import { getMembershipPillInfo, formatDueText } from '../utils/membershipDates';
+import { formatCurrency } from '../utils/format';
+
+const SALE_MODALITY_SHORT: Record<string, string> = {
+  MEMBRESIA_MENSUAL: 'Membresía mensual',
+  MEMBRESIA: 'Membresía mensual',
+  PAGO_UNICO_SISTEMA: 'Pago único',
+  SOLO_SISTEMA: 'Pago único',
+  COMBO_COMPLETO: 'Combo completo',
+  COMBO_PARCIAL: 'Combo parcial',
+};
+
+const PRODUCT_SHORT_LABEL: Record<string, string> = {
+  POS: 'POS',
+  CARTERA_COBRO: 'Finanzas',
+  DELIVERY: 'Delivery',
+  CITAS: 'Citas',
+  PREVENTA: 'Preventa',
+};
 
 const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
   { value: '', label: 'Mismo rol (Encargado)' },
@@ -86,11 +107,8 @@ export const OrganizationDetailPage = () => {
   const [selectedBranchToLink, setSelectedBranchToLink] = useState('');
   const [branchToUnlink, setBranchToUnlink] = useState<{ id: string; name: string } | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const [createdCredentials, setCreatedCredentials] = useState<{
-    businessName: string;
-    email: string;
-    password?: string;
-  } | null>(null);
+  const [createdCredentials, setCreatedCredentials] =
+    useState<CreatedBusinessSummary | null>(null);
 
   // Modales de dueños
   const [isAddOwnerOpen, setIsAddOwnerOpen] = useState(false);
@@ -490,31 +508,52 @@ export const OrganizationDetailPage = () => {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-left text-xs text-gray-700 min-w-[600px]">
+              <table className="w-full text-left text-xs text-gray-700 min-w-[760px]">
                 <thead className="bg-gray-50 text-xs font-semibold text-gray-500 border-b border-gray-200">
                   <tr>
                     <th className="px-4 py-3">Sucursal</th>
+                    <th className="px-4 py-3">Plan y equipos</th>
+                    <th className="px-4 py-3">Cobro y vigencia</th>
                     <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3">Membresía</th>
                     <th className="px-4 py-3 text-right">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {orgBusinesses.map((b) => {
                     const enriched = enrichedById.get(b.id);
-                    const membershipPill = enriched
+                    const billing = b.billing;
+                    const plan = b.plan;
+                    const membershipPill = billing
                       ? getMembershipPillInfo(
-                          enriched.membership_status || enriched.membership?.status,
-                          enriched.is_trial,
-                          enriched.isActive,
+                          billing.status,
+                          billing.isTrial,
+                          b.isActive,
                         )
-                      : null;
-                    const dueText = enriched
-                      ? formatDueText(
-                          enriched.due_date || enriched.membership?.endDate,
-                          enriched.days_until_due ?? enriched.membership?.daysLeft,
-                        )
-                      : null;
+                      : enriched
+                        ? getMembershipPillInfo(
+                            enriched.membership_status || enriched.membership?.status,
+                            enriched.is_trial,
+                            enriched.isActive,
+                          )
+                        : null;
+                    const dueText = billing
+                      ? formatDueText(billing.dueDate, billing.daysUntilDue)
+                      : enriched
+                        ? formatDueText(
+                            enriched.due_date || enriched.membership?.endDate,
+                            enriched.days_until_due ?? enriched.membership?.daysLeft,
+                          )
+                        : null;
+                    const modalityLabel = plan?.saleModality
+                      ? SALE_MODALITY_SHORT[plan.saleModality] || plan.saleModality
+                      : 'Membresía mensual';
+                    const activeProducts = plan?.activeProducts || [];
+                    const maxDevLabel =
+                      plan?.maxDevices === null
+                        ? 'PC ilim.'
+                        : plan?.maxDevices !== undefined
+                          ? `${plan.maxDevices} PC`
+                          : null;
 
                     return (
                       <tr key={b.id} className="hover:bg-gray-50/60 transition-colors">
@@ -531,6 +570,81 @@ export const OrganizationDetailPage = () => {
                               {b.industry.name}
                             </p>
                           )}
+                          {activeProducts.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {activeProducts.map((p) => (
+                                <span
+                                  key={p}
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium"
+                                >
+                                  {PRODUCT_SHORT_LABEL[p] || p}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {plan ? (
+                            <div className="space-y-0.5">
+                              <p className="font-semibold text-gray-900">
+                                {modalityLabel}
+                                {plan.paymentType === 'CREDITO'
+                                  ? ' · Crédito'
+                                  : plan.paymentType === 'CONTADO'
+                                    ? ' · Contado'
+                                    : ''}
+                              </p>
+                              <p className="text-xs text-gray-600 font-mono">
+                                {plan.totalAmount != null && plan.totalAmount > 0
+                                  ? formatCurrency(
+                                      plan.totalAmount,
+                                      (plan.currency as 'USD' | 'NIO') || 'USD',
+                                    )
+                                  : plan.monthlyAmountUsd != null
+                                    ? `$${Number(plan.monthlyAmountUsd).toFixed(2)}/mes`
+                                    : 'Sin monto definido'}
+                              </p>
+                              {maxDevLabel && (
+                                <p className="text-xs text-gray-500">
+                                  {maxDevLabel}
+                                  {plan.maxWebDevices != null
+                                    ? ` · ${plan.maxWebDevices} web`
+                                    : ''}
+                                  {plan.maxMobileDevices
+                                    ? ` · ${plan.maxMobileDevices} móvil`
+                                    : ''}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400">Sin datos de plan</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {membershipPill ? (
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <Badge variant={membershipPill.variant} size="sm">
+                                  {membershipPill.label}
+                                </Badge>
+                                {billing?.commercialOverdue && (
+                                  <Badge variant="danger" size="sm">
+                                    Cuota vencida
+                                  </Badge>
+                                )}
+                                {billing?.isCommercialBlocked && (
+                                  <Badge variant="danger" size="sm">
+                                    Bloqueado
+                                  </Badge>
+                                )}
+                              </div>
+                              {dueText && (
+                                <p className="text-xs text-gray-500">{dueText}</p>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-gray-400">Sin datos</span>
+                          )}
                         </td>
                         <td className="px-4 py-3">
                           <Badge
@@ -540,20 +654,6 @@ export const OrganizationDetailPage = () => {
                           >
                             {b.isActive ? 'Activo' : 'Inactivo'}
                           </Badge>
-                        </td>
-                        <td className="px-4 py-3">
-                          {membershipPill ? (
-                            <div className="space-y-0.5">
-                              <Badge variant={membershipPill.variant} size="sm">
-                                {membershipPill.label}
-                              </Badge>
-                              {dueText && (
-                                <p className="text-xs text-gray-500">{dueText}</p>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-gray-400">Sin datos</span>
-                          )}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <button
@@ -1474,10 +1574,14 @@ export const OrganizationDetailPage = () => {
         isOpen={isWizardOpen}
         onClose={() => setIsWizardOpen(false)}
         initialOrganizationId={org.id}
-        onSuccess={(credentials) => {
+        onSuccess={(summary) => {
           setIsWizardOpen(false);
-          if (credentials.email) {
-            setCreatedCredentials(credentials);
+          if (
+            summary.email ||
+            summary.organization ||
+            (summary.warnings && summary.warnings.length > 0)
+          ) {
+            setCreatedCredentials(summary);
           }
         }}
       />
@@ -1489,6 +1593,13 @@ export const OrganizationDetailPage = () => {
           businessName={createdCredentials.businessName}
           email={createdCredentials.email}
           password={createdCredentials.password}
+          organization={createdCredentials.organization}
+          catalogSync={createdCredentials.catalogSync}
+          warnings={createdCredentials.warnings}
+          onAddAnotherBranch={() => {
+            setCreatedCredentials(null);
+            setIsWizardOpen(true);
+          }}
         />
       )}
     </div>

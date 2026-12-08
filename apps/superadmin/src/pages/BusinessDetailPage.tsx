@@ -25,6 +25,7 @@ import {
   DotsThreeVertical,
   List,
   ArrowRight,
+  Buildings,
 } from '@phosphor-icons/react';
 import { useSuperadminSidebar } from '../components/layout/Layout';
 import { Badge } from '../components/ui/Badge';
@@ -77,6 +78,11 @@ import { ChangeUserPasswordModal } from '../components/modals/users/ChangeUserPa
 import { DeactivateUserModal } from '../components/modals/users/DeactivateUserModal';
 import { EditBusinessModal } from '../components/modals/EditBusinessModal';
 import { DeleteBusinessModal } from '../components/modals/DeleteBusinessModal';
+import {
+  CreateBusinessWizardModal,
+  type CreatedBusinessSummary,
+} from '../components/modals/CreateBusinessWizardModal';
+import { BusinessCredentialsModal } from '../components/modals/BusinessCredentialsModal';
 import toast from 'react-hot-toast';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
@@ -187,6 +193,11 @@ export const BusinessDetailPage = () => {
   const [isEditModelModalOpen, setIsEditModelModalOpen] = useState(false);
   const [isEditDataModalOpen, setIsEditDataModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAddBranchOpen, setIsAddBranchOpen] = useState(false);
+  const [addBranchOrgId, setAddBranchOrgId] = useState<string | null>(null);
+  const [addBranchSourceId, setAddBranchSourceId] = useState<string | null>(null);
+  const [createdBranchSummary, setCreatedBranchSummary] =
+    useState<CreatedBusinessSummary | null>(null);
   const [selectedProofUrl, setSelectedProofUrl] = useState<string | null>(null);
   const [membershipToVoid, setMembershipToVoid] = useState<MembershipItem | null>(
     null
@@ -899,6 +910,22 @@ export const BusinessDetailPage = () => {
                 <PencilSimple size={14} />
                 <span>Editar</span>
               </button>
+
+              {business.businessType !== 'EMPRESA_RIDERS' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const existingOrgId = business.organizationId || null;
+                    setAddBranchOrgId(existingOrgId);
+                    setAddBranchSourceId(existingOrgId ? null : business.id);
+                    setIsAddBranchOpen(true);
+                  }}
+                  className={btnSecondary}
+                >
+                  <Buildings size={14} />
+                  <span>Agregar sucursal</span>
+                </button>
+              )}
 
               {!isNonBilling && (
                 <button
@@ -2338,7 +2365,15 @@ export const BusinessDetailPage = () => {
             />
 
             {/* 4. Empresa y sucursales */}
-            <BusinessOrganizationSection business={business} />
+            <BusinessOrganizationSection
+              business={business}
+              onAddBranch={() => {
+                const existingOrgId = business.organizationId || null;
+                setAddBranchOrgId(existingOrgId);
+                setAddBranchSourceId(existingOrgId ? null : business.id);
+                setIsAddBranchOpen(true);
+              }}
+            />
 
             {/* 5. Zona de peligro */}
             <div className="bg-white rounded-xl border border-red-200 p-5 space-y-4">
@@ -2773,6 +2808,53 @@ export const BusinessDetailPage = () => {
         businessName={business.name}
         onSuccess={() => navigate('/businesses')}
       />
+
+      {/* Asistente: Agregar sucursal desde el detalle del negocio */}
+      <CreateBusinessWizardModal
+        isOpen={isAddBranchOpen}
+        onClose={() => {
+          setIsAddBranchOpen(false);
+          setAddBranchOrgId(null);
+          setAddBranchSourceId(null);
+        }}
+        initialOrganizationId={addBranchOrgId}
+        initialSourceBusinessId={addBranchSourceId}
+        onSuccess={(summary) => {
+          setIsAddBranchOpen(false);
+          setAddBranchOrgId(null);
+          setAddBranchSourceId(null);
+          if (
+            summary.email ||
+            summary.organization ||
+            (summary.warnings && summary.warnings.length > 0)
+          ) {
+            setCreatedBranchSummary(summary);
+          }
+        }}
+      />
+
+      {createdBranchSummary && (
+        <BusinessCredentialsModal
+          isOpen={true}
+          onClose={() => setCreatedBranchSummary(null)}
+          businessName={createdBranchSummary.businessName}
+          email={createdBranchSummary.email}
+          password={createdBranchSummary.password}
+          organization={createdBranchSummary.organization}
+          catalogSync={createdBranchSummary.catalogSync}
+          warnings={createdBranchSummary.warnings}
+          onAddAnotherBranch={(orgId) => {
+            setCreatedBranchSummary(null);
+            setAddBranchOrgId(orgId);
+            setAddBranchSourceId(null);
+            setIsAddBranchOpen(true);
+          }}
+          onGoToOrganization={(orgId) => {
+            setCreatedBranchSummary(null);
+            navigate(`/organizations/${orgId}`);
+          }}
+        />
+      )}
 
       {/* Modal confirmar activación de lotes */}
       {isActivateBatchesModalOpen && (

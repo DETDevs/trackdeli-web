@@ -343,6 +343,14 @@ export interface CreateBusinessInput {
   dispatchTimeoutMin?: number;
   industryId?: string;
   organizationId?: string;
+  branchMode?: 'SINGLE' | 'NEW_GROUP' | 'EXISTING_GROUP';
+  groupName?: string;
+  sourceBusinessId?: string;
+  productsMode?: 'SHARED' | 'COPY_ONCE' | 'EMPTY';
+  enableSharedCatalog?: boolean;
+  managerMode?: 'NEW' | 'EXISTING';
+  managerUserId?: string;
+  ownerUserId?: string;
   hasDelivery?: boolean;
   deliveryMonthlyFee?: number;
   hasPOS?: boolean;
@@ -542,20 +550,31 @@ export function useCreateBusiness() {
       const { data } = await apiClient.post('/superadmin/businesses', input);
       return data;
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (data, variables) => {
+      const createdOrgId = data?.organization?.id || variables.organizationId;
       toast.success(
-        variables.organizationId && !variables.encargado
+        createdOrgId && !variables.encargado
           ? 'Sucursal creada y vinculada al grupo.'
-          : 'Negocio y encargado creados exitosamente',
+          : createdOrgId && variables.branchMode === 'NEW_GROUP'
+            ? 'Negocio y grupo creados exitosamente.'
+            : 'Negocio y encargado creados exitosamente',
       );
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-summary'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin', 'summary'] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-metrics'] });
-      if (variables.organizationId) {
+      queryClient.invalidateQueries({ queryKey: ['superadmin', 'users'] });
+      if (createdOrgId || variables.branchMode === 'NEW_GROUP' || variables.branchMode === 'EXISTING_GROUP') {
         queryClient.invalidateQueries({ queryKey: ['superadmin', 'organizations'] });
+        if (createdOrgId) {
+          queryClient.invalidateQueries({
+            queryKey: ['superadmin', 'organizations', createdOrgId],
+          });
+        }
+      }
+      if (variables.sourceBusinessId) {
         queryClient.invalidateQueries({
-          queryKey: ['superadmin', 'organizations', variables.organizationId],
+          queryKey: ['superadmin-business', variables.sourceBusinessId],
         });
       }
     },

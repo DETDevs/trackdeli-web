@@ -109,18 +109,34 @@ export const OrganizationsPage = () => {
         title="Grupos"
         subtitle="Administrá cadenas y negocios con múltiples sucursales del mismo rubro"
         actions={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <Plus size={15} weight="bold" />
-            <span>Nuevo grupo</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>Crear grupo vacío</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/businesses')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <span>Ir a Negocios</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
         }
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+        <div className="p-3.5 rounded-xl bg-white border border-gray-200/80 text-xs text-gray-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span>
+            Los grupos normalmente se crean desde <strong className="text-gray-900">Crear nuevo negocio</strong> (eligiendo «Varias, esta es la primera») o con <strong className="text-gray-900">Agregar sucursal</strong> en el detalle de un negocio existente.
+          </span>
+        </div>
+
         {/* Buscador y resumen */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-sm">
@@ -161,18 +177,28 @@ export const OrganizationsPage = () => {
               <p className="text-xs text-gray-500 mt-1">
                 {search.trim()
                   ? 'Probá con otro nombre o rubro.'
-                  : 'Creá un grupo para vincular varias sucursales del mismo rubro y asignar dueños.'}
+                  : 'Los grupos se crean desde «Crear nuevo negocio» (al elegir «Varias, esta es la primera») o con «Agregar sucursal» desde un negocio existente.'}
               </p>
             </div>
             {!search.trim() && (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Plus size={14} weight="bold" />
-                <span>Nuevo grupo</span>
-              </button>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => navigate('/businesses')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Ir a Negocios</span>
+                  <ArrowRight size={14} />
+                </button>
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Plus size={14} />
+                  <span>Crear grupo vacío</span>
+                </button>
+              </div>
             )}
           </div>
         ) : (
@@ -325,12 +351,12 @@ export const OrganizationsPage = () => {
         )}
       </div>
 
-      {/* Modal: Nuevo grupo */}
+      {/* Modal: Crear grupo vacío (opción secundaria) */}
       <Modal
         isOpen={isCreateOpen}
         onClose={() => !isSaving && setIsCreateOpen(false)}
-        title="Nuevo grupo"
-        subtitle="Agrupá sucursales del mismo rubro bajo una misma administración"
+        title="Crear grupo vacío"
+        subtitle="Normalmente los grupos se crean desde «Crear nuevo negocio» o «Agregar sucursal»"
         maxWidth="max-w-md"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
