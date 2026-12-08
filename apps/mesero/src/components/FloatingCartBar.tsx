@@ -33,7 +33,7 @@ export const FloatingCartBar: React.FC<FloatingCartBarProps> = ({
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 p-4 pb-6 pointer-events-none">
       <div className="max-w-md mx-auto pointer-events-auto">
-        <div className="w-full bg-gray-900 text-white p-2.5 sm:p-3 rounded-3xl shadow-float flex items-center justify-between border border-gray-800 gap-2">
+        <div className="w-full bg-gray-900 dark:bg-nx-surface text-white dark:text-nx-ink p-2.5 sm:p-3 rounded-3xl shadow-float flex items-center justify-between border border-gray-800 dark:border-nx-border-strong gap-2">
           {/* Left: Tappable to open comanda bottom sheet */}
           <button
             type="button"
@@ -51,7 +51,7 @@ export const FloatingCartBar: React.FC<FloatingCartBarProps> = ({
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 truncate">
-                <span className="text-xs font-bold uppercase tracking-wider text-gray-400 truncate">
+                <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-nx-ink-2 truncate">
                   {displayTitle}
                 </span>
                 {newItemsCount > 0 && (
@@ -60,13 +60,13 @@ export const FloatingCartBar: React.FC<FloatingCartBarProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-sm font-extrabold text-white font-mono">
+              <p className="text-sm font-extrabold text-white dark:text-nx-ink font-mono">
                 C$ {totalPendingAmount.toFixed(2)}
               </p>
             </div>
 
             {!showSendButton && (
-              <div className="flex items-center gap-1 bg-white/10 hover:bg-white/15 px-3 py-2 rounded-xl text-xs font-bold text-gray-100 shrink-0">
+              <div className="flex items-center gap-1 bg-white/10 hover:bg-white/15 px-3 py-2 rounded-xl text-xs font-bold text-gray-100 dark:text-nx-ink shrink-0">
                 <span>Ver comanda</span>
                 <CaretUp size={14} weight="bold" />
               </div>
@@ -79,7 +79,7 @@ export const FloatingCartBar: React.FC<FloatingCartBarProps> = ({
               <button
                 type="button"
                 onClick={onOpenBottomSheet}
-                className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 transition-colors cursor-pointer touch-manipulation"
+                className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-gray-200 dark:text-nx-ink transition-colors cursor-pointer touch-manipulation"
                 title="Ver comanda detallada"
               >
                 <CaretUp size={16} weight="bold" />

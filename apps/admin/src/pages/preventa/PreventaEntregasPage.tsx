@@ -496,15 +496,15 @@ export const PreventaEntregasPage: React.FC = () => {
   if (completedSale) {
     return (
       <div className="max-w-4xl mx-auto space-y-4">
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900 dark:text-emerald-200">
           <div className="flex items-center gap-2 font-semibold">
-            <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0" />
+            <CheckCircle size={18} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0" />
             <span>Entrega registrada para el pedido {completedSale.orderNumber}</span>
           </div>
           <button
             type="button"
             onClick={() => setCompletedSale(null)}
-            className="px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-semibold cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-nx-surface border border-emerald-300 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 font-semibold cursor-pointer"
           >
             Volver a entregas
           </button>
@@ -530,10 +530,10 @@ export const PreventaEntregasPage: React.FC = () => {
         />
       ) : (
         <div className="space-y-1">
-          <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+          <h1 className="text-lg sm:text-xl font-semibold text-nx-ink leading-tight">
             Entregas de preventa
           </h1>
-          <p className="text-[13px] text-gray-500">
+          <p className="text-[13px] text-nx-ink-2">
             Cuando regrese el camión, registrá qué recibió cada cliente y cómo pagó. Así se genera el comprobante normal de venta.
           </p>
         </div>
@@ -543,17 +543,17 @@ export const PreventaEntregasPage: React.FC = () => {
       {!isLoadingShift && !isShiftOpen && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-center gap-2.5">
-            <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0" />
+            <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
             <span className="font-semibold">
               Abrí caja para registrar entregas de contado.
             </span>
           </div>
           <Link
             to="/pos/cash-registers"
-            className="px-3.5 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-semibold text-xs"
+            className="px-3.5 py-2 rounded-lg bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink font-semibold text-xs"
           >
             Ir a Caja y Turnos
           </Link>
@@ -561,12 +561,12 @@ export const PreventaEntregasPage: React.FC = () => {
       )}
 
       {/* Filtros */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <label
               htmlFor="entregas-delivery-date"
-              className="block text-xs font-semibold text-gray-700"
+              className="block text-xs font-semibold text-nx-ink-2"
             >
               Fecha de entrega
             </label>
@@ -574,7 +574,7 @@ export const PreventaEntregasPage: React.FC = () => {
               <div className="relative">
                 <CalendarBlank
                   size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
                 />
                 <input
                   id="entregas-delivery-date"
@@ -585,7 +585,7 @@ export const PreventaEntregasPage: React.FC = () => {
                     setShowAllDates(false);
                     setDeliveryDate(e.target.value);
                   }}
-                  className="pl-9 pr-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
+                  className="pl-9 pr-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                 />
               </div>
               <button
@@ -596,8 +596,8 @@ export const PreventaEntregasPage: React.FC = () => {
                 }}
                 className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                   !showAllDates && deliveryDate === todayYmd
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                 }`}
               >
                 Hoy
@@ -610,8 +610,8 @@ export const PreventaEntregasPage: React.FC = () => {
                 }}
                 className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                   !showAllDates && deliveryDate === addDaysToYmd(todayYmd, 1)
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                 }`}
               >
                 Mañana
@@ -621,8 +621,8 @@ export const PreventaEntregasPage: React.FC = () => {
                 onClick={() => setShowAllDates((prev) => !prev)}
                 className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                   showAllDates
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                 }`}
               >
                 Todas las fechas
@@ -633,7 +633,7 @@ export const PreventaEntregasPage: React.FC = () => {
           <div className="space-y-1">
             <label
               htmlFor="entregas-route-filter"
-              className="block text-xs font-semibold text-gray-700"
+              className="block text-xs font-semibold text-nx-ink-2"
             >
               Ruta
             </label>
@@ -641,7 +641,7 @@ export const PreventaEntregasPage: React.FC = () => {
               id="entregas-route-filter"
               value={routeId}
               onChange={(e) => setRouteId(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 min-w-[170px]"
+              className="px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink min-w-[170px]"
             >
               <option value="">Todas las rutas</option>
               {routeOptions.map((r) => (
@@ -653,31 +653,31 @@ export const PreventaEntregasPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="text-xs font-medium text-gray-600">
-          <span className="font-bold text-gray-900">{filteredOrders.length}</span>{' '}
+        <div className="text-xs font-medium text-nx-ink-2">
+          <span className="font-bold text-nx-ink">{filteredOrders.length}</span>{' '}
           {filteredOrders.length === 1 ? 'pedido listo para entregar' : 'pedidos listos para entregar'}
         </div>
       </div>
 
       {/* Aviso discreto arriba de la lista */}
-      <div className="px-3.5 py-2.5 rounded-xl bg-gray-100/90 border border-gray-200/80 text-xs text-gray-700 flex items-center gap-2">
-        <Truck size={15} weight="bold" className="text-gray-600 shrink-0" />
+      <div className="px-3.5 py-2.5 rounded-xl bg-nx-surface-2/90 border border-nx-border text-xs text-nx-ink-2 flex items-center gap-2">
+        <Truck size={15} weight="bold" className="text-nx-ink-2 shrink-0" />
         <span>Confirmá la entrega solo cuando el camión regrese.</span>
       </div>
 
       {/* Lista de pedidos listos para entregar */}
       {isLoadingOrders ? (
-        <div className="bg-white rounded-2xl border border-gray-200 p-12 flex items-center justify-center gap-2 text-xs text-gray-500">
+        <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-12 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
           <CircleNotch size={18} className="animate-spin" />
           <span>Cargando pedidos listos…</span>
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-2">
-          <Truck size={32} className="text-gray-300 mx-auto" />
-          <p className="text-sm font-semibold text-gray-800">
+        <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-12 text-center space-y-2">
+          <Truck size={32} className="text-nx-ink-3 mx-auto" />
+          <p className="text-sm font-semibold text-nx-ink">
             No hay pedidos listos para entregar
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-nx-ink-2">
             Los pedidos aparecen acá cuando bodega los marca como &ldquo;Listo&rdquo;.
           </p>
         </div>
@@ -686,13 +686,13 @@ export const PreventaEntregasPage: React.FC = () => {
           {filteredOrders.map((order) => (
             <div
               key={order.id}
-              className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col justify-between gap-4 shadow-2xs"
+              className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 flex flex-col justify-between gap-4 shadow-2xs"
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-gray-900 font-mono">
+                      <span className="text-sm font-bold text-nx-ink font-mono">
                         {order.orderNumber}
                       </span>
                       <span
@@ -703,15 +703,15 @@ export const PreventaEntregasPage: React.FC = () => {
                         {formatPreorderStatus(order.status)}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-gray-900 mt-1">
+                    <p className="text-sm font-semibold text-nx-ink mt-1">
                       {order.customer?.name || 'Cliente'}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-base font-bold text-gray-900 font-mono">
+                    <p className="text-base font-bold text-nx-ink font-mono">
                       {formatCordobas(order.total)}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       {formatPaymentCondition(order.paymentCondition)}
                       {order.paymentCondition === 'CREDITO' && order.creditTermDays
                         ? ` · ${order.creditTermDays} días`
@@ -720,45 +720,45 @@ export const PreventaEntregasPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-xs text-gray-600 space-y-1">
+                <div className="text-xs text-nx-ink-2 space-y-1">
                   <p>
-                    <span className="font-semibold text-gray-700">Entrega:</span>{' '}
+                    <span className="font-semibold text-nx-ink-2">Entrega:</span>{' '}
                     {formatHumanDateYmd(order.deliveryDate)} ({order.deliveryDate})
                   </p>
                   <p>
-                    <span className="font-semibold text-gray-700">Ruta:</span>{' '}
+                    <span className="font-semibold text-nx-ink-2">Ruta:</span>{' '}
                     {order.routeName || 'Sin ruta'} ·{' '}
-                    <span className="font-semibold text-gray-700">Vendedor:</span>{' '}
+                    <span className="font-semibold text-nx-ink-2">Vendedor:</span>{' '}
                     {order.sellerName}
                   </p>
                   {order.customer?.address && (
                     <p className="flex items-start gap-1.5">
-                      <MapPin size={14} className="text-gray-400 shrink-0 mt-0.5" />
+                      <MapPin size={14} className="text-nx-ink-3 shrink-0 mt-0.5" />
                       <span>{order.customer.address}</span>
                     </p>
                   )}
                   {order.customer?.phone && (
                     <p className="flex items-center gap-1.5">
-                      <Phone size={14} className="text-gray-400 shrink-0" />
+                      <Phone size={14} className="text-nx-ink-3 shrink-0" />
                       <span>{order.customer.phone}</span>
                     </p>
                   )}
                 </div>
 
                 {/* Resumen de líneas */}
-                <div className="bg-gray-50 rounded-xl border border-gray-100 p-2.5 space-y-1 text-xs">
+                <div className="bg-nx-surface-2 rounded-xl border border-nx-border p-2.5 space-y-1 text-xs">
                   {order.items.slice(0, 3).map((it) => (
                     <div key={it.id} className="flex items-center justify-between gap-2">
-                      <span className="text-gray-700 truncate">
+                      <span className="text-nx-ink-2 truncate">
                         {fmtQty(it.preparedQty)} {it.unitName} · {it.productName}
                       </span>
-                      <span className="font-mono font-semibold text-gray-900 shrink-0">
+                      <span className="font-mono font-semibold text-nx-ink shrink-0">
                         {formatCordobas(it.lineTotal)}
                       </span>
                     </div>
                   ))}
                   {order.items.length > 3 && (
-                    <p className="text-xs text-gray-500 font-medium pt-0.5">
+                    <p className="text-xs text-nx-ink-2 font-medium pt-0.5">
                       +{order.items.length - 3} productos más
                     </p>
                   )}
@@ -767,7 +767,7 @@ export const PreventaEntregasPage: React.FC = () => {
 
               {/* Acciones */}
               {!isPreventaReadOnly && (
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-nx-border">
                   <button
                     type="button"
                     onClick={() => {
@@ -775,7 +775,7 @@ export const PreventaEntregasPage: React.FC = () => {
                       setNotDeliveredReason('CLOSED');
                       setNotDeliveredNotes('');
                     }}
-                    className="py-2.5 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2.5 px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Prohibit size={15} weight="bold" />
                     <span>No entregado</span>
@@ -783,7 +783,7 @@ export const PreventaEntregasPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openDeliverModal(order)}
-                    className="py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2.5 px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <CheckCircle size={15} weight="bold" />
                     <span>Entregar</span>
@@ -805,18 +805,18 @@ export const PreventaEntregasPage: React.FC = () => {
         >
           <form
             onSubmit={handleConfirmDeliver}
-            className="bg-white w-full max-w-2xl max-h-[92vh] rounded-2xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden"
+            className="bg-nx-surface w-full max-w-2xl max-h-[92vh] rounded-2xl border border-nx-border-strong shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-nx-border flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-gray-900">
+                <h2 className="text-base font-bold text-nx-ink">
                   Registrar entrega · {deliveringOrder.orderNumber}
                 </h2>
-                <p className="text-xs text-gray-600 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Registrá lo que recibió el cliente cuando regrese el camión.
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   {deliveringOrder.customer?.name || 'Cliente'} · Ruta:{' '}
                   {deliveringOrder.routeName || 'Sin ruta'}
                 </p>
@@ -825,7 +825,7 @@ export const PreventaEntregasPage: React.FC = () => {
                 type="button"
                 onClick={() => setDeliveringOrder(null)}
                 aria-label="Cerrar modal de entrega"
-                className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-2 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
               >
                 <X size={18} weight="bold" />
               </button>
@@ -836,32 +836,32 @@ export const PreventaEntregasPage: React.FC = () => {
               {/* Líneas con cantidad "Entregado" editable */}
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold text-gray-700">
+                  <h3 className="text-xs font-semibold text-nx-ink-2">
                     Cantidad que recibió el cliente (0 a lo preparado)
                   </h3>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-nx-ink-2">
                       Si recibió menos, queda como entrega parcial y lo que regresó en el camión vuelve al inventario.
                     </span>
                     {deliverCalc.isPartial && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800/60">
                         Entrega parcial
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="border border-gray-200 rounded-xl overflow-hidden">
+                <div className="border border-nx-border-strong rounded-xl overflow-hidden">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                      <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                         <th className="py-2.5 px-3">Producto</th>
                         <th className="py-2.5 px-3 text-right">Sale</th>
                         <th className="py-2.5 px-3 text-right w-28">Entregado</th>
                         <th className="py-2.5 px-3 text-right">Subtotal</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {deliverLines.map((line, idx) => {
                         const qty = Number(line.deliveredQtyStr);
                         const valid =
@@ -873,12 +873,12 @@ export const PreventaEntregasPage: React.FC = () => {
                         return (
                           <tr key={line.itemId}>
                             <td className="py-2.5 px-3">
-                              <p className="font-semibold text-gray-900">{line.productName}</p>
-                              <p className="text-xs text-gray-500">
+                              <p className="font-semibold text-nx-ink">{line.productName}</p>
+                              <p className="text-xs text-nx-ink-2">
                                 {line.unitName} · {formatCordobas(line.unitPrice)}
                               </p>
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono text-gray-700">
+                            <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
                               {fmtQty(line.preparedQty)}
                             </td>
                             <td className="py-2.5 px-3">
@@ -899,12 +899,12 @@ export const PreventaEntregasPage: React.FC = () => {
                                 }}
                                 className={`w-full px-2.5 py-1.5 rounded-lg border text-right font-mono text-xs font-semibold focus:outline-none ${
                                   valid
-                                    ? 'border-gray-300 focus:border-gray-900'
-                                    : 'border-red-400 bg-red-50 text-red-800'
+                                    ? 'border-nx-border-strong focus:border-nx-ink'
+                                    : 'border-red-400 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200'
                                 }`}
                               />
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900">
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
                               {formatCordobas(sub)}
                             </td>
                           </tr>
@@ -916,9 +916,9 @@ export const PreventaEntregasPage: React.FC = () => {
               </div>
 
               {/* Total a cobrar */}
-              <div className="rounded-xl bg-gray-900 text-white p-4 flex items-center justify-between">
+              <div className="rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-gray-300">Total a facturar</p>
+                  <p className="text-xs text-nx-ink-3">Total a facturar</p>
                   {deliverCalc.isPartial && (
                     <p className="text-xs text-teal-300 mt-0.5">
                       Lo no entregado vuelve al inventario automáticamente.
@@ -930,7 +930,7 @@ export const PreventaEntregasPage: React.FC = () => {
                     {formatCordobas(deliverCalc.totalNio)}
                   </p>
                   {deliverCondition === 'CONTADO' && currency === 'USD' && (
-                    <p className="text-xs text-gray-300 font-mono">
+                    <p className="text-xs text-nx-ink-3 font-mono">
                       US$ {deliverCalc.totalUsd.toFixed(2)} (TC {deliverCalc.validRate})
                     </p>
                   )}
@@ -939,7 +939,7 @@ export const PreventaEntregasPage: React.FC = () => {
 
               {/* Condición de pago */}
               <div className="space-y-3">
-                <p className="text-xs font-semibold text-gray-700">Condición de pago</p>
+                <p className="text-xs font-semibold text-nx-ink-2">Condición de pago</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -949,8 +949,8 @@ export const PreventaEntregasPage: React.FC = () => {
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
                       deliverCondition === 'CONTADO'
-                        ? 'bg-gray-900 text-white border-gray-900'
-                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                        : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                     }`}
                   >
                     Contado
@@ -964,8 +964,8 @@ export const PreventaEntregasPage: React.FC = () => {
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       deliverCondition === 'CREDITO'
-                        ? 'bg-gray-900 text-white border-gray-900'
-                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                        : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                     }`}
                   >
                     Crédito
@@ -974,7 +974,7 @@ export const PreventaEntregasPage: React.FC = () => {
                 </div>
 
                 {deliverCondition === 'CREDITO' && customerAllowsCredit && (
-                  <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
+                  <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-900 dark:text-blue-200 space-y-1">
                     <p className="font-semibold">
                       Entrega a crédito · Plazo: {effectiveCreditTermDays} días
                     </p>
@@ -986,14 +986,14 @@ export const PreventaEntregasPage: React.FC = () => {
                 )}
 
                 {deliverCondition === 'CONTADO' && (
-                  <div className="space-y-3 p-4 rounded-xl bg-gray-50 border border-gray-200/90">
+                  <div className="space-y-3 p-4 rounded-xl bg-nx-surface-2 border border-nx-border">
                     {!isShiftOpen && (
                       <div
                         role="alert"
-                        className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center justify-between gap-2"
+                        className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2 font-semibold">
-                          <WarningCircle size={16} weight="fill" className="text-amber-600 shrink-0" />
+                          <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                           <span>Abrí caja para registrar entregas de contado.</span>
                         </div>
                         <Link
@@ -1007,7 +1007,7 @@ export const PreventaEntregasPage: React.FC = () => {
 
                     {/* Método de pago */}
                     <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-gray-700">Método de pago</p>
+                      <p className="text-xs font-semibold text-nx-ink-2">Método de pago</p>
                       <div className="grid grid-cols-3 gap-2">
                         {allowedCashMethods.map((m) => {
                           const Icon =
@@ -1029,8 +1029,8 @@ export const PreventaEntregasPage: React.FC = () => {
                               onClick={() => setPaymentMethod(m)}
                               className={`py-2.5 px-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                                 paymentMethod === m
-                                  ? 'bg-gray-900 text-white border-gray-900'
-                                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+                                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                                  : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                               }`}
                             >
                               <Icon size={15} weight="bold" />
@@ -1044,7 +1044,7 @@ export const PreventaEntregasPage: React.FC = () => {
                     {/* Moneda y tipo de cambio */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
-                        <label className="block text-xs font-semibold text-gray-700">
+                        <label className="block text-xs font-semibold text-nx-ink-2">
                           Moneda
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -1053,8 +1053,8 @@ export const PreventaEntregasPage: React.FC = () => {
                             onClick={() => setCurrency('NIO')}
                             className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
                               currency === 'NIO'
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-700 border-gray-200'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                                : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                             }`}
                           >
                             Córdobas (C$)
@@ -1065,8 +1065,8 @@ export const PreventaEntregasPage: React.FC = () => {
                             onClick={() => setCurrency('USD')}
                             className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer disabled:opacity-45 ${
                               currency === 'USD'
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-700 border-gray-200'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                                : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                             }`}
                           >
                             Dólares (US$)
@@ -1078,7 +1078,7 @@ export const PreventaEntregasPage: React.FC = () => {
                         <div className="space-y-1">
                           <label
                             htmlFor="deliver-exchange-rate"
-                            className="block text-xs font-semibold text-gray-700"
+                            className="block text-xs font-semibold text-nx-ink-2"
                           >
                             Tipo de cambio
                           </label>
@@ -1089,7 +1089,7 @@ export const PreventaEntregasPage: React.FC = () => {
                             min={1}
                             value={exchangeRateStr}
                             onChange={(e) => setExchangeRateStr(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-mono font-semibold focus:outline-none focus:border-gray-900"
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono font-semibold focus:outline-none focus:border-nx-ink"
                           />
                         </div>
                       )}
@@ -1101,7 +1101,7 @@ export const PreventaEntregasPage: React.FC = () => {
                         <div className="space-y-1">
                           <label
                             htmlFor="deliver-amount-paid"
-                            className="block text-xs font-semibold text-gray-700"
+                            className="block text-xs font-semibold text-nx-ink-2"
                           >
                             Recibido ({currency === 'USD' ? 'US$' : 'C$'})
                           </label>
@@ -1117,14 +1117,14 @@ export const PreventaEntregasPage: React.FC = () => {
                                 ? deliverCalc.totalUsd.toFixed(2)
                                 : deliverCalc.totalNio.toFixed(2)
                             }
-                            className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-mono font-semibold focus:outline-none focus:border-gray-900"
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono font-semibold focus:outline-none focus:border-nx-ink"
                           />
                         </div>
                         <div className="space-y-1">
-                          <span className="block text-xs font-semibold text-gray-700">
+                          <span className="block text-xs font-semibold text-nx-ink-2">
                             Cambio
                           </span>
-                          <div className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-mono font-bold text-gray-900">
+                          <div className="px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono font-bold text-nx-ink">
                             {currency === 'USD'
                               ? `US$ ${changeAmount.toFixed(2)}`
                               : formatCordobas(changeAmount)}
@@ -1140,7 +1140,7 @@ export const PreventaEntregasPage: React.FC = () => {
                           <div className="space-y-1">
                             <label
                               htmlFor="deliver-bank"
-                              className="block text-xs font-semibold text-gray-700"
+                              className="block text-xs font-semibold text-nx-ink-2"
                             >
                               Banco{requireBankCardTransfer ? ' *' : ''}
                             </label>
@@ -1148,7 +1148,7 @@ export const PreventaEntregasPage: React.FC = () => {
                               id="deliver-bank"
                               value={bankId}
                               onChange={(e) => setBankId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+                              className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink"
                             >
                               <option value="">Seleccionar banco</option>
                               {activeBanks.map((b) => (
@@ -1162,7 +1162,7 @@ export const PreventaEntregasPage: React.FC = () => {
                         <div className="space-y-1">
                           <label
                             htmlFor="deliver-reference"
-                            className="block text-xs font-semibold text-gray-700"
+                            className="block text-xs font-semibold text-nx-ink-2"
                           >
                             Referencia
                             {(paymentMethod === 'TARJETA' && requireReferenceCard) ||
@@ -1177,7 +1177,7 @@ export const PreventaEntregasPage: React.FC = () => {
                             value={reference}
                             onChange={(e) => setReference(e.target.value)}
                             placeholder="Ej.: Últimos 4 dígitos o comprobante"
-                            className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs focus:outline-none focus:border-gray-900"
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs focus:outline-none focus:border-nx-ink"
                           />
                         </div>
                       </div>
@@ -1190,7 +1190,7 @@ export const PreventaEntregasPage: React.FC = () => {
               <div className="space-y-1">
                 <label
                   htmlFor="deliver-notes"
-                  className="block text-xs font-semibold text-gray-700"
+                  className="block text-xs font-semibold text-nx-ink-2"
                 >
                   Notas de entrega (opcional)
                 </label>
@@ -1201,7 +1201,7 @@ export const PreventaEntregasPage: React.FC = () => {
                   value={deliverNotes}
                   onChange={(e) => setDeliverNotes(e.target.value)}
                   placeholder="Ej. Camión M 123, chofer Juan"
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs focus:outline-none focus:border-gray-900"
+                  className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
@@ -1209,10 +1209,10 @@ export const PreventaEntregasPage: React.FC = () => {
               {deliverError && (
                 <div
                   role="alert"
-                  className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs space-y-2.5"
+                  className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 text-xs space-y-2.5"
                 >
                   <div className="flex items-start gap-2">
-                    <WarningCircle size={17} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+                    <WarningCircle size={17} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
                     <p className="font-medium leading-relaxed">{deliverError.message}</p>
                   </div>
                   {deliverError.isCreditRejection && (
@@ -1223,7 +1223,7 @@ export const PreventaEntregasPage: React.FC = () => {
                         setDeliverError(null);
                         setDeliverClientReqId(createClientRequestId());
                       }}
-                      className="px-3.5 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                     >
                       Cambiar a contado
                     </button>
@@ -1233,11 +1233,11 @@ export const PreventaEntregasPage: React.FC = () => {
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeliveringOrder(null)}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1249,7 +1249,7 @@ export const PreventaEntregasPage: React.FC = () => {
                   deliverCalc.totalDeliveredUnits <= 0 ||
                   (deliverCondition === 'CONTADO' && !isShiftOpen)
                 }
-                className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-45 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {deliverMutation.isPending ? (
                   <CircleNotch size={15} className="animate-spin" />
@@ -1273,12 +1273,12 @@ export const PreventaEntregasPage: React.FC = () => {
         >
           <form
             onSubmit={handleConfirmNotDelivered}
-            className="bg-white w-full max-w-md rounded-2xl border border-gray-200 shadow-2xl overflow-hidden"
+            className="bg-nx-surface w-full max-w-md rounded-2xl border border-nx-border-strong shadow-2xl overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-nx-border flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-gray-900">No entregado</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <h2 className="text-base font-bold text-nx-ink">No entregado</h2>
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   {notDeliveredOrder.orderNumber} · {notDeliveredOrder.customer?.name}
                 </p>
               </div>
@@ -1286,7 +1286,7 @@ export const PreventaEntregasPage: React.FC = () => {
                 type="button"
                 onClick={() => setNotDeliveredOrder(null)}
                 aria-label="Cerrar modal"
-                className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-2 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
               >
                 <X size={18} weight="bold" />
               </button>
@@ -1294,7 +1294,7 @@ export const PreventaEntregasPage: React.FC = () => {
 
             <div className="p-5 space-y-4">
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-gray-700">¿Por qué no se entregó?</p>
+                <p className="text-xs font-semibold text-nx-ink-2">¿Por qué no se entregó?</p>
                 <div className="grid grid-cols-2 gap-2">
                   {NOT_DELIVERED_REASON_OPTIONS.map((opt) => (
                     <button
@@ -1303,8 +1303,8 @@ export const PreventaEntregasPage: React.FC = () => {
                       onClick={() => setNotDeliveredReason(opt.value)}
                       className={`py-2.5 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
                         notDeliveredReason === opt.value
-                          ? 'bg-gray-900 text-white border-gray-900'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       {opt.label}
@@ -1316,7 +1316,7 @@ export const PreventaEntregasPage: React.FC = () => {
               <div className="space-y-1">
                 <label
                   htmlFor="not-delivered-notes"
-                  className="block text-xs font-semibold text-gray-700"
+                  className="block text-xs font-semibold text-nx-ink-2"
                 >
                   Detalle {notDeliveredReason === 'OTHER' ? '(obligatorio)' : '(opcional)'}
                 </label>
@@ -1331,20 +1331,20 @@ export const PreventaEntregasPage: React.FC = () => {
                       ? 'Explicá brevemente qué pasó…'
                       : 'Comentario adicional…'
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs focus:outline-none focus:border-gray-900 resize-none"
+                  className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs focus:outline-none focus:border-nx-ink resize-none"
                 />
               </div>
 
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Usalo si el cliente no recibió nada. El producto vuelve al inventario.
               </p>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setNotDeliveredOrder(null)}
-                className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Cancelar
               </button>

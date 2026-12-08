@@ -224,15 +224,15 @@ export const CustomersPage = () => {
     return (
       <div className="space-y-1">
         {pills.length > 0 ? (
-          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">
+          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink">
             <Receipt size={12} />
             <span>{pills.join(' • ')}</span>
           </div>
         ) : (
-          <span className="text-xs text-gray-400 block">Sin ventas aún</span>
+          <span className="text-xs text-nx-ink-3 block">Sin ventas aún</span>
         )}
-        <div className="text-xs text-gray-500 flex items-center gap-1">
-          <Clock size={12} className="text-gray-400 shrink-0" />
+        <div className="text-xs text-nx-ink-2 flex items-center gap-1">
+          <Clock size={12} className="text-nx-ink-3 shrink-0" />
           <span>{relativeDate}</span>
         </div>
       </div>
@@ -244,13 +244,13 @@ export const CustomersPage = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 leading-tight flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-nx-ink leading-tight flex items-center gap-2">
             <span>Clientes</span>
-            <span className="text-xs font-normal px-2.5 py-0.5 bg-gray-100 text-gray-600 rounded-full">
+            <span className="text-xs font-normal px-2.5 py-0.5 bg-nx-surface-2 text-nx-ink-2 rounded-full">
               {total} {total === 1 ? 'cliente' : 'clientes'}
             </span>
           </h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-nx-ink-2 mt-1">
             Gestioná el directorio de clientes, direcciones de entrega y límites de crédito.
           </p>
         </div>
@@ -258,7 +258,7 @@ export const CustomersPage = () => {
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold shadow-2xs transition-colors cursor-pointer shrink-0"
         >
           <UserPlus size={16} weight="bold" />
           <span>+ Nuevo cliente</span>
@@ -266,10 +266,10 @@ export const CustomersPage = () => {
       </div>
 
       {/* Filters & Search Bar */}
-      <div className="bg-white p-3.5 rounded-xl border border-gray-100 shadow-2xs space-y-3">
+      <div className="bg-nx-surface p-3.5 rounded-xl border border-nx-border shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Status Tabs: Activos / Inactivos / Todos */}
-          <div className="flex items-center bg-gray-100 p-1 rounded-xl w-full sm:w-auto">
+          <div className="flex items-center bg-nx-surface-2 p-1 rounded-xl w-full sm:w-auto">
             {(
               [
                 { id: 'active', label: 'Activos' },
@@ -288,8 +288,8 @@ export const CustomersPage = () => {
                   }}
                   className={`flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white text-gray-900 shadow-2xs'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   {tab.label}
@@ -300,7 +300,7 @@ export const CustomersPage = () => {
 
           {/* Filtro Solo con saldo (si tiene Cartera de Cobro) */}
           {hasCarteraCobro && (
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-nx-ink-2 cursor-pointer select-none px-3 py-1.5 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 transition-colors">
               <input
                 type="checkbox"
                 checked={onlyWithBalance}
@@ -308,7 +308,7 @@ export const CustomersPage = () => {
                   setOnlyWithBalance(e.target.checked);
                   setPage(1);
                 }}
-                className="rounded border-gray-300 text-gray-900 focus:ring-gray-900 h-4 w-4"
+                className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink h-4 w-4"
               />
               <span>Solo con saldo pendiente</span>
             </label>
@@ -316,20 +316,20 @@ export const CustomersPage = () => {
         </div>
 
         {/* Search input */}
-        <div className="flex items-center gap-2.5 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200/80">
-          <MagnifyingGlass size={16} className="text-gray-400 shrink-0" />
+        <div className="flex items-center gap-2.5 bg-nx-surface-2 px-3 py-2 rounded-lg border border-nx-border">
+          <MagnifyingGlass size={16} className="text-nx-ink-3 shrink-0" />
           <input
             type="text"
             placeholder="Buscar por nombre, teléfono, cédula/RUC o código..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-transparent text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 outline-none"
+            className="w-full bg-transparent text-xs sm:text-sm text-nx-ink placeholder:text-nx-ink-3 outline-none"
           />
           {searchTerm && (
             <button
               type="button"
               onClick={() => setSearchTerm('')}
-              className="text-xs text-gray-500 hover:text-gray-800 px-2 font-medium cursor-pointer"
+              className="text-xs text-nx-ink-2 hover:text-nx-ink px-2 font-medium cursor-pointer"
             >
               Limpiar
             </button>
@@ -338,10 +338,10 @@ export const CustomersPage = () => {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-2xs overflow-hidden">
+      <div className="hidden md:block bg-nx-surface rounded-xl border border-nx-border shadow-2xs overflow-hidden">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50/50">
+            <tr className="border-b border-nx-border text-xs font-semibold text-nx-ink-2 uppercase tracking-wider bg-nx-surface-2/50">
               <th className="py-3.5 px-5">Cliente</th>
               <th className="py-3.5 px-4">Teléfono / Cédula</th>
               <th className="py-3.5 px-4">Dirección y referencia</th>
@@ -350,20 +350,20 @@ export const CustomersPage = () => {
               <th className="py-3.5 px-5 text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-50 text-xs text-gray-600">
+          <tbody className="divide-y divide-gray-50 text-xs text-nx-ink-2">
             {isLoading ? (
               <tr>
-                <td colSpan={hasCarteraCobro ? 6 : 5} className="py-12 text-center text-gray-400">
-                  <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-gray-300" />
+                <td colSpan={hasCarteraCobro ? 6 : 5} className="py-12 text-center text-nx-ink-3">
+                  <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-nx-ink-3" />
                   Cargando clientes...
                 </td>
               </tr>
             ) : customers.length === 0 ? (
               <tr>
-                <td colSpan={hasCarteraCobro ? 6 : 5} className="py-12 text-center text-gray-400 space-y-1">
-                  <User size={32} className="mx-auto text-gray-300 mb-2" />
-                  <p className="font-medium text-gray-700 text-xs">No se encontraron clientes</p>
-                  <p className="text-xs text-gray-400">
+                <td colSpan={hasCarteraCobro ? 6 : 5} className="py-12 text-center text-nx-ink-3 space-y-1">
+                  <User size={32} className="mx-auto text-nx-ink-3 mb-2" />
+                  <p className="font-medium text-nx-ink-2 text-xs">No se encontraron clientes</p>
+                  <p className="text-xs text-nx-ink-3">
                     {debouncedSearch
                       ? 'No hay clientes que coincidan con la búsqueda.'
                       : 'Agregá tu primer cliente con el botón "+ Nuevo cliente".'}
@@ -389,42 +389,42 @@ export const CustomersPage = () => {
                 return (
                   <tr
                     key={customer.id}
-                    className={`hover:bg-gray-50/60 transition-colors ${
-                      isInactive ? 'opacity-75 bg-gray-50/30' : ''
+                    className={`hover:bg-nx-surface-2/60 transition-colors ${
+                      isInactive ? 'opacity-75 bg-nx-surface-2/30' : ''
                     }`}
                   >
                     <td className="py-3.5 px-5">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-nx-accent-soft text-nx-accent-ink flex items-center justify-center font-bold text-xs shrink-0">
                           {initials}
                         </div>
                         <div className="space-y-0.5">
-                          <div className="font-semibold text-gray-900 flex flex-wrap items-center gap-1.5">
+                          <div className="font-semibold text-nx-ink flex flex-wrap items-center gap-1.5">
                             <span>{customer.name}</span>
                             {isInactive && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-border-strong text-nx-ink-2">
                                 Inactivo
                               </span>
                             )}
                             {customer.isBlocked && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                                 <Prohibit size={12} /> Bloqueado
                               </span>
                             )}
                           </div>
                           {customer.email && (
-                            <p className="text-xs text-gray-500">{customer.email}</p>
+                            <p className="text-xs text-nx-ink-2">{customer.email}</p>
                           )}
                           {(customer.group?.name || customer.externalCode) && (
                             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                               {customer.group?.name && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/60">
                                   <Buildings size={12} />
                                   <span>{customer.group.name}</span>
                                 </span>
                               )}
                               {customer.externalCode && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-gray-100 text-gray-700">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-nx-surface-2 text-nx-ink-2">
                                   Carnet: {customer.externalCode}
                                 </span>
                               )}
@@ -439,7 +439,7 @@ export const CustomersPage = () => {
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-mono ${
-                              customer.phone ? 'text-gray-800 font-medium' : 'text-gray-400 italic'
+                              customer.phone ? 'text-nx-ink font-medium' : 'text-nx-ink-3 italic'
                             }`}
                           >
                             {formatPhoneDisplay(customer.phone)}
@@ -449,7 +449,7 @@ export const CustomersPage = () => {
                               href={waUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="p-1 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors"
+                              className="p-1 rounded-md text-emerald-600 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 transition-colors"
                               title="Abrir chat en WhatsApp"
                             >
                               <WhatsappLogo size={15} weight="fill" />
@@ -457,8 +457,8 @@ export const CustomersPage = () => {
                           )}
                         </div>
                         {customer.ruc && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500">
-                            <IdentificationCard size={13} className="text-gray-400 shrink-0" />
+                          <div className="flex items-center gap-1 text-xs text-nx-ink-2">
+                            <IdentificationCard size={13} className="text-nx-ink-3 shrink-0" />
                             <span>{customer.ruc}</span>
                           </div>
                         )}
@@ -473,11 +473,11 @@ export const CustomersPage = () => {
                               <MapPin
                                 size={14}
                                 className={`shrink-0 mt-0.5 ${
-                                  customer.lastLatitude ? 'text-brand-600' : 'text-gray-400'
+                                  customer.lastLatitude ? 'text-nx-accent' : 'text-nx-ink-3'
                                 }`}
                               />
                               <span
-                                className="truncate text-gray-700 font-medium"
+                                className="truncate text-nx-ink-2 font-medium"
                                 title={customer.lastAddressText}
                               >
                                 {customer.lastAddressText}
@@ -486,7 +486,7 @@ export const CustomersPage = () => {
                           )}
                           {customer.deliveryReference && (
                             <p
-                              className="text-xs text-gray-500 truncate pl-5"
+                              className="text-xs text-nx-ink-2 truncate pl-5"
                               title={customer.deliveryReference}
                             >
                               Ref.: {customer.deliveryReference}
@@ -494,7 +494,7 @@ export const CustomersPage = () => {
                           )}
                         </div>
                       ) : (
-                        <span className="text-gray-400 italic">Sin dirección registrada</span>
+                        <span className="text-nx-ink-3 italic">Sin dirección registrada</span>
                       )}
                     </td>
 
@@ -502,18 +502,18 @@ export const CustomersPage = () => {
                       <td className="py-3.5 px-4">
                         <div className="space-y-1">
                           <div className="text-xs">
-                            <span className="text-gray-500">Saldo: </span>
+                            <span className="text-nx-ink-2">Saldo: </span>
                             <span
                               className={`font-mono font-bold ${
-                                balance > 0.005 ? 'text-amber-700' : 'text-gray-700'
+                                balance > 0.005 ? 'text-amber-700 dark:text-amber-300' : 'text-nx-ink-2'
                               }`}
                             >
                               {formatCurrency(balance)}
                             </span>
                           </div>
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-nx-ink-2">
                             <span>Límite: </span>
-                            <span className="font-mono font-medium text-gray-700">
+                            <span className="font-mono font-medium text-nx-ink-2">
                               {hasCreditLimit
                                 ? formatCurrency(Number(customer.creditLimit))
                                 : 'Sin límite'}
@@ -530,7 +530,7 @@ export const CustomersPage = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenHistory(customer)}
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
                           title="Ver historial del cliente"
                         >
                           <ClockCounterClockwise size={16} />
@@ -538,7 +538,7 @@ export const CustomersPage = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(customer)}
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
                           title="Editar cliente"
                         >
                           <PencilSimple size={16} />
@@ -549,7 +549,7 @@ export const CustomersPage = () => {
                               type="button"
                               onClick={() => handleReactivateDirect(customer)}
                               disabled={reactivatingCustomerId === customer.id}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer disabled:opacity-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 transition-colors cursor-pointer disabled:opacity-50"
                               title="Reactivar cliente"
                             >
                               {reactivatingCustomerId === customer.id ? (
@@ -563,7 +563,7 @@ export const CustomersPage = () => {
                             <button
                               type="button"
                               onClick={() => setCustomerToDeactivate(customer)}
-                              className="p-1.5 rounded-lg text-gray-500 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-nx-ink-2 hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60 transition-colors cursor-pointer"
                               title="Desactivar cliente"
                             >
                               <UserMinus size={16} />
@@ -581,17 +581,17 @@ export const CustomersPage = () => {
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50/50 text-xs text-gray-500">
+          <div className="flex items-center justify-between px-5 py-3 border-t border-nx-border bg-nx-surface-2/50 text-xs text-nx-ink-2">
             <div>
-              Página <span className="font-semibold text-gray-900">{page}</span> de{' '}
-              <span className="font-semibold text-gray-900">{totalPages}</span>
+              Página <span className="font-semibold text-nx-ink">{page}</span> de{' '}
+              <span className="font-semibold text-nx-ink">{totalPages}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <CaretLeft size={14} />
               </button>
@@ -599,7 +599,7 @@ export const CustomersPage = () => {
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <CaretRight size={14} />
               </button>
@@ -611,14 +611,14 @@ export const CustomersPage = () => {
       {/* Mobile Cards View */}
       <div className="md:hidden space-y-3">
         {isLoading ? (
-          <div className="bg-white rounded-xl p-8 border border-gray-100 text-center text-xs text-gray-400">
-            <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-gray-300" />
+          <div className="bg-nx-surface rounded-xl p-8 border border-nx-border text-center text-xs text-nx-ink-3">
+            <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-nx-ink-3" />
             Cargando clientes...
           </div>
         ) : customers.length === 0 ? (
-          <div className="bg-white rounded-xl p-8 border border-gray-100 text-center text-xs text-gray-400">
-            <User size={32} className="mx-auto text-gray-300 mb-2" />
-            <p className="font-medium text-gray-700">No se encontraron clientes</p>
+          <div className="bg-nx-surface rounded-xl p-8 border border-nx-border text-center text-xs text-nx-ink-3">
+            <User size={32} className="mx-auto text-nx-ink-3 mb-2" />
+            <p className="font-medium text-nx-ink-2">No se encontraron clientes</p>
           </div>
         ) : (
           customers.map((customer) => {
@@ -631,58 +631,58 @@ export const CustomersPage = () => {
             return (
               <div
                 key={customer.id}
-                className={`bg-white rounded-xl p-4 border border-gray-100 shadow-2xs space-y-3 ${
-                  isInactive ? 'opacity-80 bg-gray-50/40' : ''
+                className={`bg-nx-surface rounded-xl p-4 border border-nx-border shadow-2xs space-y-3 ${
+                  isInactive ? 'opacity-80 bg-nx-surface-2/40' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0">
-                    <h3 className="font-semibold text-gray-900 text-sm flex flex-wrap items-center gap-1.5">
+                    <h3 className="font-semibold text-nx-ink text-sm flex flex-wrap items-center gap-1.5">
                       <span className="break-words">{customer.name}</span>
                       {isInactive && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-700">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-border-strong text-nx-ink-2">
                           Inactivo
                         </span>
                       )}
                       {customer.isBlocked && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                           Bloqueado
                         </span>
                       )}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-nx-ink-2">
                       <span className="font-mono">{formatPhoneDisplay(customer.phone)}</span>
                       {waUrl && (
                         <a
                           href={waUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-emerald-600 p-0.5"
+                          className="text-emerald-600 dark:text-emerald-300 p-0.5"
                           title="Abrir WhatsApp"
                         >
                           <WhatsappLogo size={15} weight="fill" />
                         </a>
                       )}
                       {customer.ruc && (
-                        <span className="text-gray-500">• Cédula/RUC: {customer.ruc}</span>
+                        <span className="text-nx-ink-2">• Cédula/RUC: {customer.ruc}</span>
                       )}
                     </div>
 
                     {customer.email && (
-                      <p className="text-xs text-gray-500 break-all">{customer.email}</p>
+                      <p className="text-xs text-nx-ink-2 break-all">{customer.email}</p>
                     )}
 
                     {(customer.group?.name || customer.externalCode) && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {customer.group?.name && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/60">
                             <Buildings size={12} />
                             <span>{customer.group.name}</span>
                           </span>
                         )}
                         {customer.externalCode && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-gray-100 text-gray-700">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-nx-surface-2 text-nx-ink-2">
                             Carnet: {customer.externalCode}
                           </span>
                         )}
@@ -694,7 +694,7 @@ export const CustomersPage = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenHistory(customer)}
-                      className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+                      className="p-1.5 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2"
                       title="Ver historial"
                     >
                       <ClockCounterClockwise size={16} />
@@ -702,7 +702,7 @@ export const CustomersPage = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(customer)}
-                      className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100"
+                      className="p-1.5 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2"
                       title="Editar"
                     >
                       <PencilSimple size={16} />
@@ -713,7 +713,7 @@ export const CustomersPage = () => {
                           type="button"
                           onClick={() => handleReactivateDirect(customer)}
                           disabled={reactivatingCustomerId === customer.id}
-                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 inline-flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 inline-flex items-center gap-1"
                           title="Reactivar"
                         >
                           {reactivatingCustomerId === customer.id ? (
@@ -727,7 +727,7 @@ export const CustomersPage = () => {
                         <button
                           type="button"
                           onClick={() => setCustomerToDeactivate(customer)}
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-amber-700 hover:bg-amber-50"
+                          className="p-1.5 rounded-lg text-nx-ink-2 hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60"
                           title="Desactivar"
                         >
                           <UserMinus size={16} />
@@ -738,20 +738,20 @@ export const CustomersPage = () => {
                 </div>
 
                 {(customer.lastAddressText || customer.deliveryReference) && (
-                  <div className="text-xs text-gray-600 bg-gray-50 p-2.5 rounded-lg space-y-1">
+                  <div className="text-xs text-nx-ink-2 bg-nx-surface-2 p-2.5 rounded-lg space-y-1">
                     {customer.lastAddressText && (
                       <div className="flex items-start gap-1.5">
                         <MapPin
                           size={14}
                           className={`shrink-0 mt-0.5 ${
-                            customer.lastLatitude ? 'text-brand-600' : 'text-gray-400'
+                            customer.lastLatitude ? 'text-nx-accent' : 'text-nx-ink-3'
                           }`}
                         />
                         <span className="line-clamp-2">{customer.lastAddressText}</span>
                       </div>
                     )}
                     {customer.deliveryReference && (
-                      <p className="text-xs text-gray-500 pl-5">
+                      <p className="text-xs text-nx-ink-2 pl-5">
                         Ref.: {customer.deliveryReference}
                       </p>
                     )}
@@ -759,20 +759,20 @@ export const CustomersPage = () => {
                 )}
 
                 {hasCarteraCobro && (
-                  <div className="flex items-center justify-between text-xs bg-gray-50/70 px-3 py-2 rounded-lg border border-gray-100">
+                  <div className="flex items-center justify-between text-xs bg-nx-surface-2/70 px-3 py-2 rounded-lg border border-nx-border">
                     <div>
-                      <span className="text-gray-500">Saldo: </span>
+                      <span className="text-nx-ink-2">Saldo: </span>
                       <span
                         className={`font-mono font-bold ${
-                          balance > 0.005 ? 'text-amber-700' : 'text-gray-800'
+                          balance > 0.005 ? 'text-amber-700 dark:text-amber-300' : 'text-nx-ink'
                         }`}
                       >
                         {formatCurrency(balance)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-500">Límite: </span>
-                      <span className="font-mono font-medium text-gray-700">
+                      <span className="text-nx-ink-2">Límite: </span>
+                      <span className="font-mono font-medium text-nx-ink-2">
                         {hasCreditLimit
                           ? formatCurrency(Number(customer.creditLimit))
                           : 'Sin límite'}
@@ -781,7 +781,7 @@ export const CustomersPage = () => {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-xs text-gray-600 pt-2 border-t border-gray-50">
+                <div className="flex items-center justify-between text-xs text-nx-ink-2 pt-2 border-t border-nx-border">
                   <span>Actividad:</span>
                   <div>{renderActivitySummary(customer)}</div>
                 </div>
@@ -792,7 +792,7 @@ export const CustomersPage = () => {
 
         {/* Mobile Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between px-2 text-xs text-gray-500">
+          <div className="flex items-center justify-between px-2 text-xs text-nx-ink-2">
             <span>
               Página {page} de {totalPages}
             </span>
@@ -801,7 +801,7 @@ export const CustomersPage = () => {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs disabled:opacity-40"
+                className="px-3 py-1.5 bg-nx-surface border border-nx-border-strong rounded-lg text-xs disabled:opacity-40"
               >
                 Anterior
               </button>
@@ -809,7 +809,7 @@ export const CustomersPage = () => {
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-xs disabled:opacity-40"
+                className="px-3 py-1.5 bg-nx-surface border border-nx-border-strong rounded-lg text-xs disabled:opacity-40"
               >
                 Siguiente
               </button>

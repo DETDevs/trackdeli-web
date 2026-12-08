@@ -45,17 +45,17 @@ export const PreventaSubNav: React.FC<PreventaSubNavProps> = ({
   return (
     <div className="space-y-3.5">
       <div>
-        <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+        <h1 className="text-lg sm:text-xl font-semibold text-nx-ink leading-tight">
           Preventa
         </h1>
-        <p className="text-[13px] text-gray-500 mt-0.5">{subtitle}</p>
+        <p className="text-[13px] text-nx-ink-2 mt-0.5">{subtitle}</p>
       </div>
 
       {/* Pestañas en una sola fila limpia con scroll horizontal suave en pantallas angostas */}
       <div className="overflow-x-auto pb-0.5 -mx-1 px-1">
         <nav
           aria-label="Secciones de preventa"
-          className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80 min-w-max"
+          className="inline-flex items-center gap-1 bg-nx-surface-2 p-1 rounded-xl border border-nx-border min-w-max"
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -66,8 +66,8 @@ export const PreventaSubNav: React.FC<PreventaSubNavProps> = ({
                 to={item.to}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-nx-surface text-nx-ink shadow-2xs border border-nx-border'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <Icon size={15} weight={active ? 'bold' : 'regular'} />
@@ -81,9 +81,9 @@ export const PreventaSubNav: React.FC<PreventaSubNavProps> = ({
       {isReadOnly && (
         <div
           role="status"
-          className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 text-xs"
+          className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex items-start gap-2.5 text-xs"
         >
-          <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+          <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
           <p className="font-medium leading-relaxed">
             El módulo de preventa está vencido. Podés ver tu información, pero no hacer cambios.
           </p>

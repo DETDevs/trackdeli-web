@@ -40,12 +40,12 @@ export const StaffPage = () => {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-xl font-semibold text-gray-900">Repartidores</h1>
-        <p className="text-sm text-gray-500 mt-1">Repartidores que han trabajado con tu negocio</p>
+        <h1 className="text-xl font-semibold text-nx-ink">Repartidores</h1>
+        <p className="text-sm text-nx-ink-2 mt-1">Repartidores que han trabajado con tu negocio</p>
       </div>
 
       {isError && (
-        <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700 flex items-center justify-between">
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 rounded-xl p-4 text-sm text-red-700 dark:text-red-300 flex items-center justify-between">
           No se pudo cargar la información.
           <button onClick={() => refetch()} className="underline">Reintentar</button>
         </div>
@@ -54,40 +54,40 @@ export const StaffPage = () => {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 bg-gray-100 rounded-xl animate-pulse" />
+            <div key={i} className="h-40 bg-nx-surface-2 rounded-xl animate-pulse" />
           ))}
         </div>
       ) : users.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center bg-white border border-gray-100 rounded-xl shadow-sm">
-          <p className="text-sm font-medium text-gray-900">Aún no hay repartidores</p>
-          <p className="mt-1 text-sm text-gray-400">Cuando un repartidor acepte tu pedido, aparecerá aquí.</p>
+        <div className="flex flex-col items-center justify-center py-16 text-center bg-nx-surface border border-nx-border rounded-xl shadow-sm">
+          <p className="text-sm font-medium text-nx-ink">Aún no hay repartidores</p>
+          <p className="mt-1 text-sm text-nx-ink-3">Cuando un repartidor acepte tu pedido, aparecerá aquí.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {users.map(user => (
-            <div key={user.id} className="bg-white border border-gray-100 rounded-xl shadow-sm p-5">
+            <div key={user.id} className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-5">
               <div className="flex items-start gap-4">
                 {user.profilePhotoUrl ? (
-                  <img src={user.profilePhotoUrl} className="w-12 h-12 rounded-full object-cover shrink-0 border border-gray-100" alt="Foto perfil" />
+                  <img src={user.profilePhotoUrl} className="w-12 h-12 rounded-full object-cover shrink-0 border border-nx-border" alt="Foto perfil" />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 font-medium text-sm shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 font-medium text-sm shrink-0">
                     {initials(user.name)}
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-gray-900 truncate">{user.name}</p>
+                    <p className="text-sm font-medium text-nx-ink truncate">{user.name}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className={`w-1.5 h-1.5 rounded-full ${user.isAvailable ? 'bg-green-500' : 'bg-gray-300'}`} />
-                      <span className={`text-[10px] ${user.isAvailable ? 'text-green-700' : 'text-gray-400'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${user.isAvailable ? 'bg-green-500' : 'bg-nx-border-strong'}`} />
+                      <span className={`text-xs ${user.isAvailable ? 'text-green-700 dark:text-emerald-300' : 'text-nx-ink-3'}`}>
                         {user.isAvailable ? 'Disponible' : 'Ocupado'}
                       </span>
                     </div>
                   </div>
                   
                   {user.vehicleType ? (
-                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
-                      <span className="text-gray-600">
+                    <p className="text-xs text-nx-ink-2 mt-1 flex items-center gap-1.5">
+                      <span className="text-nx-ink-2">
                         {user.vehicleType === 'MOTO' ? (
                           <Motorcycle size={14} />
                         ) : user.vehicleType === 'BICICLETA' ? (
@@ -105,19 +105,19 @@ export const StaffPage = () => {
                       </span>
                     </p>
                   ) : (
-                    <p className="text-xs text-gray-500 mt-1">Repartidor independiente</p>
+                    <p className="text-xs text-nx-ink-2 mt-1">Repartidor independiente</p>
                   )}
                   
-                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-600">
+                  <div className="flex items-center gap-2 mt-2 text-xs text-nx-ink-2">
                     <span>{user.totalDeliveries} entregas</span>
                     <span>·</span>
-                    <span className="inline-flex items-center gap-1 text-amber-600">
+                    <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300">
                       <Star size={13} weight="fill" />
                       <span>4.9</span>
                     </span> 
                   </div>
                   
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-nx-ink-3 mt-2">
                     Último pedido: {formatRelativeCompact(user.lastActive)}
                   </p>
                 </div>

@@ -328,19 +328,19 @@ export const PreventaSellersPage: React.FC = () => {
       />
 
       {/* Cabecera de cupo y botón Agregar vendedor */}
-      <div className="bg-white rounded-xl border border-gray-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h2 className="text-[15px] font-semibold text-gray-900">
+            <h2 className="text-[15px] font-semibold text-nx-ink">
               Vendedores: {used} de {max}
             </h2>
             {used >= max && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                 Cupo lleno
               </span>
             )}
           </div>
-          <p className="text-[13px] text-gray-500">
+          <p className="text-[13px] text-nx-ink-2">
             Los vendedores entran desde el teléfono a su módulo de preventa sin consumir cupo de navegadores ni de caja.
           </p>
         </div>
@@ -349,7 +349,7 @@ export const PreventaSellersPage: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
           >
             <Plus size={15} weight="bold" />
             <span>Agregar vendedor</span>
@@ -358,12 +358,12 @@ export const PreventaSellersPage: React.FC = () => {
       </div>
 
       {actionError && (
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between gap-2">
+        <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-2">
           <span>{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError(null)}
-            className="text-red-700 hover:text-red-900 cursor-pointer p-1"
+            className="text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-red-200 cursor-pointer p-1"
             aria-label="Cerrar error"
           >
             <X size={14} />
@@ -372,35 +372,35 @@ export const PreventaSellersPage: React.FC = () => {
       )}
 
       {/* Lista de vendedores */}
-      <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+      <div className="bg-nx-surface rounded-xl border border-nx-border overflow-hidden">
         {isLoading ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="p-10 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando vendedores…</span>
           </div>
         ) : isError ? (
           <div className="p-6 text-center space-y-2">
-            <p className="text-xs text-red-600">
+            <p className="text-xs text-red-600 dark:text-red-300">
               {extractApiError(error, 'No se pudo cargar la lista de vendedores.')}
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         ) : sellers.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
               <Users size={22} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-nx-ink">
                 Todavía no tenés vendedores de preventa
               </p>
-              <p className="text-[13px] text-gray-500">
+              <p className="text-[13px] text-nx-ink-2">
                 Creá los usuarios de tus vendedores para que puedan entrar desde su teléfono.
               </p>
             </div>
@@ -408,7 +408,7 @@ export const PreventaSellersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
                 <span>Agregar primer vendedor</span>
@@ -418,22 +418,22 @@ export const PreventaSellersPage: React.FC = () => {
         ) : (
           <>
             {/* Vista móvil */}
-            <div className="md:hidden divide-y divide-gray-100">
+            <div className="md:hidden divide-y divide-nx-border">
               {sellers.map((s) => (
                 <div key={s.id} className="p-4 space-y-3 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{s.name}</p>
-                      <p className="text-xs text-gray-500 font-mono break-all mt-0.5">{s.email}</p>
+                      <p className="text-sm font-semibold text-nx-ink truncate">{s.name}</p>
+                      <p className="text-xs text-nx-ink-2 font-mono break-all mt-0.5">{s.email}</p>
                       {s.phone && (
-                        <p className="text-xs text-gray-500 font-mono mt-0.5">{s.phone}</p>
+                        <p className="text-xs text-nx-ink-2 font-mono mt-0.5">{s.phone}</p>
                       )}
                     </div>
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border shrink-0 ${
                         s.isActive
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-gray-100 text-gray-600 border-gray-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                          : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
                       }`}
                     >
                       {s.isActive ? 'Activo' : 'Inactivo'}
@@ -445,7 +445,7 @@ export const PreventaSellersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(s)}
-                        className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <PencilSimple size={14} />
                         <span>Editar</span>
@@ -453,7 +453,7 @@ export const PreventaSellersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenPassword(s)}
-                        className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="h-9 px-3 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Key size={14} />
                         <span>Contraseña</span>
@@ -462,7 +462,7 @@ export const PreventaSellersPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenReassign(s)}
-                          className="h-9 px-3 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
+                          className="h-9 px-3 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <ArrowsLeftRight size={14} />
                           <span>Pasar rutas</span>
@@ -474,8 +474,8 @@ export const PreventaSellersPage: React.FC = () => {
                         disabled={updateMutation.isPending}
                         className={`h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                           s.isActive
-                            ? 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                            : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                            ? 'border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
+                            : 'border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                         }`}
                       >
                         {s.isActive ? (
@@ -500,7 +500,7 @@ export const PreventaSellersPage: React.FC = () => {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/60 text-gray-600 font-semibold">
+                  <tr className="border-b border-nx-border bg-nx-surface-2/60 text-nx-ink-2 font-semibold">
                     <th className="py-3 px-4">Nombre</th>
                     <th className="py-3 px-4">Correo electrónico</th>
                     <th className="py-3 px-4">Teléfono</th>
@@ -508,34 +508,34 @@ export const PreventaSellersPage: React.FC = () => {
                     {!isPreventaReadOnly && <th className="py-3 px-4 text-right">Acciones</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 text-gray-700">
+                <tbody className="divide-y divide-nx-border text-nx-ink-2">
                   {sellers.map((s) => (
-                    <tr key={s.id} className="hover:bg-gray-50/40 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-sm text-gray-900">
+                    <tr key={s.id} className="hover:bg-nx-surface-2/40 transition-colors">
+                      <td className="py-3.5 px-4 font-semibold text-sm text-nx-ink">
                         {s.name}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-gray-600">
+                      <td className="py-3.5 px-4 font-mono text-nx-ink-2">
                         <span className="inline-flex items-center gap-1.5">
-                          <EnvelopeSimple size={14} className="text-gray-400 shrink-0" />
+                          <EnvelopeSimple size={14} className="text-nx-ink-3 shrink-0" />
                           <span>{s.email}</span>
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-gray-600">
+                      <td className="py-3.5 px-4 font-mono text-nx-ink-2">
                         {s.phone ? (
                           <span className="inline-flex items-center gap-1.5">
-                            <Phone size={14} className="text-gray-400 shrink-0" />
+                            <Phone size={14} className="text-nx-ink-3 shrink-0" />
                             <span>{s.phone}</span>
                           </span>
                         ) : (
-                          <span className="text-gray-400">—</span>
+                          <span className="text-nx-ink-3">—</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                             s.isActive
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-gray-100 text-gray-600 border-gray-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                              : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
                           }`}
                         >
                           {s.isActive ? 'Activo' : 'Inactivo'}
@@ -547,7 +547,7 @@ export const PreventaSellersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(s)}
-                              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <PencilSimple size={13} />
                               <span>Editar</span>
@@ -555,7 +555,7 @@ export const PreventaSellersPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenPassword(s)}
-                              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <Key size={13} />
                               <span>Contraseña</span>
@@ -564,7 +564,7 @@ export const PreventaSellersPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenReassign(s)}
-                                className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                                className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <ArrowsLeftRight size={13} />
                                 <span>Pasar rutas a otro vendedor</span>
@@ -574,10 +574,10 @@ export const PreventaSellersPage: React.FC = () => {
                               type="button"
                               onClick={() => handleToggleActive(s)}
                               disabled={updateMutation.isPending}
-                              className={`h-8 px-2.5 rounded-lg border bg-white text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
+                              className={`h-8 px-2.5 rounded-lg border bg-nx-surface text-xs font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 ${
                                 s.isActive
-                                  ? 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                  ? 'border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
+                                  : 'border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                               }`}
                             >
                               {s.isActive ? (
@@ -607,18 +607,18 @@ export const PreventaSellersPage: React.FC = () => {
       {/* Modal: Crear vendedor */}
       {isCreateOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
               <div>
-                <h3 className="text-[15px] font-semibold text-gray-900">Agregar vendedor</h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <h3 className="text-[15px] font-semibold text-nx-ink">Agregar vendedor</h3>
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Cupo actual: {used} de {max} vendedores activos
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={18} />
@@ -627,14 +627,14 @@ export const PreventaSellersPage: React.FC = () => {
 
             <form onSubmit={handleSubmitCreate} className="p-5 space-y-4">
               {createError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
                   <span>{createError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre completo *
                 </label>
                 <input
@@ -642,13 +642,13 @@ export const PreventaSellersPage: React.FC = () => {
                   value={createName}
                   onChange={(e) => setCreateName(e.target.value)}
                   placeholder="Ej.: Carlos Morales"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Correo electrónico *
                 </label>
                 <input
@@ -656,12 +656,12 @@ export const PreventaSellersPage: React.FC = () => {
                   value={createEmail}
                   onChange={(e) => setCreateEmail(e.target.value)}
                   placeholder="vendedor@negocio.com"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Teléfono (opcional)
                 </label>
                 <input
@@ -669,19 +669,19 @@ export const PreventaSellersPage: React.FC = () => {
                   value={createPhone}
                   onChange={(e) => setCreatePhone(e.target.value)}
                   placeholder="8888-8888"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-nx-ink-2">
                     Contraseña (opcional)
                   </label>
                   <button
                     type="button"
                     onClick={() => setCreatePassword(generateSellerPassword())}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
                   >
                     <Sparkle size={12} />
                     <span>Generar</span>
@@ -692,23 +692,23 @@ export const PreventaSellersPage: React.FC = () => {
                   value={createPassword}
                   onChange={(e) => setCreatePassword(e.target.value)}
                   placeholder="Si la dejás vacía se genera automáticamente"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 font-mono focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink font-mono focus:outline-none focus:border-nx-ink"
                 />
-                <p className="text-xs text-gray-500 mt-1">Mínimo 6 caracteres si escribís una.</p>
+                <p className="text-xs text-nx-ink-2 mt-1">Mínimo 6 caracteres si escribís una.</p>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {createMutation.isPending && <CircleNotch size={14} className="animate-spin" />}
                   <span>Guardar vendedor</span>
@@ -722,26 +722,26 @@ export const PreventaSellersPage: React.FC = () => {
       {/* Modal: Credenciales recién creadas */}
       {createdCredentials && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl p-5 space-y-4">
+          <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl p-5 space-y-4">
             <div className="space-y-1">
-              <h3 className="text-[15px] font-semibold text-gray-900">
+              <h3 className="text-[15px] font-semibold text-nx-ink">
                 Vendedor listo para ingresar
               </h3>
-              <p className="text-[13px] text-gray-500">
+              <p className="text-[13px] text-nx-ink-2">
                 Compartile estas credenciales a {createdCredentials.name}. La contraseña no se vuelve a mostrar.
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2 text-xs">
+            <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-500">Correo</span>
-                <span className="font-mono font-semibold text-gray-900">
+                <span className="text-nx-ink-2">Correo</span>
+                <span className="font-mono font-semibold text-nx-ink">
                   {createdCredentials.email}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-500">Contraseña</span>
-                <span className="font-mono font-semibold text-gray-900">
+                <span className="text-nx-ink-2">Contraseña</span>
+                <span className="font-mono font-semibold text-nx-ink">
                   {createdCredentials.password}
                 </span>
               </div>
@@ -751,7 +751,7 @@ export const PreventaSellersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopyCredentials}
-                className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedPass ? <Check size={14} /> : <Copy size={14} />}
                 <span>{copiedPass ? 'Copiado' : 'Copiar datos'}</span>
@@ -759,7 +759,7 @@ export const PreventaSellersPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCreatedCredentials(null)}
-                className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
               >
                 Entendido
               </button>
@@ -771,13 +771,13 @@ export const PreventaSellersPage: React.FC = () => {
       {/* Modal: Editar vendedor */}
       {editingSeller && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-gray-900">Editar vendedor</h3>
+          <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-nx-ink">Editar vendedor</h3>
               <button
                 type="button"
                 onClick={() => setEditingSeller(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={18} />
@@ -786,37 +786,37 @@ export const PreventaSellersPage: React.FC = () => {
 
             <form onSubmit={handleSubmitEdit} className="p-5 space-y-4">
               {editError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300">
                   {editError}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre completo *
                 </label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Correo electrónico *
                 </label>
                 <input
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Teléfono
                 </label>
                 <input
@@ -824,22 +824,22 @@ export const PreventaSellersPage: React.FC = () => {
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
                   placeholder="Sin teléfono"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setEditingSeller(null)}
-                  className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                 >
                   Guardar cambios
                 </button>
@@ -852,16 +852,16 @@ export const PreventaSellersPage: React.FC = () => {
       {/* Modal: Cambiar contraseña */}
       {passwordSeller && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
               <div>
-                <h3 className="text-[15px] font-semibold text-gray-900">Cambiar contraseña</h3>
-                <p className="text-xs text-gray-500 mt-0.5">{passwordSeller.name}</p>
+                <h3 className="text-[15px] font-semibold text-nx-ink">Cambiar contraseña</h3>
+                <p className="text-xs text-nx-ink-2 mt-0.5">{passwordSeller.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setPasswordSeller(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={18} />
@@ -870,20 +870,20 @@ export const PreventaSellersPage: React.FC = () => {
 
             <form onSubmit={handleSubmitPassword} className="p-5 space-y-4">
               {passwordError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300">
                   {passwordError}
                 </div>
               )}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-gray-700">
+                  <label className="block text-xs font-medium text-nx-ink-2">
                     Nueva contraseña *
                   </label>
                   <button
                     type="button"
                     onClick={() => setNewPassword(generateSellerPassword())}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
                   >
                     <Sparkle size={12} />
                     <span>Generar</span>
@@ -894,23 +894,23 @@ export const PreventaSellersPage: React.FC = () => {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Mínimo 6 caracteres"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 font-mono focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink font-mono focus:outline-none focus:border-nx-ink"
                   autoFocus
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setPasswordSeller(null)}
-                  className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                 >
                   Actualizar contraseña
                 </button>
@@ -923,20 +923,20 @@ export const PreventaSellersPage: React.FC = () => {
       {/* Modal: Pasar rutas a otro vendedor */}
       {reassignFromSeller && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+          <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
               <div>
-                <h3 className="text-[15px] font-semibold text-gray-900">
+                <h3 className="text-[15px] font-semibold text-nx-ink">
                   Pasar rutas a otro vendedor
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Origen: {reassignFromSeller.name}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReassignFromSeller(null)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
                 aria-label="Cerrar"
               >
                 <X size={18} />
@@ -945,22 +945,22 @@ export const PreventaSellersPage: React.FC = () => {
 
             <form onSubmit={handleConfirmReassign} className="p-5 space-y-4">
               {reassignError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
                   <span>{reassignError}</span>
                 </div>
               )}
 
-              <p className="text-[13px] text-gray-600 leading-relaxed">
+              <p className="text-[13px] text-nx-ink-2 leading-relaxed">
                 Todas las rutas y clientes asignados a{' '}
-                <span className="font-semibold text-gray-900">{reassignFromSeller.name}</span>{' '}
+                <span className="font-semibold text-nx-ink">{reassignFromSeller.name}</span>{' '}
                 pasarán al vendedor que elijas. El historial anterior no se modifica.
               </p>
 
               <div>
                 <label
                   htmlFor="reassign-target-seller"
-                  className="block text-xs font-medium text-gray-700 mb-1"
+                  className="block text-xs font-medium text-nx-ink-2 mb-1"
                 >
                   Vendedor destino *
                 </label>
@@ -968,7 +968,7 @@ export const PreventaSellersPage: React.FC = () => {
                   id="reassign-target-seller"
                   value={reassignToSellerId}
                   onChange={(e) => setReassignToSellerId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                 >
                   <option value="">Seleccioná un vendedor activo</option>
                   {sellers
@@ -981,18 +981,18 @@ export const PreventaSellersPage: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setReassignFromSeller(null)}
-                  className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={reassignMutation.isPending || !reassignToSellerId}
-                  className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {reassignMutation.isPending && (
                     <CircleNotch size={14} className="animate-spin" />

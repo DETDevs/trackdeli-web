@@ -8,7 +8,7 @@ export const THEME_STORAGE_KEY = 'nexol-theme';
 export interface UseThemeOptions {
   /**
    * Preferencia por defecto cuando no hay nada guardado en localStorage.
-   * Mientras dure la migración (349a-349e) es 'light'.
+   * Por defecto sigue al navegador ('system').
    */
   defaultPreference?: ThemePreference;
 }
@@ -20,7 +20,7 @@ const getSystemDark = (): boolean => {
 
 export const normalizeThemePreference = (
   raw: string | null | undefined,
-  defaultPreference: ThemePreference = 'light',
+  defaultPreference: ThemePreference = 'system',
 ): ThemePreference => {
   if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
   if (raw === 'auto') return 'system';
@@ -28,7 +28,7 @@ export const normalizeThemePreference = (
 };
 
 export const readStoredTheme = (
-  defaultPreference: ThemePreference = 'light',
+  defaultPreference: ThemePreference = 'system',
 ): ThemePreference => {
   if (typeof window === 'undefined') return defaultPreference;
   try {
@@ -59,7 +59,7 @@ export const applyThemePreference = (pref: ThemePreference): ResolvedTheme => {
 };
 
 export const useTheme = (options?: UseThemeOptions) => {
-  const defaultPreference: ThemePreference = options?.defaultPreference ?? 'light';
+  const defaultPreference: ThemePreference = options?.defaultPreference ?? 'system';
 
   const [theme, setThemeState] = useState<ThemePreference>(() =>
     readStoredTheme(defaultPreference),

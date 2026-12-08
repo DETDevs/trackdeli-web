@@ -70,16 +70,16 @@ export const OrderDispatchPanel: React.FC<OrderDispatchPanelProps> = ({
   };
 
   return (
-    <div className="bg-white border border-amber-200/80 rounded-xl shadow-xs overflow-hidden">
-      <div className="px-5 py-3.5 bg-amber-50/70 border-b border-amber-200/60 flex items-center justify-between">
+    <div className="bg-nx-surface border border-amber-200/80 dark:border-amber-800/60 rounded-xl shadow-xs overflow-hidden">
+      <div className="px-5 py-3.5 bg-amber-50/70 dark:bg-amber-950/40 border-b border-amber-200/60 dark:border-amber-800/60 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Hourglass size={18} weight="fill" className="text-amber-600 animate-spin-slow" />
-          <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+          <Hourglass size={18} weight="fill" className="text-amber-600 dark:text-amber-300 animate-spin-slow" />
+          <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-200">
             Estado de Asignación (Despacho)
           </h3>
         </div>
         {orderStatus === 'OFERTADO' && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/60 text-amber-900">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-200/60 text-amber-900 dark:text-amber-200">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-ping" />
             <span>Ofertando a repartidores</span>
           </span>
@@ -88,23 +88,23 @@ export const OrderDispatchPanel: React.FC<OrderDispatchPanelProps> = ({
 
       <div className="p-5 space-y-4">
         {activeDispatch ? (
-          <div className="bg-amber-50/40 border border-amber-100 rounded-xl p-4 space-y-3">
+          <div className="bg-amber-50/40 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-800/60 rounded-xl p-4 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-sm shrink-0">
+                <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 flex items-center justify-center font-bold text-sm shrink-0">
                   <Motorcycle size={20} weight="duotone" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold text-amber-800 dark:text-amber-200 bg-amber-100/80 dark:bg-amber-950/60 px-2 py-0.5 rounded-md">
                       Intento #{activeDispatch.attempt}
                     </span>
-                    <p className="font-semibold text-gray-900 text-sm">
+                    <p className="font-semibold text-nx-ink text-sm">
                       {activeDispatch.rider?.name || 'Repartidor asignado'}
                     </p>
                   </div>
                   {activeDispatch.rider?.vehicleType && (
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="text-xs text-nx-ink-2 mt-0.5">
                       {activeDispatch.rider.vehicleType}
                       {activeDispatch.rider.vehiclePlate ? ` · ${activeDispatch.rider.vehiclePlate}` : ''}
                     </p>
@@ -113,30 +113,30 @@ export const OrderDispatchPanel: React.FC<OrderDispatchPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-amber-200/40 text-xs">
-              <div className="flex items-center gap-1.5 text-gray-600">
-                <Clock size={14} className="text-amber-600 shrink-0" />
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-amber-200/40 dark:border-amber-800/60 text-xs">
+              <div className="flex items-center gap-1.5 text-nx-ink-2">
+                <Clock size={14} className="text-amber-600 dark:text-amber-300 shrink-0" />
                 <span>Enviado hace: <strong>{formatElapsed(activeDispatch.sentAt)}</strong></span>
               </div>
-              <div className="flex items-center gap-1.5 text-amber-900 font-medium justify-end">
-                <ClockCountdown size={14} className="text-amber-700 shrink-0" />
+              <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-200 font-medium justify-end">
+                <ClockCountdown size={14} className="text-amber-700 dark:text-amber-300 shrink-0" />
                 <span>Expira en: <strong className="font-mono text-sm">{formatCountdown(activeDispatch.timeoutAt)}</strong></span>
               </div>
             </div>
           </div>
         ) : (
           orderStatus === 'OFERTADO' && (
-            <div className="text-center py-4 text-xs text-gray-500">
+            <div className="text-center py-4 text-xs text-nx-ink-2">
               <Hourglass size={24} className="mx-auto text-amber-500 mb-1.5 animate-pulse" />
-              <p className="font-medium text-gray-800">Buscando el siguiente repartidor disponible...</p>
-              <p className="text-[11px] text-gray-400 mt-0.5">El sistema asignará la orden automáticamente según proximidad.</p>
+              <p className="font-medium text-nx-ink">Buscando el siguiente repartidor disponible...</p>
+              <p className="text-xs text-nx-ink-3 mt-0.5">El sistema asignará la orden automáticamente según proximidad.</p>
             </div>
           )
         )}
 
         {pastDispatches.length > 0 && (
-          <div className="pt-2 border-t border-gray-100">
-            <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2">
+          <div className="pt-2 border-t border-nx-border">
+            <p className="text-xs font-semibold text-nx-ink-3 uppercase tracking-wider mb-2">
               Intentos anteriores ({pastDispatches.length})
             </p>
             <div className="space-y-2">
@@ -147,34 +147,34 @@ export const OrderDispatchPanel: React.FC<OrderDispatchPanelProps> = ({
                 return (
                   <div
                     key={dispatch.id}
-                    className="flex items-center justify-between text-xs py-2 px-3 bg-gray-50/70 rounded-lg border border-gray-100"
+                    className="flex items-center justify-between text-xs py-2 px-3 bg-nx-surface-2/70 rounded-lg border border-nx-border"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {isAccepted ? (
-                        <CheckCircle size={15} weight="fill" className="text-emerald-600 shrink-0" />
+                        <CheckCircle size={15} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0" />
                       ) : isRejected ? (
                         <XCircle size={15} weight="fill" className="text-red-500 shrink-0" />
                       ) : (
                         <Clock size={15} weight="fill" className="text-amber-500 shrink-0" />
                       )}
-                      <span className="font-medium text-gray-700 truncate">
+                      <span className="font-medium text-nx-ink-2 truncate">
                         Intento #{dispatch.attempt} — {dispatch.rider?.name || 'Repartidor'}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
                           isAccepted
-                            ? 'bg-emerald-50 text-emerald-700'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
                             : isRejected
-                            ? 'bg-red-50 text-red-700'
-                            : 'bg-amber-50 text-amber-700'
+                            ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300'
                         }`}
                       >
                         {isAccepted ? 'Aceptó' : isRejected ? 'Rechazó' : 'Expiró (sin respuesta)'}
                       </span>
-                      <span className="text-[11px] text-gray-400">
+                      <span className="text-xs text-nx-ink-3">
                         {formatRelativeCompact(dispatch.respondedAt || dispatch.timeoutAt || dispatch.sentAt)}
                       </span>
                     </div>

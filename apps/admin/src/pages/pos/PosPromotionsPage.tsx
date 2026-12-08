@@ -58,7 +58,7 @@ export function getPromotionStatus(p: PosPromotion): {
     return {
       key: 'inactive',
       label: 'Inactiva',
-      color: 'bg-gray-100 text-gray-700 border-gray-200',
+      color: 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong',
     };
   }
   const now = new Date();
@@ -66,20 +66,20 @@ export function getPromotionStatus(p: PosPromotion): {
     return {
       key: 'expired',
       label: 'Vencida',
-      color: 'bg-red-50 text-red-700 border-red-200',
+      color: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60',
     };
   }
   if (p.startsAt && new Date(p.startsAt).getTime() > now.getTime()) {
     return {
       key: 'scheduled',
       label: 'Programada',
-      color: 'bg-blue-50 text-blue-700 border-blue-200',
+      color: 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60',
     };
   }
   return {
     key: 'active',
     label: 'Vigente',
-    color: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    color: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60',
   };
 }
 
@@ -545,16 +545,16 @@ export const PosPromotionsPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-12 max-w-7xl mx-auto px-2 sm:px-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-nx-surface p-4 sm:p-5 rounded-2xl border border-nx-border shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-base shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-base shadow-2xs">
             <Tag size={22} weight="duotone" />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
+            <h1 className="text-base sm:text-lg font-bold text-nx-ink tracking-tight">
               Promociones del catálogo
             </h1>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Descuentos automáticos, ofertas NxM y precios especiales por cantidad
             </p>
           </div>
@@ -564,7 +564,7 @@ export const PosPromotionsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => loadData()}
-            className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+            className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5"
             title="Actualizar promociones"
           >
             <ArrowsClockwise size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -585,13 +585,13 @@ export const PosPromotionsPage: React.FC = () => {
       </div>
 
       {/* Aviso obligatorio visible de alcance de promociones */}
-      <div className="bg-purple-50/80 border border-purple-200/90 p-4 rounded-2xl flex items-start gap-3 text-xs text-purple-950 shadow-2xs">
-        <Info size={20} weight="fill" className="shrink-0 text-purple-700 mt-0.5" />
+      <div className="bg-purple-50/80 dark:bg-purple-950/40 border border-purple-200/90 dark:border-purple-800/60 p-4 rounded-2xl flex items-start gap-3 text-xs text-purple-950 dark:text-purple-200 shadow-2xs">
+        <Info size={20} weight="fill" className="shrink-0 text-purple-700 dark:text-purple-300 mt-0.5" />
         <div className="leading-relaxed">
-          <p className="font-bold text-purple-900">
+          <p className="font-bold text-purple-900 dark:text-purple-200">
             Las promociones se aplican en la app y en la venta desde el navegador. En la computadora llegan pronto.
           </p>
-          <p className="text-purple-700 mt-0.5">
+          <p className="text-purple-700 dark:text-purple-300 mt-0.5">
             Al registrar ventas desde la web o la app móvil, el sistema detecta automáticamente la vigencia y aplica los descuentos según su horario y prioridad.
           </p>
         </div>
@@ -599,14 +599,14 @@ export const PosPromotionsPage: React.FC = () => {
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 shadow-2xs">
-          <WarningCircle size={20} className="shrink-0 text-red-600 mt-0.5" />
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200 shadow-2xs">
+          <WarningCircle size={20} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">{error}</p>
             <button
               type="button"
               onClick={() => loadData()}
-              className="mt-1 font-bold underline hover:text-red-900"
+              className="mt-1 font-bold underline hover:text-red-900 dark:hover:text-red-200"
             >
               Reintentar
             </button>
@@ -615,19 +615,19 @@ export const PosPromotionsPage: React.FC = () => {
       )}
 
       {/* Filtros: Buscador y Pestañas de estado */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs space-y-3">
+      <div className="bg-nx-surface p-4 rounded-2xl border border-nx-border shadow-2xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="relative">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar por nombre o resumen de promoción..."
-              className="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 placeholder:text-gray-400 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-purple-600 shadow-2xs"
+              className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs"
             />
           </div>
 
@@ -638,7 +638,7 @@ export const PosPromotionsPage: React.FC = () => {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 activeTab === 'all'
                   ? 'bg-purple-600 text-white shadow-2xs'
-                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
               }`}
             >
               Todas ({promotions.length})
@@ -649,7 +649,7 @@ export const PosPromotionsPage: React.FC = () => {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 activeTab === 'active'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60'
               }`}
             >
               Vigentes
@@ -660,7 +660,7 @@ export const PosPromotionsPage: React.FC = () => {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 activeTab === 'scheduled'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+                  : 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60'
               }`}
             >
               Programadas
@@ -671,7 +671,7 @@ export const PosPromotionsPage: React.FC = () => {
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 activeTab === 'expired'
                   ? 'bg-red-600 text-white shadow-2xs'
-                  : 'bg-red-50 text-red-800 hover:bg-red-100 border border-red-200'
+                  : 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-950/60 border border-red-200 dark:border-red-800/60'
               }`}
             >
               Vencidas
@@ -681,8 +681,8 @@ export const PosPromotionsPage: React.FC = () => {
               onClick={() => setActiveTab('inactive')}
               className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold transition-colors ${
                 activeTab === 'inactive'
-                  ? 'bg-gray-700 text-white shadow-2xs'
-                  : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                  : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
               }`}
             >
               Inactivas
@@ -693,14 +693,14 @@ export const PosPromotionsPage: React.FC = () => {
 
       {/* Lista de promociones */}
       {isLoading ? (
-        <div className="bg-white p-8 rounded-2xl border border-gray-200/80 text-center text-xs text-gray-500">
+        <div className="bg-nx-surface p-8 rounded-2xl border border-nx-border text-center text-xs text-nx-ink-2">
           Cargando promociones...
         </div>
       ) : filteredPromotions.length === 0 ? (
-        <div className="bg-white p-8 rounded-2xl border border-dashed border-gray-200 text-center space-y-2">
-          <Tag size={32} className="mx-auto text-gray-400" />
-          <h3 className="text-sm font-bold text-gray-900">No hay promociones registradas</h3>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto">
+        <div className="bg-nx-surface p-8 rounded-2xl border border-dashed border-nx-border-strong text-center space-y-2">
+          <Tag size={32} className="mx-auto text-nx-ink-3" />
+          <h3 className="text-sm font-bold text-nx-ink">No hay promociones registradas</h3>
+          <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
             Creá tu primera promoción de porcentaje, monto fijo, 3x2 o precios especiales por cantidad.
           </p>
           {canManage && (
@@ -723,12 +723,12 @@ export const PosPromotionsPage: React.FC = () => {
             return (
               <div
                 key={p.id}
-                className="bg-white border border-gray-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3 hover:border-purple-200 transition-colors"
+                className="bg-nx-surface border border-nx-border rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3 hover:border-purple-200 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="font-bold text-sm sm:text-base text-gray-900 leading-snug">
+                      <h2 className="font-bold text-sm sm:text-base text-nx-ink leading-snug">
                         {p.name}
                       </h2>
                       <span
@@ -736,26 +736,26 @@ export const PosPromotionsPage: React.FC = () => {
                       >
                         {statusMeta.label}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                         {p.scope === 'PRODUCT' ? 'Por productos' : 'Por categorías'}
                       </span>
                       {p.priority > 0 && (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
                           Prioridad {p.priority}
                         </span>
                       )}
                     </div>
 
                     {/* Resumen en lenguaje natural destacado */}
-                    <div className="mt-2 p-2.5 rounded-xl bg-purple-50/50 border border-purple-100 flex items-start gap-2 text-xs text-purple-950 font-medium">
-                      <Tag size={16} className="text-purple-700 shrink-0 mt-0.5" />
+                    <div className="mt-2 p-2.5 rounded-xl bg-purple-50/50 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-800/60 flex items-start gap-2 text-xs text-purple-950 dark:text-purple-200 font-medium">
+                      <Tag size={16} className="text-purple-700 dark:text-purple-300 shrink-0 mt-0.5" />
                       <span>{summaryText}</span>
                     </div>
 
                     {/* Vigencia por fechas */}
                     {(p.startsAt || p.endsAt) && (
-                      <p className="text-xs text-gray-500 mt-2 flex items-center gap-1.5">
-                        <Calendar size={14} className="text-gray-400" />
+                      <p className="text-xs text-nx-ink-2 mt-2 flex items-center gap-1.5">
+                        <Calendar size={14} className="text-nx-ink-3" />
                         <span>
                           Vigencia:{' '}
                           {p.startsAt
@@ -777,8 +777,8 @@ export const PosPromotionsPage: React.FC = () => {
                         onClick={() => handleToggleActive(p)}
                         className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
                           p.isActive
-                            ? 'border-gray-200 text-gray-700 hover:bg-gray-100'
-                            : 'border-emerald-300 text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                            ? 'border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
+                            : 'border-emerald-300 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60'
                         }`}
                       >
                         {p.isActive ? 'Desactivar' : 'Activar'}
@@ -787,7 +787,7 @@ export const PosPromotionsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(p)}
-                        className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-600 hover:text-purple-600 hover:bg-purple-50 transition-colors"
+                        className="w-10 h-10 flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors"
                         title="Editar promoción"
                       >
                         <PencilSimple size={18} />
@@ -796,7 +796,7 @@ export const PosPromotionsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDelete(p)}
-                        className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        className="w-10 h-10 flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
                         title="Eliminar promoción"
                       >
                         <Trash size={18} />
@@ -813,18 +813,18 @@ export const PosPromotionsPage: React.FC = () => {
       {/* Modal Crear / Editar Promoción */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 my-auto max-h-[92vh] flex flex-col">
+          <div className="w-full max-w-2xl bg-nx-surface rounded-2xl shadow-xl overflow-hidden border border-nx-border-strong my-auto max-h-[92vh] flex flex-col">
             {/* Cabecera del modal */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/70 shrink-0">
+            <div className="flex items-center justify-between p-4 border-b border-nx-border bg-nx-surface-2/70 shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
                   <Tag size={20} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-gray-900">
+                  <h3 className="text-sm font-bold text-nx-ink">
                     {editingPromo ? 'Editar promoción' : 'Nueva promoción'}
                   </h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Configurá las condiciones, alcance y vigencia
                   </p>
                 </div>
@@ -832,7 +832,7 @@ export const PosPromotionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
               >
                 <X size={18} />
               </button>
@@ -841,16 +841,16 @@ export const PosPromotionsPage: React.FC = () => {
             {/* Cuerpo del formulario con scroll */}
             <form onSubmit={handleSavePromo} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {formError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-                  <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2 text-xs text-red-800 dark:text-red-200">
+                  <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
                   <span>{formError}</span>
                 </div>
               )}
 
               {/* Nombre de la promoción */}
               <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Nombre descriptivo <span className="text-red-600">*</span>
+                <label className="block text-xs font-semibold text-nx-ink mb-1">
+                  Nombre descriptivo <span className="text-red-600 dark:text-red-300">*</span>
                 </label>
                 <input
                   type="text"
@@ -858,15 +858,15 @@ export const PosPromotionsPage: React.FC = () => {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Ej. 3x2 en Gaseosas, 15 % en Lácteos, Mayoreo arroz"
                   maxLength={150}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                   autoFocus
                 />
               </div>
 
               {/* Tipo de promoción (4 tipos de negocio) */}
               <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1.5">
-                  Tipo de promoción <span className="text-red-600">*</span>
+                <label className="block text-xs font-semibold text-nx-ink mb-1.5">
+                  Tipo de promoción <span className="text-red-600 dark:text-red-300">*</span>
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
@@ -874,13 +874,13 @@ export const PosPromotionsPage: React.FC = () => {
                     onClick={() => setType('PERCENT_DISCOUNT')}
                     className={`p-3 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between ${
                       type === 'PERCENT_DISCOUNT'
-                        ? 'border-purple-600 bg-purple-50/60 text-purple-950 font-bold shadow-2xs'
-                        : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                        ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200 font-bold shadow-2xs'
+                        : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
-                    <Percent size={18} className="text-purple-600 mb-1" />
+                    <Percent size={18} className="text-purple-600 dark:text-purple-300 mb-1" />
                     <span>Porcentaje</span>
-                    <span className="text-xs text-gray-500 font-normal">Ej. 15 % en lácteos</span>
+                    <span className="text-xs text-nx-ink-2 font-normal">Ej. 15 % en lácteos</span>
                   </button>
 
                   <button
@@ -888,13 +888,13 @@ export const PosPromotionsPage: React.FC = () => {
                     onClick={() => setType('FIXED_DISCOUNT')}
                     className={`p-3 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between ${
                       type === 'FIXED_DISCOUNT'
-                        ? 'border-purple-600 bg-purple-50/60 text-purple-950 font-bold shadow-2xs'
-                        : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                        ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200 font-bold shadow-2xs'
+                        : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
-                    <CurrencyDollar size={18} className="text-purple-600 mb-1" />
+                    <CurrencyDollar size={18} className="text-purple-600 dark:text-purple-300 mb-1" />
                     <span>Monto fijo</span>
-                    <span className="text-xs text-gray-500 font-normal">Ej. C$ 10 menos</span>
+                    <span className="text-xs text-nx-ink-2 font-normal">Ej. C$ 10 menos</span>
                   </button>
 
                   <button
@@ -902,13 +902,13 @@ export const PosPromotionsPage: React.FC = () => {
                     onClick={() => setType('BUY_N_PAY_M')}
                     className={`p-3 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between ${
                       type === 'BUY_N_PAY_M'
-                        ? 'border-purple-600 bg-purple-50/60 text-purple-950 font-bold shadow-2xs'
-                        : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                        ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200 font-bold shadow-2xs'
+                        : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
-                    <Stack size={18} className="text-purple-600 mb-1" />
+                    <Stack size={18} className="text-purple-600 dark:text-purple-300 mb-1" />
                     <span>NxM (Lleva/Paga)</span>
-                    <span className="text-xs text-gray-500 font-normal">Ej. 3x2 o 2x1</span>
+                    <span className="text-xs text-nx-ink-2 font-normal">Ej. 3x2 o 2x1</span>
                   </button>
 
                   <button
@@ -916,23 +916,23 @@ export const PosPromotionsPage: React.FC = () => {
                     onClick={() => setType('QTY_PRICE_TIER')}
                     className={`p-3 rounded-xl border text-left text-xs transition-colors flex flex-col justify-between ${
                       type === 'QTY_PRICE_TIER'
-                        ? 'border-purple-600 bg-purple-50/60 text-purple-950 font-bold shadow-2xs'
-                        : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-700'
+                        ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 text-purple-950 dark:text-purple-200 font-bold shadow-2xs'
+                        : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
-                    <TrendUp size={18} className="text-purple-600 mb-1" />
+                    <TrendUp size={18} className="text-purple-600 dark:text-purple-300 mb-1" />
                     <span>Precio cantidad</span>
-                    <span className="text-xs text-gray-500 font-normal">Ej. desde 6 a C$ 18</span>
+                    <span className="text-xs text-nx-ink-2 font-normal">Ej. desde 6 a C$ 18</span>
                   </button>
                 </div>
               </div>
 
               {/* Parámetros numéricos según tipo */}
-              <div className="p-3.5 rounded-xl bg-gray-50/60 border border-gray-200">
+              <div className="p-3.5 rounded-xl bg-nx-surface-2/60 border border-nx-border-strong">
                 {type === 'PERCENT_DISCOUNT' && (
                   <div className="max-w-xs">
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
-                      Porcentaje de descuento (%) <span className="text-red-600">*</span>
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
+                      Porcentaje de descuento (%) <span className="text-red-600 dark:text-red-300">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -943,9 +943,9 @@ export const PosPromotionsPage: React.FC = () => {
                         value={discountPct}
                         onChange={(e) => setDiscountPct(e.target.value)}
                         placeholder="Ej. 15"
-                        className="w-full h-11 px-3 pr-8 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                        className="w-full h-11 px-3 pr-8 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                       />
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-xs">
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-nx-ink-3 font-bold text-xs">
                         %
                       </span>
                     </div>
@@ -954,8 +954,8 @@ export const PosPromotionsPage: React.FC = () => {
 
                 {type === 'FIXED_DISCOUNT' && (
                   <div className="max-w-xs">
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
-                      Monto a restar por unidad ({currency}) <span className="text-red-600">*</span>
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
+                      Monto a restar por unidad ({currency}) <span className="text-red-600 dark:text-red-300">*</span>
                     </label>
                     <input
                       type="number"
@@ -964,7 +964,7 @@ export const PosPromotionsPage: React.FC = () => {
                       value={discountAmount}
                       onChange={(e) => setDiscountAmount(e.target.value)}
                       placeholder="Ej. 10.00"
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                 )}
@@ -972,8 +972,8 @@ export const PosPromotionsPage: React.FC = () => {
                 {type === 'BUY_N_PAY_M' && (
                   <div className="grid grid-cols-2 gap-3 max-w-sm">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
-                        Lleva (cantidad N) <span className="text-red-600">*</span>
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
+                        Lleva (cantidad N) <span className="text-red-600 dark:text-red-300">*</span>
                       </label>
                       <input
                         type="number"
@@ -982,12 +982,12 @@ export const PosPromotionsPage: React.FC = () => {
                         value={buyQty}
                         onChange={(e) => setBuyQty(e.target.value)}
                         placeholder="Ej. 3"
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                        className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
-                        Paga (cantidad M) <span className="text-red-600">*</span>
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
+                        Paga (cantidad M) <span className="text-red-600 dark:text-red-300">*</span>
                       </label>
                       <input
                         type="number"
@@ -996,7 +996,7 @@ export const PosPromotionsPage: React.FC = () => {
                         value={payQty}
                         onChange={(e) => setPayQty(e.target.value)}
                         placeholder="Ej. 2"
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                        className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                       />
                     </div>
                   </div>
@@ -1005,8 +1005,8 @@ export const PosPromotionsPage: React.FC = () => {
                 {type === 'QTY_PRICE_TIER' && (
                   <div className="grid grid-cols-2 gap-3 max-w-sm">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
-                        Desde cuántas unidades <span className="text-red-600">*</span>
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
+                        Desde cuántas unidades <span className="text-red-600 dark:text-red-300">*</span>
                       </label>
                       <input
                         type="number"
@@ -1015,12 +1015,12 @@ export const PosPromotionsPage: React.FC = () => {
                         value={minQty}
                         onChange={(e) => setMinQty(e.target.value)}
                         placeholder="Ej. 6"
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                        className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
-                        Precio unitario ({currency}) <span className="text-red-600">*</span>
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
+                        Precio unitario ({currency}) <span className="text-red-600 dark:text-red-300">*</span>
                       </label>
                       <input
                         type="number"
@@ -1029,7 +1029,7 @@ export const PosPromotionsPage: React.FC = () => {
                         value={tierUnitPrice}
                         onChange={(e) => setTierUnitPrice(e.target.value)}
                         placeholder="Ej. 18.00"
-                        className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                        className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                       />
                     </div>
                   </div>
@@ -1038,8 +1038,8 @@ export const PosPromotionsPage: React.FC = () => {
 
               {/* Alcance: Productos vs Categorías */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-gray-800">
-                  Alcance del descuento <span className="text-red-600">*</span>
+                <label className="block text-xs font-semibold text-nx-ink">
+                  Alcance del descuento <span className="text-red-600 dark:text-red-300">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <button
@@ -1048,7 +1048,7 @@ export const PosPromotionsPage: React.FC = () => {
                     className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                       scope === 'PRODUCT'
                         ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
-                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                     }`}
                   >
                     Por productos específicos
@@ -1059,7 +1059,7 @@ export const PosPromotionsPage: React.FC = () => {
                     className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                       scope === 'CATEGORY'
                         ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
-                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                     }`}
                   >
                     Por categorías completas
@@ -1068,13 +1068,13 @@ export const PosPromotionsPage: React.FC = () => {
 
                 {/* Selector con buscador de Productos */}
                 {scope === 'PRODUCT' && (
-                  <div className="border border-gray-200 rounded-xl p-3 bg-gray-50/50 space-y-2">
+                  <div className="border border-nx-border-strong rounded-xl p-3 bg-nx-surface-2/50 space-y-2">
                     <input
                       type="text"
                       value={targetSearch}
                       onChange={(e) => setTargetSearch(e.target.value)}
                       placeholder="Buscar producto para agregar..."
-                      className="w-full h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-9 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
 
                     <div className="max-h-40 overflow-y-auto space-y-1">
@@ -1087,7 +1087,7 @@ export const PosPromotionsPage: React.FC = () => {
                           return (
                             <label
                               key={pr.id}
-                              className="flex items-center justify-between p-2 rounded-lg hover:bg-white cursor-pointer text-xs"
+                              className="flex items-center justify-between p-2 rounded-lg hover:bg-nx-surface cursor-pointer text-xs"
                             >
                               <div className="flex items-center gap-2">
                                 <input
@@ -1102,16 +1102,16 @@ export const PosPromotionsPage: React.FC = () => {
                                       );
                                     }
                                   }}
-                                  className="w-4 h-4 text-purple-600 rounded border-gray-300"
+                                  className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
                                 />
-                                <span className="font-semibold text-gray-900">{pr.name}</span>
+                                <span className="font-semibold text-nx-ink">{pr.name}</span>
                               </div>
-                              <span className="text-gray-500">{formatCurrency(pr.price, currency)}</span>
+                              <span className="text-nx-ink-2">{formatCurrency(pr.price, currency)}</span>
                             </label>
                           );
                         })}
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       {selectedProductIds.length} producto(s) seleccionado(s).
                     </p>
                   </div>
@@ -1119,14 +1119,14 @@ export const PosPromotionsPage: React.FC = () => {
 
                 {/* Selector con buscador de Categorías */}
                 {scope === 'CATEGORY' && (
-                  <div className="border border-gray-200 rounded-xl p-3 bg-gray-50/50 space-y-2">
+                  <div className="border border-nx-border-strong rounded-xl p-3 bg-nx-surface-2/50 space-y-2">
                     <div className="max-h-40 overflow-y-auto space-y-1">
                       {categories.map((cat) => {
                         const isSelected = selectedCategoryIds.includes(cat.id);
                         return (
                           <label
                             key={cat.id}
-                            className="flex items-center gap-2 p-2 rounded-lg hover:bg-white cursor-pointer text-xs"
+                            className="flex items-center gap-2 p-2 rounded-lg hover:bg-nx-surface cursor-pointer text-xs"
                           >
                             <input
                               type="checkbox"
@@ -1140,14 +1140,14 @@ export const PosPromotionsPage: React.FC = () => {
                                   );
                                 }
                               }}
-                              className="w-4 h-4 text-purple-600 rounded border-gray-300"
+                              className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
                             />
-                            <span className="font-semibold text-gray-900">{cat.name}</span>
+                            <span className="font-semibold text-nx-ink">{cat.name}</span>
                           </label>
                         );
                       })}
                     </div>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       {selectedCategoryIds.length} categoría(s) seleccionada(s).
                     </p>
                   </div>
@@ -1155,9 +1155,9 @@ export const PosPromotionsPage: React.FC = () => {
               </div>
 
               {/* Días de la semana y Horario */}
-              <div className="space-y-3 pt-2 border-t border-gray-100">
+              <div className="space-y-3 pt-2 border-t border-nx-border">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+                  <label className="block text-xs font-semibold text-nx-ink mb-1.5">
                     Días en que aplica (dejá vacío para todos los días)
                   </label>
                   <div className="grid grid-cols-7 gap-1.5">
@@ -1171,7 +1171,7 @@ export const PosPromotionsPage: React.FC = () => {
                           className={`min-h-[36px] rounded-lg text-xs font-semibold border transition-colors ${
                             isSelected
                               ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
-                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                              : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                           }`}
                         >
                           {dayName}
@@ -1183,57 +1183,57 @@ export const PosPromotionsPage: React.FC = () => {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Hora inicio (opcional)
                     </label>
                     <input
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Hora fin (opcional)
                     </label>
                     <input
                       type="time"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Fecha desde (opcional)
                     </label>
                     <input
                       type="date"
                       value={startsAt}
                       onChange={(e) => setStartsAt(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Fecha hasta (opcional)
                     </label>
                     <input
                       type="date"
                       value={endsAt}
                       onChange={(e) => setEndsAt(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-2">
                   <div className="w-1/2">
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Prioridad (número mayor gana)
                     </label>
                     <input
@@ -1241,7 +1241,7 @@ export const PosPromotionsPage: React.FC = () => {
                       step="1"
                       value={priority}
                       onChange={(e) => setPriority(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
 
@@ -1250,30 +1250,30 @@ export const PosPromotionsPage: React.FC = () => {
                       type="checkbox"
                       checked={isActive}
                       onChange={(e) => setIsActive(e.target.checked)}
-                      className="w-4 h-4 text-purple-600 rounded border-gray-300"
+                      className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
                     />
-                    <span className="text-xs font-semibold text-gray-800">Promoción activa</span>
+                    <span className="text-xs font-semibold text-nx-ink">Promoción activa</span>
                   </label>
                 </div>
               </div>
 
               {/* Vista previa en lenguaje natural antes de guardar */}
-              <div className="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 space-y-1">
-                <span className="text-xs font-bold text-purple-900 block">
+              <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 space-y-1">
+                <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">
                   Resumen de la promoción:
                 </span>
-                <p className="text-xs font-semibold text-purple-950 leading-relaxed">
+                <p className="text-xs font-semibold text-purple-950 dark:text-purple-200 leading-relaxed">
                   "{livePreviewSummary}"
                 </p>
               </div>
 
               {/* Footer con botones */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   disabled={isSubmitting}
-                  className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors"
+                  className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors"
                 >
                   Cancelar
                 </button>
@@ -1294,26 +1294,26 @@ export const PosPromotionsPage: React.FC = () => {
       {/* Modal aviso de desactivación cuando PROMOTION_IN_USE */}
       {inUsePromoToDeactivate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 p-5 space-y-4">
+          <div className="w-full max-w-md bg-nx-surface rounded-2xl shadow-xl overflow-hidden border border-nx-border-strong p-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 flex items-center justify-center font-bold">
                 <WarningCircle size={22} />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Promoción con historial</h3>
-                <p className="text-xs text-gray-500">Ya se usó en comprobantes de venta</p>
+                <h3 className="text-sm font-bold text-nx-ink">Promoción con historial</h3>
+                <p className="text-xs text-nx-ink-2">Ya se usó en comprobantes de venta</p>
               </div>
             </div>
 
-            <p className="text-xs text-gray-700 leading-relaxed">
+            <p className="text-xs text-nx-ink-2 leading-relaxed">
               La promoción <strong>"{inUsePromoToDeactivate.name}"</strong> ya se aplicó en ventas anteriores y no se puede borrar para preservar la información de esas ventas. ¿Querés desactivarla para que no se aplique a nuevas ventas?
             </p>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setInUsePromoToDeactivate(null)}
-                className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors"
+                className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors"
               >
                 Cancelar
               </button>

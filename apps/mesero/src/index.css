@@ -28,6 +28,16 @@ html.dark body {
   color: rgb(var(--nx-ink));
 }
 
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
 /* Touch optimization for mobile waitstaff */
 button, a, input, select, textarea {
   touch-action: manipulation;

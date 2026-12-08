@@ -15,7 +15,7 @@
           var saved = localStorage.getItem('nexol-theme');
           var isDark =
             saved === 'dark' ||
-            ((saved === 'system' || saved === 'auto') &&
+            (saved !== 'light' &&
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (saved === 'dark' || saved === 'light') {

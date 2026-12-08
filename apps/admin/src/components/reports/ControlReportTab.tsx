@@ -31,10 +31,10 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
       <div className="space-y-4 animate-pulse">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-28 bg-white rounded-2xl border border-gray-100 shadow-2xs" />
+            <div key={i} className="h-28 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs" />
           ))}
         </div>
-        <div className="h-72 bg-white rounded-2xl border border-gray-100 shadow-2xs" />
+        <div className="h-72 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs" />
       </div>
     );
   }
@@ -50,7 +50,7 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
   const renderSelfApprovedBadge = (isSelfApproved?: boolean) => {
     if (!isSelfApproved) return null;
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800/60">
         <ShieldWarning size={11} weight="fill" />
         Autoaprobada
       </span>
@@ -64,94 +64,94 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
         {/* Ventas Anuladas */}
         <div
           onClick={() => setActiveSection(activeSection === 'voids' ? 'all' : 'voids')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
+          className={`p-4 bg-nx-surface rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
             activeSection === 'voids'
-              ? 'border-gray-900 ring-1 ring-gray-900'
-              : 'border-gray-200/80 hover:border-gray-300'
+              ? 'border-nx-ink ring-1 ring-nx-ink'
+              : 'border-nx-border hover:border-nx-border-strong'
           }`}
         >
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-xs font-semibold text-gray-700">Ventas anuladas</span>
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${voidCount > 0 ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-500'}`}>
+          <div className="flex items-center justify-between text-nx-ink-2">
+            <span className="text-xs font-semibold text-nx-ink-2">Ventas anuladas</span>
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${voidCount > 0 ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300' : 'bg-nx-surface-2 text-nx-ink-2'}`}>
               <Prohibit size={16} weight="bold" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-gray-900 tracking-tight">
+          <div className="text-2xl font-bold text-nx-ink tracking-tight">
             {voidCount}
           </div>
-          <div className="text-[11px] text-gray-400">
-            Total: <span className="font-semibold text-gray-800">{formatCurrency(controlData?.voidedSales.totalAmount || 0)}</span>
+          <div className="text-xs text-nx-ink-3">
+            Total: <span className="font-semibold text-nx-ink">{formatCurrency(controlData?.voidedSales.totalAmount || 0)}</span>
           </div>
         </div>
 
         {/* Devoluciones */}
         <div
           onClick={() => setActiveSection(activeSection === 'returns' ? 'all' : 'returns')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
+          className={`p-4 bg-nx-surface rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
             activeSection === 'returns'
-              ? 'border-gray-900 ring-1 ring-gray-900'
-              : 'border-gray-200/80 hover:border-gray-300'
+              ? 'border-nx-ink ring-1 ring-nx-ink'
+              : 'border-nx-border hover:border-nx-border-strong'
           }`}
         >
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-xs font-semibold text-gray-700">Devoluciones</span>
-            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${returnCount > 0 ? 'bg-amber-50 text-amber-600' : 'bg-gray-100 text-gray-500'}`}>
+          <div className="flex items-center justify-between text-nx-ink-2">
+            <span className="text-xs font-semibold text-nx-ink-2">Devoluciones</span>
+            <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${returnCount > 0 ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300' : 'bg-nx-surface-2 text-nx-ink-2'}`}>
               <ArrowUUpLeft size={16} weight="bold" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-gray-900 tracking-tight">
+          <div className="text-2xl font-bold text-nx-ink tracking-tight">
             {returnCount}
           </div>
-          <div className="text-[11px] text-gray-400">
-            Reembolsado: <span className="font-semibold text-gray-800">{formatCurrency(controlData?.returns.totalAmount || 0)}</span>
+          <div className="text-xs text-nx-ink-3">
+            Reembolsado: <span className="font-semibold text-nx-ink">{formatCurrency(controlData?.returns.totalAmount || 0)}</span>
           </div>
         </div>
 
         {/* Descuentos Otorgados */}
         <div
           onClick={() => setActiveSection(activeSection === 'discounts' ? 'all' : 'discounts')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
+          className={`p-4 bg-nx-surface rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
             activeSection === 'discounts'
-              ? 'border-gray-900 ring-1 ring-gray-900'
-              : 'border-gray-200/80 hover:border-gray-300'
+              ? 'border-nx-ink ring-1 ring-nx-ink'
+              : 'border-nx-border hover:border-nx-border-strong'
           }`}
         >
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-xs font-semibold text-gray-700">Descuentos</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+          <div className="flex items-center justify-between text-nx-ink-2">
+            <span className="text-xs font-semibold text-nx-ink-2">Descuentos</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 flex items-center justify-center">
               <Percent size={16} weight="bold" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-gray-900 tracking-tight">
+          <div className="text-2xl font-bold text-nx-ink tracking-tight">
             {discountCount}
           </div>
-          <div className="text-[11px] text-gray-400">
-            Rebajado: <span className="font-semibold text-gray-800">{formatCurrency(controlData?.discounts.totalAmount || 0)}</span>
+          <div className="text-xs text-nx-ink-3">
+            Rebajado: <span className="font-semibold text-nx-ink">{formatCurrency(controlData?.discounts.totalAmount || 0)}</span>
           </div>
         </div>
 
         {/* Diferencias en Cierres de Caja */}
         <div
           onClick={() => setActiveSection(activeSection === 'cash' ? 'all' : 'cash')}
-          className={`p-4 bg-white rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
+          className={`p-4 bg-nx-surface rounded-2xl border transition-all cursor-pointer shadow-2xs space-y-1.5 ${
             activeSection === 'cash'
-              ? 'border-gray-900 ring-1 ring-gray-900'
-              : 'border-gray-200/80 hover:border-gray-300'
+              ? 'border-nx-ink ring-1 ring-nx-ink'
+              : 'border-nx-border hover:border-nx-border-strong'
           }`}
         >
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-xs font-semibold text-gray-700">Diferencias de caja</span>
-            <div className="w-7 h-7 rounded-lg bg-gray-100 text-gray-700 flex items-center justify-center">
+          <div className="flex items-center justify-between text-nx-ink-2">
+            <span className="text-xs font-semibold text-nx-ink-2">Diferencias de caja</span>
+            <div className="w-7 h-7 rounded-lg bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center">
               <CashRegister size={16} weight="bold" />
             </div>
           </div>
           <div
             className={`text-2xl font-bold tracking-tight ${
               diffAmount < 0
-                ? 'text-red-600'
+                ? 'text-red-600 dark:text-red-300'
                 : diffAmount > 0
-                ? 'text-amber-600'
-                : 'text-emerald-600'
+                ? 'text-amber-600 dark:text-amber-300'
+                : 'text-emerald-600 dark:text-emerald-300'
             }`}
           >
             {diffAmount > 0
@@ -160,7 +160,7 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
               ? `-${formatCurrency(Math.abs(diffAmount))}`
               : 'C$ 0.00'}
           </div>
-          <div className="text-[11px] text-gray-400 truncate">
+          <div className="text-xs text-nx-ink-3 truncate">
             {controlData?.cashDiscrepancies.shortageCount || 0} faltantes · {controlData?.cashDiscrepancies.overageCount || 0} sobrantes
           </div>
         </div>
@@ -168,12 +168,12 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
 
       {/* Si todo el período no tiene novedades */}
       {isCleanPeriod ? (
-        <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-10 max-w-xl mx-auto text-center space-y-3">
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+        <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-10 max-w-xl mx-auto text-center space-y-3">
+          <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 rounded-full flex items-center justify-center mx-auto">
             <ShieldCheck size={28} weight="duotone" />
           </div>
-          <h3 className="text-sm font-bold text-gray-900">Sin novedades en este período</h3>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto leading-relaxed">
+          <h3 className="text-sm font-bold text-nx-ink">Sin novedades en este período</h3>
+          <p className="text-xs text-nx-ink-2 max-w-sm mx-auto leading-relaxed">
             No se han registrado ventas anuladas, devoluciones, descuentos excesivos ni descuadres en
             los cierres de caja durante el período seleccionado.
           </p>
@@ -182,7 +182,7 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
         <div className="space-y-4">
           {/* Selector de sub-sección / Eventos */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-            <span className="text-gray-400 text-[11px] font-medium shrink-0">Filtrar:</span>
+            <span className="text-nx-ink-3 text-xs font-medium shrink-0">Filtrar:</span>
             {[
               { id: 'all', label: 'Todos los eventos' },
               { id: 'voids', label: `Anulaciones (${voidCount})` },
@@ -196,8 +196,8 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                 onClick={() => setActiveSection(f.id as any)}
                 className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer shrink-0 ${
                   activeSection === f.id
-                    ? 'bg-gray-900 text-white shadow-2xs'
-                    : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                    : 'bg-nx-surface border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
                 }`}
               >
                 {f.label}
@@ -207,25 +207,25 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
 
           {/* 1. Ventas Anuladas Recientes */}
           {(activeSection === 'all' || activeSection === 'voids') && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+              <div className="p-4 border-b border-nx-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Prohibit size={16} className="text-red-500" weight="bold" />
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Ventas Anuladas
                   </h3>
                 </div>
-                <span className="text-[11px] text-gray-400">{voidCount} registradas</span>
+                <span className="text-xs text-nx-ink-3">{voidCount} registradas</span>
               </div>
 
               {!controlData?.voidedSales.recent || controlData.voidedSales.recent.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
+                <div className="p-6 text-center text-xs text-nx-ink-3">
                   No hay ventas anuladas en este período.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-400 text-[11px]">
+                    <thead className="bg-nx-surface-2/50 border-b border-nx-border text-nx-ink-3 text-xs">
                       <tr>
                         <th className="py-2.5 px-4 font-semibold">Comprobante</th>
                         <th className="py-2.5 px-4 font-semibold">Fecha (Managua)</th>
@@ -243,23 +243,23 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                           (Boolean(s.voidedBy?.id) && s.voidedBy?.id === s.approvedBy?.id);
 
                         return (
-                          <tr key={s.id} className="hover:bg-gray-50/70 transition-colors">
-                            <td className="py-2.5 px-4 font-mono font-bold text-gray-900">
+                          <tr key={s.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                            <td className="py-2.5 px-4 font-mono font-bold text-nx-ink">
                               {s.invoiceNumber}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-600 whitespace-nowrap">
+                            <td className="py-2.5 px-4 text-nx-ink-2 whitespace-nowrap">
                               {formatManaguaDateTime(s.voidedAt || s.createdAt)}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-bold text-red-600">
+                            <td className="py-2.5 px-4 text-right font-bold text-red-600 dark:text-red-300">
                               {formatCurrency(s.total)}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-800 font-medium">
+                            <td className="py-2.5 px-4 text-nx-ink font-medium">
                               {s.cashier?.name || s.voidedBy?.name || '—'}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-800 font-medium">
+                            <td className="py-2.5 px-4 text-nx-ink font-medium">
                               {s.approvedBy?.name || '—'}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-500 italic max-w-xs truncate">
+                            <td className="py-2.5 px-4 text-nx-ink-2 italic max-w-xs truncate">
                               {s.voidReason || 'Sin motivo'}
                             </td>
                             <td className="py-2.5 px-4 text-center">
@@ -277,25 +277,25 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
 
           {/* 2. Devoluciones Recientes */}
           {(activeSection === 'all' || activeSection === 'returns') && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+              <div className="p-4 border-b border-nx-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ArrowUUpLeft size={16} className="text-amber-500" weight="bold" />
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Devoluciones Recientes
                   </h3>
                 </div>
-                <span className="text-[11px] text-gray-400">{returnCount} registradas</span>
+                <span className="text-xs text-nx-ink-3">{returnCount} registradas</span>
               </div>
 
               {!controlData?.returns.recent || controlData.returns.recent.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
+                <div className="p-6 text-center text-xs text-nx-ink-3">
                   No hay devoluciones registradas en este período.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-400 text-[11px]">
+                    <thead className="bg-nx-surface-2/50 border-b border-nx-border text-nx-ink-3 text-xs">
                       <tr>
                         <th className="py-2.5 px-4 font-semibold">Devolución #</th>
                         <th className="py-2.5 px-4 font-semibold">Fecha (Managua)</th>
@@ -314,24 +314,24 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                           (Boolean(r.createdBy?.id) && r.createdBy?.id === r.approvedBy?.id);
 
                         return (
-                          <tr key={r.id} className="hover:bg-gray-50/70 transition-colors">
-                            <td className="py-2.5 px-4 font-mono font-bold text-gray-900">
+                          <tr key={r.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                            <td className="py-2.5 px-4 font-mono font-bold text-nx-ink">
                               {r.returnNumber}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-600 whitespace-nowrap">
+                            <td className="py-2.5 px-4 text-nx-ink-2 whitespace-nowrap">
                               {formatManaguaDateTime(r.createdAt)}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-bold text-amber-600">
+                            <td className="py-2.5 px-4 text-right font-bold text-amber-600 dark:text-amber-300">
                               {formatCurrency(r.refundAmount)}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-600">{r.refundMethod}</td>
-                            <td className="py-2.5 px-4 text-gray-800 font-medium">
+                            <td className="py-2.5 px-4 text-nx-ink-2">{r.refundMethod}</td>
+                            <td className="py-2.5 px-4 text-nx-ink font-medium">
                               {r.createdBy?.name || '—'}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-800 font-medium">
+                            <td className="py-2.5 px-4 text-nx-ink font-medium">
                               {r.approvedBy?.name || '—'}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-500 italic max-w-xs truncate">
+                            <td className="py-2.5 px-4 text-nx-ink-2 italic max-w-xs truncate">
                               {r.reason}
                             </td>
                             <td className="py-2.5 px-4 text-center">
@@ -349,25 +349,25 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
 
           {/* 3. Descuentos Otorgados */}
           {(activeSection === 'all' || activeSection === 'discounts') && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+              <div className="p-4 border-b border-nx-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Percent size={16} className="text-blue-500" weight="bold" />
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Descuentos Otorgados
                   </h3>
                 </div>
-                <span className="text-[11px] text-gray-400">{discountCount} ventas con rebaja</span>
+                <span className="text-xs text-nx-ink-3">{discountCount} ventas con rebaja</span>
               </div>
 
               {!controlData?.discounts.recent || controlData.discounts.recent.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
+                <div className="p-6 text-center text-xs text-nx-ink-3">
                   No se aplicaron descuentos en este período.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-400 text-[11px]">
+                    <thead className="bg-nx-surface-2/50 border-b border-nx-border text-nx-ink-3 text-xs">
                       <tr>
                         <th className="py-2.5 px-4 font-semibold">Comprobante</th>
                         <th className="py-2.5 px-4 font-semibold">Fecha (Managua)</th>
@@ -379,23 +379,23 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                     </thead>
                     <tbody className="divide-y divide-gray-50">
                       {controlData.discounts.recent.map((d) => (
-                        <tr key={d.id} className="hover:bg-gray-50/70 transition-colors">
-                          <td className="py-2.5 px-4 font-mono font-bold text-gray-900">
+                        <tr key={d.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                          <td className="py-2.5 px-4 font-mono font-bold text-nx-ink">
                             {d.invoiceNumber}
                           </td>
-                          <td className="py-2.5 px-4 text-gray-600 whitespace-nowrap">
+                          <td className="py-2.5 px-4 text-nx-ink-2 whitespace-nowrap">
                             {formatManaguaDateTime(d.createdAt)}
                           </td>
-                          <td className="py-2.5 px-4 text-right text-gray-600">
+                          <td className="py-2.5 px-4 text-right text-nx-ink-2">
                             {formatCurrency(d.subtotal)}
                           </td>
-                          <td className="py-2.5 px-4 text-right font-bold text-blue-600">
+                          <td className="py-2.5 px-4 text-right font-bold text-blue-600 dark:text-blue-300">
                             {formatCurrency(d.discountAmount)}
                           </td>
-                          <td className="py-2.5 px-4 text-right font-bold text-gray-900">
+                          <td className="py-2.5 px-4 text-right font-bold text-nx-ink">
                             {formatCurrency(d.total)}
                           </td>
-                          <td className="py-2.5 px-4 text-gray-800 font-medium">
+                          <td className="py-2.5 px-4 text-nx-ink font-medium">
                             {d.cashier?.name || '—'}
                           </td>
                         </tr>
@@ -409,27 +409,27 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
 
           {/* 4. Cierres de Caja y Discrepancias */}
           {(activeSection === 'all' || activeSection === 'cash') && (
-            <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+              <div className="p-4 border-b border-nx-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <CashRegister size={16} className="text-gray-700" weight="bold" />
-                  <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                  <CashRegister size={16} className="text-nx-ink-2" weight="bold" />
+                  <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Cierres de Caja y Arqueos
                   </h3>
                 </div>
-                <span className="text-[11px] text-gray-400">
+                <span className="text-xs text-nx-ink-3">
                   {controlData?.cashDiscrepancies.closedRegistersCount || 0} turnos cerrados
                 </span>
               </div>
 
               {!controlData?.cashDiscrepancies.recent || controlData.cashDiscrepancies.recent.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-400">
+                <div className="p-6 text-center text-xs text-nx-ink-3">
                   No hay cierres de turno en este período.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
-                    <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-400 text-[11px]">
+                    <thead className="bg-nx-surface-2/50 border-b border-nx-border text-nx-ink-3 text-xs">
                       <tr>
                         <th className="py-2.5 px-4 font-semibold">Cajero</th>
                         <th className="py-2.5 px-4 font-semibold">Cierre (Managua)</th>
@@ -445,24 +445,24 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                         const isShort = reg.difference < 0;
 
                         return (
-                          <tr key={reg.id} className="hover:bg-gray-50/70 transition-colors">
-                            <td className="py-2.5 px-4 font-bold text-gray-900">{reg.cashier.name}</td>
-                            <td className="py-2.5 px-4 text-gray-600 whitespace-nowrap">
+                          <tr key={reg.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                            <td className="py-2.5 px-4 font-bold text-nx-ink">{reg.cashier.name}</td>
+                            <td className="py-2.5 px-4 text-nx-ink-2 whitespace-nowrap">
                               {formatManaguaDateTime(reg.closedAt)}
                             </td>
-                            <td className="py-2.5 px-4 text-right text-gray-600">
+                            <td className="py-2.5 px-4 text-right text-nx-ink-2">
                               {formatCurrency(reg.expectedCash)}
                             </td>
-                            <td className="py-2.5 px-4 text-right text-gray-900 font-bold">
+                            <td className="py-2.5 px-4 text-right text-nx-ink font-bold">
                               {formatCurrency(reg.closingCash)}
                             </td>
                             <td className="py-2.5 px-4 text-right">
                               {hasDiff ? (
                                 <span
-                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
                                     isShort
-                                      ? 'bg-red-50 text-red-700 border border-red-200'
-                                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                      ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60'
+                                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60'
                                   }`}
                                 >
                                   {isShort
@@ -470,13 +470,13 @@ export const ControlReportTab: React.FC<ControlReportTabProps> = ({
                                     : `Sobrante: +${formatCurrency(reg.difference)}`}
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-emerald-700 text-[11px] font-bold">
+                                <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                                   <CheckCircle size={13} weight="bold" />
                                   <span>Cuadrada</span>
                                 </span>
                               )}
                             </td>
-                            <td className="py-2.5 px-4 text-gray-500 italic max-w-xs truncate">
+                            <td className="py-2.5 px-4 text-nx-ink-2 italic max-w-xs truncate">
                               {reg.notes || '—'}
                             </td>
                           </tr>

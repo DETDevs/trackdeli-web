@@ -89,21 +89,21 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-scale-in">
+      <div className="bg-nx-surface rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-scale-in">
         {/* Header */}
-        <div className="px-6 py-4.5 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-6 py-4.5 border-b border-nx-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 flex items-center justify-center">
               <Receipt size={18} weight="bold" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-gray-900">Registrar Nuevo Gasto</h3>
-              <p className="text-xs text-gray-500">Gastos operativos y administrativos</p>
+              <h3 className="font-bold text-sm text-nx-ink">Registrar Nuevo Gasto</h3>
+              <p className="text-xs text-nx-ink-2">Gastos operativos y administrativos</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="p-1 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
           >
             <X size={18} />
           </button>
@@ -114,21 +114,21 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
           {/* Categoría */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-gray-700">Categoría *</label>
+              <label className="block text-xs font-semibold text-nx-ink-2">Categoría *</label>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   onOpenManageCategories();
                 }}
-                className="text-[11px] font-bold text-gray-700 hover:text-black flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-nx-ink-2 hover:text-nx-ink flex items-center gap-1 cursor-pointer"
               >
                 <Tag size={12} />
                 <span>Gestionar</span>
               </button>
             </div>
             {categories.length === 0 ? (
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-800 space-y-1.5">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-200 space-y-1.5">
                 <p>No tienes categorías de gastos creadas aún.</p>
                 <button
                   type="button"
@@ -136,7 +136,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
                     onClose();
                     onOpenManageCategories();
                   }}
-                  className="px-2.5 py-1 bg-amber-600 text-white rounded-lg font-bold text-[11px] inline-flex items-center gap-1"
+                  className="px-2.5 py-1 bg-amber-600 text-white rounded-lg font-bold text-xs inline-flex items-center gap-1"
                 >
                   <Plus size={12} weight="bold" />
                   <span>Crear primera categoría</span>
@@ -147,7 +147,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 required
-                className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -161,9 +161,9 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
           {/* Monto y Fecha en 2 columnas */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Monto *</label>
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">Monto *</label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-nx-ink-3">
                   {currency === 'USD' ? '$' : 'C$'}
                 </span>
                 <input
@@ -177,26 +177,26 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
                   }}
                   placeholder="0.00"
                   required
-                  className="w-full h-10 pl-8 pr-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 pl-8 pr-2.5 rounded-xl border border-nx-border-strong text-xs font-bold text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">Fecha *</label>
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">Fecha *</label>
               <input
                 type="date"
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
                 required
-                className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
           </div>
 
           {/* Descripción */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
               Descripción del gasto *
             </label>
             <input
@@ -208,20 +208,20 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
               }}
               placeholder="Ej: Pago de alquiler del local, luz eléctrica..."
               required
-              className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
             />
           </div>
 
           {/* Método de pago y Comprobante */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                 Método de pago *
               </label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs font-medium text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -232,7 +232,7 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                 No. Comprobante / Ref
               </label>
               <input
@@ -240,31 +240,31 @@ export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({
                 value={receiptNumber}
                 onChange={(e) => setReceiptNumber(e.target.value)}
                 placeholder="Ej: REC-00912"
-                className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
           </div>
 
           {/* Advertencia / Guía contra doble conteo */}
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 text-[11px] text-gray-500 leading-relaxed">
+          <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border text-xs text-nx-ink-2 leading-relaxed">
             💡 <strong>Regla operativa:</strong> Las compras de mercadería no son gastos (se computan como costo de venta) y los abonos a proveedores tampoco son gastos. Registra aquí solo gastos operativos como alquiler, energía, planilla, etc.
           </div>
 
-          {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+          {error && <p className="text-xs font-medium text-rose-600 dark:text-rose-300">{error}</p>}
 
           {/* Footer actions */}
           <div className="pt-2 flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-xl transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={createExpenseMutation.isPending || categories.length === 0}
-              className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold text-white bg-gray-900 hover:bg-black rounded-xl transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4.5 py-2 text-xs font-bold text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 rounded-xl transition-colors disabled:opacity-50"
             >
               {createExpenseMutation.isPending ? (
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />

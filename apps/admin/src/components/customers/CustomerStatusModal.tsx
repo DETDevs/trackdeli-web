@@ -61,45 +61,45 @@ export const CustomerStatusModal: React.FC<CustomerStatusModalProps> = ({
         className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
       />
 
-      <div className="relative w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-gray-100 shadow-2xl overflow-hidden z-10 flex flex-col">
+      <div className="relative w-full max-w-md bg-nx-surface rounded-t-2xl sm:rounded-2xl border border-nx-border shadow-2xl overflow-hidden z-10 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/60">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border bg-nx-surface-2/60">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0">
               <UserMinus size={18} weight="bold" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-gray-900 leading-tight">
+              <h3 className="text-sm font-semibold text-nx-ink leading-tight">
                 Desactivar cliente
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">{customer.name}</p>
+              <p className="text-xs text-nx-ink-2 mt-0.5">{customer.name}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-3.5 text-xs text-gray-600">
+        <div className="p-5 space-y-3.5 text-xs text-nx-ink-2">
           {errorMsg && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 text-xs text-red-800">
-              <WarningCircle size={16} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl flex items-start gap-2 text-xs text-red-800 dark:text-red-200">
+              <WarningCircle size={16} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
-          <p className="leading-relaxed text-gray-700">
-            ¿Querés desactivar a <strong className="text-gray-900">{customer.name}</strong>?
+          <p className="leading-relaxed text-nx-ink-2">
+            ¿Querés desactivar a <strong className="text-nx-ink">{customer.name}</strong>?
           </p>
 
           {hasDebt && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-              <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
               <p className="leading-relaxed font-medium">
                 Tiene un saldo pendiente de{' '}
                 <strong className="font-bold">{formatCurrency(pendingBalance)}</strong>. La deuda se
@@ -108,17 +108,17 @@ export const CustomerStatusModal: React.FC<CustomerStatusModalProps> = ({
             </div>
           )}
 
-          <p className="text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 leading-relaxed">
+          <p className="text-nx-ink-2 bg-nx-surface-2 p-3 rounded-xl border border-nx-border leading-relaxed">
             El cliente <strong>conservará todo su historial</strong> de ventas, créditos y citas,
             pero <strong>no aparecerá en las búsquedas al cobrar</strong> en el punto de venta.
           </p>
 
           {/* Footer */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-nx-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              className="px-4 py-2 border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
             >
               Cancelar
             </button>

@@ -40,12 +40,12 @@ const RootHome: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-4 text-2xl font-black shadow-sm">
+    <div className="min-h-screen bg-nx-bg flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-16 h-16 bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 rounded-2xl flex items-center justify-center mb-4 text-2xl font-black shadow-sm">
         TD
       </div>
-      <h1 className="text-xl font-bold text-gray-900 mb-2">TrackDeli Mesero</h1>
-      <p className="text-sm text-gray-500 max-w-xs mb-6">
+      <h1 className="text-xl font-bold text-nx-ink mb-2">TrackDeli Mesero</h1>
+      <p className="text-sm text-nx-ink-2 max-w-xs mb-6">
         Por favor escaneá el código QR provisto por tu negocio o ingresá con el enlace de tu restaurante (ej. /mesas/nombre-del-restaurante).
       </p>
     </div>

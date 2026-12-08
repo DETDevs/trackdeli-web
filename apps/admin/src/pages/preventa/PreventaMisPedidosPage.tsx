@@ -367,19 +367,19 @@ export const PreventaMisPedidosPage: React.FC = () => {
   const serverOrders = statusFilter === 'PENDING_SYNC' ? [] : ordersData?.items || [];
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
+    <div className="min-h-[100dvh] bg-nx-bg flex flex-col pb-24">
       {/* Encabezado fijo + banner sin conexión */}
       <div className="sticky top-0 z-30 shrink-0">
-        <header className="bg-white border-b border-gray-200 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
+        <header className="bg-nx-surface border-b border-nx-border-strong px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
               <Storefront size={18} weight="bold" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">
+              <p className="text-sm font-semibold text-nx-ink truncate leading-tight">
                 Mis pedidos
               </p>
-              <p className="text-xs text-gray-500 truncate leading-tight mt-0.5">
+              <p className="text-xs text-nx-ink-2 truncate leading-tight mt-0.5">
                 {businessName} · {user?.name || 'Vendedor'}
               </p>
             </div>
@@ -388,7 +388,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <SignOut size={15} />
             <span>Salir</span>
@@ -400,15 +400,15 @@ export const PreventaMisPedidosPage: React.FC = () => {
             role="status"
             className={`px-3.5 py-2.5 border-b text-xs font-medium flex items-center justify-between gap-2.5 ${
               !isOnline
-                ? 'bg-amber-50 border-amber-200 text-amber-900'
-                : 'bg-blue-50 border-blue-200 text-blue-900'
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+                : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-blue-900 dark:text-blue-200'
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
               {!isOnline ? (
-                <WifiSlash size={16} weight="bold" className="text-amber-700 shrink-0" />
+                <WifiSlash size={16} weight="bold" className="text-amber-700 dark:text-amber-300 shrink-0" />
               ) : (
-                <CloudArrowUp size={16} weight="bold" className="text-blue-700 shrink-0" />
+                <CloudArrowUp size={16} weight="bold" className="text-blue-700 dark:text-blue-300 shrink-0" />
               )}
               <span className="leading-snug">
                 {isSyncing ? 'Enviando pedidos pendientes…' : offlineBannerText}
@@ -437,7 +437,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
         />
 
         {/* Filtros de período: Hoy / Esta semana / Todos */}
-        <div className="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+        <div className="grid grid-cols-3 gap-1.5 bg-nx-surface-2 p-1 rounded-xl border border-nx-border">
           {(
             [
               { id: 'TODAY', label: 'Hoy' },
@@ -451,8 +451,8 @@ export const PreventaMisPedidosPage: React.FC = () => {
               onClick={() => setRangeFilter(r.id)}
               className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 rangeFilter === r.id
-                  ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-2xs border border-nx-border'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               {r.label}
@@ -471,8 +471,8 @@ export const PreventaMisPedidosPage: React.FC = () => {
                 onClick={() => setStatusFilter(chip.id)}
                 className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                 }`}
               >
                 {chip.label}
@@ -489,14 +489,14 @@ export const PreventaMisPedidosPage: React.FC = () => {
               return (
                 <div
                   key={qo.clientRequestId}
-                  className={`bg-white rounded-2xl border p-3.5 space-y-2.5 ${
-                    needsReview ? 'border-red-300 bg-red-50/30' : 'border-amber-200'
+                  className={`bg-nx-surface rounded-2xl border p-3.5 space-y-2.5 ${
+                    needsReview ? 'border-red-300 dark:border-red-800/60 bg-red-50/30 dark:bg-red-950/40' : 'border-amber-200 dark:border-amber-800/60'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-gray-900">
+                        <span className="text-sm font-semibold text-nx-ink">
                           {qo.customerName}
                         </span>
                         <span
@@ -512,18 +512,18 @@ export const PreventaMisPedidosPage: React.FC = () => {
                           <span>{needsReview ? 'Revisar' : 'Pendiente de enviar'}</span>
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-nx-ink-2 mt-0.5">
                         Entrega: {formatHumanDateYmd(qo.deliveryDate)} · {qo.items.length}{' '}
                         {qo.items.length === 1 ? 'producto' : 'productos'}
                       </p>
                     </div>
-                    <span className="text-sm font-bold text-gray-900 shrink-0">
+                    <span className="text-sm font-bold text-nx-ink shrink-0">
                       {formatCordobas(qo.total)}
                     </span>
                   </div>
 
                   {needsReview && qo.lastErrorMessage && (
-                    <p className="text-xs font-medium text-red-700">{qo.lastErrorMessage}</p>
+                    <p className="text-xs font-medium text-red-700 dark:text-red-300">{qo.lastErrorMessage}</p>
                   )}
 
                   {needsReview && (
@@ -534,7 +534,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                           setResendError(null);
                           setReviewingQueued(qo);
                         }}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                       >
                         Revisar y ajustar
                       </button>
@@ -547,7 +547,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                             removeQueuedOrder(businessId, userId, qo.clientRequestId),
                           );
                         }}
-                        className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 cursor-pointer"
+                        className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 cursor-pointer"
                       >
                         Quitar
                       </button>
@@ -561,17 +561,17 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
         {/* Pedidos del servidor */}
         {isLoadingOrders && statusFilter !== 'PENDING_SYNC' ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-8 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando tus pedidos…</span>
           </div>
         ) : serverOrders.length === 0 && visibleQueuedOrders.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-2">
-            <div className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-8 text-center space-y-2">
+            <div className="w-11 h-11 rounded-2xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
               <Receipt size={22} />
             </div>
-            <p className="text-sm font-semibold text-gray-900">No hay pedidos en este filtro</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm font-semibold text-nx-ink">No hay pedidos en este filtro</p>
+            <p className="text-xs text-nx-ink-2">
               Los pedidos que levantés desde tu ruta van a aparecer aquí.
             </p>
           </div>
@@ -591,12 +591,12 @@ export const PreventaMisPedidosPage: React.FC = () => {
                     setCancelReason('');
                     setSelectedOrderId(order.id);
                   }}
-                  className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
+                  className="w-full text-left bg-nx-surface rounded-2xl border border-nx-border p-3.5 space-y-2 hover:border-nx-border-strong active:bg-nx-surface-2 transition-colors cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-gray-900">{order.orderNumber}</span>
+                        <span className="text-sm font-bold text-nx-ink">{order.orderNumber}</span>
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${getPreorderStatusTone(
                             order.status,
@@ -605,11 +605,11 @@ export const PreventaMisPedidosPage: React.FC = () => {
                           {formatPreorderStatus(order.status)}
                         </span>
                       </div>
-                      <p className="text-xs font-medium text-gray-700 truncate mt-0.5">
+                      <p className="text-xs font-medium text-nx-ink-2 truncate mt-0.5">
                         {order.customer?.name || 'Cliente'}
                       </p>
                       {hasShortage && (
-                        <p className="text-xs font-medium text-amber-700 mt-0.5">
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
                           Con ajuste de bodega
                         </p>
                       )}
@@ -617,20 +617,20 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
                     <div className="flex items-center gap-1 shrink-0">
                       <div className="text-right">
-                        <span className="block text-sm font-bold text-gray-900">
+                        <span className="block text-sm font-bold text-nx-ink">
                           {formatCordobas(showDeliveredTotal ? order.deliveredTotal : order.total)}
                         </span>
                         {showDeliveredTotal && order.deliveredTotal !== order.total && (
-                          <span className="block text-xs text-gray-500">
+                          <span className="block text-xs text-nx-ink-2">
                             Pedido: {formatCordobas(order.total)}
                           </span>
                         )}
                       </div>
-                      <CaretRight size={16} className="text-gray-400" />
+                      <CaretRight size={16} className="text-nx-ink-3" />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-gray-500 pt-1 border-t border-gray-100">
+                  <div className="flex items-center justify-between text-xs text-nx-ink-2 pt-1 border-t border-nx-border">
                     <span>Entrega: {formatHumanDateYmd(order.deliveryDate)}</span>
                     <span>{formatPaymentCondition(order.paymentCondition)}</span>
                   </div>
@@ -655,11 +655,11 @@ export const PreventaMisPedidosPage: React.FC = () => {
           aria-modal="true"
           aria-label="Detalle del pedido"
         >
-          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-4 py-3.5 border-b border-gray-100 flex items-start justify-between gap-2 shrink-0">
+          <div className="bg-nx-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-nx-border flex items-start justify-between gap-2 shrink-0">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base font-bold text-gray-900">
+                  <h2 className="text-base font-bold text-nx-ink">
                     {orderDetail?.orderNumber || 'Pedido'}
                   </h2>
                   {orderDetail && (
@@ -673,7 +673,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                   )}
                 </div>
                 {orderDetail?.customer?.name && (
-                  <p className="text-xs text-gray-500 truncate mt-0.5">
+                  <p className="text-xs text-nx-ink-2 truncate mt-0.5">
                     {orderDetail.customer.name}
                   </p>
                 )}
@@ -682,7 +682,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedOrderId(null)}
                 aria-label="Cerrar detalle"
-                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-nx-ink-2 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -690,17 +690,17 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               {isLoadingDetail || !orderDetail ? (
-                <div className="p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+                <div className="p-8 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                   <CircleNotch size={18} className="animate-spin" />
                   <span>Cargando detalle…</span>
                 </div>
               ) : (
                 <>
                   {/* Resumen */}
-                  <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3.5 space-y-1.5 text-xs">
+                  <div className="bg-nx-surface-2 rounded-2xl border border-nx-border p-3.5 space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Total del pedido</span>
-                      <span className="text-sm font-bold text-gray-900">
+                      <span className="text-nx-ink-2">Total del pedido</span>
+                      <span className="text-sm font-bold text-nx-ink">
                         {formatCordobas(orderDetail.total)}
                       </span>
                     </div>
@@ -708,38 +708,38 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       orderDetail.status === 'PARTIALLY_DELIVERED') &&
                       orderDetail.deliveredTotal !== null && (
                         <div className="flex justify-between">
-                          <span className="text-emerald-700 font-semibold">Total entregado</span>
-                          <span className="text-sm font-bold text-emerald-800">
+                          <span className="text-emerald-700 dark:text-emerald-300 font-semibold">Total entregado</span>
+                          <span className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
                             {formatCordobas(orderDetail.deliveredTotal)}
                           </span>
                         </div>
                       )}
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Fecha de entrega</span>
-                      <span className="font-semibold text-gray-900">
+                      <span className="text-nx-ink-2">Fecha de entrega</span>
+                      <span className="font-semibold text-nx-ink">
                         {formatHumanDateYmd(orderDetail.deliveryDate)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Condición</span>
-                      <span className="font-semibold text-gray-900">
+                      <span className="text-nx-ink-2">Condición</span>
+                      <span className="font-semibold text-nx-ink">
                         {formatPaymentCondition(orderDetail.paymentCondition)}
                       </span>
                     </div>
                     {orderDetail.notes && (
-                      <div className="pt-1.5 border-t border-gray-200/80 text-gray-700">
+                      <div className="pt-1.5 border-t border-nx-border text-nx-ink-2">
                         <span className="font-semibold">Notas: </span>
                         {orderDetail.notes}
                       </div>
                     )}
                     {orderDetail.cancelReason && (
-                      <div className="pt-1.5 border-t border-gray-200/80 text-red-700">
+                      <div className="pt-1.5 border-t border-nx-border text-red-700 dark:text-red-300">
                         <span className="font-semibold">Motivo de cancelación: </span>
                         {orderDetail.cancelReason}
                       </div>
                     )}
                     {orderDetail.notDeliveredReason && (
-                      <div className="pt-1.5 border-t border-gray-200/80 text-red-700">
+                      <div className="pt-1.5 border-t border-nx-border text-red-700 dark:text-red-300">
                         <span className="font-semibold">No entregado: </span>
                         {formatNotDeliveredReason(orderDetail.notDeliveredReason)}
                       </div>
@@ -748,9 +748,9 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
                   {/* Ajustes de bodega (faltantes) */}
                   {orderDetail.items.some((it) => it.preparedQty < it.orderedQty) && (
-                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5 text-xs text-amber-900">
+                    <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3.5 space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
                       <p className="font-bold flex items-center gap-1.5">
-                        <WarningCircle size={16} weight="fill" className="text-amber-600 shrink-0" />
+                        <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                         <span>Ajustes de bodega</span>
                       </p>
                       <ul className="space-y-1">
@@ -769,10 +769,10 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
                   {/* Líneas */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-gray-700">
+                    <h3 className="text-xs font-semibold text-nx-ink-2">
                       Productos ({orderDetail.items.length})
                     </h3>
-                    <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+                    <div className="bg-nx-surface rounded-2xl border border-nx-border-strong divide-y divide-nx-border">
                       {orderDetail.items.map((it) => {
                         const hasShortage = it.preparedQty < it.orderedQty;
                         const effectiveQty = hasShortage ? it.preparedQty : it.orderedQty;
@@ -782,23 +782,23 @@ export const PreventaMisPedidosPage: React.FC = () => {
                             className="p-3 flex items-start justify-between gap-2 text-xs"
                           >
                             <div className="min-w-0">
-                              <p className="font-semibold text-gray-900">{it.productName}</p>
-                              <p className="text-gray-500 mt-0.5">
+                              <p className="font-semibold text-nx-ink">{it.productName}</p>
+                              <p className="text-nx-ink-2 mt-0.5">
                                 {fmtQty(effectiveQty)} {it.unitName} × {formatCordobas(it.unitPrice)}
                               </p>
                               {hasShortage && (
-                                <p className="text-amber-700 font-medium mt-0.5">
+                                <p className="text-amber-700 dark:text-amber-300 font-medium mt-0.5">
                                   Pediste {fmtQty(it.orderedQty)}, salen {fmtQty(it.preparedQty)}
                                   {it.shortageReason ? ` · ${it.shortageReason}` : ''}
                                 </p>
                               )}
                               {it.deliveredQty !== null && (
-                                <p className="text-emerald-700 font-medium mt-0.5">
+                                <p className="text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                                   Entregado: {fmtQty(it.deliveredQty)} {it.unitName}
                                 </p>
                               )}
                             </div>
-                            <span className="font-bold text-gray-900 shrink-0">
+                            <span className="font-bold text-nx-ink shrink-0">
                               {formatCordobas(it.lineTotal)}
                             </span>
                           </div>
@@ -810,19 +810,19 @@ export const PreventaMisPedidosPage: React.FC = () => {
                   {/* Historial de eventos */}
                   {orderDetail.events && orderDetail.events.length > 0 && (
                     <div className="space-y-2">
-                      <h3 className="text-xs font-semibold text-gray-700">Historial</h3>
-                      <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3 space-y-2.5">
+                      <h3 className="text-xs font-semibold text-nx-ink-2">Historial</h3>
+                      <div className="bg-nx-surface-2 rounded-2xl border border-nx-border p-3 space-y-2.5">
                         {orderDetail.events.map((ev) => (
                           <div key={ev.id} className="text-xs space-y-0.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-gray-900">
+                              <span className="font-semibold text-nx-ink">
                                 {formatPreorderStatus(ev.toStatus)}
                               </span>
-                              <span className="text-gray-500">
+                              <span className="text-nx-ink-2">
                                 {formatVisitTime(ev.createdAt)}
                               </span>
                             </div>
-                            <p className="text-gray-600">
+                            <p className="text-nx-ink-2">
                               {ev.note || 'Actualización'} · {ev.actorName}
                             </p>
                           </div>
@@ -837,7 +837,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleShareWhatsApp(orderDetail)}
-                        className="min-h-[44px] px-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                        className="min-h-[44px] px-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
                       >
                         <WhatsappLogo size={17} weight="fill" />
                         <span>WhatsApp</span>
@@ -845,7 +845,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSharePdf(orderDetail)}
-                        className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white text-gray-900 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                        className="min-h-[44px] px-2 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
                       >
                         <ShareNetwork size={17} weight="bold" />
                         <span>Compartir PDF</span>
@@ -853,7 +853,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPreviewOrder(orderDetail)}
-                        className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white text-gray-900 text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
+                        className="min-h-[44px] px-2 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink text-xs font-semibold inline-flex flex-col items-center justify-center gap-0.5 py-2 cursor-pointer"
                       >
                         <FilePdf size={17} />
                         <span>Ver PDF</span>
@@ -870,7 +870,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                           setSelectedOrderId(null);
                           navigate(`/preventa/pedido/nuevo?editOrderId=${orderDetail.id}`);
                         }}
-                        className="min-h-[48px] px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="min-h-[48px] px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <PencilSimple size={16} weight="bold" />
                         <span>Editar</span>
@@ -879,7 +879,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsCancelPromptOpen(true)}
-                        className="min-h-[48px] px-3 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="min-h-[48px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Prohibit size={16} weight="bold" />
                         <span>Cancelar pedido</span>
@@ -890,9 +890,9 @@ export const PreventaMisPedidosPage: React.FC = () => {
                   {orderDetail.status === 'RAISED' && isCancelPromptOpen && (
                     <form
                       onSubmit={handleConfirmCancel}
-                      className="p-3.5 rounded-2xl bg-red-50 border border-red-200 space-y-3"
+                      className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 space-y-3"
                     >
-                      <p className="text-xs font-semibold text-red-900">
+                      <p className="text-xs font-semibold text-red-900 dark:text-red-200">
                         ¿Por qué cancelás {orderDetail.orderNumber}?
                       </p>
                       <textarea
@@ -901,13 +901,13 @@ export const PreventaMisPedidosPage: React.FC = () => {
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}
                         placeholder="Ej.: El cliente pidió anularlo…"
-                        className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 resize-none"
+                        className="w-full px-3 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 resize-none"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setIsCancelPromptOpen(false)}
-                          className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 cursor-pointer"
                         >
                           Volver
                         </button>

@@ -162,44 +162,44 @@ export const ClientsPage = () => {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 leading-tight">Afiliados y Comercios Asociados</h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <h2 className="text-xl font-semibold text-nx-ink leading-tight">Afiliados y Comercios Asociados</h2>
+          <p className="text-xs text-nx-ink-2 mt-1">
             Negocios y comercios afiliados que solicitan envíos a través de tu empresa de repartidores.
           </p>
         </div>
 
         <button
           onClick={handleOpenCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-lg text-xs font-semibold shadow-xs transition-colors cursor-pointer"
         >
           <Plus size={16} weight="bold" />
           <span>Agregar afiliado</span>
         </button>
       </div>
 
-      <div className="flex items-center gap-3 bg-white p-3.5 rounded-xl border border-gray-100 shadow-2xs">
-        <MagnifyingGlass size={18} className="text-gray-400 shrink-0 ml-1" />
+      <div className="flex items-center gap-3 bg-nx-surface p-3.5 rounded-xl border border-nx-border shadow-2xs">
+        <MagnifyingGlass size={18} className="text-nx-ink-3 shrink-0 ml-1" />
         <input
           type="text"
           placeholder="Buscar por nombre, teléfono o dirección..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-transparent text-xs sm:text-sm text-gray-900 placeholder:text-gray-400 outline-none"
+          className="w-full bg-transparent text-xs sm:text-sm text-nx-ink placeholder:text-nx-ink-3 outline-none"
         />
         {searchTerm && (
           <button
             onClick={() => setSearchTerm('')}
-            className="text-xs text-gray-400 hover:text-gray-600 px-2 cursor-pointer"
+            className="text-xs text-nx-ink-3 hover:text-nx-ink px-2 cursor-pointer"
           >
             Limpiar
           </button>
         )}
       </div>
 
-      <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-2xs overflow-hidden">
+      <div className="hidden md:block bg-nx-surface rounded-xl border border-nx-border shadow-2xs overflow-hidden">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-100 text-[11px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50/50">
+            <tr className="border-b border-nx-border text-xs font-semibold text-nx-ink-3 uppercase tracking-wider bg-nx-surface-2/50">
               <th className="py-3.5 px-5">Negocio Afiliado</th>
               <th className="py-3.5 px-4">Teléfono</th>
               <th className="py-3.5 px-4">Dirección / Recogida</th>
@@ -207,35 +207,35 @@ export const ClientsPage = () => {
               <th className="py-3.5 px-5 text-right">Acciones</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-50 text-xs text-gray-600">
+          <tbody className="divide-y divide-gray-50 text-xs text-nx-ink-2">
             {isLoading ? (
               <tr>
-                <td colSpan={5} className="py-12 text-center text-gray-400">
-                  <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-gray-300" />
+                <td colSpan={5} className="py-12 text-center text-nx-ink-3">
+                  <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-nx-ink-3" />
                   Cargando afiliados y comercios...
                 </td>
               </tr>
             ) : filteredClients.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-12 text-center text-gray-400 space-y-1">
-                  <Buildings size={32} className="mx-auto text-gray-300 mb-2" />
-                  <p className="font-medium text-gray-700">No hay negocios afiliados registrados</p>
-                  <p className="text-[11px] text-gray-400">
+                <td colSpan={5} className="py-12 text-center text-nx-ink-3 space-y-1">
+                  <Buildings size={32} className="mx-auto text-nx-ink-3 mb-2" />
+                  <p className="font-medium text-nx-ink-2">No hay negocios afiliados registrados</p>
+                  <p className="text-xs text-nx-ink-3">
                     {searchTerm ? 'No se encontraron resultados para la búsqueda' : 'Haz clic en "Agregar afiliado" para registrar el primero'}
                   </p>
                 </td>
               </tr>
             ) : (
               filteredClients.map((client) => (
-                <tr key={client.id} className="hover:bg-gray-50/60 transition-colors">
+                <tr key={client.id} className="hover:bg-nx-surface-2/60 transition-colors">
                   <td className="py-3.5 px-5">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-gray-100 text-gray-700 flex items-center justify-center font-bold text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center font-bold text-xs shrink-0">
                         <Buildings size={16} />
                       </div>
                       <div>
-                        <p className="font-semibold text-gray-900 leading-tight">{client.name}</p>
-                        <span className="text-[11px] text-gray-400">
+                        <p className="font-semibold text-nx-ink leading-tight">{client.name}</p>
+                        <span className="text-xs text-nx-ink-3">
                           {client._count?.orders ? `${client._count.orders} pedidos` : 'Sin pedidos'}
                         </span>
                       </div>
@@ -244,36 +244,36 @@ export const ClientsPage = () => {
 
                   <td className="py-3.5 px-4">
                     {client.phone ? (
-                      <span className="flex items-center gap-1.5 text-gray-700 font-mono text-[11px]">
-                        <Phone size={12} className="text-gray-400 shrink-0" />
+                      <span className="flex items-center gap-1.5 text-nx-ink-2 font-mono text-xs">
+                        <Phone size={12} className="text-nx-ink-3 shrink-0" />
                         {client.phone}
                       </span>
                     ) : (
-                      <span className="text-gray-300 italic text-[11px]">Sin teléfono</span>
+                      <span className="text-nx-ink-3 italic text-xs">Sin teléfono</span>
                     )}
                   </td>
 
                   <td className="py-3.5 px-4 max-w-xs truncate">
                     {client.address ? (
-                      <span className="flex items-center gap-1.5 text-gray-700 truncate" title={client.address}>
-                        <MapPin size={13} className="text-gray-400 shrink-0" />
+                      <span className="flex items-center gap-1.5 text-nx-ink-2 truncate" title={client.address}>
+                        <MapPin size={13} className="text-nx-ink-3 shrink-0" />
                         <span className="truncate">{client.address}</span>
                       </span>
                     ) : (
-                      <span className="text-gray-300 italic text-[11px]">Sin dirección</span>
+                      <span className="text-nx-ink-3 italic text-xs">Sin dirección</span>
                     )}
                   </td>
 
                   <td className="py-3.5 px-4 text-center">
                     <button
                       onClick={() => handleToggleActive(client)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                         client.isActive
-                          ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                          : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60'
+                          : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-border'
                       }`}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${client.isActive ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${client.isActive ? 'bg-emerald-500' : 'bg-nx-ink-3'}`} />
                       <span>{client.isActive ? 'Activo' : 'Inactivo'}</span>
                     </button>
                   </td>
@@ -282,14 +282,14 @@ export const ClientsPage = () => {
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => handleOpenEdit(client)}
-                        className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
                         title="Editar cliente"
                       >
                         <PencilSimple size={15} />
                       </button>
                       <button
                         onClick={() => handleDelete(client)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition-colors cursor-pointer"
                         title="Eliminar cliente"
                       >
                         <Trash size={15} />
@@ -305,26 +305,26 @@ export const ClientsPage = () => {
 
       <div className="md:hidden space-y-3">
         {isLoading ? (
-          <div className="py-12 text-center text-gray-400">
-            <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-gray-300" />
+          <div className="py-12 text-center text-nx-ink-3">
+            <CircleNotch size={24} className="animate-spin mx-auto mb-2 text-nx-ink-3" />
             Cargando clientes...
           </div>
         ) : filteredClients.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-gray-400 space-y-1">
-            <p className="font-medium text-gray-600">No se encontraron clientes</p>
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-8 text-center text-nx-ink-3 space-y-1">
+            <p className="font-medium text-nx-ink-2">No se encontraron clientes</p>
             <p className="text-xs">Agrega clientes asociados para agilizar tus envíos.</p>
           </div>
         ) : (
           filteredClients.map((client) => (
-            <div key={client.id} className="bg-white border border-gray-100 rounded-xl p-4 shadow-2xs space-y-3">
+            <div key={client.id} className="bg-nx-surface border border-nx-border rounded-xl p-4 shadow-2xs space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-gray-100 text-gray-700 flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center font-bold text-xs shrink-0">
                     <Buildings size={16} />
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900 text-sm">{client.name}</p>
-                    <span className="text-[11px] text-gray-400">
+                    <p className="font-semibold text-nx-ink text-sm">{client.name}</p>
+                    <span className="text-xs text-nx-ink-3">
                       {client._count?.orders ? `${client._count.orders} pedidos` : 'Sin pedidos'}
                     </span>
                   </div>
@@ -332,40 +332,40 @@ export const ClientsPage = () => {
 
                 <button
                   onClick={() => handleToggleActive(client)}
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                    client.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${
+                    client.isActive ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-nx-surface-2 text-nx-ink-2'
                   }`}
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${client.isActive ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${client.isActive ? 'bg-emerald-500' : 'bg-nx-ink-3'}`} />
                   <span>{client.isActive ? 'Activo' : 'Inactivo'}</span>
                 </button>
               </div>
 
               {client.phone && (
-                <p className="text-xs text-gray-600 flex items-center gap-1.5 font-mono">
-                  <Phone size={13} className="text-gray-400 shrink-0" />
+                <p className="text-xs text-nx-ink-2 flex items-center gap-1.5 font-mono">
+                  <Phone size={13} className="text-nx-ink-3 shrink-0" />
                   <span>{client.phone}</span>
                 </p>
               )}
 
               {client.address && (
-                <p className="text-xs text-gray-500 flex items-start gap-1.5 pt-1">
-                  <MapPin size={13} className="text-gray-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-nx-ink-2 flex items-start gap-1.5 pt-1">
+                  <MapPin size={13} className="text-nx-ink-3 shrink-0 mt-0.5" />
                   <span className="truncate">{client.address}</span>
                 </p>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
                 <button
                   onClick={() => handleOpenEdit(client)}
-                  className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border-strong rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <PencilSimple size={13} />
                   <span>Editar</span>
                 </button>
                 <button
                   onClick={() => handleDelete(client)}
-                  className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-nx-ink-3 hover:text-red-600 rounded-lg transition-colors cursor-pointer"
                   title="Eliminar"
                 >
                   <Trash size={15} />
@@ -383,19 +383,19 @@ export const ClientsPage = () => {
             className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
           />
 
-          <div className="relative w-full max-w-xl bg-white rounded-t-2xl sm:rounded-2xl border border-gray-100 shadow-2xl overflow-hidden z-10 max-h-[94vh] sm:max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/60">
+          <div className="relative w-full max-w-xl bg-nx-surface rounded-t-2xl sm:rounded-2xl border border-nx-border shadow-2xl overflow-hidden z-10 max-h-[94vh] sm:max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-nx-border bg-nx-surface-2/60">
               <div>
-                <h3 className="text-sm sm:text-base font-semibold text-gray-900 leading-tight">
+                <h3 className="text-sm sm:text-base font-semibold text-nx-ink leading-tight">
                   {editingClient ? 'Editar Afiliado' : 'Nuevo Afiliado / Negocio Asociado'}
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   {editingClient ? 'Modifica los datos del negocio afiliado' : 'Registra un comercio asociado para asignarle envíos'}
                 </p>
               </div>
               <button
                 onClick={handleCloseModal}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -403,7 +403,7 @@ export const ClientsPage = () => {
 
             <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 uppercase tracking-wider mb-1">
                   Nombre del Negocio *
                 </label>
                 <input
@@ -412,12 +412,12 @@ export const ClientsPage = () => {
                   placeholder="Ej. Pollos El Buen Sabor"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-gray-900 outline-none transition-colors"
+                  className="w-full bg-nx-surface border border-nx-border-strong rounded-lg px-3 py-2 text-sm focus:border-nx-ink outline-none transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 uppercase tracking-wider mb-1">
                   Teléfono / WhatsApp
                 </label>
                 <input
@@ -425,23 +425,23 @@ export const ClientsPage = () => {
                   placeholder="Ej. 88998877"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-gray-900 outline-none transition-colors"
+                  className="w-full bg-nx-surface border border-nx-border-strong rounded-lg px-3 py-2 text-sm focus:border-nx-ink outline-none transition-colors"
                 />
               </div>
 
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                  <label className="text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
                     Dirección / Punto de Recogida
                   </label>
-                  <div className="flex items-center bg-gray-100 p-0.5 rounded-lg">
+                  <div className="flex items-center bg-nx-surface-2 p-0.5 rounded-lg">
                     <button
                       type="button"
                       onClick={() => setLocationMode('text')}
                       className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                         locationMode === 'text'
-                          ? 'bg-white text-gray-900 shadow-2xs'
-                          : 'text-gray-500 hover:text-gray-700'
+                          ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                          : 'text-nx-ink-2 hover:text-nx-ink'
                       }`}
                     >
                       <Keyboard size={13} />
@@ -452,8 +452,8 @@ export const ClientsPage = () => {
                       onClick={() => setLocationMode('map')}
                       className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                         locationMode === 'map'
-                          ? 'bg-white text-gray-900 shadow-2xs'
-                          : 'text-gray-500 hover:text-gray-700'
+                          ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                          : 'text-nx-ink-2 hover:text-nx-ink'
                       }`}
                     >
                       <MapTrifold size={13} />
@@ -464,7 +464,7 @@ export const ClientsPage = () => {
 
                 {locationMode === 'map' ? (
                   <div className="space-y-2">
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       Arrastrá el pin o buscá la dirección para fijar la ubicación exacta del local del cliente.
                     </p>
                     <PinPicker
@@ -479,12 +479,12 @@ export const ClientsPage = () => {
                       }}
                     />
                     {(latitude && longitude) || address ? (
-                      <div className="text-[11px] text-gray-600 bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5 flex items-center gap-2">
-                        <MapPin size={14} className="text-emerald-600 shrink-0" weight="fill" />
+                      <div className="text-xs text-nx-ink-2 bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60 rounded-lg p-2.5 flex items-center gap-2">
+                        <MapPin size={14} className="text-emerald-600 dark:text-emerald-300 shrink-0" weight="fill" />
                         <span className="truncate flex-1 font-medium">
                           {address || `Coordenadas: ${latitude?.toFixed(5)}, ${longitude?.toFixed(5)}`}
                         </span>
-                        <span className="text-[10px] text-emerald-700 font-semibold shrink-0 flex items-center gap-1">
+                        <span className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold shrink-0 flex items-center gap-1">
                           <Check size={12} weight="bold" /> Guardado
                         </span>
                       </div>
@@ -495,7 +495,7 @@ export const ClientsPage = () => {
                     placeholder="Ej. De la iglesia 2 cuadras al norte, frente al parque"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm focus:border-gray-900 outline-none transition-colors h-20 resize-none"
+                    className="w-full bg-nx-surface border border-nx-border-strong rounded-lg px-3 py-2 text-sm focus:border-nx-ink outline-none transition-colors h-20 resize-none"
                   />
                 )}
               </div>
@@ -506,25 +506,25 @@ export const ClientsPage = () => {
                   id="client-active"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900 cursor-pointer"
+                  className="h-4 w-4 rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink cursor-pointer"
                 />
-                <label htmlFor="client-active" className="text-xs font-medium text-gray-700 cursor-pointer">
+                <label htmlFor="client-active" className="text-xs font-medium text-nx-ink-2 cursor-pointer">
                   Negocio activo (disponible en el selector de pedidos)
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={createMutation.isPending || updateMutation.isPending}
-                  className="px-5 py-2 text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 rounded-lg transition-colors flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 text-xs font-semibold text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 rounded-lg transition-colors flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
                 >
                   {(createMutation.isPending || updateMutation.isPending) && (
                     <CircleNotch size={14} className="animate-spin" />

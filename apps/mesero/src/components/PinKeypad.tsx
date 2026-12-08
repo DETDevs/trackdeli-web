@@ -78,8 +78,8 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
                 isError
                   ? 'bg-rose-500 border-2 border-rose-600 scale-110'
                   : filled
-                  ? 'bg-gray-900 border-2 border-gray-900 scale-110 shadow-xs'
-                  : 'bg-white border-2 border-gray-300'
+                  ? 'bg-nx-ink border-2 border-nx-ink scale-110 shadow-xs'
+                  : 'bg-nx-surface border-2 border-nx-border-strong'
               }`}
             />
           );
@@ -94,7 +94,7 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
             type="button"
             disabled={disabled}
             onClick={() => handleDigit(digit)}
-            className="h-16 rounded-2xl bg-white hover:bg-gray-50 active:bg-gray-200 border border-gray-200 text-2xl font-bold text-gray-900 shadow-xs flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50"
+            className="h-16 rounded-2xl bg-nx-surface hover:bg-nx-surface-2 active:bg-nx-border border border-nx-border text-2xl font-bold text-nx-ink shadow-xs flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50"
           >
             {digit}
           </button>
@@ -105,7 +105,7 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
           type="button"
           disabled={disabled || value.length === 0}
           onClick={handleClear}
-          className="h-16 rounded-2xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-xs font-bold uppercase tracking-wider text-gray-600 flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-30"
+          className="h-16 rounded-2xl bg-nx-surface-2 hover:bg-nx-border active:bg-nx-border-strong text-xs font-bold uppercase tracking-wider text-nx-ink-2 flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-30"
         >
           Borrar
         </button>
@@ -114,7 +114,7 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
           type="button"
           disabled={disabled}
           onClick={() => handleDigit('0')}
-          className="h-16 rounded-2xl bg-white hover:bg-gray-50 active:bg-gray-200 border border-gray-200 text-2xl font-bold text-gray-900 shadow-xs flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50"
+          className="h-16 rounded-2xl bg-nx-surface hover:bg-nx-surface-2 active:bg-nx-border border border-nx-border text-2xl font-bold text-nx-ink shadow-xs flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50"
         >
           0
         </button>
@@ -123,7 +123,7 @@ export const PinKeypad: React.FC<PinKeypadProps> = ({
           type="button"
           disabled={disabled || value.length === 0}
           onClick={handleBackspace}
-          className="h-16 rounded-2xl bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-30"
+          className="h-16 rounded-2xl bg-nx-surface-2 hover:bg-nx-border active:bg-nx-border-strong text-nx-ink-2 flex items-center justify-center transition-transform active:scale-95 cursor-pointer touch-manipulation disabled:opacity-30"
           title="Retroceso"
         >
           <Backspace size={24} weight="bold" />

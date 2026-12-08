@@ -41,16 +41,16 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
   return (
     <section
       aria-label="Mi resumen"
-      className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-3 shadow-2xs"
+      className="bg-nx-surface rounded-2xl border border-nx-border-strong p-3.5 space-y-3 shadow-2xs"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
             <ChartBar size={16} weight="bold" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-gray-900 leading-tight">Mi resumen</h2>
-            <p className="text-xs text-gray-500">
+            <h2 className="text-sm font-bold text-nx-ink leading-tight">Mi resumen</h2>
+            <p className="text-xs text-nx-ink-2">
               {range.from === range.to ? range.from : `${range.from} al ${range.to}`}
             </p>
           </div>
@@ -58,7 +58,7 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
       </div>
 
       {/* Selector Hoy / Esta semana / Este mes */}
-      <div className="grid grid-cols-3 gap-1 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+      <div className="grid grid-cols-3 gap-1 bg-nx-surface-2 p-1 rounded-xl border border-nx-border">
         {SUMMARY_PERIODS.map((p) => (
           <button
             key={p.id}
@@ -66,8 +66,8 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
             onClick={() => setPeriod(p.id)}
             className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               period === p.id
-                ? 'bg-gray-900 text-white shadow-2xs'
-                : 'text-gray-700 hover:text-gray-900'
+                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                : 'text-nx-ink-2 hover:text-nx-ink'
             }`}
           >
             {p.label}
@@ -76,31 +76,31 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
       </div>
 
       {!isOnline ? (
-        <p className="text-xs text-gray-500 py-1">
+        <p className="text-xs text-nx-ink-2 py-1">
           Conectate a internet para ver tu resumen actualizado.
         </p>
       ) : isLoading ? (
-        <div className="py-4 flex items-center justify-center gap-2 text-xs text-gray-500">
+        <div className="py-4 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
           <CircleNotch size={16} className="animate-spin" />
           <span>Cargando resumen…</span>
         </div>
       ) : isError || !data ? (
-        <p className="text-xs text-gray-500 py-1">
+        <p className="text-xs text-nx-ink-2 py-1">
           No se pudo cargar tu resumen en este momento.
         </p>
       ) : (
         <div className="space-y-3">
           {/* Pedidos levantados y entregado */}
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-gray-50 border border-gray-200/70 p-2.5">
-              <p className="text-xs text-gray-500">Levantado ({data.ordersRaised})</p>
-              <p className="text-sm font-bold text-gray-900 font-mono mt-0.5">
+            <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-2.5">
+              <p className="text-xs text-nx-ink-2">Levantado ({data.ordersRaised})</p>
+              <p className="text-sm font-bold text-nx-ink font-mono mt-0.5">
                 {formatCordobas(data.raisedAmount)}
               </p>
             </div>
-            <div className="rounded-xl bg-emerald-50/70 border border-emerald-200/70 p-2.5">
-              <p className="text-xs text-emerald-700">Entregado</p>
-              <p className="text-sm font-bold text-emerald-900 font-mono mt-0.5">
+            <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60 p-2.5">
+              <p className="text-xs text-emerald-700 dark:text-emerald-300">Entregado</p>
+              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">
                 {formatCordobas(data.deliveredNetAmount)}
               </p>
             </div>
@@ -109,12 +109,12 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
           {/* Efectividad */}
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-600 font-medium">Efectividad</span>
-              <span className="font-bold text-gray-900 font-mono">
+              <span className="text-nx-ink-2 font-medium">Efectividad</span>
+              <span className="font-bold text-nx-ink font-mono">
                 {effectivenessPct.toFixed(1)}%
               </span>
             </div>
-            <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-nx-surface-2 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-600 rounded-full transition-all"
                 style={{ width: `${Math.min(100, Math.max(0, effectivenessPct))}%` }}
@@ -123,22 +123,22 @@ export const SellerMySummaryCard: React.FC<SellerMySummaryCardProps> = ({
           </div>
 
           {/* Visitas */}
-          <div className="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100 text-center">
-            <div className="rounded-xl bg-emerald-50/50 py-2 px-1.5">
-              <p className="text-xs text-emerald-700 font-medium">Con pedido</p>
-              <p className="text-sm font-bold text-emerald-900 font-mono mt-0.5">
+          <div className="grid grid-cols-3 gap-2 pt-1 border-t border-nx-border text-center">
+            <div className="rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 py-2 px-1.5">
+              <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">Con pedido</p>
+              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200 font-mono mt-0.5">
                 {data.visits.visitedWithOrder}
               </p>
             </div>
-            <div className="rounded-xl bg-gray-50 py-2 px-1.5">
-              <p className="text-xs text-gray-600 font-medium">Sin pedido</p>
-              <p className="text-sm font-bold text-gray-900 font-mono mt-0.5">
+            <div className="rounded-xl bg-nx-surface-2 py-2 px-1.5">
+              <p className="text-xs text-nx-ink-2 font-medium">Sin pedido</p>
+              <p className="text-sm font-bold text-nx-ink font-mono mt-0.5">
                 {data.visits.visitedNoOrder}
               </p>
             </div>
-            <div className="rounded-xl bg-amber-50/70 py-2 px-1.5">
-              <p className="text-xs text-amber-800 font-medium">No visitados</p>
-              <p className="text-sm font-bold text-amber-900 font-mono mt-0.5">
+            <div className="rounded-xl bg-amber-50/70 dark:bg-amber-950/40 py-2 px-1.5">
+              <p className="text-xs text-amber-800 dark:text-amber-200 font-medium">No visitados</p>
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200 font-mono mt-0.5">
                 {data.visits.notVisited}
               </p>
             </div>

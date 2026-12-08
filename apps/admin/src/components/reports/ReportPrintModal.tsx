@@ -133,22 +133,22 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="report-print-modal-title"
-        className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-nx-surface rounded-2xl shadow-2xl border border-nx-border-strong w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-white">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border bg-nx-surface">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shadow-xs">
               <Printer size={18} weight="bold" />
             </div>
             <div>
               <h2
                 id="report-print-modal-title"
-                className="text-sm sm:text-base font-bold text-gray-900 tracking-tight"
+                className="text-sm sm:text-base font-bold text-nx-ink tracking-tight"
               >
                 Imprimir reporte
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {document?.title
                   ? `${document.title} · Hoja carta (PDF)`
                   : "Vista previa de hoja carta"}
@@ -159,7 +159,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
             title="Cerrar modal"
           >
             <X size={18} weight="bold" />
@@ -168,43 +168,43 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
 
         {/* Controles personalizados (ej. modo Hoja de ruta y título) */}
         {headerContent && (
-          <div className="px-5 py-3 bg-white border-b border-gray-100">
+          <div className="px-5 py-3 bg-nx-surface border-b border-nx-border">
             {headerContent}
           </div>
         )}
 
         {/* Barra de opciones y avisos */}
-        <div className="px-5 py-2.5 bg-gray-50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="px-5 py-2.5 bg-nx-surface-2 border-b border-nx-border flex flex-wrap items-center justify-between gap-2 text-xs">
           {/* Opciones configurables del reporte */}
           <div className="flex items-center gap-4 flex-wrap">
             {options.map((opt) => (
               <label
                 key={opt.id}
-                className="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none hover:text-gray-900"
+                className="flex items-center gap-2 text-xs font-medium text-nx-ink-2 cursor-pointer select-none hover:text-nx-ink"
               >
                 <input
                   type="checkbox"
                   checked={opt.checked}
                   onChange={(e) => opt.onChange(e.target.checked)}
                   disabled={isPreparing}
-                  className="rounded border-gray-300 text-gray-900 focus:ring-gray-900 w-4 h-4 cursor-pointer"
+                  className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink w-4 h-4 cursor-pointer"
                 />
                 <span>{opt.label}</span>
               </label>
             ))}
           </div>
 
-          <div className="text-xs text-gray-600 font-mono">
+          <div className="text-xs text-nx-ink-2 font-mono">
             {rowCount} {rowCount === 1 ? "fila" : "filas"} en el filtro
           </div>
         </div>
 
         {/* Aviso de más de 150 filas */}
         {isLargeDocument && (
-          <div className="px-5 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+          <div className="px-5 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2">
             <WarningCircle
               size={16}
-              className="text-amber-600 shrink-0"
+              className="text-amber-600 dark:text-amber-300 shrink-0"
               weight="fill"
             />
             <span>
@@ -219,21 +219,21 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
           <div
             className={`px-5 py-2 text-xs flex items-center gap-2 border-b ${
               feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                : "bg-red-50 text-red-800 border-red-200"
+                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60"
+                : "bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60"
             }`}
           >
             {feedback.type === "success" ? (
               <CheckCircle
                 size={15}
                 weight="fill"
-                className="text-emerald-600 shrink-0"
+                className="text-emerald-600 dark:text-emerald-300 shrink-0"
               />
             ) : (
               <WarningCircle
                 size={15}
                 weight="fill"
-                className="text-red-600 shrink-0"
+                className="text-red-600 dark:text-red-300 shrink-0"
               />
             )}
             <span className="font-medium">{feedback.message}</span>
@@ -241,16 +241,16 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
         )}
 
         {/* Área de Vista Previa (Hoja Carta) */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-gray-100/80 flex justify-center">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-nx-surface-2/80 flex justify-center">
           {isPreparing ? (
             <div className="m-auto text-center space-y-2 py-16">
-              <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-medium text-gray-600">
+              <div className="w-8 h-8 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-xs font-medium text-nx-ink-2">
                 Preparando reporte...
               </p>
             </div>
           ) : !document ? (
-            <div className="m-auto text-center py-16 text-xs text-gray-400">
+            <div className="m-auto text-center py-16 text-xs text-nx-ink-3">
               No hay documento para previsualizar.
             </div>
           ) : (
@@ -269,17 +269,17 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
         </div>
 
         {/* Footer con botones de acción */}
-        <div className="px-5 py-3.5 bg-white border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="text-[11px] text-gray-500 truncate max-w-sm hidden sm:block">
+        <div className="px-5 py-3.5 bg-nx-surface border-t border-nx-border flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-xs text-nx-ink-2 truncate max-w-sm hidden sm:block">
             Archivo sugerido:{" "}
-            <span className="font-mono text-gray-700">{suggestedPdfName}</span>
+            <span className="font-mono text-nx-ink-2">{suggestedPdfName}</span>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs cursor-pointer"
             >
               Cancelar
             </button>
@@ -288,7 +288,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
               type="button"
               onClick={handleSavePdf}
               disabled={isSavingPdf || isPreparing || !document}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Guardar archivo PDF"
             >
               {isSavingPdf ? (

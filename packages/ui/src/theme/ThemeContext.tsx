@@ -13,7 +13,7 @@ export interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: 'light',
+  theme: 'system',
   setTheme: () => {},
   resolvedTheme: 'light',
 });
@@ -24,7 +24,7 @@ export interface ThemeProviderProps extends UseThemeOptions {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   children,
-  defaultPreference = 'light',
+  defaultPreference = 'system',
 }) => {
   const value = useTheme({ defaultPreference });
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

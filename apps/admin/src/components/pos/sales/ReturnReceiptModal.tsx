@@ -101,41 +101,46 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
           </div>
         )}
 
-        {/* Content */}
+        {/* Content (hoja de comprobante siempre en blanco) */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
-          <div className="p-4 rounded-2xl bg-nx-surface-2 border border-nx-border space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-nx-ink-3">Total reembolsado</span>
-              <span className="text-lg font-bold text-nx-ink font-mono">
-                {formatCurrency(returnData.refundAmount)}
-              </span>
+          <div
+            data-print-light="true"
+            className="paper-surface p-4 rounded-2xl bg-white border border-gray-200 space-y-3 text-gray-900 shadow-xs"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-gray-500">Total reembolsado</span>
+                <span className="text-lg font-bold text-gray-900 font-mono">
+                  {formatCurrency(returnData.refundAmount)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-gray-700 pt-1 border-t border-gray-200">
+                <span>Método: <strong>{returnData.refundMethod}</strong></span>
+                <span>Comprobante: <strong>#{returnData.invoiceNumber}</strong></span>
+              </div>
+              {returnData.reason && (
+                <p className="text-xs text-gray-600 pt-1">
+                  Motivo: {returnData.reason}
+                </p>
+              )}
             </div>
-            <div className="flex items-center justify-between text-xs text-nx-ink-2 pt-1 border-t border-nx-border-strong">
-              <span>Método: <strong>{returnData.refundMethod}</strong></span>
-              <span>Factura: <strong>#{returnData.invoiceNumber}</strong></span>
-            </div>
-            {returnData.reason && (
-              <p className="text-xs text-nx-ink-2 pt-1">
-                Motivo: {returnData.reason}
-              </p>
-            )}
-          </div>
 
-          {/* Lista de productos devueltos */}
-          <div className="space-y-1.5">
-            <h4 className="font-bold text-xs text-nx-ink">Artículos devueltos</h4>
-            <div className="divide-y divide-nx-border rounded-xl border border-nx-border overflow-hidden bg-nx-surface">
-              {returnData.items.map((it, idx) => (
-                <div key={idx} className="p-2.5 flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-nx-ink">{it.productName}</p>
-                    <p className="text-xs text-nx-ink-3">Cantidad devuelta: {it.quantity}</p>
+            {/* Lista de productos devueltos */}
+            <div className="space-y-1.5 pt-2 border-t border-gray-200">
+              <h4 className="font-bold text-xs text-gray-900">Artículos devueltos</h4>
+              <div className="divide-y divide-gray-100 rounded-xl border border-gray-200 overflow-hidden bg-white">
+                {returnData.items.map((it, idx) => (
+                  <div key={idx} className="p-2.5 flex items-center justify-between">
+                    <div>
+                      <p className="font-semibold text-gray-900">{it.productName}</p>
+                      <p className="text-xs text-gray-500">Cantidad devuelta: {it.quantity}</p>
+                    </div>
+                    <span className="font-mono font-bold text-gray-900">
+                      {formatCurrency(it.refundAmount)}
+                    </span>
                   </div>
-                  <span className="font-mono font-bold text-nx-ink">
-                    {formatCurrency(it.refundAmount)}
-                  </span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>

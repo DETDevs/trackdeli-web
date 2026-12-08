@@ -366,13 +366,13 @@ export const PosLabelsPage: React.FC = () => {
         <div className="space-y-1">
           <Link
             to="/pos/inventory"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors"
           >
             <ArrowLeft size={14} weight="bold" />
             <span>Volver al catálogo</span>
           </Link>
-          <h1 className="text-xl font-bold text-gray-900 tracking-tight">Imprimir etiquetas</h1>
-          <p className="text-xs text-gray-500">
+          <h1 className="text-xl font-bold text-nx-ink tracking-tight">Imprimir etiquetas</h1>
+          <p className="text-xs text-nx-ink-2">
             Elegí los productos y variantes, definí cuántas copias necesitás e imprimí en tu
             impresora térmica o guardá como PDF.
           </p>
@@ -383,12 +383,12 @@ export const PosLabelsPage: React.FC = () => {
             type="button"
             onClick={handleDownloadPdf}
             disabled={printableItems.length === 0 || isExportingPdf}
-            className="min-h-[42px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="min-h-[42px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {isExportingPdf ? (
               <CircleNotch size={16} className="animate-spin" />
             ) : (
-              <FilePdf size={16} weight="bold" className="text-rose-600" />
+              <FilePdf size={16} weight="bold" className="text-rose-600 dark:text-rose-300" />
             )}
             <span>Guardar como PDF</span>
           </button>
@@ -408,14 +408,14 @@ export const PosLabelsPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800">
-          <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200">
+          <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">{error}</p>
             <button
               type="button"
               onClick={loadData}
-              className="mt-1 font-bold underline hover:text-red-900 cursor-pointer"
+              className="mt-1 font-bold underline hover:text-red-900 dark:hover:text-red-200 cursor-pointer"
             >
               Reintentar
             </button>
@@ -425,51 +425,51 @@ export const PosLabelsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Columna izquierda: buscador y selector de productos/variantes */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-gray-100 space-y-3">
+        <div className="lg:col-span-7 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-nx-border space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
               <div className="relative flex-1">
                 <MagnifyingGlass
                   size={16}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
                 />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscá por nombre, variante, código de barras o SKU..."
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 placeholder:text-gray-400 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-purple-600"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600"
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-xs text-gray-700 select-none cursor-pointer shrink-0">
+              <label className="inline-flex items-center gap-2 text-xs text-nx-ink-2 select-none cursor-pointer shrink-0">
                 <input
                   type="checkbox"
                   checked={onlyWithBarcode}
                   onChange={(e) => setOnlyWithBarcode(e.target.checked)}
-                  className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
+                  className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-4 h-4"
                 />
                 <span>Solo con código</span>
               </label>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-gray-500">
+            <div className="flex items-center justify-between text-xs text-nx-ink-2">
               <span>{filteredEntries.length} productos y variantes activos</span>
               <span>{selectedItems.length} seleccionados</span>
             </div>
           </div>
 
           {isLoading ? (
-            <div className="p-10 text-center text-xs text-gray-500 flex flex-col items-center gap-2">
-              <CircleNotch size={24} className="animate-spin text-purple-600" />
+            <div className="p-10 text-center text-xs text-nx-ink-2 flex flex-col items-center gap-2">
+              <CircleNotch size={24} className="animate-spin text-purple-600 dark:text-purple-300" />
               <span>Cargando productos...</span>
             </div>
           ) : filteredEntries.length === 0 ? (
-            <div className="p-10 text-center text-xs text-gray-500">
+            <div className="p-10 text-center text-xs text-nx-ink-2">
               No se encontraron productos con esa búsqueda.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100 max-h-[540px] overflow-y-auto">
+            <div className="divide-y divide-nx-border max-h-[540px] overflow-y-auto">
               {filteredEntries.map((entry) => {
                 const isSelected = Boolean(selectedMap[entry.id]);
                 const hasBarcode = Boolean(entry.barcode);
@@ -478,7 +478,7 @@ export const PosLabelsPage: React.FC = () => {
                   <div
                     key={entry.id}
                     className={`px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
-                      isSelected ? 'bg-purple-50/60' : 'hover:bg-gray-50/70'
+                      isSelected ? 'bg-purple-50/60 dark:bg-purple-950/40' : 'hover:bg-nx-surface-2/70'
                     }`}
                   >
                     <button
@@ -491,28 +491,28 @@ export const PosLabelsPage: React.FC = () => {
                           isSelected
                             ? 'bg-purple-600 border-purple-600 text-white'
                             : hasBarcode
-                            ? 'border-gray-300 bg-white'
-                            : 'border-gray-200 bg-gray-100'
+                            ? 'border-nx-border-strong bg-nx-surface'
+                            : 'border-nx-border-strong bg-nx-surface-2'
                         }`}
                       >
                         {isSelected && <Check size={12} weight="bold" />}
                       </span>
 
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-gray-900 truncate">
+                        <div className="text-xs font-semibold text-nx-ink truncate">
                           {entry.displayName}
                         </div>
-                        <div className="text-xs text-gray-500 flex items-center gap-2 flex-wrap mt-0.5">
-                          <span className="font-semibold text-gray-800">
+                        <div className="text-xs text-nx-ink-2 flex items-center gap-2 flex-wrap mt-0.5">
+                          <span className="font-semibold text-nx-ink">
                             {formatCurrency(entry.price, currency)}
                           </span>
                           <span>·</span>
                           <span>Existencia: {entry.stock}</span>
                           <span>·</span>
                           {hasBarcode ? (
-                            <span className="font-mono text-gray-600">{entry.barcode}</span>
+                            <span className="font-mono text-nx-ink-2">{entry.barcode}</span>
                           ) : (
-                            <span className="text-amber-700 font-medium">Sin código</span>
+                            <span className="text-amber-700 dark:text-amber-300 font-medium">Sin código</span>
                           )}
                         </div>
                       </div>
@@ -523,7 +523,7 @@ export const PosLabelsPage: React.FC = () => {
                         type="button"
                         disabled={generatingId === entry.id}
                         onClick={() => handleQuickGenerateBarcode(entry)}
-                        className="px-3 py-1.5 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {generatingId === entry.id ? (
                           <CircleNotch size={13} className="animate-spin" />
@@ -543,11 +543,11 @@ export const PosLabelsPage: React.FC = () => {
         {/* Columna derecha: configuración, vista previa y seleccionados */}
         <div className="lg:col-span-5 space-y-4">
           {/* Configuración de etiqueta */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 space-y-4">
-            <h2 className="text-sm font-bold text-gray-900">Configuración de etiqueta</h2>
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 space-y-4">
+            <h2 className="text-sm font-bold text-nx-ink">Configuración de etiqueta</h2>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-gray-700">
+              <label className="block text-xs font-semibold text-nx-ink-2">
                 Tamaño de etiqueta
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -561,8 +561,8 @@ export const PosLabelsPage: React.FC = () => {
                       onClick={() => setSizeKey(key)}
                       className={`px-3 py-2.5 rounded-xl border text-xs font-semibold text-center transition-colors cursor-pointer ${
                         active
-                          ? 'border-purple-600 bg-purple-50 text-purple-900'
-                          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                          ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200'
+                          : 'border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2'
                       }`}
                     >
                       {spec.label}
@@ -570,22 +570,22 @@ export const PosLabelsPage: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="text-xs text-gray-500">{previewSpec.description}</p>
+              <p className="text-xs text-nx-ink-2">{previewSpec.description}</p>
             </div>
 
-            <label className="flex items-center gap-2.5 text-xs font-medium text-gray-800 cursor-pointer select-none pt-1">
+            <label className="flex items-center gap-2.5 text-xs font-medium text-nx-ink cursor-pointer select-none pt-1">
               <input
                 type="checkbox"
                 checked={showPrice}
                 onChange={(e) => setShowPrice(e.target.checked)}
-                className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-4 h-4"
+                className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-4 h-4"
               />
               <span>Mostrar precio en la etiqueta</span>
             </label>
 
             {/* Ayuda corta de impresión */}
-            <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/80 flex items-start gap-2 text-xs text-gray-600">
-              <Info size={16} className="text-purple-700 shrink-0 mt-0.5" />
+            <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border flex items-start gap-2 text-xs text-nx-ink-2">
+              <Info size={16} className="text-purple-700 dark:text-purple-300 shrink-0 mt-0.5" />
               <span>
                 En el diálogo de impresión elegí la impresora de etiquetas, tamaño de papel de la
                 etiqueta y márgenes: ninguno.
@@ -594,22 +594,23 @@ export const PosLabelsPage: React.FC = () => {
           </div>
 
           {/* Vista previa */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 space-y-3">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-gray-900">Vista previa</h2>
-              <span className="text-xs text-gray-500">
+              <h2 className="text-sm font-bold text-nx-ink">Vista previa</h2>
+              <span className="text-xs text-nx-ink-2">
                 {previewSpec.widthMm} × {previewSpec.heightMm} mm
               </span>
             </div>
 
-            <div className="bg-gray-100/80 rounded-xl p-5 flex items-center justify-center border border-dashed border-gray-300">
+            <div className="bg-nx-surface-2/80 rounded-xl p-5 flex items-center justify-center border border-dashed border-nx-border-strong">
               {previewItem ? (
                 <div
+                  data-print-light="true"
                   style={{
                     width: `${previewSpec.widthMm * 4.4}px`,
                     height: `${previewSpec.heightMm * 4.4}px`,
                   }}
-                  className="bg-white border border-gray-300 shadow-sm rounded-sm px-2.5 py-1.5 flex flex-col justify-between items-center text-center overflow-hidden"
+                  className="paper-surface bg-white border border-gray-300 shadow-sm rounded-sm px-2.5 py-1.5 flex flex-col justify-between items-center text-center overflow-hidden"
                 >
                   <div className="w-full text-xs font-semibold text-gray-900 leading-tight line-clamp-2">
                     {previewItem.name}
@@ -638,9 +639,9 @@ export const PosLabelsPage: React.FC = () => {
           </div>
 
           {/* Lista de seleccionados con cantidades */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-sm font-bold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-nx-border flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-sm font-bold text-nx-ink">
                 Etiquetas a imprimir ({totalLabelsCount})
               </h2>
               {selectedItems.length > 0 && (
@@ -648,15 +649,15 @@ export const PosLabelsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSetAllEqualStock}
-                    className="text-xs font-semibold text-purple-700 hover:text-purple-900 cursor-pointer"
+                    className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 cursor-pointer"
                   >
                     Igual a la existencia
                   </button>
-                  <span className="text-gray-300">|</span>
+                  <span className="text-nx-ink-3">|</span>
                   <button
                     type="button"
                     onClick={() => setSelectedMap({})}
-                    className="text-xs font-semibold text-gray-500 hover:text-rose-600 cursor-pointer"
+                    className="text-xs font-semibold text-nx-ink-2 hover:text-rose-600 cursor-pointer"
                   >
                     Limpiar
                   </button>
@@ -665,26 +666,26 @@ export const PosLabelsPage: React.FC = () => {
             </div>
 
             {selectedItems.length === 0 ? (
-              <div className="p-6 text-center text-xs text-gray-500">
+              <div className="p-6 text-center text-xs text-nx-ink-2">
                 Todavía no agregaste productos a la cola de impresión.
               </div>
             ) : (
-              <div className="divide-y divide-gray-100 max-h-[320px] overflow-y-auto">
+              <div className="divide-y divide-nx-border max-h-[320px] overflow-y-auto">
                 {selectedItems.map((item) => (
                   <div key={item.id} className="p-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-gray-900 truncate">
+                        <div className="text-xs font-semibold text-nx-ink truncate">
                           {item.displayName}
                         </div>
-                        <div className="text-xs text-gray-500 font-mono">
+                        <div className="text-xs text-nx-ink-2 font-mono">
                           {item.barcode} · {formatCurrency(item.price, currency)}
                         </div>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveSelected(item.id)}
-                        className="p-1 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                        className="p-1 rounded-lg text-nx-ink-3 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer shrink-0"
                         title="Quitar"
                         aria-label="Quitar"
                       >
@@ -696,7 +697,7 @@ export const PosLabelsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSetCopiesEqualStock(item.id)}
-                        className="text-xs font-medium text-purple-700 hover:underline cursor-pointer"
+                        className="text-xs font-medium text-purple-700 dark:text-purple-300 hover:underline cursor-pointer"
                       >
                         Igual a la existencia ({item.stock})
                       </button>
@@ -705,7 +706,7 @@ export const PosLabelsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleUpdateCopies(item.id, item.copies - 1)}
-                          className="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-700 cursor-pointer"
+                          className="w-7 h-7 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 cursor-pointer"
                           aria-label="Restar copia"
                         >
                           <Minus size={13} weight="bold" />
@@ -716,12 +717,12 @@ export const PosLabelsPage: React.FC = () => {
                           max={500}
                           value={item.copies}
                           onChange={(e) => handleUpdateCopies(item.id, Number(e.target.value))}
-                          className="w-14 h-7 px-2 rounded-lg border border-gray-200 text-xs font-mono font-bold text-center text-gray-900"
+                          className="w-14 h-7 px-2 rounded-lg border border-nx-border-strong text-xs font-mono font-bold text-center text-nx-ink"
                         />
                         <button
                           type="button"
                           onClick={() => handleUpdateCopies(item.id, item.copies + 1)}
-                          className="w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-700 cursor-pointer"
+                          className="w-7 h-7 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 cursor-pointer"
                           aria-label="Sumar copia"
                         >
                           <Plus size={13} weight="bold" />

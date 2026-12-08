@@ -32,14 +32,14 @@ export const OrderCardMobile: React.FC<OrderCardMobileProps> = ({
   return (
     <div
       onClick={handleClick}
-      className="bg-white border border-gray-200/80 rounded-xl p-3.5 hover:border-gray-300 transition-all shadow-2xs cursor-pointer active:bg-gray-50"
+      className="bg-nx-surface border border-nx-border rounded-xl p-3.5 hover:border-nx-border-strong transition-all shadow-2xs cursor-pointer active:bg-nx-surface-2"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-sm text-gray-900 truncate">
+          <p className="font-semibold text-sm text-nx-ink truncate">
             {order.customerName}
           </p>
-          <p className="text-xs text-gray-500 truncate mt-0.5">
+          <p className="text-xs text-nx-ink-2 truncate mt-0.5">
             {order.destinationAddress}
             {order.distanceKm && order.distanceKm > 0 ? ` · ${order.distanceKm} km` : ''}
           </p>
@@ -47,22 +47,22 @@ export const OrderCardMobile: React.FC<OrderCardMobileProps> = ({
         <StatusBadge status={order.status} />
       </div>
 
-      <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-gray-100 text-xs">
-        <div className="flex items-center gap-1.5 text-gray-600 truncate max-w-[55%]">
-          <Motorcycle size={14} className="text-gray-400 shrink-0" />
+      <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-nx-border text-xs">
+        <div className="flex items-center gap-1.5 text-nx-ink-2 truncate max-w-[55%]">
+          <Motorcycle size={14} className="text-nx-ink-3 shrink-0" />
           <span className="truncate">
             {order.deliveryUser?.name || 'Sin repartidor'}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="font-semibold text-gray-900 font-mono">
+          <span className="font-semibold text-nx-ink font-mono">
             {order.deliveryPaymentStatus === 'GRATIS'
               ? 'Gratis'
               : `C$ ${Number(order.deliveryFee).toFixed(2)}`}
           </span>
 
-          <span className="text-gray-400 text-[11px]">
+          <span className="text-nx-ink-3 text-xs">
             {formatRelativeCompact(order.createdAt)}
           </span>
 
@@ -73,7 +73,7 @@ export const OrderCardMobile: React.FC<OrderCardMobileProps> = ({
                 e.stopPropagation();
                 sendTrackingLink(order);
               }}
-              className="p-1 text-[#25D366] hover:bg-emerald-50 rounded-md transition-colors"
+              className="p-1 text-[#25D366] hover:bg-emerald-50 dark:hover:bg-emerald-950/60 rounded-md transition-colors"
               title="Enviar tracking por WhatsApp"
             >
               <WhatsappLogo size={16} weight="fill" />

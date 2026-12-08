@@ -312,18 +312,18 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
       aria-modal="true"
       aria-label={customer.name}
     >
-      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div className="bg-nx-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
         {/* Barra superior de la hoja */}
-        <div className="px-4 py-3.5 border-b border-gray-100 flex items-start justify-between gap-3 shrink-0">
+        <div className="px-4 py-3.5 border-b border-nx-border flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-gray-900 truncate">
+            <h2 className="text-base font-semibold text-nx-ink truncate">
               {subView === 'no-order'
                 ? 'Visitado sin pedido'
                 : subView === 'edit'
                   ? 'Editar datos'
                   : customer.name}
             </h2>
-            <p className="text-xs text-gray-500 truncate mt-0.5">
+            <p className="text-xs text-nx-ink-2 truncate mt-0.5">
               {subView === 'detail'
                 ? customer.contactName || 'Ficha del cliente'
                 : customer.name}
@@ -333,7 +333,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
             type="button"
             onClick={subView === 'detail' ? onClose : () => setSubView('detail')}
             aria-label={subView === 'detail' ? 'Cerrar ficha' : 'Volver a la ficha'}
-            className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
@@ -345,12 +345,12 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
             <>
               {/* Borrador sin terminar para este cliente */}
               {unfinishedDraft && unfinishedDraft.items.length > 0 && (
-                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-                  <div className="flex items-start gap-2 text-xs text-amber-950">
+                <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-2">
+                  <div className="flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200">
                     <ClockCounterClockwise
                       size={16}
                       weight="bold"
-                      className="text-amber-700 shrink-0 mt-0.5"
+                      className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
                     />
                     <span className="font-semibold">
                       Tenés un pedido sin terminar para este cliente ({unfinishedDraft.items.length}{' '}
@@ -361,14 +361,14 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     <button
                       type="button"
                       onClick={() => onStartOrder(customer)}
-                      className="min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                     >
                       Seguir
                     </button>
                     <button
                       type="button"
                       onClick={() => onDiscardDraft?.(customer.id)}
-                      className="min-h-[44px] px-3 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-semibold cursor-pointer"
+                      className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-amber-900 dark:text-amber-200 text-xs font-semibold cursor-pointer"
                     >
                       Descartar
                     </button>
@@ -381,8 +381,8 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 <div
                   className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
                     queuedOrder.syncStatus === 'NEEDS_REVIEW'
-                      ? 'bg-red-50 border-red-200 text-red-900'
-                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                      ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200'
+                      : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
                   }`}
                 >
                   <span>
@@ -401,48 +401,48 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                   )}
                 </div>
               ) : todayOrder ? (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-200 font-semibold">
                   Con pedido · {todayOrder.orderNumber} · {formatCordobas(todayOrder.total)}
                 </div>
               ) : queuedVisit ? (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 font-medium">
                   Sin pedido · pendiente de enviar ({formatNoOrderReason(queuedVisit.noOrderReason)})
                 </div>
               ) : customer.visit && customer.visit.outcome === 'NO_ORDER' ? (
-                <div className="p-3 rounded-xl bg-gray-100 border border-gray-200 text-xs text-gray-800 font-medium">
+                <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink font-medium">
                   Sin pedido · {formatNoOrderReason(customer.visit.noOrderReason)}
                   {customer.visit.visitedAt ? ` · ${formatVisitTime(customer.visit.visitedAt)}` : ''}
                 </div>
               ) : null}
 
               {/* Datos de contacto y ubicación */}
-              <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-3.5 space-y-2 text-xs text-gray-700">
+              <div className="bg-nx-surface-2 rounded-2xl border border-nx-border p-3.5 space-y-2 text-xs text-nx-ink-2">
                 {customer.contactName && (
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-500">Contacto</span>
-                    <span className="font-medium text-gray-900 text-right">
+                    <span className="text-nx-ink-2">Contacto</span>
+                    <span className="font-medium text-nx-ink text-right">
                       {customer.contactName}
                     </span>
                   </div>
                 )}
                 {(customer.phone || customer.whatsapp) && (
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-500">Teléfono</span>
-                    <span className="font-mono font-medium text-gray-900 text-right">
+                    <span className="text-nx-ink-2">Teléfono</span>
+                    <span className="font-mono font-medium text-nx-ink text-right">
                       {customer.phone || customer.whatsapp}
                     </span>
                   </div>
                 )}
                 {customer.address && (
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-500 shrink-0">Dirección</span>
-                    <span className="text-gray-900 text-right">{customer.address}</span>
+                    <span className="text-nx-ink-2 shrink-0">Dirección</span>
+                    <span className="text-nx-ink text-right">{customer.address}</span>
                   </div>
                 )}
                 {customer.reference && (
                   <div className="flex items-start justify-between gap-2">
-                    <span className="text-gray-500 shrink-0">Referencia</span>
-                    <span className="text-gray-900 text-right">{customer.reference}</span>
+                    <span className="text-nx-ink-2 shrink-0">Referencia</span>
+                    <span className="text-nx-ink text-right">{customer.reference}</span>
                   </div>
                 )}
               </div>
@@ -452,13 +452,13 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 {telHref ? (
                   <a
                     href={telHref}
-                    className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 flex flex-col items-center justify-center gap-1 py-2"
+                    className="min-h-[44px] px-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink flex flex-col items-center justify-center gap-1 py-2"
                   >
                     <Phone size={18} weight="bold" />
                     <span>Llamar</span>
                   </a>
                 ) : (
-                  <span className="min-h-[44px] px-2 rounded-xl border border-gray-100 bg-gray-50 text-xs font-medium text-gray-400 flex flex-col items-center justify-center gap-1 py-2">
+                  <span className="min-h-[44px] px-2 rounded-xl border border-nx-border bg-nx-surface-2 text-xs font-medium text-nx-ink-3 flex flex-col items-center justify-center gap-1 py-2">
                     <Phone size={18} />
                     <span>Llamar</span>
                   </span>
@@ -469,13 +469,13 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-semibold text-emerald-800 flex flex-col items-center justify-center gap-1 py-2"
+                    className="min-h-[44px] px-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-xs font-semibold text-emerald-800 dark:text-emerald-200 flex flex-col items-center justify-center gap-1 py-2"
                   >
                     <WhatsappLogo size={18} weight="fill" />
                     <span>WhatsApp</span>
                   </a>
                 ) : (
-                  <span className="min-h-[44px] px-2 rounded-xl border border-gray-100 bg-gray-50 text-xs font-medium text-gray-400 flex flex-col items-center justify-center gap-1 py-2">
+                  <span className="min-h-[44px] px-2 rounded-xl border border-nx-border bg-nx-surface-2 text-xs font-medium text-nx-ink-3 flex flex-col items-center justify-center gap-1 py-2">
                     <WhatsappLogo size={18} />
                     <span>WhatsApp</span>
                   </span>
@@ -486,13 +486,13 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     href={mapsHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="min-h-[44px] px-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 flex flex-col items-center justify-center gap-1 py-2"
+                    className="min-h-[44px] px-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink flex flex-col items-center justify-center gap-1 py-2"
                   >
                     <NavigationArrow size={18} weight="bold" />
                     <span>Cómo llegar</span>
                   </a>
                 ) : (
-                  <span className="min-h-[44px] px-2 rounded-xl border border-gray-100 bg-gray-50 text-xs font-medium text-gray-400 flex flex-col items-center justify-center gap-1 py-2">
+                  <span className="min-h-[44px] px-2 rounded-xl border border-nx-border bg-nx-surface-2 text-xs font-medium text-nx-ink-3 flex flex-col items-center justify-center gap-1 py-2">
                     <NavigationArrow size={18} />
                     <span>Cómo llegar</span>
                   </span>
@@ -501,26 +501,26 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
 
               {/* Resumen de crédito (solo si Finanzas está activa) */}
               {customer.creditSummary && (
-                <div className="bg-white rounded-2xl border border-gray-200 p-3.5 space-y-2.5">
-                  <p className="text-xs font-semibold text-gray-900">Estado de cuenta</p>
+                <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-3.5 space-y-2.5">
+                  <p className="text-xs font-semibold text-nx-ink">Estado de cuenta</p>
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="p-2.5 rounded-xl bg-gray-50">
-                      <p className="text-gray-500">Saldo</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-nx-surface-2">
+                      <p className="text-nx-ink-2">Saldo</p>
+                      <p className="text-sm font-semibold text-nx-ink mt-0.5">
                         {formatCordobas(customer.creditSummary.balance)}
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-gray-50">
-                      <p className="text-gray-500">Límite</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-nx-surface-2">
+                      <p className="text-nx-ink-2">Límite</p>
+                      <p className="text-sm font-semibold text-nx-ink mt-0.5">
                         {customer.creditSummary.creditLimit !== null
                           ? formatCordobas(customer.creditSummary.creditLimit)
                           : 'Sin límite'}
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-gray-50">
-                      <p className="text-gray-500">Disponible</p>
-                      <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-nx-surface-2">
+                      <p className="text-nx-ink-2">Disponible</p>
+                      <p className="text-sm font-semibold text-nx-ink mt-0.5">
                         {customer.creditSummary.available !== null
                           ? formatCordobas(customer.creditSummary.available)
                           : '—'}
@@ -528,21 +528,21 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     </div>
                     <div
                       className={`p-2.5 rounded-xl ${
-                        customer.creditSummary.overdueCount > 0 ? 'bg-red-50' : 'bg-gray-50'
+                        customer.creditSummary.overdueCount > 0 ? 'bg-red-50 dark:bg-red-950/40' : 'bg-nx-surface-2'
                       }`}
                     >
                       <p
                         className={
                           customer.creditSummary.overdueCount > 0
-                            ? 'text-red-700 font-medium'
-                            : 'text-gray-500'
+                            ? 'text-red-700 dark:text-red-300 font-medium'
+                            : 'text-nx-ink-2'
                         }
                       >
                         Vencidos
                       </p>
                       <p
                         className={`text-sm font-semibold mt-0.5 ${
-                          customer.creditSummary.overdueCount > 0 ? 'text-red-700' : 'text-gray-900'
+                          customer.creditSummary.overdueCount > 0 ? 'text-red-700 dark:text-red-300' : 'text-nx-ink'
                         }`}
                       >
                         {customer.creditSummary.overdueCount > 0
@@ -559,7 +559,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 <button
                   type="button"
                   onClick={() => onStartOrder(customer)}
-                  className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ShoppingBag size={18} weight="bold" />
                   <span>{todayOrder ? 'Levantar otro pedido' : 'Levantar pedido'}</span>
@@ -571,7 +571,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     setVisitError(null);
                     setSubView('no-order');
                   }}
-                  className="w-full min-h-[48px] px-4 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[48px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Prohibit size={18} weight="bold" />
                   <span>Visitado sin pedido</span>
@@ -583,7 +583,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     setEditError(null);
                     setSubView('edit');
                   }}
-                  className="w-full min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <PencilSimple size={16} />
                   <span>Editar datos</span>
@@ -596,14 +596,14 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
           {subView === 'no-order' && (
             <form onSubmit={handleConfirmNoOrder} className="space-y-4">
               {visitError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
                   <span>{visitError}</span>
                 </div>
               )}
 
               <div className="space-y-2">
-                <p className="text-xs font-medium text-gray-700">
+                <p className="text-xs font-medium text-nx-ink-2">
                   Elegí el motivo por el que no hubo pedido
                 </p>
                 <div className="space-y-2">
@@ -616,8 +616,8 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                         onClick={() => setSelectedReason(opt.value)}
                         className={`w-full min-h-[44px] px-3.5 rounded-xl border text-left text-sm font-medium flex items-center justify-between cursor-pointer transition-colors ${
                           active
-                            ? 'bg-gray-900 text-white border-gray-900'
-                            : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-50'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                            : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-nx-surface-2'
                         }`}
                       >
                         <span>{opt.label}</span>
@@ -631,7 +631,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
               <div>
                 <label
                   htmlFor="visit-notes"
-                  className="block text-xs font-medium text-gray-700 mb-1"
+                  className="block text-xs font-medium text-nx-ink-2 mb-1"
                 >
                   {selectedReason === 'OTHER' ? 'Detalle del motivo *' : 'Notas (opcional)'}
                 </label>
@@ -646,12 +646,12 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                       ? 'Contanos brevemente qué pasó…'
                       : 'Observación adicional si querés dejarla…'
                   }
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900 resize-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink resize-none"
                 />
               </div>
 
               {requireGpsOnVisit && (
-                <p className="text-xs text-gray-500 flex items-center gap-1.5">
+                <p className="text-xs text-nx-ink-2 flex items-center gap-1.5">
                   <MapPin size={14} className="shrink-0" />
                   <span>Al confirmar se registrará tu ubicación actual.</span>
                 </p>
@@ -661,14 +661,14 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 <button
                   type="button"
                   onClick={() => setSubView('detail')}
-                  className="min-h-[48px] px-4 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-medium text-nx-ink-2 cursor-pointer"
                 >
                   Volver
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingVisit}
-                  className="min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSavingVisit && <CircleNotch size={16} className="animate-spin" />}
                   <span>Guardar visita</span>
@@ -681,7 +681,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
           {subView === 'edit' && (
             <form onSubmit={handleSaveEdit} className="space-y-3.5">
               {editError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
                   <span>{editError}</span>
                 </div>
@@ -690,7 +690,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
               <div>
                 <label
                   htmlFor="edit-seller-contact"
-                  className="block text-xs font-medium text-gray-700 mb-1"
+                  className="block text-xs font-medium text-nx-ink-2 mb-1"
                 >
                   Persona de contacto
                 </label>
@@ -700,7 +700,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                   maxLength={120}
                   value={editContact}
                   onChange={(e) => setEditContact(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
@@ -708,7 +708,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 <div>
                   <label
                     htmlFor="edit-seller-phone"
-                    className="block text-xs font-medium text-gray-700 mb-1"
+                    className="block text-xs font-medium text-nx-ink-2 mb-1"
                   >
                     Teléfono
                   </label>
@@ -718,13 +718,13 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     maxLength={30}
                     value={editPhone}
                     onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="edit-seller-whatsapp"
-                    className="block text-xs font-medium text-gray-700 mb-1"
+                    className="block text-xs font-medium text-nx-ink-2 mb-1"
                   >
                     WhatsApp
                   </label>
@@ -734,7 +734,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                     maxLength={30}
                     value={editWhatsapp}
                     onChange={(e) => setEditWhatsapp(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                   />
                 </div>
               </div>
@@ -742,7 +742,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
               <div>
                 <label
                   htmlFor="edit-seller-address"
-                  className="block text-xs font-medium text-gray-700 mb-1"
+                  className="block text-xs font-medium text-nx-ink-2 mb-1"
                 >
                   Dirección
                 </label>
@@ -752,14 +752,14 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                   maxLength={300}
                   value={editAddress}
                   onChange={(e) => setEditAddress(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="edit-seller-reference"
-                  className="block text-xs font-medium text-gray-700 mb-1"
+                  className="block text-xs font-medium text-nx-ink-2 mb-1"
                 >
                   Punto de referencia
                 </label>
@@ -769,7 +769,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                   maxLength={300}
                   value={editReference}
                   onChange={(e) => setEditReference(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
@@ -778,7 +778,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={isLocating}
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-800 inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLocating ? (
                     <CircleNotch size={16} className="animate-spin" />
@@ -789,7 +789,7 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 </button>
 
                 {editLat !== null && editLng !== null && (
-                  <p className="text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-1.5">
                     <MapPin size={14} weight="fill" />
                     <span>
                       GPS: {editLat.toFixed(5)}, {editLng.toFixed(5)}
@@ -802,14 +802,14 @@ export const SellerCustomerDetailSheet: React.FC<SellerCustomerDetailSheetProps>
                 <button
                   type="button"
                   onClick={() => setSubView('detail')}
-                  className="min-h-[48px] px-4 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-700 cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-medium text-nx-ink-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingEdit}
-                  className="min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSavingEdit && <CircleNotch size={16} className="animate-spin" />}
                   <span>Guardar</span>

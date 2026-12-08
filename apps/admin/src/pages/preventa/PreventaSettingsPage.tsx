@@ -33,16 +33,16 @@ const SwitchRow: React.FC<{
   <div className="py-4 flex items-start justify-between gap-4">
     <div className="min-w-0">
       <div className="flex items-center gap-1.5">
-        <span className="text-sm font-semibold text-gray-900">{label}</span>
+        <span className="text-sm font-semibold text-nx-ink">{label}</span>
         <span
           title={tooltip}
-          className="text-gray-400 hover:text-gray-700 cursor-help inline-flex items-center"
+          className="text-nx-ink-3 hover:text-nx-ink cursor-help inline-flex items-center"
           aria-label={tooltip}
         >
           <Info size={15} />
         </span>
       </div>
-      <p className="text-[13px] text-gray-500 mt-0.5">{tooltip}</p>
+      <p className="text-[13px] text-nx-ink-2 mt-0.5">{tooltip}</p>
     </div>
 
     <button
@@ -53,11 +53,11 @@ const SwitchRow: React.FC<{
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-        checked ? 'bg-emerald-600' : 'bg-gray-300'
+        checked ? 'bg-emerald-600' : 'bg-nx-border-strong'
       }`}
     >
       <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-2xs transition-transform ${
+        className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface shadow-2xs transition-transform ${
           checked ? 'translate-x-6' : 'translate-x-1'
         }`}
       />
@@ -176,19 +176,19 @@ export const PreventaSettingsPage: React.FC = () => {
       />
 
       {isLoading ? (
-        <div className="bg-white rounded-xl border border-gray-200/80 p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+        <div className="bg-nx-surface rounded-xl border border-nx-border p-10 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
           <CircleNotch size={18} className="animate-spin" />
           <span>Cargando configuración de preventa…</span>
         </div>
       ) : isError ? (
-        <div className="bg-white rounded-xl border border-gray-200/80 p-6 text-center space-y-2">
-          <p className="text-xs text-red-600">
+        <div className="bg-nx-surface rounded-xl border border-nx-border p-6 text-center space-y-2">
+          <p className="text-xs text-red-600 dark:text-red-300">
             {extractApiError(error, 'No se pudo cargar la configuración de preventa.')}
           </p>
           <button
             type="button"
             onClick={() => refetch()}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             Reintentar
           </button>
@@ -196,33 +196,33 @@ export const PreventaSettingsPage: React.FC = () => {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           {formError && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
               <span>{formError}</span>
             </div>
           )}
 
           {/* Bloque 1: Pedidos y numeración */}
-          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
             <div>
-              <h2 className="text-[15px] font-semibold text-gray-900">
+              <h2 className="text-[15px] font-semibold text-nx-ink">
                 Pedidos y entregas
               </h2>
-              <p className="text-[13px] text-gray-500 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
                 Plazo sugerido de entrega, numeración y reservas de stock
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-gray-100">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-nx-border">
               <div>
                 <label
                   htmlFor="preventa-delivery-days"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 mb-1.5"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-nx-ink mb-1.5"
                 >
                   <span>Días para la entrega sugerida</span>
                   <span
                     title="Cantidad de días que se suman a la fecha del pedido para sugerir la entrega."
-                    className="text-gray-400 hover:text-gray-700 cursor-help"
+                    className="text-nx-ink-3 hover:text-nx-ink cursor-help"
                   >
                     <Info size={14} />
                   </span>
@@ -235,20 +235,20 @@ export const PreventaSettingsPage: React.FC = () => {
                   disabled={isPreventaReadOnly}
                   value={defaultDeliveryDaysOffset}
                   onChange={(e) => setDefaultDeliveryDaysOffset(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                 />
-                <p className="text-xs text-gray-500 mt-1">Por defecto 2 días después.</p>
+                <p className="text-xs text-nx-ink-2 mt-1">Por defecto 2 días después.</p>
               </div>
 
               <div>
                 <label
                   htmlFor="preventa-prefix"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 mb-1.5"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-nx-ink mb-1.5"
                 >
                   <span>Prefijo de los pedidos</span>
                   <span
                     title="Texto corto que antecede al número consecutivo de cada pedido de preventa."
-                    className="text-gray-400 hover:text-gray-700 cursor-help"
+                    className="text-nx-ink-3 hover:text-nx-ink cursor-help"
                   >
                     <Info size={14} />
                   </span>
@@ -261,20 +261,20 @@ export const PreventaSettingsPage: React.FC = () => {
                   value={preorderNumberPrefix}
                   onChange={(e) => setPreorderNumberPrefix(e.target.value.toUpperCase())}
                   placeholder="PV"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 font-mono bg-white focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink font-mono bg-nx-surface focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                 />
-                <p className="text-xs text-gray-500 mt-1">Ejemplo: {preorderNumberPrefix || 'PV'}-0001.</p>
+                <p className="text-xs text-nx-ink-2 mt-1">Ejemplo: {preorderNumberPrefix || 'PV'}-0001.</p>
               </div>
 
               <div>
                 <label
                   htmlFor="preventa-expire-days"
-                  className="flex items-center gap-1.5 text-xs font-semibold text-gray-800 mb-1.5"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-nx-ink mb-1.5"
                 >
                   <span>Vencimiento de reserva (días)</span>
                   <span
                     title="Días máximos que se mantiene reservado el stock de un pedido pendiente antes de liberarlo."
-                    className="text-gray-400 hover:text-gray-700 cursor-help"
+                    className="text-nx-ink-3 hover:text-nx-ink cursor-help"
                   >
                     <Info size={14} />
                   </span>
@@ -288,39 +288,39 @@ export const PreventaSettingsPage: React.FC = () => {
                   value={reservationExpireDays}
                   onChange={(e) => setReservationExpireDays(e.target.value)}
                   placeholder="Sin vencimiento"
-                  className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                 />
-                <p className="text-xs text-gray-500 mt-1">Opcional; dejalo vacío para no vencer.</p>
+                <p className="text-xs text-nx-ink-2 mt-1">Opcional; dejalo vacío para no vencer.</p>
               </div>
             </div>
           </div>
 
           {/* Bloque 2: Políticas de crédito */}
-          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
             <div>
-              <h2 className="text-[15px] font-semibold text-gray-900">
+              <h2 className="text-[15px] font-semibold text-nx-ink">
                 Reglas de crédito en ruta
               </h2>
-              <p className="text-[13px] text-gray-500 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
                 Qué hacer cuando un cliente tiene mora o supera su límite de crédito
               </p>
             </div>
 
-            <div className="divide-y divide-gray-100 border-t border-gray-100">
+            <div className="divide-y divide-nx-border border-t border-nx-border">
               <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-semibold text-gray-900">
+                    <span className="text-sm font-semibold text-nx-ink">
                       Si el cliente tiene facturas vencidas
                     </span>
                     <span
                       title="Define si solo se advierte al vendedor o si se bloquea levantar pedidos a crédito con facturas vencidas."
-                      className="text-gray-400 hover:text-gray-700 cursor-help"
+                      className="text-nx-ink-3 hover:text-nx-ink cursor-help"
                     >
                       <Info size={15} />
                     </span>
                   </div>
-                  <p className="text-[13px] text-gray-500 mt-0.5">
+                  <p className="text-[13px] text-nx-ink-2 mt-0.5">
                     Aplica cuando el vendedor elige condición a crédito para un cliente con mora.
                   </p>
                 </div>
@@ -339,8 +339,8 @@ export const PreventaSettingsPage: React.FC = () => {
                       onClick={() => setCreditPolicyOnOverdue(opt.id)}
                       className={`h-9 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
                         creditPolicyOnOverdue === opt.id
-                          ? 'bg-gray-100 text-gray-900 border-gray-400'
-                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       {opt.label}
@@ -352,17 +352,17 @@ export const PreventaSettingsPage: React.FC = () => {
               <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-semibold text-gray-900">
+                    <span className="text-sm font-semibold text-nx-ink">
                       Si el pedido pasa el límite de crédito
                     </span>
                     <span
                       title="Define si se muestra una advertencia o se bloquea confirmar a crédito al superar el límite asignado."
-                      className="text-gray-400 hover:text-gray-700 cursor-help"
+                      className="text-nx-ink-3 hover:text-nx-ink cursor-help"
                     >
                       <Info size={15} />
                     </span>
                   </div>
-                  <p className="text-[13px] text-gray-500 mt-0.5">
+                  <p className="text-[13px] text-nx-ink-2 mt-0.5">
                     Controla qué ocurre si deuda actual más este pedido supera el límite del cliente.
                   </p>
                 </div>
@@ -381,8 +381,8 @@ export const PreventaSettingsPage: React.FC = () => {
                       onClick={() => setCreditPolicyOnLimitExceeded(opt.id)}
                       className={`h-9 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
                         creditPolicyOnLimitExceeded === opt.id
-                          ? 'bg-gray-100 text-gray-900 border-gray-400'
-                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       {opt.label}
@@ -394,17 +394,17 @@ export const PreventaSettingsPage: React.FC = () => {
           </div>
 
           {/* Bloque 3: Permisos del vendedor y operación */}
-          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-2">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-2">
             <div className="pb-2">
-              <h2 className="text-[15px] font-semibold text-gray-900">
+              <h2 className="text-[15px] font-semibold text-nx-ink">
                 Permisos del vendedor y entregas
               </h2>
-              <p className="text-[13px] text-gray-500 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
                 Definí qué puede hacer el vendedor en la calle y cómo se entregan pedidos a crédito
               </p>
             </div>
 
-            <div className="divide-y divide-gray-100 border-t border-gray-100">
+            <div className="divide-y divide-nx-border border-t border-nx-border">
               <SwitchRow
                 label="El vendedor puede cambiar precios"
                 tooltip="Permite editar el precio unitario de un producto al levantar el pedido."
@@ -455,7 +455,7 @@ export const PreventaSettingsPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={saveMutation.isPending}
-                className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer"
               >
                 {saveMutation.isPending ? (
                   <CircleNotch size={15} className="animate-spin" />

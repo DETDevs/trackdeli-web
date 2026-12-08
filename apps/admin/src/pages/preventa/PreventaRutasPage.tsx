@@ -363,27 +363,27 @@ export const PreventaRutasPage: React.FC = () => {
           isReadOnly={isPreventaReadOnly}
         />
 
-        <div className="bg-white rounded-xl border border-gray-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-nx-surface rounded-xl border border-nx-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/preventa/rutas')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-ink-2 hover:text-nx-ink cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>Volver a rutas</span>
             </button>
 
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h2 className="text-base font-semibold text-gray-900">
+              <h2 className="text-base font-semibold text-nx-ink">
                 {activeRoute?.name || 'Detalle de ruta'}
               </h2>
               {activeRoute && (
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                     activeRoute.isActive
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-gray-100 text-gray-600 border-gray-200'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                      : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
                   }`}
                 >
                   {activeRoute.isActive ? 'Activa' : 'Inactiva'}
@@ -392,7 +392,7 @@ export const PreventaRutasPage: React.FC = () => {
             </div>
 
             {activeRoute && (
-              <p className="text-[13px] text-gray-600">
+              <p className="text-[13px] text-nx-ink-2">
                 {formatVisitDays(activeRoute.visitDays)} ·{' '}
                 {formatVisitFrequency(activeRoute.visitFrequency)}
                 {activeRoute.visitFrequency === 'BIWEEKLY' && activeRoute.biweeklyAnchorDate
@@ -408,7 +408,7 @@ export const PreventaRutasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenEdit(activeRoute)}
-                className="h-10 px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-10 px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <PencilSimple size={14} />
                 <span>Editar ruta</span>
@@ -419,7 +419,7 @@ export const PreventaRutasPage: React.FC = () => {
                 type="button"
                 onClick={handleSaveOrder}
                 disabled={saveOrderMutation.isPending}
-                className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {saveOrderMutation.isPending ? (
                   <CircleNotch size={14} className="animate-spin" />
@@ -434,43 +434,43 @@ export const PreventaRutasPage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Columna izquierda: orden de clientes en la ruta */}
-          <div className="lg:col-span-7 bg-white rounded-xl border border-gray-200/80 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2">
+          <div className="lg:col-span-7 bg-nx-surface rounded-xl border border-nx-border overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-nx-border flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-gray-900">
+                <h3 className="text-sm font-semibold text-nx-ink">
                   Clientes en la ruta ({orderedCustomers.length})
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Usá subir, bajar o arrastrá las filas para definir el orden de visita.
                 </p>
               </div>
               {orderDirty && (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                   Cambios sin guardar
                 </span>
               )}
             </div>
 
             {isLoadingRouteCustomers ? (
-              <div className="p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+              <div className="p-10 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                 <CircleNotch size={18} className="animate-spin" />
                 <span>Cargando clientes de la ruta…</span>
               </div>
             ) : orderedCustomers.length === 0 ? (
               <div className="p-8 text-center space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
                   <Users size={20} />
                 </div>
-                <p className="text-sm font-semibold text-gray-900">
+                <p className="text-sm font-semibold text-nx-ink">
                   Esta ruta todavía no tiene clientes
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Buscá clientes en el panel derecho para agregarlos y luego tocá &ldquo;Guardar
                   orden&rdquo;.
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-nx-border">
                 {orderedCustomers.map((c, idx) => (
                   <li
                     key={c.id}
@@ -482,24 +482,24 @@ export const PreventaRutasPage: React.FC = () => {
                     onDrop={() => handleDropAt(idx)}
                     onDragEnd={() => setDragIndex(null)}
                     className={`px-4 py-3 flex items-center justify-between gap-3 transition-colors ${
-                      dragIndex === idx ? 'bg-gray-50 opacity-70' : 'hover:bg-gray-50/50'
+                      dragIndex === idx ? 'bg-nx-surface-2 opacity-70' : 'hover:bg-nx-surface-2/50'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {!isPreventaReadOnly && (
                         <span
-                          className="text-gray-400 cursor-grab active:cursor-grabbing shrink-0"
+                          className="text-nx-ink-3 cursor-grab active:cursor-grabbing shrink-0"
                           title="Arrastrar para reordenar"
                         >
                           <DotsSixVertical size={18} weight="bold" />
                         </span>
                       )}
-                      <span className="w-7 h-7 rounded-lg bg-gray-100 text-gray-800 text-xs font-semibold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-nx-surface-2 text-nx-ink text-xs font-semibold flex items-center justify-center shrink-0">
                         {idx + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 truncate">{c.name}</p>
-                        <p className="text-xs text-gray-500 truncate">
+                        <p className="text-sm font-semibold text-nx-ink truncate">{c.name}</p>
+                        <p className="text-xs text-nx-ink-2 truncate">
                           {[c.contactName, c.phone, c.address].filter(Boolean).join(' · ') ||
                             'Sin datos adicionales'}
                         </p>
@@ -514,7 +514,7 @@ export const PreventaRutasPage: React.FC = () => {
                           disabled={idx === 0}
                           aria-label={`Subir ${c.name}`}
                           title="Subir"
-                          className="h-8 w-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-35 text-gray-700 inline-flex items-center justify-center cursor-pointer"
+                          className="h-8 w-8 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-35 text-nx-ink-2 inline-flex items-center justify-center cursor-pointer"
                         >
                           <ArrowUp size={14} weight="bold" />
                         </button>
@@ -524,7 +524,7 @@ export const PreventaRutasPage: React.FC = () => {
                           disabled={idx === orderedCustomers.length - 1}
                           aria-label={`Bajar ${c.name}`}
                           title="Bajar"
-                          className="h-8 w-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-35 text-gray-700 inline-flex items-center justify-center cursor-pointer"
+                          className="h-8 w-8 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-35 text-nx-ink-2 inline-flex items-center justify-center cursor-pointer"
                         >
                           <ArrowDown size={14} weight="bold" />
                         </button>
@@ -533,7 +533,7 @@ export const PreventaRutasPage: React.FC = () => {
                           onClick={() => handleRemoveFromRoute(c.id)}
                           aria-label={`Quitar ${c.name}`}
                           title="Quitar de la ruta"
-                          className="h-8 w-8 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 inline-flex items-center justify-center cursor-pointer"
+                          className="h-8 w-8 rounded-lg border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-red-600 dark:text-red-300 inline-flex items-center justify-center cursor-pointer"
                         >
                           <Trash size={14} />
                         </button>
@@ -547,11 +547,11 @@ export const PreventaRutasPage: React.FC = () => {
 
           {/* Columna derecha: buscador para agregar clientes */}
           {!isPreventaReadOnly && (
-            <div className="lg:col-span-5 bg-white rounded-xl border border-gray-200/80 overflow-hidden self-start">
-              <div className="px-5 py-3.5 border-b border-gray-100 space-y-2.5">
+            <div className="lg:col-span-5 bg-nx-surface rounded-xl border border-nx-border overflow-hidden self-start">
+              <div className="px-5 py-3.5 border-b border-nx-border space-y-2.5">
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">Agregar clientes</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <h3 className="text-sm font-semibold text-nx-ink">Agregar clientes</h3>
+                  <p className="text-xs text-nx-ink-2 mt-0.5">
                     Si un cliente estaba en otra ruta, al guardar pasará a esta.
                   </p>
                 </div>
@@ -559,29 +559,29 @@ export const PreventaRutasPage: React.FC = () => {
                 <div className="relative">
                   <MagnifyingGlass
                     size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
                   />
                   <input
                     type="text"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Buscar cliente por nombre, contacto o teléfono…"
-                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                   />
                 </div>
               </div>
 
               {isLoadingAvailable ? (
-                <div className="p-6 flex items-center justify-center gap-2 text-xs text-gray-500">
+                <div className="p-6 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                   <CircleNotch size={16} className="animate-spin" />
                   <span>Buscando clientes…</span>
                 </div>
               ) : (availableCustomersData?.items || []).length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-500">
+                <div className="p-6 text-center text-xs text-nx-ink-2">
                   No encontramos clientes con esa búsqueda.
                 </div>
               ) : (
-                <ul className="divide-y divide-gray-100 max-h-[460px] overflow-y-auto">
+                <ul className="divide-y divide-nx-border max-h-[460px] overflow-y-auto">
                   {(availableCustomersData?.items || []).map((c) => {
                     const alreadyInList = orderedIds.has(c.id);
                     return (
@@ -590,8 +590,8 @@ export const PreventaRutasPage: React.FC = () => {
                         className="px-4 py-3 flex items-center justify-between gap-2.5 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate">{c.name}</p>
-                          <p className="text-xs text-gray-500 truncate">
+                          <p className="font-semibold text-nx-ink truncate">{c.name}</p>
+                          <p className="text-xs text-nx-ink-2 truncate">
                             {c.route && c.route.id !== routeIdParam
                               ? `En ruta: ${c.route.name}`
                               : c.contactName || c.phone || 'Sin ruta'}
@@ -599,14 +599,14 @@ export const PreventaRutasPage: React.FC = () => {
                         </div>
 
                         {alreadyInList ? (
-                          <span className="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 text-xs font-medium shrink-0">
+                          <span className="px-2.5 py-1 rounded-lg bg-nx-surface-2 text-nx-ink-2 text-xs font-medium shrink-0">
                             Agregado
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleAddToRoute(c)}
-                            className="h-8 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            className="h-8 px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1 cursor-pointer shrink-0"
                           >
                             <Plus size={13} weight="bold" />
                             <span>Agregar</span>
@@ -656,23 +656,23 @@ export const PreventaRutasPage: React.FC = () => {
         isReadOnly={isPreventaReadOnly}
       />
 
-      <div className="bg-white rounded-xl border border-gray-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="text-[15px] font-semibold text-gray-900">
+          <h2 className="text-[15px] font-semibold text-nx-ink">
             Rutas de preventa ({visibleRoutes.length})
           </h2>
-          <p className="text-[13px] text-gray-500">
+          <p className="text-[13px] text-nx-ink-2">
             Tocá una ruta para ordenar sus clientes o agregar nuevas pulperías al recorrido.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
-          <label className="inline-flex items-center gap-2 text-xs text-gray-600 cursor-pointer select-none">
+          <label className="inline-flex items-center gap-2 text-xs text-nx-ink-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
-              className="rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+              className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink"
             />
             <span>Ver inactivas</span>
           </label>
@@ -681,7 +681,7 @@ export const PreventaRutasPage: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer shrink-0"
             >
               <Plus size={15} weight="bold" />
               <span>Nueva ruta</span>
@@ -690,33 +690,33 @@ export const PreventaRutasPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+      <div className="bg-nx-surface rounded-xl border border-nx-border overflow-hidden">
         {isLoadingRoutes ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="p-10 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando rutas…</span>
           </div>
         ) : isRoutesError ? (
           <div className="p-6 text-center space-y-2">
-            <p className="text-xs text-red-600">
+            <p className="text-xs text-red-600 dark:text-red-300">
               {extractPreventaApiError(routesError, 'No se pudo cargar la lista de rutas.')}
             </p>
             <button
               type="button"
               onClick={() => refetchRoutes()}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         ) : visibleRoutes.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
               <MapPinLine size={22} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-gray-900">Todavía no creaste rutas</p>
-              <p className="text-[13px] text-gray-500">
+              <p className="text-sm font-semibold text-nx-ink">Todavía no creaste rutas</p>
+              <p className="text-[13px] text-nx-ink-2">
                 Creá la primera ruta con sus días de visita y asignale clientes en orden.
               </p>
             </div>
@@ -724,7 +724,7 @@ export const PreventaRutasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
                 <span>Crear primera ruta</span>
@@ -735,7 +735,7 @@ export const PreventaRutasPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/60 text-gray-600 font-semibold">
+                <tr className="border-b border-nx-border bg-nx-surface-2/60 text-nx-ink-2 font-semibold">
                   <th className="py-3 px-4">Nombre</th>
                   <th className="py-3 px-4">Días</th>
                   <th className="py-3 px-4">Frecuencia</th>
@@ -745,39 +745,39 @@ export const PreventaRutasPage: React.FC = () => {
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
+              <tbody className="divide-y divide-nx-border text-nx-ink-2">
                 {visibleRoutes.map((r) => (
-                  <tr key={r.id} className="hover:bg-gray-50/40 transition-colors">
+                  <tr key={r.id} className="hover:bg-nx-surface-2/40 transition-colors">
                     <td className="py-3.5 px-4">
                       <button
                         type="button"
                         onClick={() => navigate(`/preventa/rutas/${r.id}`)}
-                        className="font-semibold text-sm text-gray-900 hover:underline text-left cursor-pointer"
+                        className="font-semibold text-sm text-nx-ink hover:underline text-left cursor-pointer"
                       >
                         {r.name}
                       </button>
                       {r.visitFrequency === 'BIWEEKLY' && r.biweeklyAnchorDate && (
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-xs text-nx-ink-2 mt-0.5">
                           Primera semana: {r.biweeklyAnchorDate}
                         </p>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-gray-800">{formatVisitDays(r.visitDays)}</td>
+                    <td className="py-3.5 px-4 text-nx-ink">{formatVisitDays(r.visitDays)}</td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       {formatVisitFrequency(r.visitFrequency)}
                     </td>
-                    <td className="py-3.5 px-4 text-gray-700">
-                      {r.sellerName || <span className="text-gray-400">—</span>}
+                    <td className="py-3.5 px-4 text-nx-ink-2">
+                      {r.sellerName || <span className="text-nx-ink-3">—</span>}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-semibold text-gray-900">
+                    <td className="py-3.5 px-4 text-right font-semibold text-nx-ink">
                       {r.customersCount}
                     </td>
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                           r.isActive
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-gray-100 text-gray-600 border-gray-200'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'
+                            : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
                         }`}
                       >
                         {r.isActive ? 'Activa' : 'Inactiva'}
@@ -788,7 +788,7 @@ export const PreventaRutasPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => navigate(`/preventa/rutas/${r.id}`)}
-                          className="h-8 px-2.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 cursor-pointer"
+                          className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
                         >
                           Ordenar clientes
                         </button>
@@ -797,7 +797,7 @@ export const PreventaRutasPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(r)}
-                              className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <PencilSimple size={13} />
                               <span>Editar</span>
@@ -807,7 +807,7 @@ export const PreventaRutasPage: React.FC = () => {
                                 type="button"
                                 onClick={() => handleDeactivateRoute(r)}
                                 disabled={deactivateMutation.isPending}
-                                className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-600 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                               >
                                 <Prohibit size={13} />
                                 <span>Desactivar</span>
@@ -893,20 +893,20 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
   onSubmit,
 }) => (
   <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div className="bg-white rounded-2xl w-full max-w-md border border-gray-200 shadow-2xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+    <div className="bg-nx-surface rounded-2xl w-full max-w-md border border-nx-border-strong shadow-2xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
         <div>
-          <h3 className="text-[15px] font-semibold text-gray-900">
+          <h3 className="text-[15px] font-semibold text-nx-ink">
             {editingRoute ? 'Editar ruta' : 'Nueva ruta'}
           </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Definí los días y la frecuencia en que el vendedor visita esta zona
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+          className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
           aria-label="Cerrar"
         >
           <X size={18} />
@@ -915,14 +915,14 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
 
       <form onSubmit={onSubmit} className="p-5 space-y-4">
         {formError && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
             <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
             <span>{formError}</span>
           </div>
         )}
 
         <div>
-          <label htmlFor="route-name" className="block text-xs font-medium text-gray-700 mb-1">
+          <label htmlFor="route-name" className="block text-xs font-medium text-nx-ink-2 mb-1">
             Nombre de la ruta *
           </label>
           <input
@@ -932,20 +932,20 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
             value={formName}
             onChange={(e) => setFormName(e.target.value)}
             placeholder="Ej.: Lunes norte"
-            className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+            className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             autoFocus
           />
         </div>
 
         <div>
-          <label htmlFor="route-seller" className="block text-xs font-medium text-gray-700 mb-1">
+          <label htmlFor="route-seller" className="block text-xs font-medium text-nx-ink-2 mb-1">
             Vendedor *
           </label>
           <select
             id="route-seller"
             value={formSellerId}
             onChange={(e) => setFormSellerId(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+            className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
           >
             <option value="">Seleccioná un vendedor</option>
             {activeSellers.map((s) => (
@@ -955,14 +955,14 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
             ))}
           </select>
           {activeSellers.length === 0 && (
-            <p className="text-xs text-amber-700 mt-1">
+            <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
               Primero creá al menos un vendedor activo en la pestaña Vendedores.
             </p>
           )}
         </div>
 
         <div>
-          <span className="block text-xs font-medium text-gray-700 mb-1.5">Días de visita *</span>
+          <span className="block text-xs font-medium text-nx-ink-2 mb-1.5">Días de visita *</span>
           <div className="grid grid-cols-7 gap-1.5">
             {PREVENTA_DAYS_ORDER.map((d) => {
               const selected = formDays.includes(d.day);
@@ -976,8 +976,8 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
                   title={d.label}
                   className={`h-10 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                     selected
-                      ? 'bg-gray-900 text-white border-gray-900'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                      : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                   }`}
                 >
                   {d.chip}
@@ -985,11 +985,11 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
               );
             })}
           </div>
-          <p className="text-xs text-gray-500 mt-1">{formatVisitDays(formDays)}</p>
+          <p className="text-xs text-nx-ink-2 mt-1">{formatVisitDays(formDays)}</p>
         </div>
 
         <div>
-          <span className="block text-xs font-medium text-gray-700 mb-1.5">Frecuencia *</span>
+          <span className="block text-xs font-medium text-nx-ink-2 mb-1.5">Frecuencia *</span>
           <div className="grid grid-cols-2 gap-2">
             {(
               [
@@ -1003,8 +1003,8 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
                 onClick={() => setFormFrequency(opt.id)}
                 className={`h-10 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                   formFrequency === opt.id
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                 }`}
               >
                 {opt.label}
@@ -1017,7 +1017,7 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
           <div>
             <label
               htmlFor="route-anchor-date"
-              className="block text-xs font-medium text-gray-700 mb-1"
+              className="block text-xs font-medium text-nx-ink-2 mb-1"
             >
               Primera semana de visita *
             </label>
@@ -1026,16 +1026,16 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
               type="date"
               value={formAnchorDate}
               onChange={(e) => setFormAnchorDate(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-nx-ink-2 mt-1">
               La ruta se visita esa semana y después cada 15 días.
             </p>
           </div>
         )}
 
         <div>
-          <label htmlFor="route-notes" className="block text-xs font-medium text-gray-700 mb-1">
+          <label htmlFor="route-notes" className="block text-xs font-medium text-nx-ink-2 mb-1">
             Notas (opcional)
           </label>
           <textarea
@@ -1045,22 +1045,22 @@ const RouteFormModal: React.FC<RouteFormModalProps> = ({
             value={formNotes}
             onChange={(e) => setFormNotes(e.target.value)}
             placeholder="Referencias de la zona o indicaciones…"
-            className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900 resize-none"
+            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink resize-none"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+            className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+            className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
           >
             {isPending && <CircleNotch size={14} className="animate-spin" />}
             <span>{editingRoute ? 'Guardar cambios' : 'Crear ruta'}</span>

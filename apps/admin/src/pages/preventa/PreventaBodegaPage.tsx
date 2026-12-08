@@ -554,13 +554,13 @@ export const PreventaBodegaPage: React.FC = () => {
       {overdueCount > 0 && (
         <div
           role="status"
-          className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-3 text-xs"
+          className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex items-center gap-2.5">
             <WarningCircle
               size={18}
               weight="fill"
-              className="text-amber-600 shrink-0"
+              className="text-amber-600 dark:text-amber-300 shrink-0"
             />
             <span className="font-semibold">
               {overdueCount === 1
@@ -572,7 +572,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setOverdueOnly(false)}
-              className="px-3.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-950 font-semibold text-xs cursor-pointer"
+              className="px-3.5 py-2 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-semibold text-xs cursor-pointer"
             >
               Volver a fecha seleccionada
             </button>
@@ -592,14 +592,14 @@ export const PreventaBodegaPage: React.FC = () => {
       )}
 
       {/* Barra superior de filtros y botones de impresión */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-4">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
             {/* Fecha de entrega */}
             <div className="space-y-1">
               <label
                 htmlFor="bodega-delivery-date"
-                className="block text-xs font-semibold text-gray-700"
+                className="block text-xs font-semibold text-nx-ink-2"
               >
                 Fecha de entrega
               </label>
@@ -607,7 +607,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 <div className="relative">
                   <CalendarBlank
                     size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
                   />
                   <input
                     id="bodega-delivery-date"
@@ -618,7 +618,7 @@ export const PreventaBodegaPage: React.FC = () => {
                       setOverdueOnly(false);
                       setDeliveryDate(e.target.value);
                     }}
-                    className="pl-9 pr-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-400"
+                    className="pl-9 pr-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                   />
                 </div>
                 <button
@@ -629,8 +629,8 @@ export const PreventaBodegaPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     !overdueOnly && deliveryDate === todayYmd
-                      ? "bg-gray-900 text-white border-gray-900"
-                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink"
+                      : "bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2"
                   }`}
                 >
                   Hoy
@@ -643,8 +643,8 @@ export const PreventaBodegaPage: React.FC = () => {
                   }}
                   className={`px-2.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     !overdueOnly && deliveryDate === addDaysToYmd(todayYmd, 1)
-                      ? "bg-gray-900 text-white border-gray-900"
-                      : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink"
+                      : "bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2"
                   }`}
                 >
                   Mañana
@@ -656,7 +656,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <div className="space-y-1">
               <label
                 htmlFor="bodega-route-filter"
-                className="block text-xs font-semibold text-gray-700"
+                className="block text-xs font-semibold text-nx-ink-2"
               >
                 Ruta
               </label>
@@ -664,7 +664,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 id="bodega-route-filter"
                 value={routeId}
                 onChange={(e) => setRouteId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 min-w-[160px]"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink min-w-[160px]"
               >
                 <option value="">Todas las rutas</option>
                 {routes.map((r) => (
@@ -679,7 +679,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <div className="space-y-1">
               <label
                 htmlFor="bodega-seller-filter"
-                className="block text-xs font-semibold text-gray-700"
+                className="block text-xs font-semibold text-nx-ink-2"
               >
                 Vendedor
               </label>
@@ -687,7 +687,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 id="bodega-seller-filter"
                 value={sellerId}
                 onChange={(e) => setSellerId(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 min-w-[160px]"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink min-w-[160px]"
               >
                 <option value="">Todos los vendedores</option>
                 {sellers.map((s) => (
@@ -702,7 +702,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <div className="space-y-1">
               <label
                 htmlFor="bodega-status-filter"
-                className="block text-xs font-semibold text-gray-700"
+                className="block text-xs font-semibold text-nx-ink-2"
               >
                 Estado
               </label>
@@ -710,7 +710,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 id="bodega-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:border-gray-900 min-w-[165px]"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-nx-ink min-w-[165px]"
               >
                 {STATUS_FILTER_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -726,7 +726,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <button
               type="button"
               onClick={handlePrintLoadingList}
-              className="px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ListChecks size={16} weight="bold" />
               <span>Imprimir lista de carga</span>
@@ -734,7 +734,7 @@ export const PreventaBodegaPage: React.FC = () => {
             <button
               type="button"
               onClick={handlePrintPickSheets}
-              className="px-3.5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer size={16} weight="bold" />
               <span>
@@ -747,40 +747,40 @@ export const PreventaBodegaPage: React.FC = () => {
         </div>
 
         {/* Tarjetas de resumen */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-gray-100">
-          <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
-            <p className="text-xs font-medium text-gray-500">Pedidos</p>
-            <p className="text-xl font-bold text-gray-900 mt-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-nx-border">
+          <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3.5">
+            <p className="text-xs font-medium text-nx-ink-2">Pedidos</p>
+            <p className="text-xl font-bold text-nx-ink mt-1">
               {summary.ordersCount}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               {overdueOnly
                 ? "Pedidos atrasados"
                 : formatHumanDateYmd(deliveryDate)}
             </p>
           </div>
-          <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
-            <p className="text-xs font-medium text-gray-500">Clientes</p>
-            <p className="text-xl font-bold text-gray-900 mt-1">
+          <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3.5">
+            <p className="text-xs font-medium text-nx-ink-2">Clientes</p>
+            <p className="text-xl font-bold text-nx-ink mt-1">
               {summary.customersCount}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5">{activeRouteName}</p>
+            <p className="text-xs text-nx-ink-2 mt-0.5">{activeRouteName}</p>
           </div>
-          <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3.5">
-            <p className="text-xs font-medium text-gray-500">
+          <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3.5">
+            <p className="text-xs font-medium text-nx-ink-2">
               Total en córdobas
             </p>
-            <p className="text-xl font-bold text-gray-900 mt-1 font-mono">
+            <p className="text-xl font-bold text-nx-ink mt-1 font-mono">
               {formatCordobas(summary.total)}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5">Según lo preparado</p>
+            <p className="text-xs text-nx-ink-2 mt-0.5">Según lo preparado</p>
           </div>
         </div>
       </div>
 
       {/* Barra de acciones en lote */}
       {selectedIds.length > 0 && !isPreventaReadOnly && (
-        <div className="bg-gray-900 text-white rounded-2xl px-4 py-3 space-y-2">
+        <div className="bg-nx-btn-primary-bg text-nx-btn-primary-ink rounded-2xl px-4 py-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs font-semibold">
               {selectedIds.length === 1
@@ -794,7 +794,7 @@ export const PreventaBodegaPage: React.FC = () => {
                   selectedRaisedIds.length === 0 || prepareMutation.isPending
                 }
                 onClick={() => prepareMutation.mutate(selectedRaisedIds)}
-                className="px-3.5 py-2 rounded-xl bg-white text-gray-900 hover:bg-gray-100 disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-nx-surface text-nx-ink hover:bg-nx-surface-2 disabled:opacity-45 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {prepareMutation.isPending ? (
                   <CircleNotch size={14} className="animate-spin" />
@@ -821,32 +821,32 @@ export const PreventaBodegaPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedIds([])}
-                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-nx-surface/10 hover:bg-nx-surface/20 text-white text-xs font-medium cursor-pointer"
               >
                 Limpiar
               </button>
             </div>
           </div>
-          <p className="text-xs text-gray-300">
+          <p className="text-xs text-nx-ink-3">
             Marcá listo el pedido cuando ya esté cargado en el camión.
           </p>
         </div>
       )}
 
       {/* Tabla de pedidos */}
-      <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong overflow-hidden">
         {isLoadingOrders ? (
-          <div className="p-12 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="p-12 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando pedidos de bodega…</span>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <Funnel size={28} className="text-gray-300 mx-auto" />
-            <p className="text-sm font-semibold text-gray-800">
+            <Funnel size={28} className="text-nx-ink-3 mx-auto" />
+            <p className="text-sm font-semibold text-nx-ink">
               No hay pedidos para este filtro
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               Probá cambiar la fecha de entrega, la ruta, el vendedor o el
               estado.
             </p>
@@ -855,14 +855,14 @@ export const PreventaBodegaPage: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50/80 text-xs font-semibold text-gray-600">
+                <tr className="border-b border-nx-border-strong bg-nx-surface-2/80 text-xs font-semibold text-nx-ink-2">
                   <th className="py-3 px-4 w-10">
                     <input
                       type="checkbox"
                       aria-label="Seleccionar todos los pedidos"
                       checked={allSelected}
                       onChange={toggleSelectAll}
-                      className="w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900 cursor-pointer"
+                      className="w-4 h-4 rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink cursor-pointer"
                     />
                   </th>
                   <th className="py-3 px-3">Pedido</th>
@@ -875,7 +875,7 @@ export const PreventaBodegaPage: React.FC = () => {
                   <th className="py-3 px-4">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-xs">
+              <tbody className="divide-y divide-nx-border text-xs">
                 {filteredOrders.map((order) => {
                   const isChecked = selectedIds.includes(order.id);
                   const hasShortage = order.items.some(
@@ -885,8 +885,8 @@ export const PreventaBodegaPage: React.FC = () => {
                     <tr
                       key={order.id}
                       onClick={() => setDetailOrderId(order.id)}
-                      className={`hover:bg-gray-50/90 transition-colors cursor-pointer ${
-                        isChecked ? "bg-gray-50" : ""
+                      className={`hover:bg-nx-surface-2/90 transition-colors cursor-pointer ${
+                        isChecked ? "bg-nx-surface-2" : ""
                       }`}
                     >
                       <td
@@ -900,40 +900,40 @@ export const PreventaBodegaPage: React.FC = () => {
                           aria-label={`Seleccionar ${order.orderNumber}`}
                           checked={isChecked}
                           onChange={() => toggleSelectOne(order.id)}
-                          className="w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900 cursor-pointer"
+                          className="w-4 h-4 rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink cursor-pointer"
                         />
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-bold text-gray-900 font-mono">
+                        <div className="font-bold text-nx-ink font-mono">
                           {order.orderNumber}
                         </div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-nx-ink-2">
                           {order.deliveryDate}
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-gray-900">
+                        <div className="font-semibold text-nx-ink">
                           {order.customer?.name || "Cliente"}
                         </div>
                         {hasShortage && (
-                          <span className="text-xs font-medium text-amber-700">
+                          <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
                             Con ajuste de faltantes
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-gray-700">
+                      <td className="py-3 px-3 text-nx-ink-2">
                         {order.routeName || "Sin ruta"}
                       </td>
-                      <td className="py-3 px-3 text-gray-700">
+                      <td className="py-3 px-3 text-nx-ink-2">
                         {order.sellerName}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono text-gray-700">
+                      <td className="py-3 px-3 text-right font-mono text-nx-ink-2">
                         {order.items.length}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold text-gray-900">
+                      <td className="py-3 px-3 text-right font-mono font-bold text-nx-ink">
                         {formatCordobas(order.total)}
                       </td>
-                      <td className="py-3 px-3 text-gray-700">
+                      <td className="py-3 px-3 text-nx-ink-2">
                         {formatPaymentCondition(order.paymentCondition)}
                       </td>
                       <td className="py-3 px-4">
@@ -962,12 +962,12 @@ export const PreventaBodegaPage: React.FC = () => {
           aria-modal="true"
           aria-label="Detalle de pedido en bodega"
         >
-          <div className="bg-white w-full max-w-3xl max-h-[92vh] rounded-2xl border border-gray-200 shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-nx-surface w-full max-w-3xl max-h-[92vh] rounded-2xl border border-nx-border-strong shadow-2xl flex flex-col overflow-hidden">
             {/* Header */}
-            <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-nx-border flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-base font-bold text-gray-900 font-mono">
+                  <h2 className="text-base font-bold text-nx-ink font-mono">
                     {detailOrder?.orderNumber || "Pedido"}
                   </h2>
                   {detailOrder && (
@@ -981,7 +981,7 @@ export const PreventaBodegaPage: React.FC = () => {
                   )}
                 </div>
                 {detailOrder && (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-nx-ink-2 mt-1">
                     {detailOrder.customer?.name || "Cliente"} · Ruta:{" "}
                     {detailOrder.routeName || "Sin ruta"} · Vendedor:{" "}
                     {detailOrder.sellerName}
@@ -992,7 +992,7 @@ export const PreventaBodegaPage: React.FC = () => {
                 type="button"
                 onClick={() => setDetailOrderId(null)}
                 aria-label="Cerrar detalle"
-                className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 cursor-pointer"
+                className="p-2 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
               >
                 <X size={18} weight="bold" />
               </button>
@@ -1001,17 +1001,17 @@ export const PreventaBodegaPage: React.FC = () => {
             {/* Body */}
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
               {isLoadingDetail || !detailOrder ? (
-                <div className="py-12 flex items-center justify-center gap-2 text-xs text-gray-500">
+                <div className="py-12 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                   <CircleNotch size={18} className="animate-spin" />
                   <span>Cargando detalle del pedido…</span>
                 </div>
               ) : isAdjustingShortage ? (
                 /* Formulario de ajuste de faltantes */
                 <form onSubmit={handleSaveShortage} className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
                     <SlidersHorizontal
                       size={18}
-                      className="text-amber-700 shrink-0 mt-0.5"
+                      className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
                     />
                     <div>
                       <p className="font-semibold">Ajustar faltantes</p>
@@ -1023,10 +1023,10 @@ export const PreventaBodegaPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div className="border border-nx-border-strong rounded-xl overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                        <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                           <th className="py-2.5 px-3">Producto</th>
                           <th className="py-2.5 px-3 text-right">Pedido</th>
                           <th className="py-2.5 px-3 text-right w-28">Sale</th>
@@ -1036,7 +1036,7 @@ export const PreventaBodegaPage: React.FC = () => {
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100">
+                      <tbody className="divide-y divide-nx-border">
                         {shortageLines.map((line, idx) => {
                           const qty = Number(line.preparedQtyStr);
                           const valid =
@@ -1050,15 +1050,15 @@ export const PreventaBodegaPage: React.FC = () => {
                           return (
                             <tr key={line.itemId}>
                               <td className="py-2.5 px-3">
-                                <p className="font-semibold text-gray-900">
+                                <p className="font-semibold text-nx-ink">
                                   {line.productName}
                                 </p>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-nx-ink-2">
                                   {line.unitName} ·{" "}
                                   {formatCordobas(line.unitPrice)}
                                 </p>
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono text-gray-700">
+                              <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
                                 {fmtQty(line.orderedQty)}
                               </td>
                               <td className="py-2.5 px-3">
@@ -1081,8 +1081,8 @@ export const PreventaBodegaPage: React.FC = () => {
                                   }}
                                   className={`w-full px-2.5 py-1.5 rounded-lg border text-right font-mono text-xs font-semibold focus:outline-none ${
                                     valid
-                                      ? "border-gray-300 focus:border-gray-900"
-                                      : "border-red-400 bg-red-50 text-red-800"
+                                      ? "border-nx-border-strong focus:border-nx-ink"
+                                      : "border-red-400 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200"
                                   }`}
                                 />
                               </td>
@@ -1103,10 +1103,10 @@ export const PreventaBodegaPage: React.FC = () => {
                                     );
                                   }}
                                   placeholder="Sin stock"
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-gray-300 text-xs focus:outline-none focus:border-gray-900"
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs focus:outline-none focus:border-nx-ink"
                                 />
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900">
+                              <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
                                 {formatCordobas(sub)}
                               </td>
                             </tr>
@@ -1117,15 +1117,15 @@ export const PreventaBodegaPage: React.FC = () => {
                   </div>
 
                   {/* Vista previa del nuevo total */}
-                  <div className="rounded-xl bg-gray-50 border border-gray-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="rounded-xl bg-nx-surface-2 border border-nx-border-strong p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="space-y-0.5">
-                      <p className="text-gray-500">
+                      <p className="text-nx-ink-2">
                         Total actual:{" "}
-                        <span className="font-mono font-semibold text-gray-800">
+                        <span className="font-mono font-semibold text-nx-ink">
                           {formatCordobas(detailOrder.total)}
                         </span>
                       </p>
-                      <p className="text-gray-900 font-semibold text-sm">
+                      <p className="text-nx-ink font-semibold text-sm">
                         Nuevo total:{" "}
                         <span className="font-mono font-bold">
                           {formatCordobas(shortagePreview.newTotal)}
@@ -1136,7 +1136,7 @@ export const PreventaBodegaPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsAdjustingShortage(false)}
-                        className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                        className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -1147,7 +1147,7 @@ export const PreventaBodegaPage: React.FC = () => {
                           shortagePreview.changedCount === 0 ||
                           shortageMutation.isPending
                         }
-                        className="px-4 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-45 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-45 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         {shortageMutation.isPending && (
                           <CircleNotch size={14} className="animate-spin" />
@@ -1161,16 +1161,16 @@ export const PreventaBodegaPage: React.FC = () => {
                 /* Vista de detalle normal */
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
-                      <p className="text-gray-500">Fecha de entrega</p>
-                      <p className="font-semibold text-gray-900 mt-0.5">
+                    <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3">
+                      <p className="text-nx-ink-2">Fecha de entrega</p>
+                      <p className="font-semibold text-nx-ink mt-0.5">
                         {formatHumanDateYmd(detailOrder.deliveryDate)} (
                         {detailOrder.deliveryDate})
                       </p>
                     </div>
-                    <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
-                      <p className="text-gray-500">Condición de pago</p>
-                      <p className="font-semibold text-gray-900 mt-0.5">
+                    <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3">
+                      <p className="text-nx-ink-2">Condición de pago</p>
+                      <p className="font-semibold text-nx-ink mt-0.5">
                         {formatPaymentCondition(detailOrder.paymentCondition)}
                         {detailOrder.paymentCondition === "CREDITO" &&
                         detailOrder.creditTermDays
@@ -1178,13 +1178,13 @@ export const PreventaBodegaPage: React.FC = () => {
                           : ""}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-3">
-                      <p className="text-gray-500">Total del pedido</p>
-                      <p className="font-bold text-sm text-gray-900 font-mono mt-0.5">
+                    <div className="rounded-xl bg-nx-surface-2 border border-nx-border p-3">
+                      <p className="text-nx-ink-2">Total del pedido</p>
+                      <p className="font-bold text-sm text-nx-ink font-mono mt-0.5">
                         {formatCordobas(detailOrder.total)}
                       </p>
                       {detailOrder.deliveredTotal !== null && (
-                        <p className="text-xs text-emerald-700 font-medium mt-0.5">
+                        <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
                           Entregado:{" "}
                           {formatCordobas(detailOrder.deliveredTotal)}
                         </p>
@@ -1193,14 +1193,14 @@ export const PreventaBodegaPage: React.FC = () => {
                   </div>
 
                   {detailOrder.notes && (
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700">
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                       <span className="font-semibold">Notas: </span>
                       {detailOrder.notes}
                     </div>
                   )}
 
                   {detailOrder.cancelReason && (
-                    <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+                    <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200">
                       <span className="font-semibold">
                         Motivo de cancelación:{" "}
                       </span>
@@ -1209,7 +1209,7 @@ export const PreventaBodegaPage: React.FC = () => {
                   )}
 
                   {detailOrder.notDeliveredReason && (
-                    <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+                    <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200">
                       <span className="font-semibold">No entregado: </span>
                       {formatNotDeliveredReason(detailOrder.notDeliveredReason)}
                     </div>
@@ -1217,13 +1217,13 @@ export const PreventaBodegaPage: React.FC = () => {
 
                   {/* Líneas del pedido */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-gray-700">
+                    <h3 className="text-xs font-semibold text-nx-ink-2">
                       Líneas del pedido ({detailOrder.items.length})
                     </h3>
-                    <div className="border border-gray-200 rounded-xl overflow-hidden">
+                    <div className="border border-nx-border-strong rounded-xl overflow-hidden">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+                          <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                             <th className="py-2.5 px-3">Producto</th>
                             <th className="py-2.5 px-3 text-right">Pedido</th>
                             <th className="py-2.5 px-3 text-right">Sale</th>
@@ -1236,20 +1236,20 @@ export const PreventaBodegaPage: React.FC = () => {
                             <th className="py-2.5 px-3 text-right">Subtotal</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
+                        <tbody className="divide-y divide-nx-border">
                           {detailOrder.items.map((it) => {
                             const hasShortage = it.preparedQty < it.orderedQty;
                             return (
                               <tr key={it.id}>
                                 <td className="py-2.5 px-3">
-                                  <p className="font-semibold text-gray-900">
+                                  <p className="font-semibold text-nx-ink">
                                     {it.productName}
                                   </p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-nx-ink-2">
                                     {it.unitName}
                                   </p>
                                   {hasShortage && (
-                                    <p className="text-xs font-medium text-amber-700 mt-0.5">
+                                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
                                       Ajuste: pedido {fmtQty(it.orderedQty)},
                                       salen {fmtQty(it.preparedQty)}
                                       {it.shortageReason
@@ -1258,23 +1258,23 @@ export const PreventaBodegaPage: React.FC = () => {
                                     </p>
                                   )}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono text-gray-700">
+                                <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
                                   {fmtQty(it.orderedQty)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-semibold text-gray-900">
+                                <td className="py-2.5 px-3 text-right font-mono font-semibold text-nx-ink">
                                   {fmtQty(it.preparedQty)}
                                 </td>
                                 {detailOrder.deliveredTotal !== null && (
-                                  <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                                  <td className="py-2.5 px-3 text-right font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
                                     {it.deliveredQty !== null
                                       ? fmtQty(it.deliveredQty)
                                       : "—"}
                                   </td>
                                 )}
-                                <td className="py-2.5 px-3 text-right font-mono text-gray-700">
+                                <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
                                   {formatCordobas(it.unitPrice)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900">
+                                <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
                                   {formatCordobas(it.lineTotal)}
                                 </td>
                               </tr>
@@ -1288,24 +1288,24 @@ export const PreventaBodegaPage: React.FC = () => {
                   {/* Historial de eventos */}
                   {detailOrder.events && detailOrder.events.length > 0 && (
                     <div className="space-y-2">
-                      <h3 className="text-xs font-semibold text-gray-700">
+                      <h3 className="text-xs font-semibold text-nx-ink-2">
                         Historial de eventos
                       </h3>
-                      <div className="rounded-xl bg-gray-50 border border-gray-200/80 divide-y divide-gray-200/70">
+                      <div className="rounded-xl bg-nx-surface-2 border border-nx-border divide-y divide-nx-border">
                         {detailOrder.events.map((ev) => (
                           <div
                             key={ev.id}
                             className="p-3 text-xs flex items-start justify-between gap-3"
                           >
                             <div>
-                              <span className="font-semibold text-gray-900">
+                              <span className="font-semibold text-nx-ink">
                                 {formatPreorderStatus(ev.toStatus)}
                               </span>
-                              <p className="text-gray-600 mt-0.5">
+                              <p className="text-nx-ink-2 mt-0.5">
                                 {ev.note || "Actualización"} · {ev.actorName}
                               </p>
                             </div>
-                            <span className="text-xs text-gray-500 shrink-0">
+                            <span className="text-xs text-nx-ink-2 shrink-0">
                               {formatVisitTime(ev.createdAt)}
                             </span>
                           </div>
@@ -1318,9 +1318,9 @@ export const PreventaBodegaPage: React.FC = () => {
                   {isCancelOpen && canCancelOrder && (
                     <form
                       onSubmit={handleConfirmCancel}
-                      className="p-4 rounded-xl bg-red-50 border border-red-200 space-y-3"
+                      className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 space-y-3"
                     >
-                      <p className="text-xs font-semibold text-red-900">
+                      <p className="text-xs font-semibold text-red-900 dark:text-red-200">
                         Cancelar pedido {detailOrder.orderNumber}
                       </p>
                       <textarea
@@ -1329,13 +1329,13 @@ export const PreventaBodegaPage: React.FC = () => {
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}
                         placeholder="Escribí el motivo de la cancelación…"
-                        className="w-full px-3 py-2 rounded-xl border border-red-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 resize-none"
+                        className="w-full px-3 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 resize-none"
                       />
                       <div className="flex items-center justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setIsCancelOpen(false)}
-                          className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 cursor-pointer"
                         >
                           Volver
                         </button>
@@ -1358,13 +1358,13 @@ export const PreventaBodegaPage: React.FC = () => {
 
             {/* Footer de acciones del detalle */}
             {detailOrder && !isAdjustingShortage && (
-              <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex flex-wrap items-center justify-between gap-2">
+              <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   {canCancelOrder && !isCancelOpen && (
                     <button
                       type="button"
                       onClick={() => setIsCancelOpen(true)}
-                      className="px-3.5 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Prohibit size={15} weight="bold" />
                       <span>Cancelar pedido</span>
@@ -1413,7 +1413,7 @@ export const PreventaBodegaPage: React.FC = () => {
                           setIsPreparingPrint(false);
                         }
                       }}
-                      className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <FileText size={15} weight="bold" />
                       <span>Hoja de pedido</span>
@@ -1427,7 +1427,7 @@ export const PreventaBodegaPage: React.FC = () => {
                       type="button"
                       disabled={prepareMutation.isPending}
                       onClick={() => prepareMutation.mutate([detailOrder.id])}
-                      className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Package size={15} weight="bold" />
                       <span>Pasar a preparación</span>
@@ -1437,14 +1437,14 @@ export const PreventaBodegaPage: React.FC = () => {
                   {!isPreventaReadOnly &&
                     detailOrder.status === "PREPARING" && (
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        <span className="text-xs text-gray-500">
+                        <span className="text-xs text-nx-ink-2">
                           Marcá listo el pedido cuando ya esté cargado en el
                           camión.
                         </span>
                         <button
                           type="button"
                           onClick={openAdjustShortage}
-                          className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <SlidersHorizontal size={15} weight="bold" />
                           <span>Ajustar faltantes</span>
@@ -1453,7 +1453,7 @@ export const PreventaBodegaPage: React.FC = () => {
                           type="button"
                           disabled={readyMutation.isPending}
                           onClick={() => readyMutation.mutate([detailOrder.id])}
-                          className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <CheckCircle size={15} weight="bold" />
                           <span>Marcar listo</span>

@@ -75,37 +75,42 @@ export const PreorderPdfPreviewModal: React.FC<PreorderPdfPreviewModalProps> = (
       aria-modal="true"
       aria-label={`PDF del pedido ${order.orderNumber}`}
     >
-      <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+      <div className="bg-nx-surface w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="px-4 py-3 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-gray-900 truncate">
+            <h2 className="text-sm font-semibold text-nx-ink truncate">
               Pedido {order.orderNumber}
             </h2>
-            <p className="text-xs text-gray-500">Vista del documento PDF</p>
+            <p className="text-xs text-nx-ink-2">Vista del documento PDF</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar vista PDF"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="flex-1 bg-gray-100 overflow-hidden">
-          <iframe
-            title={`Pedido ${order.orderNumber}`}
-            srcDoc={htmlDoc}
-            className="w-full h-full border-0 bg-white"
-          />
+        <div className="flex-1 bg-nx-surface-2 overflow-hidden p-3 flex justify-center">
+          <div
+            data-print-light="true"
+            className="paper-surface w-full h-full bg-white rounded-lg overflow-hidden border border-gray-200"
+          >
+            <iframe
+              title={`Pedido ${order.orderNumber}`}
+              srcDoc={htmlDoc}
+              className="w-full h-full border-0 bg-white"
+            />
+          </div>
         </div>
 
         <div className="p-3.5 border-t border-gray-100 bg-white grid grid-cols-2 gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <DownloadSimple size={16} weight="bold" />
             <span>Descargar PDF</span>
@@ -114,7 +119,7 @@ export const PreorderPdfPreviewModal: React.FC<PreorderPdfPreviewModalProps> = (
             type="button"
             disabled={isSharing}
             onClick={handleSharePdf}
-            className="min-h-[44px] px-3 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {isSharing ? (
               <CircleNotch size={15} className="animate-spin" />
