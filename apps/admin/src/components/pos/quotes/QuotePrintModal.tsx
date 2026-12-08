@@ -297,7 +297,8 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
             </div>
           ) : (
             <div
-              className={`bg-white shadow-lg border border-slate-300 rounded-lg overflow-hidden shrink-0 ${
+              data-print-light="true"
+              className={`paper-surface bg-white shadow-lg border border-slate-300 rounded-lg overflow-hidden shrink-0 ${
                 format === 'carta'
                   ? 'w-full max-w-[794px]'
                   : paperWidthMm === 58

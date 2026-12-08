@@ -94,7 +94,8 @@ export const PreBillPrintModal: React.FC<PreBillPrintModalProps> = ({
 
         <div className="flex-1 overflow-y-auto bg-gray-100 p-3 sm:p-4 flex justify-center">
           <div
-            className={`bg-white border border-gray-300 rounded-xl shadow-xs overflow-hidden w-full ${
+            data-print-light="true"
+            className={`paper-surface bg-white border border-gray-300 rounded-xl shadow-xs overflow-hidden w-full ${
               paperWidthMm === 58 ? 'max-w-[248px]' : 'max-w-[332px]'
             }`}
           >

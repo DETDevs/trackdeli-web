@@ -1,28 +1,30 @@
+@import "../../../packages/ui/src/theme/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --bg-page:     #FAFAFA;
-    --bg-surface:  #FFFFFF;
-    --bg-subtle:   #F5F5F5;
-    --border:      #EBEBEB;
-    --border-strong: #D6D6D6;
-    --text-primary:   #0F0F0F;
-    --text-secondary: #5C5C5C;
-    --text-tertiary:  #ADADAD;
-    --brand:       #22C55E;
-    --brand-dark:  #16A34A;
+    --bg-page:       rgb(var(--nx-bg));
+    --bg-surface:    rgb(var(--nx-surface));
+    --bg-subtle:     rgb(var(--nx-surface-2));
+    --border:        rgb(var(--nx-border));
+    --border-strong: rgb(var(--nx-border-strong));
+    --text-primary:   rgb(var(--nx-ink));
+    --text-secondary: rgb(var(--nx-ink-2));
+    --text-tertiary:  rgb(var(--nx-ink-3));
+    --brand:         #22C55E;
+    --brand-dark:    #16A34A;
   }
 
   * {
-    border-color: var(--border);
+    border-color: rgb(var(--nx-border));
   }
 
   body {
-    background-color: var(--bg-page);
-    color: var(--text-primary);
+    background-color: rgb(var(--nx-bg));
+    color: rgb(var(--nx-ink));
     font-family: 'Inter', system-ui, sans-serif;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
     -webkit-font-smoothing: antialiased;
@@ -31,7 +33,7 @@
   /* Scrollbar minimalista */
   ::-webkit-scrollbar { width: 4px; height: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #D6D6D6; border-radius: 2px; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--nx-border-strong)); border-radius: 2px; }
 }
 
 @layer utilities {

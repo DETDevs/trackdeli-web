@@ -1,12 +1,31 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "../../packages/ui/src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
       colors: {
+        nx: {
+          bg: 'rgb(var(--nx-bg) / <alpha-value>)',
+          surface: 'rgb(var(--nx-surface) / <alpha-value>)',
+          'surface-2': 'rgb(var(--nx-surface-2) / <alpha-value>)',
+          border: 'rgb(var(--nx-border) / <alpha-value>)',
+          'border-strong': 'rgb(var(--nx-border-strong) / <alpha-value>)',
+          ink: 'rgb(var(--nx-ink) / <alpha-value>)',
+          'ink-2': 'rgb(var(--nx-ink-2) / <alpha-value>)',
+          'ink-3': 'rgb(var(--nx-ink-3) / <alpha-value>)',
+          'btn-primary-bg': 'rgb(var(--nx-btn-primary-bg) / <alpha-value>)',
+          'btn-primary-ink': 'rgb(var(--nx-btn-primary-ink) / <alpha-value>)',
+          accent: 'rgb(var(--nx-accent) / <alpha-value>)',
+          'accent-hover': 'rgb(var(--nx-accent-hover) / <alpha-value>)',
+          'accent-soft': 'rgb(var(--nx-accent-soft) / <alpha-value>)',
+          'accent-ink': 'rgb(var(--nx-accent-ink) / <alpha-value>)',
+          'accent-border': 'rgb(var(--nx-accent-border) / <alpha-value>)',
+        },
         brand: {
           50: '#F0FDF4',
           100: '#DCFCE7',

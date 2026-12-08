@@ -1,0 +1,104 @@
+/* ============================================================================
+ * NEXOL POS · Tokens de tema compartido (349a)
+ * - Valores en canales RGB (R G B) para compatibilidad con opacidad de Tailwind:
+ *   rgb(var(--nx-...) / <alpha-value>)
+ * - Modo claro (:root) reproduce exactamente los colores actuales.
+ * - Acento único preparado para futuras paletas por negocio via [data-accent="..."].
+ * ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Neutros */
+  --nx-bg: 250 250 250;            /* #FAFAFA */
+  --nx-surface: 255 255 255;       /* #FFFFFF */
+  --nx-surface-2: 245 245 245;     /* #F5F5F5 */
+  --nx-border: 235 235 235;        /* #EBEBEB */
+  --nx-border-strong: 214 214 214; /* #D6D6D6 */
+  --nx-ink: 15 15 15;              /* #0F0F0F */
+  --nx-ink-2: 92 92 92;            /* #5C5C5C */
+  --nx-ink-3: 115 115 115;         /* #737373 (AA >= 4.7:1 sobre #FFFFFF) */
+  --nx-btn-primary-bg: 15 15 15;   /* #0F0F0F */
+  --nx-btn-primary-ink: 255 255 255; /* #FFFFFF */
+
+  /* Acento único (verde NEXOL actual; extensible con [data-accent="..."]) */
+  --nx-accent: 22 163 74;          /* #16A34A */
+  --nx-accent-hover: 21 128 61;    /* #15803D */
+  --nx-accent-soft: 240 253 244;   /* #F0FDF4 */
+  --nx-accent-ink: 21 128 61;      /* #15803D */
+  --nx-accent-border: 187 247 208; /* #BBF7D0 */
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Neutros oscuros (paleta 348a, contraste AA/AAA) */
+  --nx-bg: 14 16 18;               /* #0E1012 */
+  --nx-surface: 22 25 29;          /* #16191D */
+  --nx-surface-2: 31 36 42;        /* #1F242A */
+  --nx-border: 42 48 56;           /* #2A3038 */
+  --nx-border-strong: 58 66 77;    /* #3A424D */
+  --nx-ink: 241 243 245;           /* #F1F3F5 */
+  --nx-ink-2: 167 176 186;         /* #A7B0BA */
+  --nx-ink-3: 126 135 146;         /* #7E8792 */
+  --nx-btn-primary-bg: 241 243 245; /* #F1F3F5 */
+  --nx-btn-primary-ink: 14 16 18;  /* #0E1012 */
+
+  /* Acento verde NEXOL legible en oscuro */
+  --nx-accent: 34 197 94;          /* #22C55E */
+  --nx-accent-hover: 74 222 128;   /* #4ADE80 */
+  --nx-accent-soft: 18 43 29;      /* #122B1D */
+  --nx-accent-ink: 74 222 128;     /* #4ADE80 */
+  --nx-accent-border: 30 77 50;    /* #1E4D32 */
+}
+
+/* ============================================================================
+ * Capa de seguridad de impresión y hojas de papel (siempre en blanco)
+ * ============================================================================ */
+.paper-surface,
+[data-print-light='true'] {
+  color-scheme: light;
+  --nx-bg: 255 255 255;
+  --nx-surface: 255 255 255;
+  --nx-surface-2: 245 245 245;
+  --nx-border: 235 235 235;
+  --nx-border-strong: 214 214 214;
+  --nx-ink: 15 15 15;
+  --nx-ink-2: 92 92 92;
+  --nx-ink-3: 115 115 115;
+  --nx-btn-primary-bg: 15 15 15;
+  --nx-btn-primary-ink: 255 255 255;
+  --nx-accent: 22 163 74;
+  --nx-accent-hover: 21 128 61;
+  --nx-accent-soft: 240 253 244;
+  --nx-accent-ink: 21 128 61;
+  --nx-accent-border: 187 247 208;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+@media print {
+  :root,
+  html,
+  html.dark,
+  body {
+    color-scheme: light !important;
+    --nx-bg: 255 255 255;
+    --nx-surface: 255 255 255;
+    --nx-surface-2: 245 245 245;
+    --nx-border: 235 235 235;
+    --nx-border-strong: 214 214 214;
+    --nx-ink: 15 15 15;
+    --nx-ink-2: 92 92 92;
+    --nx-ink-3: 115 115 115;
+    --nx-btn-primary-bg: 15 15 15;
+    --nx-btn-primary-ink: 255 255 255;
+    --nx-accent: 22 163 74;
+    --nx-accent-hover: 21 128 61;
+    --nx-accent-soft: 240 253 244;
+    --nx-accent-ink: 21 128 61;
+    --nx-accent-border: 187 247 208;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+}

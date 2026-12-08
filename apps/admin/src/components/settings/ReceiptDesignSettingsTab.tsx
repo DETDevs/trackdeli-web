@@ -615,7 +615,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
 
             {/* Hoja de ticket térmico */}
             <div
-              className={`bg-white shadow-md p-4 transition-all duration-300 rounded border border-gray-300 font-mono text-[11px] leading-tight text-gray-900 select-text ${
+              data-print-light="true"
+              className={`paper-surface bg-white shadow-md p-4 transition-all duration-300 rounded border border-gray-300 font-mono text-[11px] leading-tight text-gray-900 select-text ${
                 previewPaperWidth === 58 ? 'w-[250px]' : 'w-[320px]'
               }`}
             >

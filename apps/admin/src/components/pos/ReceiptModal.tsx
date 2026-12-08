@@ -743,7 +743,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         {/* Contenedor de Vista Previa fiel */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/70 flex justify-center items-start min-h-[320px]">
           <div
-            className={`transition-all duration-200 bg-white shadow-xl rounded-lg overflow-hidden border border-gray-300/80 ${
+            data-print-light="true"
+            className={`paper-surface transition-all duration-200 bg-white shadow-xl rounded-lg overflow-hidden border border-gray-300/80 ${
               format === "carta"
                 ? "w-full max-w-[640px] p-6"
                 : paperWidth === 58

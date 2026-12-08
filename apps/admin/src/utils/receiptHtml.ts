@@ -964,6 +964,8 @@ export async function generateReceiptPdfBlob(
   // Contenedor aislador invisible en el viewport sin colapsar ancho (width: targetPx) ni usar left:-9999px
   // (jsPDF.html clona el hijo y mantiene `left`, lo que sacaría el recibo del área capturada).
   const wrapper = document.createElement('div');
+  wrapper.setAttribute('data-print-light', 'true');
+  wrapper.className = 'paper-surface';
   wrapper.style.position = 'fixed';
   wrapper.style.left = '0';
   wrapper.style.top = '0';
@@ -972,13 +974,16 @@ export async function generateReceiptPdfBlob(
   wrapper.style.overflow = 'hidden';
   wrapper.style.pointerEvents = 'none';
   wrapper.style.zIndex = '-1';
+  wrapper.style.colorScheme = 'light';
 
   const container = document.createElement('div');
-  container.className = 'receipt-pdf-root';
+  container.setAttribute('data-print-light', 'true');
+  container.className = 'receipt-pdf-root paper-surface';
   container.style.width = `${targetPx}px`;
   container.style.maxWidth = 'none';
   container.style.backgroundColor = '#ffffff';
   container.style.color = '#0f172a';
+  container.style.colorScheme = 'light';
   container.style.boxSizing = 'border-box';
 
   if (typeof DOMParser !== 'undefined') {
@@ -1073,6 +1078,10 @@ export async function generateReceiptPdfBlob(
             useCORS: true,
             logging: false,
             backgroundColor: '#ffffff',
+            onclone: (clonedDoc: Document) => {
+              clonedDoc.documentElement.classList.remove('dark');
+              clonedDoc.documentElement.style.colorScheme = 'light';
+            },
             ...(options?.html2canvasScale ? { scale: options.html2canvasScale } : {}),
           },
         })

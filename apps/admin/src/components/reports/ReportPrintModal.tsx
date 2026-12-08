@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
 import {
   X,
   Printer,
@@ -6,14 +6,14 @@ import {
   WarningCircle,
   ArrowsClockwise,
   CheckCircle,
-} from '@phosphor-icons/react';
-import { ReportDocument, ReportModalOption } from '../../types/report';
+} from "@phosphor-icons/react";
+import { ReportDocument, ReportModalOption } from "../../types/report";
 import {
   buildReportPdfHtml,
   downloadReportPdfDocument,
   printReportHtmlViaIframe,
-} from '../../utils/reportPdfHtml';
-import { buildSuggestedReportPdfName } from '../../utils/reportHelpers';
+} from "../../utils/reportPdfHtml";
+import { buildSuggestedReportPdfName } from "../../utils/reportHelpers";
 
 interface ReportPrintModalProps {
   isOpen: boolean;
@@ -35,7 +35,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [isSavingPdf, setIsSavingPdf] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
-    type: 'success' | 'error';
+    type: "success" | "error";
     message: string;
   } | null>(null);
 
@@ -44,17 +44,20 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
   }, [isOpen, document]);
 
   const previewHtml = useMemo(() => {
-    if (!document) return '';
+    if (!document) return "";
     try {
       return buildReportPdfHtml(document);
     } catch (err) {
-      console.error('[ReportPrintModal] Error construyendo HTML de reporte:', err);
+      console.error(
+        "[ReportPrintModal] Error construyendo HTML de reporte:",
+        err,
+      );
       return '<div style="padding:20px;color:red;">Error al generar la vista previa del reporte.</div>';
     }
   }, [document]);
 
   const suggestedPdfName = useMemo(() => {
-    if (!document) return 'Reporte.pdf';
+    if (!document) return "Reporte.pdf";
     return buildSuggestedReportPdfName(document);
   }, [document]);
 
@@ -66,15 +69,18 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
     setFeedback(null);
 
     try {
-      await printReportHtmlViaIframe(previewHtml, suggestedPdfName.replace(/\.pdf$/, ''));
+      await printReportHtmlViaIframe(
+        previewHtml,
+        suggestedPdfName.replace(/\.pdf$/, ""),
+      );
       setFeedback({
-        type: 'success',
-        message: 'Diálogo de impresión del navegador abierto.',
+        type: "success",
+        message: "Diálogo de impresión del navegador abierto.",
       });
     } catch (err: any) {
       setFeedback({
-        type: 'error',
-        message: err?.message || 'No se pudo abrir el diálogo de impresión.',
+        type: "error",
+        message: err?.message || "No se pudo abrir el diálogo de impresión.",
       });
     } finally {
       setIsPrinting(false);
@@ -89,21 +95,28 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
     try {
       await downloadReportPdfDocument(document);
       setFeedback({
-        type: 'success',
+        type: "success",
         message: `PDF preparado: ${suggestedPdfName}`,
       });
     } catch (err: any) {
-      console.warn('[ReportPrintModal] Falló generación directa jsPDF, abriendo diálogo nativo:', err);
+      console.warn(
+        "[ReportPrintModal] Falló generación directa jsPDF, abriendo diálogo nativo:",
+        err,
+      );
       try {
-        await printReportHtmlViaIframe(previewHtml, suggestedPdfName.replace(/\.pdf$/, ''));
+        await printReportHtmlViaIframe(
+          previewHtml,
+          suggestedPdfName.replace(/\.pdf$/, ""),
+        );
         setFeedback({
-          type: 'success',
+          type: "success",
           message: 'Usá "Guardar como PDF" en el diálogo del navegador.',
         });
       } catch (innerErr: any) {
         setFeedback({
-          type: 'error',
-          message: innerErr?.message || 'Error al generar o guardar el archivo PDF.',
+          type: "error",
+          message:
+            innerErr?.message || "Error al generar o guardar el archivo PDF.",
         });
       }
     } finally {
@@ -136,7 +149,9 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
                 Imprimir reporte
               </h2>
               <p className="text-xs text-gray-500">
-                {document?.title ? `${document.title} · Hoja carta (PDF)` : 'Vista previa de hoja carta'}
+                {document?.title
+                  ? `${document.title} · Hoja carta (PDF)`
+                  : "Vista previa de hoja carta"}
               </p>
             </div>
           </div>
@@ -180,16 +195,21 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
           </div>
 
           <div className="text-xs text-gray-600 font-mono">
-            {rowCount} {rowCount === 1 ? 'fila' : 'filas'} en el filtro
+            {rowCount} {rowCount === 1 ? "fila" : "filas"} en el filtro
           </div>
         </div>
 
         {/* Aviso de más de 150 filas */}
         {isLargeDocument && (
           <div className="px-5 py-2 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-            <WarningCircle size={16} className="text-amber-600 shrink-0" weight="fill" />
+            <WarningCircle
+              size={16}
+              className="text-amber-600 shrink-0"
+              weight="fill"
+            />
             <span>
-              Este reporte tiene <strong>{rowCount}</strong> filas. El PDF puede tener varias páginas.
+              Este reporte tiene <strong>{rowCount}</strong> filas. El PDF puede
+              tener varias páginas.
             </span>
           </div>
         )}
@@ -198,15 +218,23 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
         {feedback && (
           <div
             className={`px-5 py-2 text-xs flex items-center gap-2 border-b ${
-              feedback.type === 'success'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-red-50 text-red-800 border-red-200'
+              feedback.type === "success"
+                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                : "bg-red-50 text-red-800 border-red-200"
             }`}
           >
-            {feedback.type === 'success' ? (
-              <CheckCircle size={15} weight="fill" className="text-emerald-600 shrink-0" />
+            {feedback.type === "success" ? (
+              <CheckCircle
+                size={15}
+                weight="fill"
+                className="text-emerald-600 shrink-0"
+              />
             ) : (
-              <WarningCircle size={15} weight="fill" className="text-red-600 shrink-0" />
+              <WarningCircle
+                size={15}
+                weight="fill"
+                className="text-red-600 shrink-0"
+              />
             )}
             <span className="font-medium">{feedback.message}</span>
           </div>
@@ -217,14 +245,19 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
           {isPreparing ? (
             <div className="m-auto text-center space-y-2 py-16">
               <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-xs font-medium text-gray-600">Preparando reporte...</p>
+              <p className="text-xs font-medium text-gray-600">
+                Preparando reporte...
+              </p>
             </div>
           ) : !document ? (
             <div className="m-auto text-center py-16 text-xs text-gray-400">
               No hay documento para previsualizar.
             </div>
           ) : (
-            <div className="w-full max-w-[780px] bg-white rounded-xl shadow-lg border border-gray-200/90 overflow-hidden flex flex-col min-h-[580px]">
+            <div
+              data-print-light="true"
+              className="paper-surface w-full max-w-[780px] bg-white rounded-xl shadow-lg border border-gray-200/90 overflow-hidden flex flex-col min-h-[580px]"
+            >
               {/* Vista previa real mediante iframe con aislamiento de estilos */}
               <iframe
                 title="Vista previa del reporte"
@@ -238,7 +271,8 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
         {/* Footer con botones de acción */}
         <div className="px-5 py-3.5 bg-white border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-[11px] text-gray-500 truncate max-w-sm hidden sm:block">
-            Archivo sugerido: <span className="font-mono text-gray-700">{suggestedPdfName}</span>
+            Archivo sugerido:{" "}
+            <span className="font-mono text-gray-700">{suggestedPdfName}</span>
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -285,4 +319,3 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
     </div>
   );
 };
-
