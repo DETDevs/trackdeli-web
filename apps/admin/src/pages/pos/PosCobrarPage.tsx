@@ -585,8 +585,8 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   if (isLoadingAccess || isLoadingPolicies) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px]">
-        <CircleNotch size={28} className="animate-spin text-gray-900 mb-3" />
-        <p className="text-xs text-gray-600 font-medium">Cargando punto de venta...</p>
+        <CircleNotch size={28} className="animate-spin text-nx-ink mb-3" />
+        <p className="text-xs text-nx-ink-2 font-medium">Cargando punto de venta...</p>
       </div>
     );
   }
@@ -595,18 +595,18 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   if (!webBillingEnabled) {
     return (
       <div className="max-w-xl mx-auto py-12 px-4 sm:px-6">
-        <div className="bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 text-center space-y-4 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-600 mx-auto">
+        <div className="bg-nx-surface rounded-3xl border border-nx-border p-6 sm:p-8 text-center space-y-4 shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-300 mx-auto">
             <CreditCard size={30} weight="duotone" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/60 uppercase tracking-wide mb-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/60 dark:border-amber-800/60 uppercase tracking-wide mb-2">
               Módulo adicional
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-nx-ink tracking-tight">
               Cobro web no habilitado
             </h2>
-            <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-nx-ink-2 mt-2 leading-relaxed">
               El cobro web no está habilitado para este negocio. Pedile al administrador que lo active desde el panel de Superadmin.
             </p>
           </div>
@@ -614,7 +614,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             {!isCajero ? (
               <NavLink
                 to="/pos/dashboard"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
               >
                 <ArrowLeft size={16} />
                 <span>Volver al resumen POS</span>
@@ -623,7 +623,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
               >
                 <SignOut size={16} />
                 <span>Cerrar sesión</span>
@@ -639,18 +639,18 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   if (!canCobrar) {
     return (
       <div className="max-w-xl mx-auto py-12 px-4 sm:px-6">
-        <div className="bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 text-center space-y-4 shadow-xs">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200/60 flex items-center justify-center text-red-600 mx-auto">
+        <div className="bg-nx-surface rounded-3xl border border-nx-border p-6 sm:p-8 text-center space-y-4 shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200/60 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-300 mx-auto">
             <WarningCircle size={30} weight="duotone" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200/60 uppercase tracking-wide mb-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200/60 dark:border-red-800/60 uppercase tracking-wide mb-2">
               Permiso insuficiente
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-nx-ink tracking-tight">
               Rol no autorizado para cobrar
             </h2>
-            <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-nx-ink-2 mt-2 leading-relaxed">
               Tu usuario ({user?.role || 'sin rol'}) no tiene permisos para cobrar en el punto de venta.
             </p>
           </div>
@@ -658,7 +658,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
             >
               <SignOut size={16} />
               <span>Cerrar sesión</span>
@@ -673,20 +673,20 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   if (deviceError) {
     return (
       <div className="max-w-md mx-auto py-10 px-4">
-        <div className="bg-white rounded-3xl border border-red-200 p-6 text-center shadow-lg space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-red-600 mx-auto">
+        <div className="bg-nx-surface rounded-3xl border border-red-200 dark:border-red-800/60 p-6 text-center shadow-lg space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-300 mx-auto">
             <DeviceMobile size={30} weight="duotone" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-800 border border-red-200 mb-2 uppercase tracking-wide">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 mb-2 uppercase tracking-wide">
               Dispositivo no autorizado
             </span>
-            <h3 className="text-base sm:text-lg font-bold text-gray-900">
+            <h3 className="text-base sm:text-lg font-bold text-nx-ink">
               {deviceError.code === 'WEB_DEVICE_LIMIT_REACHED'
                 ? 'Límite de dispositivos alcanzado'
                 : 'Error con el dispositivo'}
             </h3>
-            <p className="text-xs text-gray-600 mt-2 leading-relaxed font-medium">
+            <p className="text-xs text-nx-ink-2 mt-2 leading-relaxed font-medium">
               {deviceError.message}
             </p>
           </div>
@@ -696,7 +696,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               <button
                 type="button"
                 onClick={retryRegistration}
-                className="w-full py-3 px-4 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
+                className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
               >
                 Reintentar registro
               </button>
@@ -705,7 +705,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             {!isCajero ? (
               <NavLink
                 to="/pos/dashboard"
-                className="w-full block py-3 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors min-h-[44px]"
+                className="w-full block py-3 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px]"
               >
                 Volver al resumen POS
               </NavLink>
@@ -713,7 +713,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full block py-3 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors min-h-[44px] cursor-pointer"
+                className="w-full block py-3 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px] cursor-pointer"
               >
                 Cerrar sesión
               </button>
@@ -728,9 +728,9 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   if (isRegisteringDevice && !isDeviceReady) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px]">
-        <CircleNotch size={28} className="animate-spin text-gray-900 mb-3" />
-        <p className="text-xs text-gray-700 font-semibold">Registrando dispositivo para cobro...</p>
-        <p className="text-xs text-gray-500 mt-1">Solo toma un instante</p>
+        <CircleNotch size={28} className="animate-spin text-nx-ink mb-3" />
+        <p className="text-xs text-nx-ink-2 font-semibold">Registrando dispositivo para cobro...</p>
+        <p className="text-xs text-nx-ink-2 mt-1">Solo toma un instante</p>
       </div>
     );
   }
@@ -759,29 +759,29 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       activeBranch?.name.trim().toLowerCase() !== (businessInfo?.name || '').trim().toLowerCase();
 
     return (
-      <div className="h-full overflow-y-auto flex flex-col bg-[#FAFAFA] select-none">
+      <div className="h-full overflow-y-auto flex flex-col bg-nx-bg select-none">
         {/* Barra superior compacta */}
-        <header className="bg-white border-b border-gray-200 px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0 shadow-2xs sticky top-0 z-30">
+        <header className="bg-nx-surface border-b border-nx-border-strong px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0 shadow-2xs sticky top-0 z-30">
           <div className="flex items-center gap-2 min-w-0 flex-1">
             {!isCajero && (
               <NavLink
                 to="/pos/dashboard"
-                className="p-2 text-gray-600 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
+                className="p-2 text-nx-ink-2 hover:text-nx-ink rounded-xl hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
                 title="Volver al resumen"
                 aria-label="Volver al resumen"
               >
                 <ArrowLeft size={18} weight="bold" />
               </NavLink>
             )}
-            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-gray-900 text-white items-center justify-center font-bold text-xs shrink-0">
+            <div className="hidden sm:flex w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink items-center justify-center font-bold text-xs shrink-0">
               POS
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-sm text-gray-900 truncate leading-tight">
+              <div className="font-bold text-sm text-nx-ink truncate leading-tight">
                 {businessInfo?.name || 'NEXOL POS'}
               </div>
               {branchDiffers && (
-                <div className="hidden sm:block text-xs text-gray-500 truncate leading-tight">
+                <div className="hidden sm:block text-xs text-nx-ink-2 truncate leading-tight">
                   {activeBranch?.name}
                 </div>
               )}
@@ -789,7 +789,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
               <span>Sin turno</span>
             </span>
@@ -797,7 +797,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             <button
               type="button"
               onClick={handleLogout}
-              className="p-2 text-gray-600 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+              className="p-2 text-nx-ink-2 hover:text-nx-ink rounded-xl hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
             >
@@ -808,15 +808,15 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
 
         {/* Bloque central amigable de turno requerido */}
         <div className="flex-1 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-white rounded-3xl border border-gray-200/80 p-6 sm:p-8 text-center space-y-5 shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+          <div className="max-w-md w-full bg-nx-surface rounded-3xl border border-nx-border p-6 sm:p-8 text-center space-y-5 shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
               <CashRegister size={36} weight="duotone" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg sm:text-xl font-black text-gray-900 tracking-tight">
+              <h2 className="text-lg sm:text-xl font-black text-nx-ink tracking-tight">
                 Abrí tu turno para empezar a vender
               </h2>
-              <p className="text-xs text-gray-600 leading-relaxed max-w-sm mx-auto">
+              <p className="text-xs text-nx-ink-2 leading-relaxed max-w-sm mx-auto">
                 La política del negocio exige abrir un turno de caja antes de registrar ventas.
               </p>
             </div>
@@ -833,7 +833,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               {!isCajero ? (
                 <NavLink
                   to="/pos/dashboard"
-                  className="w-full block py-2.5 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors min-h-[44px] flex items-center justify-center"
+                  className="w-full block py-2.5 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px] flex items-center justify-center"
                 >
                   Volver al panel administrativo
                 </NavLink>
@@ -841,7 +841,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full py-2.5 text-xs font-semibold text-gray-600 hover:text-gray-900 transition-colors min-h-[44px] flex items-center justify-center cursor-pointer"
+                  className="w-full py-2.5 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px] flex items-center justify-center cursor-pointer"
                 >
                   Cerrar sesión
                 </button>
@@ -1118,15 +1118,15 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     activeBranch?.name.trim().toLowerCase() !== (businessInfo?.name || '').trim().toLowerCase();
 
   return (
-    <div className="h-full bg-[#FAFAFA] flex flex-col select-none overflow-hidden">
+    <div className="h-full bg-nx-bg flex flex-col select-none overflow-hidden">
       {/* 1. BARRA SUPERIOR COMPACTA Y FIJA */}
-      <header className="bg-white border-b border-gray-200 px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0 shadow-2xs z-30">
+      <header className="bg-nx-surface border-b border-nx-border-strong px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0 shadow-2xs z-30">
         {/* Identidad del Negocio */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           {!isCajero && (
             <NavLink
               to="/pos/dashboard"
-              className="p-2 -ml-1 text-gray-600 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
+              className="p-2 -ml-1 text-nx-ink-2 hover:text-nx-ink rounded-xl hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
               title="Volver al resumen"
               aria-label="Volver al resumen"
             >
@@ -1134,15 +1134,15 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             </NavLink>
           )}
 
-          <div className="hidden sm:flex w-8 h-8 rounded-lg bg-gray-900 text-white items-center justify-center font-bold text-xs shrink-0">
+          <div className="hidden sm:flex w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink items-center justify-center font-bold text-xs shrink-0">
             POS
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-sm text-gray-900 truncate leading-tight">
+            <div className="font-bold text-sm text-nx-ink truncate leading-tight">
               {businessInfo?.name || 'NEXOL POS'}
             </div>
             {showBranchSubtitle && (
-              <div className="hidden sm:block text-xs text-gray-500 truncate leading-tight">
+              <div className="hidden sm:block text-xs text-nx-ink-2 truncate leading-tight">
                 {activeBranch?.name}
               </div>
             )}
@@ -1152,17 +1152,17 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         {/* Estado único de la Caja y Menú de Acciones */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {isShiftOpen ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Caja abierta</span>
             </span>
           ) : requireOpenShiftToSell === false ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-gray-400" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-nx-ink-3" />
               <span>Sin caja</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
               <span>Sin turno</span>
             </span>
@@ -1173,7 +1173,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             <button
               type="button"
               onClick={() => setIsMenuOpen((prev) => !prev)}
-              className="p-2 text-gray-700 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+              className="p-2 text-nx-ink-2 hover:text-nx-ink bg-nx-surface-2 hover:bg-nx-border rounded-xl transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
               title="Menú de caja y acciones"
               aria-label="Menú de acciones"
               aria-expanded={isMenuOpen}
@@ -1187,12 +1187,12 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                   className="fixed inset-0 z-40"
                   onClick={() => setIsMenuOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-24px)] bg-white rounded-2xl shadow-xl border border-gray-200 py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
-                  <div className="px-4 py-2.5 border-b border-gray-100">
-                    <p className="text-xs font-bold text-gray-900 truncate">
+                <div className="absolute right-0 mt-2 w-60 max-w-[calc(100vw-24px)] bg-nx-surface rounded-2xl shadow-xl border border-nx-border-strong py-2 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  <div className="px-4 py-2.5 border-b border-nx-border">
+                    <p className="text-xs font-bold text-nx-ink truncate">
                       {user?.name || 'Usuario'}
                     </p>
-                    <p className="text-xs text-gray-500 truncate">
+                    <p className="text-xs text-nx-ink-2 truncate">
                       {user?.role === 'CAJERO'
                         ? 'Cajero'
                         : user?.role === 'ENCARGADO'
@@ -1210,7 +1210,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                           setIsMenuOpen(false);
                           setIsOpenShiftModalOpen(true);
                         }}
-                        className="w-full px-4 py-3 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        className="w-full px-4 py-3 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                       >
                         <CashRegister size={18} className="shrink-0" />
                         <span>Abrir turno de caja</span>
@@ -1222,9 +1222,9 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                           setIsMenuOpen(false);
                           setIsCloseShiftModalOpen(true);
                         }}
-                        className="w-full px-4 py-3 text-left text-xs font-semibold text-amber-800 bg-amber-50/40 hover:bg-amber-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        className="w-full px-4 py-3 text-left text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50/40 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                       >
-                        <CashRegister size={18} className="shrink-0 text-amber-700" />
+                        <CashRegister size={18} className="shrink-0 text-amber-700 dark:text-amber-300" />
                         <span>Cerrar turno de caja</span>
                       </button>
                     )}
@@ -1236,7 +1236,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                         setIsMenuOpen(false);
                         setIsCashMovementsModalOpen(true);
                       }}
-                      className="w-full px-4 py-3 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                      className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                     >
                       <ArrowsDownUp size={18} className="shrink-0" />
                       <span>Movimientos de caja</span>
@@ -1249,7 +1249,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                         setIsMenuOpen(false);
                         setIsRecentSalesModalOpen(true);
                       }}
-                      className="w-full px-4 py-3 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                      className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                     >
                       <ClockCounterClockwise size={18} className="shrink-0" />
                       <span>Ventas de hoy</span>
@@ -1262,7 +1262,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                         setIsMenuOpen(false);
                         navigate('/pos/quotes');
                       }}
-                      className="w-full px-4 py-3 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                      className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                     >
                       <FileText size={18} className="shrink-0" />
                       <span>Proformas</span>
@@ -1276,7 +1276,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                           setIsMenuOpen(false);
                           navigate('/pos/dashboard');
                         }}
-                        className="w-full px-4 py-3 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                       >
                         <ArrowLeft size={18} className="shrink-0" />
                         <span>Ir al resumen</span>
@@ -1291,7 +1291,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                           setIsMenuOpen(false);
                           toggleFullscreen();
                         }}
-                        className="hidden lg:flex w-full px-4 py-3 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50 items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        className="hidden lg:flex w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 items-center gap-2.5 min-h-[48px] cursor-pointer"
                       >
                         {isFullscreen ? (
                           <>
@@ -1308,14 +1308,14 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                     )}
                   </div>
 
-                  <div className="border-t border-gray-200 mt-1 pt-1">
+                  <div className="border-t border-nx-border-strong mt-1 pt-1">
                     <button
                       type="button"
                       onClick={() => {
                         setIsMenuOpen(false);
                         handleLogout();
                       }}
-                      className="w-full px-4 py-3 text-left text-xs font-semibold text-red-700 hover:bg-red-50 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                      className="w-full px-4 py-3 text-left text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                     >
                       <SignOut size={18} className="shrink-0" />
                       <span>Salir</span>
@@ -1335,7 +1335,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         return (
           <div
             role="status"
-            className="bg-blue-50 border-b border-blue-200 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs text-blue-900 shrink-0"
+            className="bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800/60 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs text-blue-900 dark:text-blue-200 shrink-0"
           >
             <span className="font-medium">
               Retomaste tu caja abierta desde las {openedLabel}{suffix}
@@ -1344,7 +1344,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               type="button"
               onClick={dismissResumedNotice}
               aria-label="Cerrar aviso"
-              className="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-800 hover:bg-blue-100 transition-colors shrink-0 cursor-pointer"
+              className="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors shrink-0 cursor-pointer"
             >
               Entendido
             </button>
@@ -1353,20 +1353,20 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       })()}
 
       {/* 2. BUSCADOR Y CATEGORÍAS FIJOS (Nunca se cortan ni saltan al hacer scroll) */}
-      <div className="bg-[#FAFAFA] border-b border-gray-200/70 px-3 sm:px-5 pt-2.5 pb-2 shrink-0 z-20">
+      <div className="bg-nx-bg border-b border-nx-border px-3 sm:px-5 pt-2.5 pb-2 shrink-0 z-20">
         <div className="max-w-5xl w-full mx-auto space-y-2.5">
           {/* Selector de canal (Mostrador / A domicilio) */}
           {deliveryChannelEnabled && !lockChannel && (
-            <div className="flex items-center justify-between gap-2 bg-white border border-gray-200/80 rounded-2xl px-3 py-1.5 shadow-2xs">
-              <span className="text-xs font-bold text-gray-600">Canal de venta</span>
-              <div className="inline-flex rounded-xl bg-gray-100 p-1 gap-1">
+            <div className="flex items-center justify-between gap-2 bg-nx-surface border border-nx-border rounded-2xl px-3 py-1.5 shadow-2xs">
+              <span className="text-xs font-bold text-nx-ink-2">Canal de venta</span>
+              <div className="inline-flex rounded-xl bg-nx-surface-2 p-1 gap-1">
                 <button
                   type="button"
                   onClick={() => setChannel('MOSTRADOR')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] flex items-center gap-1.5 cursor-pointer ${
                     effectiveChannel === 'MOSTRADOR'
-                      ? 'bg-gray-900 text-white shadow-2xs'
-                      : 'text-gray-700 hover:text-gray-900'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   <Storefront size={15} weight={effectiveChannel === 'MOSTRADOR' ? 'fill' : 'regular'} />
@@ -1378,7 +1378,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] flex items-center gap-1.5 cursor-pointer ${
                     effectiveChannel === 'DOMICILIO'
                       ? 'bg-blue-600 text-white shadow-2xs'
-                      : 'text-gray-700 hover:text-gray-900'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   <Motorcycle size={15} weight={effectiveChannel === 'DOMICILIO' ? 'fill' : 'regular'} />
@@ -1390,7 +1390,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
 
           {/* Buscador de productos */}
           <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none">
               <MagnifyingGlass size={18} />
             </span>
             <input
@@ -1399,14 +1399,14 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={handleSearchKeyDown}
               placeholder="Buscar producto o código de barras..."
-              className="w-full pl-10 pr-11 py-2.5 bg-white border border-gray-200 rounded-2xl text-xs sm:text-sm text-gray-900 focus:outline-hidden focus:border-gray-900 transition-colors shadow-2xs min-h-[44px]"
+              className="w-full pl-10 pr-11 py-2.5 bg-nx-surface border border-nx-border-strong rounded-2xl text-xs sm:text-sm text-nx-ink focus:outline-hidden focus:border-nx-ink transition-colors shadow-2xs min-h-[44px]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 rounded-xl flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-nx-ink-2 hover:text-nx-ink rounded-xl flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -1425,46 +1425,46 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           />
 
           {sourceQuote && (
-            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-950">
-                    <FileText size={15} className="text-indigo-700 shrink-0" weight="bold" />
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-950 dark:text-indigo-200">
+                    <FileText size={15} className="text-indigo-700 dark:text-indigo-300 shrink-0" weight="bold" />
                     Desde proforma {sourceQuote.quoteNumber}
                   </span>
                   {sourceQuote.vehicleInfo && (
-                    <span className="text-indigo-900 font-medium">
+                    <span className="text-indigo-900 dark:text-indigo-200 font-medium">
                       · {sourceQuote.vehicleInfo}
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5 text-xs">
                   {sourceQuote.hasPriceChanges && (
-                    <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold">
                       {sourceQuote.priceProtectionApplied
                         ? 'Precio cotizado protegido'
                         : 'Precios actualizados al catálogo'}
                     </span>
                   )}
                   {sourceQuote.hasInsufficientStock && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-semibold">
                       Stock insuficiente en {sourceQuote.insufficientStockNotes.join(', ')}
                     </span>
                   )}
                   {sourceQuote.batchItemNotes.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-nx-border-strong text-nx-ink font-semibold">
                       Lotes FEFO: {sourceQuote.batchItemNotes.join(', ')}
                     </span>
                   )}
                   {sourceQuote.missingProductNotes.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 font-semibold">
                       Omitidos por no disponibles: {sourceQuote.missingProductNotes.join(', ')}
                     </span>
                   )}
                 </div>
                 {isQuoteOfflineBlocked && (
-                  <div className="flex items-center gap-1.5 text-amber-950 font-bold pt-0.5">
-                    <WifiSlash size={15} className="text-amber-700 shrink-0" weight="bold" />
+                  <div className="flex items-center gap-1.5 text-amber-950 dark:text-amber-200 font-bold pt-0.5">
+                    <WifiSlash size={15} className="text-amber-700 dark:text-amber-300 shrink-0" weight="bold" />
                     <span>Esta proforma solo se puede convertir en venta con conexión a internet</span>
                   </div>
                 )}
@@ -1472,7 +1472,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               <button
                 type="button"
                 onClick={discardSourceQuote}
-                className="self-start sm:self-center px-3 py-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-900 font-bold shrink-0 cursor-pointer"
+                className="self-start sm:self-center px-3 py-1.5 rounded-xl border border-indigo-300 dark:border-indigo-800/60 bg-nx-surface hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 font-bold shrink-0 cursor-pointer"
               >
                 Descartar
               </button>
@@ -1492,35 +1492,35 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="bg-white rounded-2xl border border-gray-200/80 p-3 space-y-3 animate-pulse h-36 flex flex-col justify-between"
+                  className="bg-nx-surface rounded-2xl border border-nx-border p-3 space-y-3 animate-pulse h-36 flex flex-col justify-between"
                 >
                   <div className="flex items-center gap-1.5">
-                    <div className="h-5 w-16 bg-gray-200 rounded-md" />
-                    <div className="h-5 w-14 bg-gray-100 rounded-md" />
+                    <div className="h-5 w-16 bg-nx-border-strong rounded-md" />
+                    <div className="h-5 w-14 bg-nx-surface-2 rounded-md" />
                   </div>
                   <div className="space-y-1.5">
-                    <div className="h-3.5 w-full bg-gray-200 rounded" />
-                    <div className="h-3.5 w-3/4 bg-gray-100 rounded" />
+                    <div className="h-3.5 w-full bg-nx-border-strong rounded" />
+                    <div className="h-3.5 w-3/4 bg-nx-surface-2 rounded" />
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                    <div className="h-4 w-20 bg-gray-200 rounded" />
-                    <div className="w-11 h-11 bg-gray-200 rounded-xl" />
+                  <div className="flex items-center justify-between pt-2 border-t border-nx-border">
+                    <div className="h-4 w-20 bg-nx-border-strong rounded" />
+                    <div className="w-11 h-11 bg-nx-border-strong rounded-xl" />
                   </div>
                 </div>
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-6 sm:p-8 text-center space-y-3">
-              <Tag size={32} className="mx-auto text-gray-400" />
+            <div className="bg-nx-surface rounded-2xl border border-nx-border p-6 sm:p-8 text-center space-y-3">
+              <Tag size={32} className="mx-auto text-nx-ink-3" />
               <div className="space-y-1">
-                <h4 className="text-sm font-bold text-gray-900">
+                <h4 className="text-sm font-bold text-nx-ink">
                   {searchQuery.trim() && selectedCategoryId !== 'ALL'
                     ? 'No encontramos productos con esos filtros'
                     : searchQuery.trim()
                       ? 'No encontramos productos con ese nombre'
                       : 'No hay productos en esta categoría'}
                 </h4>
-                <p className="text-xs text-gray-600">
+                <p className="text-xs text-nx-ink-2">
                   {searchQuery.trim() && selectedCategoryId !== 'ALL'
                     ? `Sin coincidencias para "${searchQuery.trim()}" en la categoría seleccionada`
                     : searchQuery.trim()
@@ -1535,7 +1535,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                     setSearchQuery('');
                     setSelectedCategoryId('ALL');
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
                 >
                   <X size={14} weight="bold" />
                   <span>Limpiar filtros</span>
@@ -1544,7 +1544,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
                 >
                   <X size={14} weight="bold" />
                   <span>Limpiar búsqueda</span>
@@ -1553,7 +1553,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId('ALL')}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl min-h-[44px] cursor-pointer transition-colors"
                 >
                   <span>Limpiar filtros</span>
                 </button>
@@ -1590,11 +1590,11 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       </section>
 
       {/* 4. BARRA INFERIOR FIJA DEL CARRITO */}
-      <div className="shrink-0 bg-white/95 backdrop-blur-md border-t border-gray-200 px-3 sm:px-6 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] z-20 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <div className="shrink-0 bg-nx-surface/95 backdrop-blur-md border-t border-nx-border-strong px-3 sm:px-6 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] z-20 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-3 min-h-[48px]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative shrink-0">
-              <div className="w-11 h-11 rounded-xl bg-gray-900 text-white flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center">
                 <ShoppingCart size={20} weight="bold" />
               </div>
               {totalItemCount > 0 && (
@@ -1605,14 +1605,14 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="text-xs text-gray-600 font-medium leading-tight">Total a cobrar</p>
+                <p className="text-xs text-nx-ink-2 font-medium leading-tight">Total a cobrar</p>
                 {effectiveChannel === 'DOMICILIO' && (
-                  <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-xs font-bold leading-none">
+                  <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60 text-xs font-bold leading-none">
                     Envío: {formatCurrency(effectiveDeliveryFee)}
                   </span>
                 )}
               </div>
-              <p className="text-base sm:text-lg font-black text-gray-900 leading-tight tabular-nums truncate">
+              <p className="text-base sm:text-lg font-black text-nx-ink leading-tight tabular-nums truncate">
                 {formatCurrency(total)}
               </p>
             </div>
@@ -1622,7 +1622,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             type="button"
             onClick={() => setIsCartDrawerOpen(true)}
             disabled={cartItems.length === 0}
-            className="px-4 sm:px-6 py-2.5 bg-gray-900 hover:bg-black disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 min-h-[44px] shrink-0 whitespace-nowrap cursor-pointer tabular-nums"
+            className="px-4 sm:px-6 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-gray-200 disabled:text-nx-ink-3 disabled:cursor-not-allowed text-nx-btn-primary-ink text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 min-h-[44px] shrink-0 whitespace-nowrap cursor-pointer tabular-nums"
           >
             <span>Ver carrito</span>
             <span>({totalItemCount})</span>

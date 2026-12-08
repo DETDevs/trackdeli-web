@@ -56,27 +56,27 @@ export const PreBillPrintModal: React.FC<PreBillPrintModalProps> = ({
       aria-modal="true"
       aria-label="Vista previa de cuenta"
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
-        <div className="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-2 shrink-0">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
+        <div className="px-4 sm:px-5 py-4 border-b border-nx-border flex items-start justify-between gap-2 shrink-0">
           <div className="flex items-start gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center shrink-0">
               <Receipt size={18} weight="duotone" />
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h3 className="text-base font-bold text-[#0F0F0F]">
+                <h3 className="text-base font-bold text-nx-ink">
                   Cuenta{subAccountDisplay ? ` · ${subAccountDisplay}` : ''}
                 </h3>
                 {isReprint && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-200 whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/60 whitespace-nowrap">
                     Reimpresión #{sequenceNumber}
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong whitespace-nowrap">
                   {paperWidthMm} mm
                 </span>
               </div>
-              <p className="text-xs text-indigo-900 font-semibold">
+              <p className="text-xs text-indigo-900 dark:text-indigo-200 font-semibold">
                 {legendText}
               </p>
             </div>
@@ -85,14 +85,14 @@ export const PreBillPrintModal: React.FC<PreBillPrintModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Cerrar"
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto bg-gray-100 p-3 sm:p-4 flex justify-center">
+        <div className="flex-1 overflow-y-auto bg-nx-surface-2 p-3 sm:p-4 flex justify-center">
           <div
             data-print-light="true"
             className={`paper-surface bg-white border border-gray-300 rounded-xl shadow-xs overflow-hidden w-full ${
@@ -102,16 +102,16 @@ export const PreBillPrintModal: React.FC<PreBillPrintModalProps> = ({
             <iframe
               title="Vista previa de cuenta"
               srcDoc={html}
-              className="w-full h-[440px] border-0 bg-white"
+              className="w-full h-[440px] border-0 bg-nx-surface"
             />
           </div>
         </div>
 
-        <div className="px-4 sm:px-5 py-4 border-t border-gray-100 bg-white flex flex-col-reverse sm:flex-row gap-2 shrink-0">
+        <div className="px-4 sm:px-5 py-4 border-t border-nx-border bg-nx-surface flex flex-col-reverse sm:flex-row gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] flex-1 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+            className="min-h-[44px] flex-1 px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
           >
             Cerrar
           </button>
@@ -119,7 +119,7 @@ export const PreBillPrintModal: React.FC<PreBillPrintModalProps> = ({
             type="button"
             onClick={handlePrint}
             disabled={isPrinting}
-            className="min-h-[44px] flex-1 px-4 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] flex-1 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <Printer size={16} weight="bold" />
             <span>{isPrinting ? 'Preparando...' : 'Imprimir cuenta'}</span>

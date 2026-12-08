@@ -200,19 +200,19 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
         aria-haspopup="listbox"
         className={`flex items-center gap-1.5 rounded-lg font-medium transition-colors cursor-pointer border select-none ${
           isMobile
-            ? 'px-2 py-1 text-xs bg-gray-50 border-gray-200 text-gray-800 max-w-[160px]'
-            : 'px-2.5 py-1 text-xs bg-gray-100 hover:bg-gray-200/80 border-gray-200/80 text-gray-800 max-w-[220px]'
+            ? 'px-2 py-1 text-xs bg-nx-surface-2 border-nx-border-strong text-nx-ink max-w-[160px]'
+            : 'px-2.5 py-1 text-xs bg-nx-surface-2 hover:bg-nx-border border-nx-border text-nx-ink max-w-[220px]'
         }`}
         title={`Sucursal activa: ${activeBranch.name}`}
       >
-        <Storefront size={14} className="text-gray-500 shrink-0" />
+        <Storefront size={14} className="text-nx-ink-2 shrink-0" />
         <span className="truncate">{activeBranch.name}</span>
         {isSwitching ? (
-          <CircleNotch size={12} className="animate-spin text-gray-500 shrink-0" />
+          <CircleNotch size={12} className="animate-spin text-nx-ink-2 shrink-0" />
         ) : (
           <CaretDown
             size={12}
-            className={`text-gray-500 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`text-nx-ink-2 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           />
         )}
       </button>
@@ -221,9 +221,9 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
         <div
           role="listbox"
           aria-label="Sucursales disponibles"
-          className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 rounded-xl bg-white shadow-lg border border-gray-200 py-1.5 z-50 text-xs focus:outline-none animate-in fade-in zoom-in-95 duration-100"
+          className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 rounded-xl bg-nx-surface shadow-lg border border-nx-border-strong py-1.5 z-50 text-xs focus:outline-none animate-in fade-in zoom-in-95 duration-100"
         >
-          <div className="px-3 py-1.5 border-b border-gray-100 text-xs font-semibold text-gray-500">
+          <div className="px-3 py-1.5 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
             Sucursales disponibles
           </div>
           <div className="max-h-64 overflow-y-auto py-1">
@@ -237,38 +237,38 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => handleSelectBranch(b)}
-                  className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-gray-50 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-gray-50/90' : ''
+                  className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-nx-surface-2 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-nx-surface-2/90' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2 min-w-0">
                     <Storefront
                       size={15}
                       className={`mt-0.5 shrink-0 ${
-                        isSelected ? 'text-gray-900' : 'text-gray-400'
+                        isSelected ? 'text-nx-ink' : 'text-nx-ink-3'
                       }`}
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className={`truncate text-xs ${
-                            isSelected ? 'font-semibold text-gray-900' : 'font-medium text-gray-800'
+                            isSelected ? 'font-semibold text-nx-ink' : 'font-medium text-nx-ink'
                           }`}
                         >
                           {b.name}
                         </span>
                         {b.isPrimary && (
-                          <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600 shrink-0">
+                          <span className="px-1.5 py-0.5 rounded text-xs font-medium bg-nx-surface-2 text-nx-ink-2 shrink-0">
                             Principal
                           </span>
                         )}
                       </div>
-                      <span className="block text-xs text-gray-500 font-normal">
+                      <span className="block text-xs text-nx-ink-2 font-normal">
                         {branchRoleText}
                       </span>
                     </div>
                   </div>
-                  {isSelected && <Check size={15} weight="bold" className="text-gray-900 shrink-0" />}
+                  {isSelected && <Check size={15} weight="bold" className="text-nx-ink shrink-0" />}
                 </button>
               );
             })}

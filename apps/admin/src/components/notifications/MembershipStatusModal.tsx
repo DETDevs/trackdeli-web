@@ -33,16 +33,16 @@ export const MembershipStatusModal: React.FC = () => {
   const statusBadge = isInGrace
     ? {
         label: 'En período de gracia',
-        cls: 'bg-red-100 text-red-800 border-red-200',
+        cls: 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60',
       }
     : isDueSoon
       ? {
           label: 'Próxima a vencer',
-          cls: 'bg-amber-100 text-amber-900 border-amber-200',
+          cls: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60',
         }
       : {
           label: 'Membresía vigente',
-          cls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          cls: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60',
         };
 
   const bizName = user?.business?.name || 'mi negocio';
@@ -52,24 +52,24 @@ export const MembershipStatusModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 bg-gray-50/70">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-3 bg-nx-surface-2/70">
           <div className="flex items-center gap-2.5">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                 isInGrace
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-amber-100 text-amber-700'
+                  ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                  : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
               }`}
             >
               <Crown size={20} weight="fill" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-gray-900">
+              <h3 className="text-sm font-bold text-nx-ink">
                 Estado de tu membresía
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Control de renovación y fechas de pago
               </p>
             </div>
@@ -78,7 +78,7 @@ export const MembershipStatusModal: React.FC = () => {
           <button
             type="button"
             onClick={closeMembershipModal}
-            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={18} weight="bold" />
@@ -90,7 +90,7 @@ export const MembershipStatusModal: React.FC = () => {
           {membership ? (
             <>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-gray-600">
+                <span className="text-xs font-semibold text-nx-ink-2">
                   Estado actual
                 </span>
                 <span
@@ -100,15 +100,15 @@ export const MembershipStatusModal: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200/80">
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border">
                 <div>
-                  <span className="text-xs text-gray-500 block">
+                  <span className="text-xs text-nx-ink-2 block">
                     Fecha límite de pago
                   </span>
-                  <span className="font-mono font-bold text-sm text-gray-900 inline-flex items-center gap-1 mt-0.5">
+                  <span className="font-mono font-bold text-sm text-nx-ink inline-flex items-center gap-1 mt-0.5">
                     <CalendarBlank
                       size={14}
-                      className="text-gray-500 shrink-0"
+                      className="text-nx-ink-2 shrink-0"
                     />
                     <span>
                       {membership.coveredUntil
@@ -119,16 +119,16 @@ export const MembershipStatusModal: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-xs text-gray-500 block">
+                  <span className="text-xs text-nx-ink-2 block">
                     {isInGrace ? 'Días de gracia restantes' : 'Días restantes'}
                   </span>
                   <span
                     className={`font-mono font-bold text-sm block mt-0.5 ${
                       isInGrace
-                        ? 'text-red-700'
+                        ? 'text-red-700 dark:text-red-300'
                         : isDueSoon
-                          ? 'text-amber-700'
-                          : 'text-emerald-700'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     {isInGrace
@@ -143,11 +143,11 @@ export const MembershipStatusModal: React.FC = () => {
 
                 {membership.lastAmount !== null &&
                   membership.lastAmount > 0 && (
-                    <div className="col-span-2 pt-2 border-t border-gray-200/80 flex items-center justify-between">
-                      <span className="text-xs text-gray-600">
+                    <div className="col-span-2 pt-2 border-t border-nx-border flex items-center justify-between">
+                      <span className="text-xs text-nx-ink-2">
                         Último monto de renovación
                       </span>
-                      <span className="font-mono font-bold text-sm text-gray-900 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-nx-ink whitespace-nowrap">
                         {formatRefAmount(
                           membership.lastAmount,
                           membership.lastCurrency,
@@ -158,11 +158,11 @@ export const MembershipStatusModal: React.FC = () => {
               </div>
 
               {isInGrace ? (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-red-900">
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2.5 text-red-900 dark:text-red-200">
                   <WarningCircle
                     size={18}
                     weight="fill"
-                    className="text-red-600 shrink-0 mt-0.5"
+                    className="text-red-600 dark:text-red-300 shrink-0 mt-0.5"
                   />
                   <div className="space-y-1 leading-relaxed">
                     <p className="font-bold">
@@ -176,11 +176,11 @@ export const MembershipStatusModal: React.FC = () => {
                   </div>
                 </div>
               ) : isDueSoon ? (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-amber-900">
+                <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
                   <WarningCircle
                     size={18}
                     weight="fill"
-                    className="text-amber-600 shrink-0 mt-0.5"
+                    className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
                   />
                   <div className="space-y-1 leading-relaxed">
                     <p className="font-bold">Estate listo con tu pago</p>
@@ -193,11 +193,11 @@ export const MembershipStatusModal: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-900">
+                <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-2.5 text-emerald-900 dark:text-emerald-200">
                   <CheckCircle
                     size={18}
                     weight="fill"
-                    className="text-emerald-600 shrink-0 mt-0.5"
+                    className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5"
                   />
                   <p className="leading-relaxed">
                     Tu suscripción está al día. El sistema te avisará con 7 días
@@ -207,8 +207,8 @@ export const MembershipStatusModal: React.FC = () => {
               )}
 
               {membership.commercialInstallment && (
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5">
-                  <div className="flex items-center justify-between font-bold text-gray-900">
+                <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-1.5">
+                  <div className="flex items-center justify-between font-bold text-nx-ink">
                     <span>
                       Cuota de acuerdo comercial #
                       {membership.commercialInstallment.installmentNumber}
@@ -220,7 +220,7 @@ export const MembershipStatusModal: React.FC = () => {
                       )}
                     </span>
                   </div>
-                  <p className="text-gray-600">
+                  <p className="text-nx-ink-2">
                     Fecha límite:{' '}
                     <strong className="font-mono">
                       {formatCalendarDate(
@@ -237,7 +237,7 @@ export const MembershipStatusModal: React.FC = () => {
               )}
             </>
           ) : (
-            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-gray-700">
+            <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-nx-ink-2">
               No hay información pendiente de membresía para mostrar en este
               momento.
             </div>
@@ -245,7 +245,7 @@ export const MembershipStatusModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex items-center justify-between gap-2">
           <a
             href={waUrl}
             target="_blank"
@@ -259,7 +259,7 @@ export const MembershipStatusModal: React.FC = () => {
           <button
             type="button"
             onClick={closeMembershipModal}
-            className="px-4 py-2 bg-[#0F0F0F] hover:bg-gray-800 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+            className="px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             Entendido
           </button>

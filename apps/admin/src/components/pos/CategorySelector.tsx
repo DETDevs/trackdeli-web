@@ -281,7 +281,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             aria-label="Filtrar por categoría"
             value={selectedCategoryId}
             onChange={(e) => onSelectCategory(e.target.value)}
-            className="w-full min-h-[44px] h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-700 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-purple-600 shadow-2xs cursor-pointer"
+            className="w-full min-h-[44px] h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink-2 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs cursor-pointer"
           >
             <option value={allValue}>Todas las categorías ({categories.length})</option>
             {categories.map((c) => (
@@ -302,8 +302,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             onClick={() => onSelectCategory(allValue)}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 whitespace-nowrap min-h-[44px] cursor-pointer ${
               selectedCategoryId === allValue
-                ? 'bg-gray-900 text-white shadow-xs'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                : 'bg-nx-surface text-nx-ink-2 border border-nx-border-strong hover:bg-nx-surface-2'
             }`}
           >
             Todos ({totalProductsCount})
@@ -315,8 +315,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
               onClick={() => onSelectCategory(c.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 whitespace-nowrap min-h-[44px] cursor-pointer ${
                 selectedCategoryId === c.id
-                  ? 'bg-gray-900 text-white shadow-xs'
-                  : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                  : 'bg-nx-surface text-nx-ink-2 border border-nx-border-strong hover:bg-nx-surface-2'
               }`}
             >
               {c.name} ({c.count ?? 0})
@@ -325,7 +325,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
         </div>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#FAFAFA] to-transparent"
+          className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-nx-bg to-transparent"
         />
       </div>
     );
@@ -349,8 +349,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           isSubcategory ? 'pl-7' : ''
         } rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
           isSelected
-            ? 'bg-gray-900 text-white'
-            : 'bg-white text-gray-800 hover:bg-gray-100 active:bg-gray-200/70'
+            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+            : 'bg-nx-surface text-nx-ink hover:bg-nx-surface-2 active:bg-nx-border'
         }`}
       >
         <span className="text-sm font-medium leading-snug break-words min-w-0 flex-1">
@@ -359,7 +359,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
         <span className="flex items-center gap-2 shrink-0">
           <span
             className={`text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${
-              isSelected ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
+              isSelected ? 'bg-nx-btn-primary-ink/15 text-nx-btn-primary-ink' : 'bg-nx-surface-2 text-nx-ink-2'
             }`}
           >
             {category.count ?? 0}
@@ -375,19 +375,19 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
   const selectorContent = (
     <>
       {/* Encabezado y buscador fijo arriba */}
-      <div className="shrink-0 bg-white border-b border-gray-100">
+      <div className="shrink-0 bg-nx-surface border-b border-nx-border">
         {!isDesktop && (
           <div className="flex flex-col items-center pt-2.5 px-4 pb-2">
-            <div className="w-10 h-1 rounded-full bg-gray-300 mb-2" aria-hidden="true" />
+            <div className="w-10 h-1 rounded-full bg-nx-border-strong mb-2" aria-hidden="true" />
             <div className="w-full flex items-center justify-between gap-2">
-              <h2 id={titleId} className="text-sm font-bold text-gray-900">
+              <h2 id={titleId} className="text-sm font-bold text-nx-ink">
                 Seleccionar categoría
               </h2>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Cerrar selector de categorías"
-                className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl flex items-center justify-center text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
               >
                 <X size={20} weight="bold" />
               </button>
@@ -404,7 +404,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           <div className="relative">
             <MagnifyingGlass
               size={18}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -414,7 +414,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar categoría..."
               aria-label="Buscar categoría"
-              className="w-full min-h-[44px] pl-10 pr-11 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-500 focus:bg-white focus:outline-hidden focus:border-gray-900 transition-colors"
+              className="w-full min-h-[44px] pl-10 pr-11 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-sm text-nx-ink placeholder:text-nx-ink-3 focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink transition-colors"
             />
             {searchTerm && (
               <button
@@ -424,7 +424,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                   searchInputRef.current?.focus();
                 }}
                 aria-label="Limpiar búsqueda de categorías"
-                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-xl cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center text-nx-ink-2 hover:text-nx-ink rounded-xl cursor-pointer"
               >
                 <X size={16} weight="bold" />
               </button>
@@ -439,8 +439,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             onClick={() => handleChooseCategory(allValue)}
             className={`w-full min-h-[48px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
               selectedCategoryId === allValue
-                ? 'bg-gray-900 text-white'
-                : 'bg-gray-50 text-gray-900 hover:bg-gray-100 border border-gray-200'
+                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                : 'bg-nx-surface-2 text-nx-ink hover:bg-nx-surface-2 border border-nx-border-strong'
             }`}
           >
             <span className="text-sm font-semibold">
@@ -462,8 +462,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
       >
         {filteredCategories.length === 0 ? (
           <div className="py-8 px-4 text-center space-y-2.5">
-            <Tag size={28} className="mx-auto text-gray-400" aria-hidden="true" />
-            <p className="text-sm font-semibold text-gray-900">
+            <Tag size={28} className="mx-auto text-nx-ink-3" aria-hidden="true" />
+            <p className="text-sm font-semibold text-nx-ink">
               No encontramos categorías con ese nombre
             </p>
             <button
@@ -472,7 +472,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                 setSearchTerm('');
                 searchInputRef.current?.focus();
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-black cursor-pointer inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 cursor-pointer inline-flex items-center gap-1.5"
             >
               <X size={14} weight="bold" />
               <span>Limpiar búsqueda</span>
@@ -480,7 +480,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           </div>
         ) : normalizedQuery ? (
           <div className="space-y-1">
-            <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-600">
+            <div className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-nx-ink-2">
               Resultados ({filteredCategories.length})
             </div>
             {filteredCategories.map((c) => renderCategoryRow(c, 'search'))}
@@ -489,7 +489,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           <>
             {recentCategories.length > 0 && (
               <div className="space-y-1">
-                <div className="px-2 pb-0.5 text-xs font-semibold uppercase tracking-wide text-gray-600">
+                <div className="px-2 pb-0.5 text-xs font-semibold uppercase tracking-wide text-nx-ink-2">
                   Recientes
                 </div>
                 {recentCategories.map((c) => renderCategoryRow(c, 'recent'))}
@@ -497,7 +497,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             )}
 
             <div className="space-y-1">
-              <div className="px-2 pb-0.5 text-xs font-semibold uppercase tracking-wide text-gray-600">
+              <div className="px-2 pb-0.5 text-xs font-semibold uppercase tracking-wide text-nx-ink-2">
                 Todas ({sortedCategories.length})
               </div>
               {sortedCategories.map((c) => renderCategoryRow(c, 'all'))}
@@ -520,8 +520,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           aria-controls={isOpen ? listboxId : undefined}
           className={`flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-colors shadow-2xs cursor-pointer ${
             selectedCategory
-              ? 'bg-gray-900 text-white border-gray-900'
-              : 'bg-white text-gray-800 border-gray-200 hover:bg-gray-50'
+              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+              : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-nx-surface-2'
           }`}
         >
           <span className="text-xs sm:text-sm font-semibold truncate">
@@ -541,7 +541,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             onClick={() => onSelectCategory(allValue)}
             aria-label="Quitar filtro de categoría"
             title="Ver todas las categorías"
-            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+            className="min-h-[44px] min-w-[44px] shrink-0 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
           >
             <X size={16} weight="bold" />
           </button>
@@ -564,7 +564,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
             aria-labelledby={titleId}
             onKeyDown={handleDialogKeyDown}
             style={{ maxHeight: `min(90dvh, ${sheetMaxHeightPx}px)` }}
-            className="w-full max-w-lg bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden"
+            className="w-full max-w-lg bg-nx-surface rounded-t-3xl shadow-2xl flex flex-col overflow-hidden"
           >
             {selectorContent}
           </div>
@@ -579,7 +579,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           aria-modal="true"
           aria-labelledby={titleId}
           onKeyDown={handleDialogKeyDown}
-          className="absolute left-0 top-full mt-1.5 z-50 w-full min-w-[280px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-gray-200 shadow-xl flex flex-col overflow-hidden max-h-[min(460px,70vh)]"
+          className="absolute left-0 top-full mt-1.5 z-50 w-full min-w-[280px] max-w-[calc(100vw-2rem)] bg-nx-surface rounded-2xl border border-nx-border-strong shadow-xl flex flex-col overflow-hidden max-h-[min(460px,70vh)]"
         >
           {selectorContent}
         </div>

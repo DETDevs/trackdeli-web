@@ -129,16 +129,16 @@ export const PosTransfersPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Encabezado */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200/80 flex items-center justify-center text-purple-700 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
             <ArrowsLeftRight size={20} weight="bold" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 truncate">
+            <h1 className="text-base sm:text-lg font-bold text-nx-ink truncate">
               Traslados entre sucursales
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               Enviá inventario a otras sucursales del grupo y confirmá recepciones en tránsito.
             </p>
           </div>
@@ -154,7 +154,7 @@ export const PosTransfersPage: React.FC = () => {
               });
             }}
             disabled={isFetching}
-            className="min-h-[40px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="min-h-[40px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <ArrowsClockwise size={15} className={isFetching ? 'animate-spin' : ''} />
             <span>Actualizar</span>
@@ -172,7 +172,7 @@ export const PosTransfersPage: React.FC = () => {
       </div>
 
       {/* Pestañas y filtros */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-2xs">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 space-y-3 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {DIRECTION_TABS.map((tab) => {
@@ -184,8 +184,8 @@ export const PosTransfersPage: React.FC = () => {
                   onClick={() => setDirection(tab.id)}
                   className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#0F0F0F] text-white shadow-2xs'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                      : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-border'
                   }`}
                 >
                   <span>{tab.label}</span>
@@ -212,7 +212,7 @@ export const PosTransfersPage: React.FC = () => {
                 setStatusFilter(e.target.value as StockTransferStatus | '')
               }
               aria-label="Filtrar por estado"
-              className="h-10 px-3 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:outline-none focus:bg-white focus:border-purple-600"
+              className="h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:bg-nx-surface focus:border-purple-600"
             >
               <option value="">Todos los estados</option>
               <option value="IN_TRANSIT">En tránsito</option>
@@ -221,22 +221,22 @@ export const PosTransfersPage: React.FC = () => {
               <option value="CANCELLED">Anulado</option>
             </select>
 
-            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 h-10 text-xs text-gray-600">
-              <CalendarBlank size={15} className="text-gray-400 shrink-0" />
+            <div className="flex items-center gap-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-xl px-2.5 h-10 text-xs text-nx-ink-2">
+              <CalendarBlank size={15} className="text-nx-ink-3 shrink-0" />
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 aria-label="Fecha desde"
-                className="bg-transparent text-xs text-gray-900 focus:outline-none"
+                className="bg-transparent text-xs text-nx-ink focus:outline-none"
               />
-              <span className="text-gray-400">—</span>
+              <span className="text-nx-ink-3">—</span>
               <input
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 aria-label="Fecha hasta"
-                className="bg-transparent text-xs text-gray-900 focus:outline-none"
+                className="bg-transparent text-xs text-nx-ink focus:outline-none"
               />
             </div>
 
@@ -248,7 +248,7 @@ export const PosTransfersPage: React.FC = () => {
                   setFromDate('');
                   setToDate('');
                 }}
-                className="h-10 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-600 cursor-pointer"
+                className="h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Limpiar
               </button>
@@ -258,8 +258,8 @@ export const PosTransfersPage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-          <WarningCircle size={18} className="shrink-0 text-red-600" />
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+          <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300" />
           <span>
             {extractApiErrorMessage(error, 'No se pudieron cargar los traslados.')}
           </span>
@@ -267,18 +267,18 @@ export const PosTransfersPage: React.FC = () => {
       )}
 
       {/* Tabla de traslados */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
         {isLoading ? (
-          <div className="p-10 text-center text-xs text-gray-500">
+          <div className="p-10 text-center text-xs text-nx-ink-2">
             Cargando traslados...
           </div>
         ) : transfers.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <Package size={32} className="text-gray-400 mx-auto" />
-            <p className="text-sm font-bold text-gray-900">
+            <Package size={32} className="text-nx-ink-3 mx-auto" />
+            <p className="text-sm font-bold text-nx-ink">
               No hay traslados en esta vista
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               {direction === 'incoming'
                 ? 'Cuando otra sucursal del grupo te envíe mercancía aparecerá aquí.'
                 : 'Usá el botón Nuevo traslado para enviar stock a otra sucursal.'}
@@ -286,8 +286,8 @@ export const PosTransfersPage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-gray-700">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+            <table className="w-full text-left text-xs text-nx-ink-2">
+              <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                 <tr>
                   <th className="py-3 px-4">Número</th>
                   <th className="py-3 px-4">Fecha</th>
@@ -298,7 +298,7 @@ export const PosTransfersPage: React.FC = () => {
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-nx-border">
                 {transfers.map((tr) => {
                   const meta = getTransferStatusMeta(tr.status);
                   const canQuickReceive =
@@ -308,22 +308,22 @@ export const PosTransfersPage: React.FC = () => {
                     <tr
                       key={tr.id}
                       onClick={() => setSelectedTransferId(tr.id)}
-                      className="hover:bg-gray-50/70 cursor-pointer transition-colors"
+                      className="hover:bg-nx-surface-2/70 cursor-pointer transition-colors"
                     >
-                      <td className="py-3 px-4 whitespace-nowrap font-mono font-bold text-gray-900">
+                      <td className="py-3 px-4 whitespace-nowrap font-mono font-bold text-nx-ink">
                         {tr.transferNumber}
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-gray-600">
+                      <td className="py-3 px-4 whitespace-nowrap text-nx-ink-2">
                         {formatManaguaDateTime(tr.sentAt || tr.createdAt)}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 flex-wrap text-gray-900 font-medium">
+                        <div className="flex items-center gap-1.5 flex-wrap text-nx-ink font-medium">
                           <span>{tr.fromBusinessName || 'Origen'}</span>
-                          <ArrowRight size={13} className="text-gray-400 shrink-0" />
+                          <ArrowRight size={13} className="text-nx-ink-3 shrink-0" />
                           <span>{tr.toBusinessName || 'Destino'}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-gray-900 whitespace-nowrap">
+                      <td className="py-3 px-4 text-right font-mono font-semibold text-nx-ink whitespace-nowrap">
                         {tr.itemsCount}
                       </td>
                       <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -334,7 +334,7 @@ export const PosTransfersPage: React.FC = () => {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-gray-700">
+                      <td className="py-3 px-4 whitespace-nowrap text-nx-ink-2">
                         {tr.sentByName || '—'}
                       </td>
                       <td
@@ -347,7 +347,7 @@ export const PosTransfersPage: React.FC = () => {
                           className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                             canQuickReceive
                               ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                              : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                              : 'bg-nx-surface-2 hover:bg-nx-border text-nx-ink'
                           }`}
                         >
                           <Eye size={14} weight="bold" />
@@ -364,7 +364,7 @@ export const PosTransfersPage: React.FC = () => {
 
         {/* Paginación */}
         {pagination.totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between gap-2 text-xs text-gray-600">
+          <div className="px-4 py-3 border-t border-nx-border bg-nx-surface-2/50 flex items-center justify-between gap-2 text-xs text-nx-ink-2">
             <span>
               Página {pagination.page} de {pagination.totalPages} · {pagination.total} traslados
             </span>
@@ -373,7 +373,7 @@ export const PosTransfersPage: React.FC = () => {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="min-h-[36px] px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-semibold text-gray-700 inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                className="min-h-[36px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 font-semibold text-nx-ink-2 inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
               >
                 <CaretLeft size={14} weight="bold" />
                 <span>Anterior</span>
@@ -382,7 +382,7 @@ export const PosTransfersPage: React.FC = () => {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                className="min-h-[36px] px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 font-semibold text-gray-700 inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                className="min-h-[36px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 font-semibold text-nx-ink-2 inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
               >
                 <span>Siguiente</span>
                 <CaretRight size={14} weight="bold" />

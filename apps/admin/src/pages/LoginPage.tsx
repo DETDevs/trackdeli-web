@@ -55,8 +55,8 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 min-h-screen">
-      <div className="bg-gray-900 text-white p-12 flex flex-col justify-between hidden md:flex">
+    <div className="grid grid-cols-1 md:grid-cols-2 min-h-screen bg-nx-bg">
+      <div className="bg-gray-900 dark:bg-nx-bg dark:border-r dark:border-nx-border text-white p-12 flex flex-col justify-between hidden md:flex">
         <div>
           <div className="w-10 h-10 bg-white text-gray-900 rounded-lg flex items-center justify-center font-bold text-lg mb-2">
             TD
@@ -86,16 +86,16 @@ export const LoginPage = () => {
         </div>
       </div>
 
-      <div className="bg-white p-8 md:p-12 flex flex-col items-center justify-center relative">
+      <div className="bg-nx-surface p-8 md:p-12 flex flex-col items-center justify-center relative">
         <div className="w-full max-w-sm">
           <div className="mb-8">
-            <h1 className="text-2xl font-semibold text-gray-900 mb-1">Bienvenido</h1>
-            <p className="text-sm text-gray-400">Ingresa a tu cuenta para continuar</p>
+            <h1 className="text-2xl font-semibold text-nx-ink mb-1">Bienvenido</h1>
+            <p className="text-sm text-nx-ink-3">Ingresa a tu cuenta para continuar</p>
           </div>
 
           {revokedNotice && (
-            <div className="mb-6 p-3.5 bg-amber-50 border border-amber-200/80 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-              <WarningCircle size={18} className="text-amber-600 shrink-0 mt-0.5" weight="fill" />
+            <div className="mb-6 p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <WarningCircle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" weight="fill" />
               <span>{revokedNotice}</span>
             </div>
           )}
@@ -122,7 +122,7 @@ export const LoginPage = () => {
             />
 
             {error && (
-              <div className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">
+              <div className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/50 px-3 py-2 rounded-md">
                 {error}
               </div>
             )}
@@ -136,9 +136,9 @@ export const LoginPage = () => {
             </Button>
           </form>
 
-          <div className="mt-8 text-center text-sm text-gray-600">
+          <div className="mt-8 text-center text-sm text-nx-ink-2">
             ¿No tenés cuenta?{' '}
-            <a href="#" className="inline-flex items-center min-h-[44px] px-1.5 text-gray-900 font-medium hover:underline">
+            <a href="#" className="inline-flex items-center min-h-[44px] px-1.5 text-nx-ink font-medium hover:underline">
               Contactar soporte
             </a>
           </div>

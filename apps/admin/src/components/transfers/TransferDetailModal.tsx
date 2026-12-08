@@ -191,16 +191,16 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[92dvh]">
+      <div className="w-full max-w-3xl bg-nx-surface rounded-2xl shadow-2xl border border-nx-border-strong overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200/80 flex items-center justify-center text-purple-700 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
               <ArrowsLeftRight size={19} weight="bold" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-bold text-gray-900 font-mono">
+                <h2 className="text-sm font-bold text-nx-ink font-mono">
                   {transfer?.transferNumber || 'Detalle del traslado'}
                 </h2>
                 {transfer && (
@@ -213,12 +213,12 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                 )}
               </div>
               {transfer && (
-                <p className="text-xs text-gray-600 flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  <span className="font-medium text-gray-800">
+                <p className="text-xs text-nx-ink-2 flex items-center gap-1.5 mt-0.5 flex-wrap">
+                  <span className="font-medium text-nx-ink">
                     {transfer.fromBusinessName || 'Sucursal origen'}
                   </span>
-                  <ArrowRight size={12} weight="bold" className="text-gray-400" />
-                  <span className="font-medium text-gray-800">
+                  <ArrowRight size={12} weight="bold" className="text-nx-ink-3" />
+                  <span className="font-medium text-nx-ink">
                     {transfer.toBusinessName || 'Sucursal destino'}
                   </span>
                 </p>
@@ -231,7 +231,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Cerrar"
-            className="w-9 h-9 rounded-xl text-gray-500 hover:bg-gray-100 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X size={18} weight="bold" />
           </button>
@@ -240,13 +240,13 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
         {/* Body */}
         <div className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
           {isLoading ? (
-            <div className="py-12 text-center text-gray-500 flex items-center justify-center gap-2">
-              <CircleNotch size={18} className="animate-spin text-purple-600" />
+            <div className="py-12 text-center text-nx-ink-2 flex items-center justify-center gap-2">
+              <CircleNotch size={18} className="animate-spin text-purple-600 dark:text-purple-300" />
               <span>Cargando detalle del traslado...</span>
             </div>
           ) : loadError || !transfer ? (
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-2">
-              <WarningCircle size={18} className="shrink-0 mt-0.5 text-red-600" />
+            <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 flex items-start gap-2">
+              <WarningCircle size={18} className="shrink-0 mt-0.5 text-red-600 dark:text-red-300" />
               <span>
                 {extractApiErrorMessage(loadError, 'No se pudo cargar el detalle del traslado.')}
               </span>
@@ -254,43 +254,43 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
           ) : (
             <>
               {actionError && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-2">
-                  <WarningCircle size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 flex items-start gap-2">
+                  <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
                   <span className="font-medium">{actionError}</span>
                 </div>
               )}
 
               {/* Cabecera */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/80">
-                  <span className="text-gray-500 block">Enviado por</span>
-                  <span className="font-semibold text-gray-900 block mt-0.5">
+                <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border">
+                  <span className="text-nx-ink-2 block">Enviado por</span>
+                  <span className="font-semibold text-nx-ink block mt-0.5">
                     {transfer.sentByName || '—'}
                   </span>
-                  <span className="text-gray-600 block">
+                  <span className="text-nx-ink-2 block">
                     {formatManaguaDateTime(transfer.sentAt)}
                   </span>
                 </div>
 
                 {transfer.receivedAt && (
-                  <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80">
-                    <span className="text-emerald-800 block">Recibido por</span>
-                    <span className="font-semibold text-gray-900 block mt-0.5">
+                  <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <span className="text-emerald-800 dark:text-emerald-200 block">Recibido por</span>
+                    <span className="font-semibold text-nx-ink block mt-0.5">
                       {transfer.receivedByName || '—'}
                     </span>
-                    <span className="text-gray-600 block">
+                    <span className="text-nx-ink-2 block">
                       {formatManaguaDateTime(transfer.receivedAt)}
                     </span>
                   </div>
                 )}
 
                 {transfer.cancelledAt && (
-                  <div className="p-3 rounded-xl bg-gray-100 border border-gray-200">
-                    <span className="text-gray-600 block">Anulado por</span>
-                    <span className="font-semibold text-gray-900 block mt-0.5">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
+                    <span className="text-nx-ink-2 block">Anulado por</span>
+                    <span className="font-semibold text-nx-ink block mt-0.5">
                       {transfer.cancelledByName || '—'}
                     </span>
-                    <span className="text-gray-600 block">
+                    <span className="text-nx-ink-2 block">
                       {formatManaguaDateTime(transfer.cancelledAt)}
                     </span>
                   </div>
@@ -300,19 +300,19 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
               {(transfer.notes || transfer.receiveNotes || transfer.cancelReason) && (
                 <div className="space-y-2">
                   {transfer.notes && (
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-800">
-                      <span className="font-semibold text-gray-900">Notas de envío: </span>
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-nx-ink">
+                      <span className="font-semibold text-nx-ink">Notas de envío: </span>
                       {transfer.notes}
                     </div>
                   )}
                   {transfer.receiveNotes && (
-                    <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-emerald-950">
+                    <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200">
                       <span className="font-semibold">Notas de recepción: </span>
                       {transfer.receiveNotes}
                     </div>
                   )}
                   {transfer.cancelReason && (
-                    <div className="p-3 rounded-xl bg-red-50/70 border border-red-200 text-red-900">
+                    <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200">
                       <span className="font-semibold">Motivo de anulación: </span>
                       {transfer.cancelReason}
                     </div>
@@ -325,20 +325,20 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                 <form
                   id="cancel-transfer-form"
                   onSubmit={handleConfirmCancel}
-                  className="p-4 rounded-xl bg-red-50 border border-red-200 space-y-3"
+                  className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 space-y-3"
                 >
-                  <div className="flex items-start gap-2 text-red-950">
-                    <WarningCircle size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 text-red-950 dark:text-red-200">
+                    <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold">Anular traslado {transfer.transferNumber}</p>
-                      <p className="text-xs text-red-900 mt-0.5">
+                      <p className="text-xs text-red-900 dark:text-red-200 mt-0.5">
                         El stock vuelve a esta sucursal. Esta acción no se puede deshacer.
                       </p>
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-red-950 mb-1">
-                      Motivo de anulación <span className="text-red-600">*</span>
+                    <label className="block text-xs font-semibold text-red-950 dark:text-red-200 mb-1">
+                      Motivo de anulación <span className="text-red-600 dark:text-red-300">*</span>
                     </label>
                     <textarea
                       rows={2}
@@ -350,7 +350,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                         setActionError(null);
                       }}
                       placeholder="Ej. Error en la sucursal destino o pedido cancelado..."
-                      className="w-full px-3 py-2 rounded-xl border border-red-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-red-300 dark:border-red-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 resize-none"
                     />
                   </div>
                 </form>
@@ -363,7 +363,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                   onSubmit={handleConfirmReceive}
                   className="space-y-3"
                 >
-                  <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-950">
+                  <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 text-purple-950 dark:text-purple-200">
                     Confirmá la cantidad recibida por línea. Si recibiste menos de lo enviado, debés indicar el motivo de la diferencia.
                   </div>
 
@@ -384,22 +384,22 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                       return (
                         <div
                           key={it.id}
-                          className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/50 space-y-2.5"
+                          className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 space-y-2.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <p className="font-semibold text-gray-900">
+                              <p className="font-semibold text-nx-ink">
                                 {it.productNameSnapshot}
                               </p>
-                              <p className="text-xs text-gray-600">
+                              <p className="text-xs text-nx-ink-2">
                                 Enviado:{' '}
-                                <strong className="font-mono text-gray-900">
+                                <strong className="font-mono text-nx-ink">
                                   {formatQuantity(it.qtySent, it.unitSnapshot)}
                                 </strong>
                               </p>
                             </div>
                             <div className="w-36">
-                              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                 Cantidad recibida
                               </label>
                               <input
@@ -421,15 +421,15 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                                   setActionError(null);
                                 }}
                                 aria-label={`Cantidad recibida de ${it.productNameSnapshot}`}
-                                className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                               />
                             </div>
                           </div>
 
                           {isLess && (
                             <div>
-                              <label className="block text-xs font-semibold text-amber-950 mb-1">
-                                Motivo de diferencia <span className="text-red-600">*</span>
+                              <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1">
+                                Motivo de diferencia <span className="text-red-600 dark:text-red-300">*</span>
                               </label>
                               <input
                                 type="text"
@@ -448,13 +448,13 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                                   setActionError(null);
                                 }}
                                 placeholder="Ej. Llegaron 2 unidades dañadas en transporte"
-                                className="w-full h-10 px-3 rounded-xl border border-amber-300 bg-amber-50/30 text-xs text-gray-900 focus:outline-none focus:border-purple-600 focus:bg-white"
+                                className="w-full h-10 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50/30 dark:bg-amber-950/40 text-xs text-nx-ink focus:outline-none focus:border-purple-600 focus:bg-nx-surface"
                               />
                             </div>
                           )}
 
                           {lineErr && (
-                            <p className="text-xs text-red-700 font-medium">{lineErr}</p>
+                            <p className="text-xs text-red-700 dark:text-red-300 font-medium">{lineErr}</p>
                           )}
                         </div>
                       );
@@ -462,8 +462,8 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
-                      Notas de recepción <span className="font-normal text-gray-500">(opcional)</span>
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
+                      Notas de recepción <span className="font-normal text-nx-ink-2">(opcional)</span>
                     </label>
                     <textarea
                       rows={2}
@@ -471,14 +471,14 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                       value={receiveNotes}
                       onChange={(e) => setReceiveNotes(e.target.value)}
                       placeholder="Observaciones al recibir la mercancía..."
-                      className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 resize-none"
                     />
                   </div>
                 </form>
               ) : (
-                <div className="rounded-xl border border-gray-200 overflow-x-auto">
-                  <table className="w-full text-left text-xs text-gray-700">
-                    <thead className="bg-gray-50 border-b border-gray-200 font-semibold text-gray-700">
+                <div className="rounded-xl border border-nx-border-strong overflow-x-auto">
+                  <table className="w-full text-left text-xs text-nx-ink-2">
+                    <thead className="bg-nx-surface-2 border-b border-nx-border-strong font-semibold text-nx-ink-2">
                       <tr>
                         <th className="py-2.5 px-3">Producto</th>
                         <th className="py-2.5 px-3 text-right">Enviado</th>
@@ -487,10 +487,10 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                         <th className="py-2.5 px-3">Motivo</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {items.map((it) => (
-                        <tr key={it.id} className="hover:bg-gray-50/70">
-                          <td className="py-2.5 px-3 font-semibold text-gray-900">
+                        <tr key={it.id} className="hover:bg-nx-surface-2/70">
+                          <td className="py-2.5 px-3 font-semibold text-nx-ink">
                             {it.productNameSnapshot}
                           </td>
                           <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
@@ -504,15 +504,15 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                           <td
                             className={`py-2.5 px-3 text-right font-mono whitespace-nowrap ${
                               it.qtyDiff && it.qtyDiff > 0
-                                ? 'font-bold text-orange-800'
-                                : 'text-gray-600'
+                                ? 'font-bold text-orange-800 dark:text-orange-200'
+                                : 'text-nx-ink-2'
                             }`}
                           >
                             {it.qtyDiff !== null
                               ? formatQuantity(it.qtyDiff, it.unitSnapshot)
                               : '—'}
                           </td>
-                          <td className="py-2.5 px-3 text-gray-700">
+                          <td className="py-2.5 px-3 text-nx-ink-2">
                             {it.diffReason || '—'}
                           </td>
                         </tr>
@@ -526,7 +526,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2">
             {mode === 'view' && canCancel && (
               <button
@@ -535,7 +535,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                   setMode('cancel');
                   setActionError(null);
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Prohibit size={15} weight="bold" />
                 <span>Anular traslado</span>
@@ -553,7 +553,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                     setMode('view');
                     setActionError(null);
                   }}
-                  className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -576,7 +576,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                     setMode('view');
                     setActionError(null);
                   }}
-                  className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                 >
                   Volver
                 </button>
@@ -595,7 +595,7 @@ export const TransferDetailModal: React.FC<TransferDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                 >
                   Cerrar
                 </button>

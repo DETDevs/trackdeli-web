@@ -139,10 +139,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       }}
       className={`group relative text-left p-2.5 sm:p-3 rounded-2xl border transition-all select-none h-full flex flex-row min-[360px]:flex-col justify-between gap-2.5 min-[360px]:gap-2 ${
         isOutOfStock
-          ? "bg-gray-100/80 border-gray-200 opacity-70 cursor-not-allowed"
+          ? "bg-nx-surface-2/80 border-nx-border-strong opacity-70 cursor-not-allowed"
           : quantityInCart > 0
-            ? "bg-emerald-50/40 border-emerald-500 shadow-xs cursor-pointer"
-            : "bg-white border-gray-200/90 hover:border-gray-300 shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]"
+            ? "bg-emerald-50/40 dark:bg-emerald-950/40 border-emerald-500 shadow-xs cursor-pointer"
+            : "bg-nx-surface border-nx-border hover:border-nx-border-strong shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]"
       }`}
     >
       {/* Bloque superior / izquierdo: Insignias + Nombre completo */}
@@ -150,12 +150,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Fila superior de insignias (siempre en su propia línea sin superponerse al nombre) */}
         <div className="flex flex-wrap items-center gap-1">
           {isService ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/70">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200/70 dark:border-blue-800/60">
               <Wrench size={12} weight="bold" />
               Servicio
             </span>
           ) : isRecipe ? (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200/70">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200/70 dark:border-purple-800/60">
               <Sparkle size={12} weight="bold" />
               Receta
             </span>
@@ -163,10 +163,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
                 isOutOfStock
-                  ? "bg-red-50 text-red-700 border border-red-200/80"
+                  ? "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200/80 dark:border-red-800/60"
                   : stock <= 5
-                    ? "bg-amber-50 text-amber-800 border border-amber-200/80"
-                    : "bg-gray-100 text-gray-700"
+                    ? "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60"
+                    : "bg-nx-surface-2 text-nx-ink-2"
               }`}
             >
               <Package size={12} weight="bold" />
@@ -177,7 +177,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   : `${stock} ${product.unit || "UND"}`}
             </span>
           ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2">
               Producto
             </span>
           )}
@@ -185,7 +185,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {hasBatches && (
             <span
               title="Producto controlado por lotes"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200/70"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-800/60"
             >
               <Stack size={12} weight="bold" />
               Lotes
@@ -195,7 +195,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {isVariantParent && (
             <span
               title="Producto con variantes (tallas, colores, etc.)"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-900 border border-purple-200"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60"
             >
               <SlidersHorizontal size={12} weight="bold" />
               Variantes
@@ -205,7 +205,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {hasPresentations && (
             <span
               title={`${activePresentations.length} ${activePresentations.length === 1 ? "forma de venta" : "formas de venta"}`}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-200"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/60"
             >
               <Stack size={12} weight="bold" />
               {activePresentations.length}{" "}
@@ -216,7 +216,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {hasWholesale && (
             <span
               title={`Precio por mayor ${formatCurrency(wholesalePrice!)} desde ${wholesaleMinQty} uds.`}
-              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 text-purple-900 border border-purple-200"
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60"
             >
               Mayor ≥ {wholesaleMinQty}
             </span>
@@ -225,7 +225,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {promoPct && (
             <span
               title={`Oferta de catálogo (-${promoPct}%)`}
-              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"
+              className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
             >
               -{promoPct}%
             </span>
@@ -233,18 +233,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Nombre completo (hasta 3 líneas, sin recortes por altura fija) */}
-        <div className="font-semibold text-xs sm:text-sm text-gray-900 line-clamp-3 leading-snug break-words">
+        <div className="font-semibold text-xs sm:text-sm text-nx-ink line-clamp-3 leading-snug break-words">
           {product.name}
         </div>
 
         {/* En pantallas muy angostas (<360px), precio debajo del nombre dentro de la columna izquierda */}
         <div className="min-[360px]:hidden pt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="font-bold text-sm text-emerald-800 tabular-nums">
+          <span className="font-bold text-sm text-emerald-800 dark:text-emerald-200 tabular-nums">
             {formatCurrency(displayPrice)}
           </span>
           {promoPrice !== null ? (
             <span
-              className="text-xs font-medium text-gray-500 line-through tabular-nums"
+              className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
               title={`Precio normal: ${formatCurrency(Number(product.price))}`}
             >
               {formatCurrency(Number(product.price))}
@@ -252,7 +252,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           ) : (
             hasListDisc && (
               <span
-                className="text-xs font-medium text-gray-500 line-through tabular-nums"
+                className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
                 title={`Precio de etiqueta: ${formatCurrency(Number(product.listPrice))}`}
               >
                 {formatCurrency(Number(product.listPrice))}
@@ -261,7 +261,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
           {hasWholesale && (
             <span
-              className="text-xs font-semibold text-purple-800 tabular-nums"
+              className="text-xs font-semibold text-purple-800 dark:text-purple-200 tabular-nums"
               title={`Precio por mayor: ${formatCurrency(wholesalePrice!)}`}
             >
               Mayor {formatCurrency(wholesalePrice!)}
@@ -276,14 +276,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <>
             {/* Precios completos (>=360px) */}
             <div className="hidden min-[360px]:flex flex-col gap-0.5">
-              <span className="font-bold text-sm sm:text-base text-emerald-800 tracking-tight tabular-nums leading-tight">
+              <span className="font-bold text-sm sm:text-base text-emerald-800 dark:text-emerald-200 tracking-tight tabular-nums leading-tight">
                 {formatCurrency(displayPrice)}
               </span>
               {(hasWholesale || promoPrice !== null || hasListDisc) && (
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   {promoPrice !== null ? (
                     <span
-                      className="text-xs font-medium text-gray-500 line-through tabular-nums"
+                      className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
                       title={`Precio normal: ${formatCurrency(Number(product.price))}`}
                     >
                       {formatCurrency(Number(product.price))}
@@ -291,7 +291,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   ) : (
                     hasListDisc && (
                       <span
-                        className="text-xs font-medium text-gray-500 line-through tabular-nums"
+                        className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
                         title={`Precio de etiqueta: ${formatCurrency(Number(product.listPrice))}`}
                       >
                         {formatCurrency(Number(product.listPrice))}
@@ -300,7 +300,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   )}
                   {hasWholesale && (
                     <span
-                      className="text-xs font-semibold text-purple-800 tabular-nums"
+                      className="text-xs font-semibold text-purple-800 dark:text-purple-200 tabular-nums"
                       title={`Precio por mayor: ${formatCurrency(wholesalePrice!)}`}
                     >
                       Mayor {formatCurrency(wholesalePrice!)}
@@ -311,18 +311,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
 
             {/* Stepper táctil - cantidad + */}
-            <div className="flex items-center justify-between gap-1 bg-white border border-emerald-300 rounded-xl p-0.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-1 bg-nx-surface border border-emerald-300 dark:border-emerald-800/60 rounded-xl p-0.5 shadow-2xs">
               <button
                 type="button"
                 onClick={handleDecrementClick}
                 disabled={disabled}
                 aria-label={`Quitar uno de ${product.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-surface-2 hover:bg-nx-border active:bg-nx-border text-nx-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Minus size={16} weight="bold" />
               </button>
               <span
-                className="px-1.5 font-bold text-sm text-emerald-900 tabular-nums text-center min-w-[24px]"
+                className="px-1.5 font-bold text-sm text-emerald-900 dark:text-emerald-200 tabular-nums text-center min-w-[24px]"
                 aria-label={`Cantidad en carrito: ${quantityInCart}`}
               >
                 {quantityInCart}
@@ -332,7 +332,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 onClick={handleIncrementClick}
                 disabled={isInteractiveDisabled}
                 aria-label={`Agregar uno más de ${product.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-lg bg-gray-900 hover:bg-black disabled:bg-gray-200 disabled:text-gray-400 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-gray-200 disabled:text-nx-ink-3 text-nx-btn-primary-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Plus size={16} weight="bold" />
               </button>
@@ -342,14 +342,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="flex items-center justify-between gap-2">
             {/* Bloque de precios (>=360px): jamás truncado */}
             <div className="hidden min-[360px]:flex flex-col gap-0.5 min-w-0">
-              <span className="font-bold text-sm sm:text-base text-emerald-800 tracking-tight tabular-nums leading-tight">
+              <span className="font-bold text-sm sm:text-base text-emerald-800 dark:text-emerald-200 tracking-tight tabular-nums leading-tight">
                 {formatCurrency(displayPrice)}
               </span>
               {(hasWholesale || promoPrice !== null || hasListDisc) && (
                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   {promoPrice !== null ? (
                     <span
-                      className="text-xs font-medium text-gray-500 line-through tabular-nums"
+                      className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
                       title={`Precio normal: ${formatCurrency(Number(product.price))}`}
                     >
                       {formatCurrency(Number(product.price))}
@@ -357,7 +357,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   ) : (
                     hasListDisc && (
                       <span
-                        className="text-xs font-medium text-gray-500 line-through tabular-nums"
+                        className="text-xs font-medium text-nx-ink-2 line-through tabular-nums"
                         title={`Precio de etiqueta: ${formatCurrency(Number(product.listPrice))}`}
                       >
                         {formatCurrency(Number(product.listPrice))}
@@ -366,7 +366,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   )}
                   {hasWholesale && (
                     <span
-                      className="text-xs font-semibold text-purple-800 tabular-nums"
+                      className="text-xs font-semibold text-purple-800 dark:text-purple-200 tabular-nums"
                       title={`Precio por mayor: ${formatCurrency(wholesalePrice!)}`}
                     >
                       Mayor {formatCurrency(wholesalePrice!)}
@@ -383,8 +383,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               aria-label={`Agregar ${product.name}`}
               className={`min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center transition-colors shrink-0 ${
                 isInteractiveDisabled
-                  ? "bg-gray-200 text-gray-500 cursor-not-allowed"
-                  : "bg-gray-900 hover:bg-black text-white shadow-2xs cursor-pointer"
+                  ? "bg-nx-border-strong text-nx-ink-2 cursor-not-allowed"
+                  : "bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink shadow-2xs cursor-pointer"
               }`}
             >
               <Plus size={18} weight="bold" />

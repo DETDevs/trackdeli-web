@@ -280,18 +280,18 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[92dvh]">
+      <div className="w-full max-w-3xl bg-nx-surface rounded-2xl shadow-2xl border border-nx-border-strong overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 border border-purple-200/80 flex items-center justify-center text-purple-700 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
               <ArrowsLeftRight size={19} weight="bold" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-gray-900 truncate">
+              <h2 className="text-sm font-bold text-nx-ink truncate">
                 {step === 'confirm' ? 'Confirmar envío de traslado' : 'Nuevo traslado'}
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {step === 'confirm'
                   ? 'Revisá el resumen antes de descontar stock de esta sucursal.'
                   : 'Enviá mercancía hacia otra sucursal activa de tu grupo.'}
@@ -303,7 +303,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Cerrar"
-            className="w-9 h-9 rounded-xl text-gray-500 hover:bg-gray-100 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-9 h-9 rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X size={18} weight="bold" />
           </button>
@@ -312,42 +312,42 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
         {/* Body */}
         <div className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
           {isLoadingData ? (
-            <div className="py-12 text-center text-gray-500 flex items-center justify-center gap-2">
-              <CircleNotch size={18} className="animate-spin text-purple-600" />
+            <div className="py-12 text-center text-nx-ink-2 flex items-center justify-center gap-2">
+              <CircleNotch size={18} className="animate-spin text-purple-600 dark:text-purple-300" />
               <span>Cargando sucursales y productos...</span>
             </div>
           ) : loadError ? (
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-2">
-              <WarningCircle size={18} className="shrink-0 mt-0.5 text-red-600" />
+            <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 flex items-start gap-2">
+              <WarningCircle size={18} className="shrink-0 mt-0.5 text-red-600 dark:text-red-300" />
               <span>{loadError}</span>
             </div>
           ) : destinations.length === 0 ? (
-            <div className="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-center space-y-1.5">
-              <Storefront size={28} className="mx-auto text-amber-600" />
+            <div className="p-6 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-center space-y-1.5">
+              <Storefront size={28} className="mx-auto text-amber-600 dark:text-amber-300" />
               <p className="font-bold text-sm">No hay sucursales destino disponibles</p>
-              <p className="text-xs text-amber-900">
+              <p className="text-xs text-amber-900 dark:text-amber-200">
                 Tu grupo necesita al menos otra sucursal activa para enviar traslados.
               </p>
             </div>
           ) : step === 'form' ? (
             <form id="create-transfer-form" onSubmit={handleProceedConfirm} className="space-y-4">
               {submitError && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 space-y-2">
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 space-y-2">
                   <div className="flex items-start gap-2">
-                    <WarningCircle size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+                    <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
                     <span className="font-semibold">{submitError}</span>
                   </div>
                   {missingProducts.length > 0 && (
                     <div className="pl-6 space-y-1.5">
-                      <p className="text-xs text-red-800">
+                      <p className="text-xs text-red-800 dark:text-red-200">
                         Estos productos no existen en la sucursal destino. Crealos allá o activá el catálogo compartido:
                       </p>
-                      <ul className="list-disc pl-4 space-y-1 text-xs text-red-950 font-medium">
+                      <ul className="list-disc pl-4 space-y-1 text-xs text-red-950 dark:text-red-200 font-medium">
                         {missingProducts.map((mp) => (
                           <li key={mp.productId}>
                             <span>{mp.name}</span>
                             {(mp.barcode || mp.sku) && (
-                              <span className="text-red-700 font-mono ml-1.5">
+                              <span className="text-red-700 dark:text-red-300 font-mono ml-1.5">
                                 ({[mp.barcode && `Cód: ${mp.barcode}`, mp.sku && `SKU: ${mp.sku}`]
                                   .filter(Boolean)
                                   .join(' · ')})
@@ -363,8 +363,8 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
               {/* Sucursal destino */}
               <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Sucursal destino <span className="text-red-600">*</span>
+                <label className="block text-xs font-semibold text-nx-ink mb-1">
+                  Sucursal destino <span className="text-red-600 dark:text-red-300">*</span>
                 </label>
                 <select
                   value={toBusinessId}
@@ -374,7 +374,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                     setMissingProducts([]);
                   }}
                   required
-                  className="w-full h-11 px-3 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                 >
                   <option value="">Seleccioná la sucursal destino...</option>
                   {destinations.map((d) => (
@@ -388,26 +388,26 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
               {/* Buscador de productos */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-gray-800">
+                <label className="block text-xs font-semibold text-nx-ink">
                   Agregar productos de esta sucursal
                 </label>
                 <div className="relative">
                   <MagnifyingGlass
                     size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                   />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar producto por nombre, SKU o código de barras..."
-                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:outline-none focus:bg-white focus:border-purple-600"
+                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:bg-nx-surface focus:border-purple-600"
                   />
                 </div>
 
-                <div className="max-h-52 overflow-y-auto rounded-xl border border-gray-200 divide-y divide-gray-100 bg-white">
+                <div className="max-h-52 overflow-y-auto rounded-xl border border-nx-border-strong divide-y divide-nx-border bg-nx-surface">
                   {filteredProducts.length === 0 ? (
-                    <div className="p-4 text-center text-gray-500">
+                    <div className="p-4 text-center text-nx-ink-2">
                       No se encontraron productos con esa búsqueda.
                     </div>
                   ) : (
@@ -419,36 +419,36 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                         <div
                           key={p.id}
                           className={`px-3 py-2.5 flex items-center justify-between gap-2.5 ${
-                            isDisabled ? 'bg-gray-50/80 text-gray-400' : 'hover:bg-purple-50/40'
+                            isDisabled ? 'bg-nx-surface-2/80 text-nx-ink-3' : 'hover:bg-purple-50/40 dark:hover:bg-purple-950/60'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span
                                 className={`font-semibold truncate ${
-                                  isDisabled ? 'text-gray-500' : 'text-gray-900'
+                                  isDisabled ? 'text-nx-ink-2' : 'text-nx-ink'
                                 }`}
                               >
                                 {p.name}
                               </span>
                               {(p.tracksBatches || p.hasBatches) && (
-                                <span className="px-1.5 py-0.5 rounded bg-gray-200 text-gray-700 text-xs font-medium">
+                                <span className="px-1.5 py-0.5 rounded bg-nx-border-strong text-nx-ink-2 text-xs font-medium">
                                   Lotes
                                 </span>
                               )}
                               {p.isRecipe && (
-                                <span className="px-1.5 py-0.5 rounded bg-gray-200 text-gray-700 text-xs font-medium">
+                                <span className="px-1.5 py-0.5 rounded bg-nx-border-strong text-nx-ink-2 text-xs font-medium">
                                   Receta
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-gray-500 flex items-center gap-2 flex-wrap mt-0.5">
+                            <div className="text-xs text-nx-ink-2 flex items-center gap-2 flex-wrap mt-0.5">
                               <span>
                                 Stock: {formatQuantity(Number(p.stock ?? 0), p.unit)}
                               </span>
                               {p.sku && <span className="font-mono">SKU: {p.sku}</span>}
                               {ineligibleReason && (
-                                <span className="text-amber-800 font-medium">
+                                <span className="text-amber-800 dark:text-amber-200 font-medium">
                                   · {ineligibleReason}
                                 </span>
                               )}
@@ -461,9 +461,9 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                             onClick={() => handleAddProduct(p)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 shrink-0 ${
                               isAdded
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 cursor-default'
                                 : isDisabled
-                                  ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                                  ? 'bg-nx-surface-2 text-nx-ink-3 border border-nx-border-strong cursor-not-allowed'
                                   : 'bg-purple-600 hover:bg-purple-700 text-white cursor-pointer'
                             }`}
                           >
@@ -489,14 +489,14 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
               {/* Líneas seleccionadas */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-gray-800">
+                  <span className="text-xs font-semibold text-nx-ink">
                     Productos a enviar ({lines.length})
                   </span>
                 </div>
 
                 {lines.length === 0 ? (
-                  <div className="p-5 rounded-xl border border-dashed border-gray-300 bg-gray-50/50 text-center text-gray-500 space-y-1">
-                    <Package size={24} className="mx-auto text-gray-400" />
+                  <div className="p-5 rounded-xl border border-dashed border-nx-border-strong bg-nx-surface-2/50 text-center text-nx-ink-2 space-y-1">
+                    <Package size={24} className="mx-auto text-nx-ink-3" />
                     <p>Todavía no agregaste productos al traslado.</p>
                   </div>
                 ) : (
@@ -504,15 +504,15 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                     {lines.map((line) => (
                       <div
                         key={line.product.id}
-                        className="p-3 rounded-xl border border-gray-200 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center gap-3"
+                        className="p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 flex flex-col sm:flex-row sm:items-center gap-3"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="font-semibold text-gray-900 truncate">
+                          <p className="font-semibold text-nx-ink truncate">
                             {line.product.name}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-nx-ink-2">
                             Existencia actual:{' '}
-                            <strong className="text-gray-800">
+                            <strong className="text-nx-ink">
                               {formatQuantity(Number(line.product.stock ?? 0), line.product.unit)}
                             </strong>
                           </p>
@@ -526,7 +526,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                                 handleLinePresentationChange(line.product.id, e.target.value)
                               }
                               aria-label={`Presentación para ${line.product.name}`}
-                              className="h-10 px-2.5 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="h-10 px-2.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                             >
                               <option value="">Unidad base ({line.product.unit})</option>
                               {line.presentations.map((pr) => (
@@ -548,7 +548,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                                 handleLineQtyChange(line.product.id, e.target.value)
                               }
                               aria-label={`Cantidad para ${line.product.name}`}
-                              className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                           </div>
 
@@ -556,7 +556,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                             type="button"
                             onClick={() => handleRemoveLine(line.product.id)}
                             aria-label={`Quitar ${line.product.name}`}
-                            className="w-10 h-10 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 flex items-center justify-center shrink-0 cursor-pointer"
+                            className="w-10 h-10 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0 cursor-pointer"
                           >
                             <Trash size={15} weight="bold" />
                           </button>
@@ -569,8 +569,8 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
               {/* Notas */}
               <div>
-                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                  Notas <span className="font-normal text-gray-500">(opcional)</span>
+                <label className="block text-xs font-semibold text-nx-ink mb-1">
+                  Notas <span className="font-normal text-nx-ink-2">(opcional)</span>
                 </label>
                 <textarea
                   rows={2}
@@ -578,59 +578,59 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ej. Reposición semanal de vitrina o pedido urgente..."
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 resize-none"
+                  className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 resize-none"
                 />
               </div>
             </form>
           ) : (
             /* Paso 2: Confirmación con resumen */
             <div className="space-y-4">
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex items-start gap-2.5 text-amber-950">
-                <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex items-start gap-2.5 text-amber-950 dark:text-amber-200">
+                <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold">Se va a descontar de esta sucursal al enviar</p>
-                  <p className="text-xs text-amber-900 mt-0.5">
+                  <p className="text-xs text-amber-900 dark:text-amber-200 mt-0.5">
                     El inventario quedará en tránsito hasta que{' '}
                     <strong>{selectedDestination?.name}</strong> confirme la recepción.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                <p className="text-gray-500">Sucursal destino</p>
-                <p className="text-sm font-bold text-gray-900">
+              <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-1">
+                <p className="text-nx-ink-2">Sucursal destino</p>
+                <p className="text-sm font-bold text-nx-ink">
                   {selectedDestination?.name}
                 </p>
                 {notes.trim() && (
-                  <p className="text-xs text-gray-700 pt-1">
+                  <p className="text-xs text-nx-ink-2 pt-1">
                     <strong>Notas:</strong> {notes.trim()}
                   </p>
                 )}
               </div>
 
-              <div className="rounded-xl border border-gray-200 overflow-hidden">
-                <table className="w-full text-left text-xs text-gray-700">
-                  <thead className="bg-gray-50 border-b border-gray-200 font-semibold text-gray-700">
+              <div className="rounded-xl border border-nx-border-strong overflow-hidden">
+                <table className="w-full text-left text-xs text-nx-ink-2">
+                  <thead className="bg-nx-surface-2 border-b border-nx-border-strong font-semibold text-nx-ink-2">
                     <tr>
                       <th className="py-2.5 px-3">Producto</th>
                       <th className="py-2.5 px-3">Presentación</th>
                       <th className="py-2.5 px-3 text-right">Cantidad</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-nx-border">
                     {lines.map((line) => {
                       const pres = line.presentations.find(
                         (pr) => pr.id === line.presentationId,
                       );
                       return (
                         <tr key={line.product.id}>
-                          <td className="py-2.5 px-3 font-semibold text-gray-900">
+                          <td className="py-2.5 px-3 font-semibold text-nx-ink">
                             {line.product.name}
                           </td>
-                          <td className="py-2.5 px-3 text-gray-600">
+                          <td className="py-2.5 px-3 text-nx-ink-2">
                             {pres ? `${pres.name} (×${pres.factor})` : `Unidad base (${line.product.unit})`}
                           </td>
-                          <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900">
+                          <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
                             {line.qtyInput}
                           </td>
                         </tr>
@@ -644,14 +644,14 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex items-center justify-end gap-2 shrink-0">
           {step === 'confirm' ? (
             <>
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setStep('form')}
-                className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Volver a editar
               </button>
@@ -671,7 +671,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={onClose}
-                className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Cancelar
               </button>

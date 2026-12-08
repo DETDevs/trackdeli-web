@@ -70,21 +70,21 @@ export const CreateUnitModal: React.FC<CreateUnitModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
-        <div className="flex items-center justify-between p-4 border-b border-gray-100 bg-gray-50/70">
+      <div className="w-full max-w-md bg-nx-surface rounded-2xl shadow-xl overflow-hidden border border-nx-border-strong">
+        <div className="flex items-center justify-between p-4 border-b border-nx-border bg-nx-surface-2/70">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">
+            <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-xs">
               <Scales size={18} />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-gray-900">Nueva unidad de medida</h3>
-              <p className="text-xs text-gray-500">Creá una unidad personalizada para el catálogo</p>
+              <h3 className="text-sm font-bold text-nx-ink">Nueva unidad de medida</h3>
+              <p className="text-xs text-nx-ink-2">Creá una unidad personalizada para el catálogo</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
           >
             <X size={18} />
           </button>
@@ -92,15 +92,15 @@ export const CreateUnitModal: React.FC<CreateUnitModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-              <WarningCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2 text-xs text-red-800 dark:text-red-200">
+              <WarningCircle size={16} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1">
-              Código corto <span className="text-red-600">*</span>
+            <label className="block text-xs font-semibold text-nx-ink mb-1">
+              Código corto <span className="text-red-600 dark:text-red-300">*</span>
             </label>
             <input
               type="text"
@@ -108,15 +108,15 @@ export const CreateUnitModal: React.FC<CreateUnitModalProps> = ({
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Ej. ROLLO, DOC, MT"
               maxLength={10}
-              className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono font-bold text-gray-900 uppercase focus:outline-none focus:border-purple-600"
+              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-mono font-bold text-nx-ink uppercase focus:outline-none focus:border-purple-600"
               autoFocus
             />
-            <p className="mt-1 text-xs text-gray-500">Máximo 10 letras o números.</p>
+            <p className="mt-1 text-xs text-nx-ink-2">Máximo 10 letras o números.</p>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1">
-              Nombre descriptivo <span className="text-red-600">*</span>
+            <label className="block text-xs font-semibold text-nx-ink mb-1">
+              Nombre descriptivo <span className="text-red-600 dark:text-red-300">*</span>
             </label>
             <input
               type="text"
@@ -124,33 +124,33 @@ export const CreateUnitModal: React.FC<CreateUnitModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="Ej. Rollo, Docena, Metro"
               maxLength={100}
-              className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600"
             />
           </div>
 
-          <label className="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer hover:bg-gray-50">
+          <label className="flex items-start gap-3 p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 cursor-pointer hover:bg-nx-surface-2">
             <input
               type="checkbox"
               checked={allowsDecimals}
               onChange={(e) => setAllowsDecimals(e.target.checked)}
-              className="w-4 h-4 text-purple-600 rounded border-gray-300 mt-0.5"
+              className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong mt-0.5"
             />
             <div className="text-xs">
-              <span className="font-semibold text-gray-900 block">
+              <span className="font-semibold text-nx-ink block">
                 Se vende por peso o medida (acepta decimales)
               </span>
-              <span className="text-gray-500 block mt-0.5">
+              <span className="text-nx-ink-2 block mt-0.5">
                 Permite registrar cantidades fraccionarias en ventas e inventario (ej. 0.5 o 2.75).
               </span>
             </div>
           </label>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[40px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors"
+              className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors"
             >
               Cancelar
             </button>

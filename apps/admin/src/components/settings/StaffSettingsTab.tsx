@@ -166,8 +166,8 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
   if (isLoading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-44 bg-gray-100 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -176,8 +176,8 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Personal del punto de venta</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h2 className="text-base font-semibold text-nx-ink">Personal del punto de venta</h2>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Administrá cajeros, encargados y asigná códigos PIN de 4 dígitos para autorizaciones y turnos.
           </p>
         </div>
@@ -186,7 +186,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
           <button
             type="button"
             onClick={() => navigate('/team')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 rounded-xl text-xs font-medium transition-colors cursor-pointer"
           >
             <span>Ver usuarios completos</span>
             <ArrowSquareOut size={13} />
@@ -207,7 +207,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
             <button
               type="button"
               onClick={() => handleOpenCreate('CAJERO')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-colors cursor-pointer"
             >
               <Plus size={14} />
               <span>Nuevo usuario</span>
@@ -216,9 +216,9 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm divide-y divide-gray-100 overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-sm divide-y divide-nx-border overflow-hidden">
         {users.length === 0 ? (
-          <div className="p-8 text-center text-xs text-gray-400">
+          <div className="p-8 text-center text-xs text-nx-ink-3">
             No hay usuarios registrados en el punto de venta.
           </div>
         ) : (
@@ -235,34 +235,34 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
               <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-gray-900">{u.name}</span>
+                    <span className="text-xs font-semibold text-nx-ink">{u.name}</span>
                     {u.isOrgOwner ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200">
-                        <Crown size={12} weight="fill" className="text-amber-600" />
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                        <Crown size={12} weight="fill" className="text-amber-600 dark:text-amber-300" />
                         <span>Dueño</span>
                       </span>
                     ) : (
                       <span
                         className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                           u.role === 'SUPERADMIN' || u.role === 'ENCARGADO'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-blue-100 text-blue-800'
+                            ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200'
+                            : 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200'
                         }`}
                       >
                         {ROLE_LABELS[u.role] || u.role}
                       </span>
                     )}
                     {u.hasPin ? (
-                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800/60">
                         PIN activo
                       </span>
                     ) : (
-                      <span className="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
                         Sin PIN
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5 truncate">
+                  <p className="text-xs text-nx-ink-2 mt-0.5 truncate">
                     {u.email} {u.phone ? `· ${u.phone}` : ''}
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                       <button
                         type="button"
                         onClick={() => handleOpenPinModal(u)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 rounded-lg border border-nx-border-strong cursor-pointer"
                       >
                         <Key size={13} />
                         <span>{u.hasPin ? 'Cambiar PIN' : 'Asignar PIN'}</span>
@@ -284,7 +284,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                       <button
                         type="button"
                         onClick={() => setEditTargetUser(u as unknown as AdminUser)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 rounded-lg border border-nx-border-strong cursor-pointer"
                         title="Editar usuario y rol"
                       >
                         <PencilSimple size={13} />
@@ -300,8 +300,8 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                         }
                         className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                           u.isActive
-                            ? 'text-emerald-600 hover:bg-emerald-50'
-                            : 'text-gray-400 hover:bg-gray-100'
+                            ? 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
+                            : 'text-nx-ink-3 hover:bg-nx-surface-2'
                         }`}
                         title={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
                       >
@@ -319,19 +319,19 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
       {/* Modal: Asignar / Cambiar PIN */}
       {isPinModalOpen && selectedUserForPin && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xs w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+          <div className="bg-nx-surface rounded-2xl max-w-xs w-full p-6 shadow-xl space-y-4 animate-scaleUp">
             <div>
-              <h3 className="text-sm font-semibold text-gray-900">
+              <h3 className="text-sm font-semibold text-nx-ink">
                 PIN de acceso y autorizaciones
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                Para: <span className="font-semibold text-gray-800">{selectedUserForPin.name}</span>
+              <p className="text-xs text-nx-ink-2 mt-0.5">
+                Para: <span className="font-semibold text-nx-ink">{selectedUserForPin.name}</span>
               </p>
             </div>
 
             <form onSubmit={handleSavePin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nuevo PIN (4 dígitos numéricos) *
                 </label>
                 <input
@@ -342,7 +342,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   value={pinValue}
                   onChange={(e) => setPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="••••"
-                  className="w-full text-center text-lg tracking-widest font-mono py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-center text-lg tracking-widest font-mono py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
@@ -350,14 +350,14 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                 <button
                   type="button"
                   onClick={() => setIsPinModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={pinMutation.isPending || pinValue.length !== 4}
-                  className="px-4 py-2 text-xs font-medium bg-gray-900 hover:bg-black text-white rounded-xl disabled:opacity-40 cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl disabled:opacity-40 cursor-pointer"
                 >
                   {pinMutation.isPending ? 'Guardando...' : 'Asignar PIN'}
                 </button>
@@ -370,14 +370,14 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
       {/* Modal: Crear Usuario POS */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
-            <h3 className="text-sm font-semibold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+            <h3 className="text-sm font-semibold text-nx-ink">
               Registrar nuevo usuario de caja
             </h3>
 
             <form onSubmit={handleCreateUser} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre completo *
                 </label>
                 <input
@@ -386,12 +386,12 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   placeholder="Ej. Juan Pérez"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Correo electrónico *
                 </label>
                 <input
@@ -400,12 +400,12 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   placeholder="juan@ejemplo.com"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Teléfono (opcional)
                 </label>
                 <input
@@ -413,18 +413,18 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   placeholder="8888-8888"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Rol en el sistema
                 </label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as any)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl bg-white cursor-pointer"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl bg-nx-surface cursor-pointer"
                 >
                   {isOrgOwner && (
                     <option value="ENCARGADO">Encargado (Administra la sucursal)</option>
@@ -435,7 +435,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   PIN inicial de 4 dígitos (opcional)
                 </label>
                 <input
@@ -444,7 +444,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   placeholder="••••"
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-full text-center font-mono py-2 px-3 border border-gray-200 rounded-xl"
+                  className="w-full text-center font-mono py-2 px-3 border border-nx-border-strong rounded-xl"
                 />
               </div>
 
@@ -452,14 +452,14 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                 <button
                   type="button"
                   onClick={() => setIsCreateModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={createUserMutation.isPending}
-                  className="px-4 py-2 text-xs font-medium bg-gray-900 hover:bg-black text-white rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-medium bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl cursor-pointer"
                 >
                   {createUserMutation.isPending ? 'Guardando...' : 'Crear usuario'}
                 </button>

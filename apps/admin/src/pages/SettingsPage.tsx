@@ -137,19 +137,19 @@ export const SettingsPage = () => {
     <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-semibold text-gray-900 tracking-tight">Configuración</h1>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <h1 className="text-xl font-semibold text-nx-ink tracking-tight">Configuración</h1>
+        <p className="text-xs text-nx-ink-2 mt-0.5">
           Administrá las opciones de tu punto de venta y reglas del negocio.
         </p>
       </div>
 
       {/* Aviso de rol para Cajeros */}
       {isCajero && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-2.5 text-amber-900 text-xs">
-          <LockKey size={18} className="text-amber-600 shrink-0 mt-0.5" weight="fill" />
+        <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl flex items-start gap-2.5 text-amber-900 dark:text-amber-200 text-xs">
+          <LockKey size={18} className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" weight="fill" />
           <div className="space-y-0.5">
             <span className="font-semibold block">Acceso restringido para rol Cajero</span>
-            <p className="text-amber-700 leading-relaxed">
+            <p className="text-amber-700 dark:text-amber-300 leading-relaxed">
               Tu rol de Cajero no tiene permisos para modificar la configuración del negocio ni políticas de caja. Solo podés consultar los datos generales en modo lectura.
             </p>
           </div>
@@ -157,7 +157,7 @@ export const SettingsPage = () => {
       )}
 
       {/* Barra de Pestañas con estilo idéntico al desktop */}
-      <div className="border-b border-gray-200 flex flex-wrap gap-x-4 gap-y-1 pb-1">
+      <div className="border-b border-nx-border-strong flex flex-wrap gap-x-4 gap-y-1 pb-1">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -168,8 +168,8 @@ export const SettingsPage = () => {
               onClick={() => handleTabChange(tab.id)}
               className={`py-2.5 min-h-[44px] text-xs sm:text-sm font-medium transition-colors border-b-2 flex items-center gap-1.5 shrink-0 cursor-pointer ${
                 isActive
-                  ? 'border-gray-900 text-gray-900 font-semibold'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
+                  ? 'border-nx-ink text-nx-ink font-semibold'
+                  : 'border-transparent text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               <Icon size={16} weight={isActive ? 'bold' : 'regular'} />

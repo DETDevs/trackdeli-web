@@ -159,17 +159,17 @@ type SectionKey =
   | 'operation';
 
 const KARDEX_TYPE_META: Record<string, { label: string; badgeClass: string }> = {
-  COMPRA: { label: 'Compra', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
-  PURCHASE: { label: 'Compra', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
-  VENTA: { label: 'Venta', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  AJUSTE: { label: 'Ajuste', badgeClass: 'bg-gray-100 text-gray-800 border-gray-200' },
-  DEVOLUCION: { label: 'Devolución', badgeClass: 'bg-amber-50 text-amber-900 border-amber-200' },
-  PERDIDA: { label: 'Pérdida', badgeClass: 'bg-red-50 text-red-800 border-red-200' },
-  TRASLADO: { label: 'Traslado', badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  INITIAL: { label: 'Stock inicial', badgeClass: 'bg-purple-50 text-purple-800 border-purple-200' },
+  COMPRA: { label: 'Compra', badgeClass: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800/60' },
+  PURCHASE: { label: 'Compra', badgeClass: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800/60' },
+  VENTA: { label: 'Venta', badgeClass: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60' },
+  AJUSTE: { label: 'Ajuste', badgeClass: 'bg-nx-surface-2 text-nx-ink border-nx-border-strong' },
+  DEVOLUCION: { label: 'Devolución', badgeClass: 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60' },
+  PERDIDA: { label: 'Pérdida', badgeClass: 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60' },
+  TRASLADO: { label: 'Traslado', badgeClass: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800/60' },
+  INITIAL: { label: 'Stock inicial', badgeClass: 'bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border-purple-200 dark:border-purple-800/60' },
   REGULARIZACION: {
     label: 'Regularización',
-    badgeClass: 'bg-violet-50 text-violet-900 border-violet-200',
+    badgeClass: 'bg-violet-50 dark:bg-violet-950/40 text-violet-900 dark:text-violet-200 border-violet-200 dark:border-violet-800/60',
   },
 };
 
@@ -178,7 +178,7 @@ const getKardexMovementMeta = (type?: string | null) => {
   return (
     KARDEX_TYPE_META[key] || {
       label: type || 'Movimiento',
-      badgeClass: 'bg-gray-100 text-gray-800 border-gray-200',
+      badgeClass: 'bg-nx-surface-2 text-nx-ink border-nx-border-strong',
     }
   );
 };
@@ -2069,15 +2069,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         aria-modal="true"
         aria-labelledby="product-modal-title"
       >
-        <div className="relative bg-white w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-2xl lg:max-w-3xl sm:rounded-2xl shadow-2xl border border-gray-100 flex flex-col overflow-hidden">
+        <div className="relative bg-nx-surface w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-2xl lg:max-w-3xl sm:rounded-2xl shadow-2xl border border-nx-border flex flex-col overflow-hidden">
           {/* Header fijo */}
-          <div className="px-4 sm:px-6 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 border-b border-nx-border flex items-center justify-between bg-nx-surface shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                 <Package size={20} weight="duotone" />
               </div>
               <div className="min-w-0">
-                <h2 id="product-modal-title" className="text-sm sm:text-base font-bold text-gray-900 truncate">
+                <h2 id="product-modal-title" className="text-sm sm:text-base font-bold text-nx-ink truncate">
                   {isReadOnly
                     ? 'Detalle de producto'
                     : product
@@ -2086,7 +2086,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     ? 'Nuevo servicio'
                     : 'Nuevo producto'}
                 </h2>
-                <p className="text-xs text-gray-600 truncate">
+                <p className="text-xs text-nx-ink-2 truncate">
                   {isReadOnly
                     ? 'Vista de solo lectura según tu rol'
                     : isPharmacy
@@ -2099,7 +2099,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             <button
               type="button"
               onClick={handleRequestClose}
-              className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors shrink-0"
+              className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors shrink-0"
               aria-label="Cerrar formulario"
             >
               <X size={20} weight="bold" />
@@ -2108,7 +2108,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
           {/* Guardia de cambios sin guardar inline */}
           {showDiscardConfirm && (
-            <div className="px-4 sm:px-6 py-3 bg-amber-50 border-b border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 shrink-0">
+            <div className="px-4 sm:px-6 py-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200 shrink-0">
               <span className="font-semibold">
                 Tenés cambios sin guardar. ¿Querés descartarlos y cerrar?
               </span>
@@ -2116,7 +2116,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowDiscardConfirm(false)}
-                  className="min-h-[36px] px-3 rounded-lg bg-white border border-amber-300 text-amber-950 font-semibold hover:bg-amber-100"
+                  className="min-h-[36px] px-3 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-100 dark:hover:bg-amber-950/60"
                 >
                   Seguir editando
                 </button>
@@ -2135,8 +2135,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
             {isReadOnly && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-2.5 text-xs text-blue-900">
-                <Info size={18} className="shrink-0 text-blue-700 mt-0.5" />
+              <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl flex items-start gap-2.5 text-xs text-blue-900 dark:text-blue-200">
+                <Info size={18} className="shrink-0 text-blue-700 dark:text-blue-300 mt-0.5" />
                 <span>
                   Solo un Encargado o Administrador puede crear o modificar productos y lotes.
                 </span>
@@ -2144,8 +2144,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             )}
 
             {isSharedCatalogContext && (
-              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl flex items-start gap-2.5 text-xs text-sky-950">
-                <Info size={18} className="shrink-0 text-sky-700 mt-0.5" />
+              <div className="p-3 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 rounded-xl flex items-start gap-2.5 text-xs text-sky-950 dark:text-sky-200">
+                <Info size={18} className="shrink-0 text-sky-700 dark:text-sky-300 mt-0.5" />
                 <span>
                   Los cambios en nombre, categoría, código y formas de venta se aplican en todas las sucursales del grupo. La existencia y el costo son solo de esta sucursal.
                 </span>
@@ -2153,11 +2153,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             )}
 
             {hasComponents && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-                <Info size={18} className="shrink-0 text-amber-700 mt-0.5" />
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <Info size={18} className="shrink-0 text-amber-700 dark:text-amber-300 mt-0.5" />
                 <div>
                   <p className="font-semibold">Este servicio/producto incluye receta de insumos.</p>
-                  <p className="text-amber-800 mt-0.5">
+                  <p className="text-amber-800 dark:text-amber-200 mt-0.5">
                     Los componentes de receta se gestionan desde NEXOL POS de escritorio.
                   </p>
                 </div>
@@ -2167,28 +2167,28 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             {error && (
               <div
                 ref={errorBannerRef}
-                className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800"
+                className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2 text-xs text-red-800 dark:text-red-200"
               >
-                <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+                <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
             {/* SECCIÓN 1: DATOS BÁSICOS */}
-            <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+            <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('basic')}
-                className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100"
+                className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between text-left border-b border-nx-border"
               >
-                <span className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Package size={15} className="text-purple-700" />
+                <span className="text-xs font-bold text-nx-ink uppercase tracking-wider flex items-center gap-1.5">
+                  <Package size={15} className="text-purple-700 dark:text-purple-300" />
                   <span>Datos básicos</span>
                 </span>
                 {openSections.basic ? (
-                  <CaretUp size={16} className="text-gray-600" />
+                  <CaretUp size={16} className="text-nx-ink-2" />
                 ) : (
-                  <CaretDown size={16} className="text-gray-600" />
+                  <CaretDown size={16} className="text-nx-ink-2" />
                 )}
               </button>
 
@@ -2196,7 +2196,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 <div className="p-4 space-y-3.5">
                   {/* Foto del producto (Ticket 294) */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1.5">
                       Foto del producto
                     </label>
                     <div className="flex items-center gap-3">
@@ -2205,7 +2205,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           <img
                             src={imageUrl}
                             alt="Foto del producto"
-                            className="w-20 h-20 rounded-2xl object-cover border border-gray-200 shadow-2xs bg-gray-50"
+                            className="w-20 h-20 rounded-2xl object-cover border border-nx-border-strong shadow-2xs bg-nx-surface-2"
                           />
                           {!isReadOnly && (
                             <button
@@ -2219,7 +2219,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           )}
                         </div>
                       ) : (
-                        <div className="w-20 h-20 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-400 shrink-0">
+                        <div className="w-20 h-20 rounded-2xl bg-nx-surface-2 border-2 border-dashed border-nx-border-strong flex flex-col items-center justify-center text-nx-ink-3 shrink-0">
                           <Camera size={26} />
                           <span className="text-xs font-medium mt-0.5">Sin foto</span>
                         </div>
@@ -2227,8 +2227,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                       {!isReadOnly && (
                         <div className="space-y-1">
-                          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer transition-colors shadow-2xs">
-                            <Camera size={16} className="text-purple-700" />
+                          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer transition-colors shadow-2xs">
+                            <Camera size={16} className="text-purple-700 dark:text-purple-300" />
                             <span>{imageUrl ? 'Cambiar foto' : 'Subir foto'}</span>
                             <input
                               type="file"
@@ -2238,16 +2238,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               onChange={handleImageFileSelect}
                             />
                           </label>
-                          <p className="text-xs text-gray-400">
+                          <p className="text-xs text-nx-ink-3">
                             JPG, PNG o WebP. Se optimiza en el navegador antes de subir.
                           </p>
                           {isUploadingImage && (
-                            <p className="text-xs text-purple-700 font-semibold animate-pulse">
+                            <p className="text-xs text-purple-700 dark:text-purple-300 font-semibold animate-pulse">
                               Optimizando y subiendo foto...
                             </p>
                           )}
                           {imageError && (
-                            <p className="text-xs text-red-600 font-medium">{imageError}</p>
+                            <p className="text-xs text-red-600 dark:text-red-300 font-medium">{imageError}</p>
                           )}
                         </div>
                       )}
@@ -2256,10 +2256,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                   {/* Tipo Producto vs Servicio */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1.5">
                       Tipo en catálogo
                     </label>
-                    <div className="grid grid-cols-2 rounded-xl border border-gray-200 p-1 bg-gray-50 gap-1">
+                    <div className="grid grid-cols-2 rounded-xl border border-nx-border-strong p-1 bg-nx-surface-2 gap-1">
                       <button
                         type="button"
                         disabled={isReadOnly}
@@ -2269,8 +2269,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         }}
                         className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
                           itemType === 'PRODUCT'
-                            ? 'bg-white text-purple-700 shadow-2xs border border-purple-200'
-                            : 'text-gray-700 hover:bg-gray-100'
+                            ? 'bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60'
+                            : 'text-nx-ink-2 hover:bg-nx-surface-2'
                         }`}
                       >
                         Producto físico
@@ -2284,8 +2284,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         }}
                         className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
                           itemType === 'SERVICE'
-                            ? 'bg-white text-purple-700 shadow-2xs border border-purple-200'
-                            : 'text-gray-700 hover:bg-gray-100'
+                            ? 'bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60'
+                            : 'text-nx-ink-2 hover:bg-nx-surface-2'
                         }`}
                       >
                         Servicio
@@ -2295,8 +2295,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                   {/* Nombre */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
-                      Nombre <span className="text-red-600">*</span>
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
+                      Nombre <span className="text-red-600 dark:text-red-300">*</span>
                     </label>
                     <input
                       type="text"
@@ -2307,20 +2307,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         if (fieldErrors.name) setFieldErrors((p) => ({ ...p, name: '' }));
                       }}
                       placeholder={isService ? placeholders.serviceName : placeholders.productName}
-                      className={`w-full h-11 px-3 rounded-xl border text-xs text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                      className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                         fieldErrors.name
-                          ? 'border-red-500 bg-red-50/20'
-                          : 'border-gray-200 focus:border-purple-600'
+                          ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                          : 'border-nx-border-strong focus:border-purple-600'
                       }`}
                     />
                     {fieldErrors.name && (
-                      <p className="mt-1 text-xs text-red-700 font-medium">{fieldErrors.name}</p>
+                      <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{fieldErrors.name}</p>
                     )}
                   </div>
 
                   {/* Descripción */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-800 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink mb-1">
                       Descripción (opcional)
                     </label>
                     <textarea
@@ -2329,7 +2329,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder={placeholders.description}
-                      className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50 resize-none"
+                      className="w-full px-3 py-2 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 resize-none"
                     />
                   </div>
 
@@ -2337,14 +2337,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-gray-800">
-                          Categoría <span className="text-red-600">*</span>
+                        <label className="block text-xs font-semibold text-nx-ink">
+                          Categoría <span className="text-red-600 dark:text-red-300">*</span>
                         </label>
                         {!isReadOnly && (
                           <button
                             type="button"
                             onClick={() => setIsCategoriesModalOpen(true)}
-                            className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                            className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-0.5 cursor-pointer"
                           >
                             <Plus size={12} weight="bold" />
                             <span>Nueva</span>
@@ -2360,10 +2360,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             setFieldErrors((p) => ({ ...p, categoryId: '' }));
                           }
                         }}
-                        className={`w-full h-11 px-3 rounded-xl border text-xs text-gray-900 bg-white focus:outline-none disabled:bg-gray-50 ${
+                        className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 ${
                           fieldErrors.categoryId
-                            ? 'border-red-500 bg-red-50/20'
-                            : 'border-gray-200 focus:border-purple-600'
+                            ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                            : 'border-nx-border-strong focus:border-purple-600'
                         }`}
                       >
                         <option value="">Seleccioná categoría...</option>
@@ -2374,7 +2374,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         ))}
                       </select>
                       {fieldErrors.categoryId && (
-                        <p className="mt-1 text-xs text-red-700 font-medium">
+                        <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                           {fieldErrors.categoryId}
                         </p>
                       )}
@@ -2382,14 +2382,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     <div>
                       <div className="flex items-center justify-between mb-1 gap-2">
-                        <label className="block text-xs font-semibold text-gray-800">
-                          Proveedor {isPharmacy && !isService && <span className="text-red-600">*</span>}
+                        <label className="block text-xs font-semibold text-nx-ink">
+                          Proveedor {isPharmacy && !isService && <span className="text-red-600 dark:text-red-300">*</span>}
                         </label>
                         {!isReadOnly && (
                           <button
                             type="button"
                             onClick={() => setIsSupplierModalOpen(true)}
-                            className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
+                            className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
                           >
                             <Plus size={12} weight="bold" />
                             <span>Nuevo proveedor</span>
@@ -2405,10 +2405,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             setFieldErrors((p) => ({ ...p, supplierId: '' }));
                           }
                         }}
-                        className={`w-full h-11 px-3 rounded-xl border text-xs text-gray-900 bg-white focus:outline-none disabled:bg-gray-50 ${
+                        className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 ${
                           fieldErrors.supplierId
-                            ? 'border-red-500 bg-red-50/20'
-                            : 'border-gray-200 focus:border-purple-600'
+                            ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                            : 'border-nx-border-strong focus:border-purple-600'
                         }`}
                       >
                         <option value="">Sin proveedor asignado</option>
@@ -2419,7 +2419,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         ))}
                       </select>
                       {fieldErrors.supplierId && (
-                        <p className="mt-1 text-xs text-red-700 font-medium">
+                        <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                           {fieldErrors.supplierId}
                         </p>
                       )}
@@ -2429,9 +2429,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   {/* Código de barras (opcional; el SKU es interno y se genera automáticamente) */}
                   {!isService && !variantsDraft.enabled && (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
                         Código de barras{' '}
-                        <span className="font-normal text-gray-400">Opcional</span>
+                        <span className="font-normal text-nx-ink-3">Opcional</span>
                       </label>
                       <div className="flex items-center gap-2">
                         <input
@@ -2443,7 +2443,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           }}
                           onChange={(e) => setBarcode(e.target.value)}
                           placeholder="Escaneá o escribí el código..."
-                          className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                          className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                         />
                         {!isReadOnly && (
                           <button
@@ -2473,7 +2473,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 setIsGeneratingBarcode(false);
                               }
                             }}
-                            className="h-11 px-3 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
+                            className="h-11 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
                           >
                             {isGeneratingBarcode ? (
                               <CircleNotch size={15} className="animate-spin" />
@@ -2488,9 +2488,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   )}
 
                   {/* Campos del rubro y personalizados (Ticket 294 / 301b: datos comunes) */}
-                  <div className="pt-3 border-t border-gray-100 space-y-3">
+                  <div className="pt-3 border-t border-nx-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-bold text-gray-700">
+                      <p className="text-xs font-bold text-nx-ink-2">
                         {variantsDraft.enabled
                           ? 'Datos comunes del producto (no varían por opción)'
                           : isPharmacy
@@ -2501,7 +2501,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsCreateFieldOpen(true)}
-                          className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                          className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-0.5 cursor-pointer"
                         >
                           <Plus size={12} weight="bold" />
                           <span>Agregar atributo</span>
@@ -2524,8 +2524,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           if (field.dataType === 'LIST') {
                             return (
                               <div key={field.id} className="sm:col-span-1">
-                                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                                  {field.label} {isReq && <span className="text-red-600">*</span>}
+                                <label className="block text-xs font-semibold text-nx-ink mb-1">
+                                  {field.label} {isReq && <span className="text-red-600 dark:text-red-300">*</span>}
                                 </label>
                                 <ListFieldSelect
                                   field={field}
@@ -2538,7 +2538,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   }
                                 />
                                 {errMsg && (
-                                  <p className="mt-1 text-xs text-red-700 font-medium">{errMsg}</p>
+                                  <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{errMsg}</p>
                                 )}
                               </div>
                             );
@@ -2549,9 +2549,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             return (
                               <div
                                 key={field.id}
-                                className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/50"
+                                className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50"
                               >
-                                <span className="text-xs font-semibold text-gray-800">
+                                <span className="text-xs font-semibold text-nx-ink">
                                   {field.label}
                                 </span>
                                 <input
@@ -2561,7 +2561,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   onChange={(e) =>
                                     handleAttributeChange(field.key, e.target.checked)
                                   }
-                                  className="w-5 h-5 text-purple-600 rounded border-gray-300"
+                                  className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
                                 />
                               </div>
                             );
@@ -2569,8 +2569,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                           return (
                             <div key={field.id}>
-                              <label className="block text-xs font-semibold text-gray-800 mb-1">
-                                {field.label} {isReq && <span className="text-red-600">*</span>}
+                              <label className="block text-xs font-semibold text-nx-ink mb-1">
+                                {field.label} {isReq && <span className="text-red-600 dark:text-red-300">*</span>}
                               </label>
                               <input
                                 type={
@@ -2591,14 +2591,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       : e.target.value,
                                   )
                                 }
-                                className={`w-full h-11 px-3 rounded-xl border text-xs text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                                className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                                   errMsg
-                                    ? 'border-red-500 bg-red-50/20'
-                                    : 'border-gray-200 focus:border-purple-600'
+                                    ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                                    : 'border-nx-border-strong focus:border-purple-600'
                                 }`}
                               />
                               {errMsg && (
-                                <p className="mt-1 text-xs text-red-700 font-medium">{errMsg}</p>
+                                <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{errMsg}</p>
                               )}
                             </div>
                           );
@@ -2612,16 +2612,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* MEDIDA DE VENTA Y CONTEO (dinámica por rubro, paridad Desktop, solo PRODUCTO) */}
             {!isService && (
-              <section className="rounded-2xl border border-gray-200 bg-white p-4 space-y-2.5">
+              <section className="rounded-2xl border border-nx-border-strong bg-nx-surface p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block text-xs font-bold text-gray-900">
-                    ¿En qué medida lo vendés y contás? <span className="text-red-600">*</span>
+                  <label className="block text-xs font-bold text-nx-ink">
+                    ¿En qué medida lo vendés y contás? <span className="text-red-600 dark:text-red-300">*</span>
                   </label>
                   {!isReadOnly && (
                     <button
                       type="button"
                       onClick={() => setIsCreateUnitOpen(true)}
-                      className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
+                      className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
                     >
                       <Plus size={12} weight="bold" />
                       <span>Crear unidad</span>
@@ -2649,7 +2649,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
                           active
                             ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                            : 'bg-white text-gray-800 border-gray-200 hover:border-purple-300 hover:bg-purple-50/40'
+                            : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:border-purple-300 hover:bg-purple-50/40 dark:hover:bg-purple-950/60'
                         }`}
                       >
                         {opt.name}
@@ -2674,7 +2674,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-60 ${
                       isCustomMeasure
                         ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
-                        : 'bg-white text-gray-800 border-gray-200 hover:border-purple-300 hover:bg-purple-50/40'
+                        : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:border-purple-300 hover:bg-purple-50/40 dark:hover:bg-purple-950/60'
                     }`}
                   >
                     Otra
@@ -2684,7 +2684,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 {isCustomMeasure && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Unidad base
                       </label>
                       <select
@@ -2694,7 +2694,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           setMeasureTouched(true);
                           setUnit(e.target.value);
                         }}
-                        className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                        className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       >
                         {allAvailableUnits.map((u) => (
                           <option key={u.value} value={u.value}>
@@ -2704,9 +2704,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Nombre personalizado{' '}
-                        <span className="font-normal text-gray-400">Opcional</span>
+                        <span className="font-normal text-nx-ink-3">Opcional</span>
                       </label>
                       <input
                         type="text"
@@ -2717,21 +2717,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           setBaseUnitName(e.target.value);
                         }}
                         placeholder={placeholders.customMeasure}
-                        className="w-full h-10 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                        className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                     </div>
                   </div>
                 )}
 
-                <p className="text-xs text-gray-600">
+                <p className="text-xs text-nx-ink-2">
                   {measureAllowsDecimals
                     ? `${measureDisplay} · se puede vender con decimales, por ejemplo 2.5 ${measurePlural}`
                     : `${measureDisplay} · se vende en cantidades enteras`}
                 </p>
 
                 {showMeasureChangeWarning && (
-                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900">
-                    <WarningCircle size={15} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                  <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                    <WarningCircle size={15} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                     <span>
                       Cambiar la medida no convierte automáticamente la existencia ni las formas de venta actuales.
                     </span>
@@ -2741,20 +2741,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             )}
 
             {/* SECCIÓN 2: PRECIOS Y MÁRGENES */}
-            <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+            <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('pricing')}
-                className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100 cursor-pointer"
+                className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between text-left border-b border-nx-border cursor-pointer"
               >
-                <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                  <CurrencyDollar size={15} className="text-purple-700" />
+                <span className="text-xs font-bold text-nx-ink flex items-center gap-1.5">
+                  <CurrencyDollar size={15} className="text-purple-700 dark:text-purple-300" />
                   <span>{isService ? 'Precios y márgenes' : `Precio por ${measureSingular}`}</span>
                 </span>
                 {openSections.pricing ? (
-                  <CaretUp size={16} className="text-gray-600" />
+                  <CaretUp size={16} className="text-nx-ink-2" />
                 ) : (
-                  <CaretDown size={16} className="text-gray-600" />
+                  <CaretDown size={16} className="text-nx-ink-2" />
                 )}
               </button>
 
@@ -2763,15 +2763,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   {useListPrice && (
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-gray-800">
+                        <label className="block text-xs font-semibold text-nx-ink">
                           Precio de etiqueta / lista{' '}
-                          {isPharmacy && !isService && <span className="text-red-600">*</span>}
+                          {isPharmacy && !isService && <span className="text-red-600 dark:text-red-300">*</span>}
                         </label>
                         {!isReadOnly && listPrice.trim() !== '' && !price.trim() && (
                           <button
                             type="button"
                             onClick={() => setPrice(listPrice)}
-                            className="text-xs font-semibold text-purple-700 hover:underline"
+                            className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline"
                           >
                             Usar como precio de venta
                           </button>
@@ -2791,14 +2791,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           }
                         }}
                         placeholder="0.00"
-                        className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                        className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                           fieldErrors.listPrice
-                            ? 'border-red-500 bg-red-50/20'
-                            : 'border-gray-200 focus:border-purple-600'
+                            ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                            : 'border-nx-border-strong focus:border-purple-600'
                         }`}
                       />
                       {fieldErrors.listPrice && (
-                        <p className="mt-1 text-xs text-red-700 font-medium">
+                        <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                           {fieldErrors.listPrice}
                         </p>
                       )}
@@ -2808,9 +2808,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {!isReadOnly && (
                       <div>
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink mb-1">
                           {isService ? 'Costo' : `Costo por ${measureSingular}`}{' '}
-                          {isPharmacy && !isService && <span className="text-red-600">*</span>}
+                          {isPharmacy && !isService && <span className="text-red-600 dark:text-red-300">*</span>}
                         </label>
                         <input
                           type="number"
@@ -2824,21 +2824,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             if (fieldErrors.cost) setFieldErrors((p) => ({ ...p, cost: '' }));
                           }}
                           placeholder="0.00"
-                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                             fieldErrors.cost
-                              ? 'border-red-500 bg-red-50/20'
-                              : 'border-gray-200 focus:border-purple-600'
+                              ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                              : 'border-nx-border-strong focus:border-purple-600'
                           }`}
                         />
                         {fieldErrors.cost && (
-                          <p className="mt-1 text-xs text-red-700 font-medium">{fieldErrors.cost}</p>
+                          <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{fieldErrors.cost}</p>
                         )}
                       </div>
                     )}
 
                     {!isReadOnly && (
                       <div>
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink mb-1">
                           Margen sobre costo (%)
                         </label>
                         <input
@@ -2858,14 +2858,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           placeholder={
                             defaultMarkupPct !== null ? `${defaultMarkupPct}% (negocio)` : 'Opcional'
                           }
-                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                             fieldErrors.markupPct
-                              ? 'border-red-500 bg-red-50/20'
-                              : 'border-gray-200 focus:border-purple-600'
+                              ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                              : 'border-nx-border-strong focus:border-purple-600'
                           }`}
                         />
                         {fieldErrors.markupPct && (
-                          <p className="mt-1 text-xs text-red-700 font-medium">
+                          <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                             {fieldErrors.markupPct}
                           </p>
                         )}
@@ -2873,9 +2873,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     )}
 
                     <div className={isReadOnly ? 'sm:col-span-3' : 'sm:col-span-1'}>
-                      <label className="block text-xs font-semibold text-gray-800 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink mb-1">
                         {isService ? 'Precio de venta' : `Precio de venta por ${measureSingular}`}{' '}
-                        <span className="text-red-600">*</span>
+                        <span className="text-red-600 dark:text-red-300">*</span>
                       </label>
                       <input
                         type="number"
@@ -2889,33 +2889,33 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           if (fieldErrors.price) setFieldErrors((p) => ({ ...p, price: '' }));
                         }}
                         placeholder="0.00"
-                        className={`w-full h-11 px-3 rounded-xl border text-xs font-mono font-bold text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                        className={`w-full h-11 px-3 rounded-xl border text-xs font-mono font-bold text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                           fieldErrors.price
-                            ? 'border-red-500 bg-red-50/20'
-                            : 'border-gray-200 focus:border-purple-600'
+                            ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                            : 'border-nx-border-strong focus:border-purple-600'
                         }`}
                       />
                       {fieldErrors.price && (
-                        <p className="mt-1 text-xs text-red-700 font-medium">{fieldErrors.price}</p>
+                        <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">{fieldErrors.price}</p>
                       )}
                     </div>
                   </div>
 
                   {/* Casilla de precio propio (solo en catálogo compartido) */}
                   {isSharedCatalogContext && (
-                    <label className="flex items-start gap-2.5 p-3 rounded-xl border border-amber-200/80 bg-amber-50/40 cursor-pointer select-none">
+                    <label className="flex items-start gap-2.5 p-3 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/40 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         disabled={isReadOnly}
                         checked={priceOverridden}
                         onChange={(e) => setPriceOverridden(e.target.checked)}
-                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 disabled:opacity-60"
+                        className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 disabled:opacity-60"
                       />
                       <div className="min-w-0 text-xs">
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Usar precio propio en esta sucursal
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           {priceOverridden
                             ? 'El precio de esta sucursal es propio y no cambia cuando se edite el producto en otras sucursales.'
                             : 'Al guardar, este precio se copia a las sucursales que no tengan precio propio.'}
@@ -2926,8 +2926,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                   {/* Precio sugerido según margen (paridad con desktop) */}
                   {!isReadOnly && suggestedPrice !== null && (
-                    <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-purple-950">
+                    <div className="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-purple-950 dark:text-purple-200">
                         Sugerido ({effectiveMarkupPct}%):{' '}
                         <strong className="font-mono">
                           {formatCurrency(Math.round(suggestedPrice), currency)}
@@ -2948,10 +2948,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     <p
                       className={`text-xs font-semibold ${
                         !profitSummary.hasCost
-                          ? 'text-gray-600'
+                          ? 'text-nx-ink-2'
                           : profitSummary.isPositive
-                          ? 'text-emerald-700'
-                          : 'text-red-700'
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-red-700 dark:text-red-300'
                       }`}
                     >
                       {profitSummary.text}
@@ -2959,12 +2959,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   )}
 
                   {/* Aplica IVA */}
-                  <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer">
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 cursor-pointer">
                     <div className="pr-3">
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Aplica impuesto (IVA)
                       </span>
-                      <span className="text-xs text-gray-600">
+                      <span className="text-xs text-nx-ink-2">
                         {taxEnabled
                           ? `Tasa configurada del negocio: ${taxRate}%`
                           : 'El IVA global del negocio está desactivado actualmente.'}
@@ -2975,19 +2975,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       disabled={isReadOnly}
                       checked={taxable}
                       onChange={(e) => setTaxable(e.target.checked)}
-                      className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                      className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                     />
                   </label>
 
                   {/* Venta por mayor (solo si política del negocio la habilita y no es servicio/restaurante/taller) */}
                   {isWholesaleActive && !isService && (
-                    <div className="p-3.5 rounded-xl border border-purple-200/80 bg-purple-50/40 space-y-3">
+                    <div className="p-3.5 rounded-xl border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/40 dark:bg-purple-950/40 space-y-3">
                       <label className="flex items-center justify-between cursor-pointer">
                         <div className="pr-3">
-                          <span className="text-xs font-semibold text-gray-900 block">
+                          <span className="text-xs font-semibold text-nx-ink block">
                             Precio por mayor
                           </span>
-                          <span className="text-xs text-gray-600">
+                          <span className="text-xs text-nx-ink-2">
                             Se aplica automáticamente al superar la cantidad mínima.
                           </span>
                         </div>
@@ -3003,14 +3003,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               setWholesaleMinQty('');
                             }
                           }}
-                          className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                          className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                         />
                       </label>
 
                       {wholesaleEnabledLocal && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                           <div>
-                            <label className="block text-xs font-semibold text-gray-800 mb-1">
+                            <label className="block text-xs font-semibold text-nx-ink mb-1">
                               Precio por mayor *
                             </label>
                             <input
@@ -3021,20 +3021,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               value={wholesalePrice}
                               onChange={(e) => setWholesalePrice(e.target.value)}
                               placeholder="Menor al precio normal"
-                              className={`w-full h-11 px-3 rounded-xl border bg-white text-xs font-mono text-gray-900 focus:outline-none ${
+                              className={`w-full h-11 px-3 rounded-xl border bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none ${
                                 fieldErrors.wholesalePrice
                                   ? 'border-red-500'
-                                  : 'border-gray-200 focus:border-purple-600'
+                                  : 'border-nx-border-strong focus:border-purple-600'
                               }`}
                             />
                             {fieldErrors.wholesalePrice && (
-                              <p className="mt-1 text-xs text-red-700 font-medium">
+                              <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                                 {fieldErrors.wholesalePrice}
                               </p>
                             )}
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-gray-800 mb-1">
+                            <label className="block text-xs font-semibold text-nx-ink mb-1">
                               A partir de cuántas {measurePlural} (mín. 2) *
                             </label>
                             <input
@@ -3045,14 +3045,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               value={wholesaleMinQty}
                               onChange={(e) => setWholesaleMinQty(e.target.value)}
                               placeholder={placeholders.wholesaleMinQty}
-                              className={`w-full h-11 px-3 rounded-xl border bg-white text-xs font-mono text-gray-900 focus:outline-none ${
+                              className={`w-full h-11 px-3 rounded-xl border bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none ${
                                 fieldErrors.wholesaleMinQty
                                   ? 'border-red-500'
-                                  : 'border-gray-200 focus:border-purple-600'
+                                  : 'border-nx-border-strong focus:border-purple-600'
                               }`}
                             />
                             {fieldErrors.wholesaleMinQty && (
-                              <p className="mt-1 text-xs text-red-700 font-medium">
+                              <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                                 {fieldErrors.wholesaleMinQty}
                               </p>
                             )}
@@ -3063,19 +3063,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   )}
 
                   {/* Descuentos del producto (catálogo y punto de venta) */}
-                  <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/40 space-y-3">
+                  <div className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/40 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">
+                      <span className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                         Descuentos del producto
                       </span>
                     </div>
 
-                    <label className="flex items-center justify-between p-2.5 rounded-xl border border-gray-200 bg-white cursor-pointer">
+                    <label className="flex items-center justify-between p-2.5 rounded-xl border border-nx-border-strong bg-nx-surface cursor-pointer">
                       <div className="pr-3">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Permitir descuento manual en caja
                         </span>
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-nx-ink-2">
                           Si lo desactivás, no recibirá descuento por producto ni descuento general de la venta.
                         </span>
                       </div>
@@ -3084,20 +3084,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         disabled={isReadOnly}
                         checked={allowDiscount}
                         onChange={(e) => setAllowDiscount(e.target.checked)}
-                        className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                        className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                       />
                     </label>
 
                     {!(useListPrice &&
                       listPrice.trim() !== '' &&
                       Number(listPrice.replace(',', '.')) > (numericPrice ?? 0)) && (
-                      <div className="p-2.5 rounded-xl border border-emerald-200/80 bg-emerald-50/40 space-y-2.5">
+                      <div className="p-2.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/40 space-y-2.5">
                         <label className="flex items-center justify-between cursor-pointer">
                           <div className="pr-3">
-                            <span className="text-xs font-semibold text-gray-900 block">
+                            <span className="text-xs font-semibold text-nx-ink block">
                               Descuento promocional fijo en catálogo (%)
                             </span>
-                            <span className="text-xs text-gray-600">
+                            <span className="text-xs text-nx-ink-2">
                               Aplica automáticamente en punto de venta. No se acumula con descuentos manuales en caja.
                             </span>
                           </div>
@@ -3115,14 +3115,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 }
                               }
                             }}
-                            className="w-5 h-5 text-emerald-600 rounded border-gray-300 shrink-0"
+                            className="w-5 h-5 text-emerald-600 dark:text-emerald-300 rounded border-nx-border-strong shrink-0"
                           />
                         </label>
 
                         {promoEnabled && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 items-center">
                             <div>
-                              <label className="block text-xs font-semibold text-gray-800 mb-1">
+                              <label className="block text-xs font-semibold text-nx-ink mb-1">
                                 Porcentaje de descuento (%) *
                               </label>
                               <input
@@ -3139,14 +3139,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   }
                                 }}
                                 placeholder="Ej. 10"
-                                className={`w-full h-11 px-3 rounded-xl border bg-white text-xs font-mono text-gray-900 focus:outline-none ${
+                                className={`w-full h-11 px-3 rounded-xl border bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none ${
                                   fieldErrors.promoDiscountPct
                                     ? 'border-red-500'
-                                    : 'border-gray-200 focus:border-emerald-600'
+                                    : 'border-nx-border-strong focus:border-emerald-600'
                                 }`}
                               />
                               {fieldErrors.promoDiscountPct && (
-                                <p className="mt-1 text-xs text-red-700 font-medium">
+                                <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                                   {fieldErrors.promoDiscountPct}
                                 </p>
                               )}
@@ -3156,10 +3156,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               numericPrice > 0 &&
                               Number(promoDiscountPct.replace(',', '.')) > 0 &&
                               Number(promoDiscountPct.replace(',', '.')) < 100 && (
-                                <div className="p-2.5 rounded-xl bg-white border border-emerald-200 text-xs">
-                                  <span className="text-gray-600 block">Precio final en caja:</span>
+                                <div className="p-2.5 rounded-xl bg-nx-surface border border-emerald-200 dark:border-emerald-800/60 text-xs">
+                                  <span className="text-nx-ink-2 block">Precio final en caja:</span>
                                   <div className="flex items-baseline gap-2 mt-0.5">
-                                    <span className="text-sm font-black text-emerald-800 font-mono">
+                                    <span className="text-sm font-black text-emerald-800 dark:text-emerald-200 font-mono">
                                       {formatCurrency(
                                         Math.round(
                                           numericPrice *
@@ -3169,7 +3169,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                         currency,
                                       )}
                                     </span>
-                                    <span className="text-xs text-gray-400 line-through font-mono">
+                                    <span className="text-xs text-nx-ink-3 line-through font-mono">
                                       {formatCurrency(numericPrice, currency)}
                                     </span>
                                   </div>
@@ -3187,37 +3187,37 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             {/* SECCIÓN 3: FORMAS DE VENTA (inline, antes de Inventario, paridad Desktop) */}
             {!isService && (
               variantsDraft.enabled ? (
-                <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600 flex items-center gap-2.5">
-                  <Stack size={16} className="text-gray-400 shrink-0" />
+                <div className="p-4 rounded-2xl border border-nx-border-strong bg-nx-surface-2/70 text-xs text-nx-ink-2 flex items-center gap-2.5">
+                  <Stack size={16} className="text-nx-ink-3 shrink-0" />
                   <span>
-                    <strong className="text-gray-800">Formas de venta:</strong> no podés usar formas de venta y variantes al mismo tiempo. Desactivá las variantes para configurar formas de venta.
+                    <strong className="text-nx-ink">Formas de venta:</strong> no podés usar formas de venta y variantes al mismo tiempo. Desactivá las variantes para configurar formas de venta.
                   </span>
                 </div>
               ) : (
-                <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                   <button
                     type="button"
                     onClick={() => toggleSection('presentations')}
-                    className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between gap-2 text-left border-b border-gray-100 cursor-pointer"
+                    className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between gap-2 text-left border-b border-nx-border cursor-pointer"
                   >
-                    <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5 min-w-0">
-                      <Stack size={15} className="text-purple-700 shrink-0" />
+                    <span className="text-xs font-bold text-nx-ink flex items-center gap-1.5 min-w-0">
+                      <Stack size={15} className="text-purple-700 dark:text-purple-300 shrink-0" />
                       <span className="truncate">{dynamicPresentationTitle}</span>
                     </span>
                     <div className="flex items-center gap-2 shrink-0 max-w-[260px]">
                       <span
                         className={`text-xs truncate ${
                           namedSaleFormRows.length > 0
-                            ? 'px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-semibold'
-                            : 'font-normal text-gray-400'
+                            ? 'px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 font-semibold'
+                            : 'font-normal text-nx-ink-3'
                         }`}
                       >
                         {closedFormsSummary}
                       </span>
                       {openSections.presentations ? (
-                        <CaretUp size={16} className="text-gray-600 shrink-0" />
+                        <CaretUp size={16} className="text-nx-ink-2 shrink-0" />
                       ) : (
-                        <CaretDown size={16} className="text-gray-600 shrink-0" />
+                        <CaretDown size={16} className="text-nx-ink-2 shrink-0" />
                       )}
                     </div>
                   </button>
@@ -3255,14 +3255,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             {/* SECCIÓN 4: VARIANTES (después de Formas de venta y antes de Inventario) */}
             {!isService && (
               activePresentationsCount > 0 ? (
-                <div className="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 text-xs text-gray-600">
-                  <span className="font-semibold text-gray-800 block">Variantes no disponibles</span>
+                <div className="p-3.5 rounded-2xl border border-nx-border-strong bg-nx-surface-2/70 text-xs text-nx-ink-2">
+                  <span className="font-semibold text-nx-ink block">Variantes no disponibles</span>
                   <span>
                     No podés activar variantes en un producto que tiene formas de venta. Eliminá o quitá las formas de venta si querés usar variantes.
                   </span>
                 </div>
               ) : isLoadingVariants ? (
-                <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50 text-xs text-gray-500 animate-pulse">
+                <div className="p-4 rounded-2xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink-2 animate-pulse">
                   Cargando variantes del producto...
                 </div>
               ) : (
@@ -3279,7 +3279,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     commonAttributes={attributes}
                   />
                   {variantsDraft.enabled && (
-                    <div className="rounded-2xl border border-gray-200 bg-white p-4">
+                    <div className="rounded-2xl border border-nx-border-strong bg-nx-surface p-4">
                       <VariantsTableSection
                         state={variantsDraft}
                         onChange={setVariantsDraft}
@@ -3299,31 +3299,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* SECCIÓN 5: INVENTARIO (después de Formas de venta y Variantes, dinámico por medida) */}
             {!isService && (
-              <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+              <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                 <button
                   type="button"
                   onClick={() => toggleSection('inventory')}
-                  className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100 cursor-pointer"
+                  className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between text-left border-b border-nx-border cursor-pointer"
                 >
-                  <span className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                    <Stack size={15} className="text-purple-700" />
+                  <span className="text-xs font-bold text-nx-ink flex items-center gap-1.5">
+                    <Stack size={15} className="text-purple-700 dark:text-purple-300" />
                     <span>Inventario</span>
                   </span>
                   {openSections.inventory ? (
-                    <CaretUp size={16} className="text-gray-600" />
+                    <CaretUp size={16} className="text-nx-ink-2" />
                   ) : (
-                    <CaretDown size={16} className="text-gray-600" />
+                    <CaretDown size={16} className="text-nx-ink-2" />
                   )}
                 </button>
 
                 {openSections.inventory && (
                   <div className="p-4 space-y-3.5">
-                    <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer">
+                    <label className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 cursor-pointer">
                       <div className="pr-3">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Controlar existencia
                         </span>
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-nx-ink-2">
                           Descuenta automáticamente al vender y alerta por stock bajo.
                         </span>
                       </div>
@@ -3332,7 +3332,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         disabled={isReadOnly}
                         checked={trackStock}
                         onChange={(e) => setTrackStock(e.target.checked)}
-                        className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                        className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                       />
                     </label>
 
@@ -3340,18 +3340,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-semibold text-gray-800">
+                            <label className="block text-xs font-semibold text-nx-ink">
                               Existencia actual{' '}
-                              <span className="text-purple-700 font-medium">
+                              <span className="text-purple-700 dark:text-purple-300 font-medium">
                                 (en {measurePlural})
                               </span>{' '}
-                              {isPharmacy && <span className="text-red-600">*</span>}
+                              {isPharmacy && <span className="text-red-600 dark:text-red-300">*</span>}
                             </label>
                             {product && !isReadOnly && onRequestStockAdjustment && !variantsDraft.enabled && (
                               <button
                                 type="button"
                                 onClick={() => onRequestStockAdjustment(product)}
-                                className="text-xs font-semibold text-purple-700 hover:underline inline-flex items-center gap-1"
+                                className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline inline-flex items-center gap-1"
                               >
                                 <SlidersHorizontal size={12} weight="bold" />
                                 <span>Ajustar</span>
@@ -3359,14 +3359,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             )}
                           </div>
                           {variantsDraft.enabled ? (
-                            <div className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-between text-xs font-mono font-bold text-gray-700">
+                            <div className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 flex items-center justify-between text-xs font-mono font-bold text-nx-ink-2">
                               <span>
                                 {Object.values(variantsDraft.rows)
                                   .filter((r) => !r.excluded && r.isActive)
                                   .reduce((acc, r) => acc + (Number(r.existingStock) || 0), 0)}{' '}
                                 {measurePlural}
                               </span>
-                              <span className="text-gray-400 font-normal">Suma de variantes</span>
+                              <span className="text-nx-ink-3 font-normal">Suma de variantes</span>
                             </div>
                           ) : (
                             <input
@@ -3384,20 +3384,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 setStock(e.target.value);
                                 if (fieldErrors.stock) setFieldErrors((p) => ({ ...p, stock: '' }));
                               }}
-                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-gray-900 focus:outline-none disabled:bg-gray-100 disabled:text-gray-700 ${
+                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 disabled:text-gray-700 ${
                                 fieldErrors.stock
-                                  ? 'border-red-500 bg-red-50/20'
-                                  : 'border-gray-200 focus:border-purple-600'
+                                  ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                                  : 'border-nx-border-strong focus:border-purple-600'
                               }`}
                             />
                           )}
                           {!variantsDraft.enabled && lockInitialStockZero && !product && (
-                            <p className="mt-1 text-xs text-gray-600">
+                            <p className="mt-1 text-xs text-nx-ink-2">
                               La existencia ingresará al guardar la compra.
                             </p>
                           )}
                           {!variantsDraft.enabled && product && tracksBatches && (
-                            <p className="mt-1 text-xs text-gray-600">
+                            <p className="mt-1 text-xs text-nx-ink-2">
                               Este producto controla lotes. Cambiá el stock con Compras, Ajuste de inventario o Regularizar lotes.
                             </p>
                           )}
@@ -3409,9 +3409,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             trackStock &&
                             Number((stock || '0').replace(',', '.')) !== Number(product.stock ?? 0) && (
                               <div className="mt-2">
-                                <label className="block text-xs font-semibold text-gray-800 mb-1">
+                                <label className="block text-xs font-semibold text-nx-ink mb-1">
                                   Motivo del cambio de stock{' '}
-                                  <span className="font-normal text-gray-500">(opcional)</span>
+                                  <span className="font-normal text-nx-ink-2">(opcional)</span>
                                 </label>
                                 <input
                                   type="text"
@@ -3419,24 +3419,24 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   value={stockAdjustmentReason}
                                   onChange={(e) => setStockAdjustmentReason(e.target.value)}
                                   placeholder="Ej. Conteo físico, corrección de ingreso..."
-                                  className="w-full h-10 px-3 rounded-xl border border-purple-200 bg-purple-50/30 text-xs text-gray-900 focus:outline-none focus:border-purple-600 focus:bg-white"
+                                  className="w-full h-10 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/30 dark:bg-purple-950/40 text-xs text-nx-ink focus:outline-none focus:border-purple-600 focus:bg-nx-surface"
                                 />
                               </div>
                             )}
                           {fieldErrors.stock && (
-                            <p className="mt-1 text-xs text-red-700 font-medium">
+                            <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                               {fieldErrors.stock}
                             </p>
                           )}
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-gray-800 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink mb-1">
                             Existencia mínima{' '}
-                            <span className="text-purple-700 font-medium">
+                            <span className="text-purple-700 dark:text-purple-300 font-medium">
                               (en {measurePlural})
                             </span>{' '}
-                            {isPharmacy && <span className="text-red-600">*</span>}
+                            {isPharmacy && <span className="text-red-600 dark:text-red-300">*</span>}
                           </label>
                           <input
                             type="number"
@@ -3451,23 +3451,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 setFieldErrors((p) => ({ ...p, minStock: '' }));
                               }
                             }}
-                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-gray-900 focus:outline-none disabled:bg-gray-50 ${
+                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
                               fieldErrors.minStock
-                                ? 'border-red-500 bg-red-50/20'
-                                : 'border-gray-200 focus:border-purple-600'
+                                ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                                : 'border-nx-border-strong focus:border-purple-600'
                             }`}
                           />
                           {fieldErrors.minStock && (
-                            <p className="mt-1 text-xs text-red-700 font-medium">
+                            <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                               {fieldErrors.minStock}
                             </p>
                           )}
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold text-gray-800 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink mb-1">
                             Existencia máxima{' '}
-                            <span className="font-normal text-gray-500">
+                            <span className="font-normal text-nx-ink-2">
                               (en {measurePlural}, opcional)
                             </span>
                           </label>
@@ -3480,7 +3480,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => setMaxStock(e.target.value)}
                             placeholder="Opcional"
-                            className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                            className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                           />
                         </div>
                       </div>
@@ -3495,7 +3495,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       );
                       if (!eqLine) return null;
                       return (
-                        <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/80 text-xs text-indigo-900 font-medium">
+                        <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-xs text-indigo-900 dark:text-indigo-200 font-medium">
                           {eqLine}
                         </div>
                       );
@@ -3507,36 +3507,36 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* SECCIÓN 4: LOTES Y VENCIMIENTOS (FEFO) */}
             {showBatchesSection && (
-              <section className="rounded-2xl border border-purple-200/80 bg-white overflow-hidden">
+              <section className="rounded-2xl border border-purple-200/80 dark:border-purple-800/60 bg-nx-surface overflow-hidden">
                 <button
                   type="button"
                   onClick={() => toggleSection('batches')}
-                  className="w-full px-4 py-3 bg-purple-50/70 flex items-center justify-between text-left border-b border-purple-100"
+                  className="w-full px-4 py-3 bg-purple-50/70 dark:bg-purple-950/40 flex items-center justify-between text-left border-b border-purple-100 dark:border-purple-800/60"
                 >
-                  <span className="text-xs font-bold text-purple-950 uppercase tracking-wider flex items-center gap-1.5">
-                    <Tag size={15} className="text-purple-700" />
+                  <span className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <Tag size={15} className="text-purple-700 dark:text-purple-300" />
                     <span>Lotes y vencimientos (FEFO)</span>
                     {product && tracksBatches && batches.length > 0 && (
-                      <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-950 text-xs font-bold normal-case">
+                      <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-950 dark:text-purple-200 text-xs font-bold normal-case">
                         {batches.filter((b) => b.quantity > 0).length} activos
                       </span>
                     )}
                   </span>
                   {openSections.batches ? (
-                    <CaretUp size={16} className="text-purple-800" />
+                    <CaretUp size={16} className="text-purple-800 dark:text-purple-200" />
                   ) : (
-                    <CaretDown size={16} className="text-purple-800" />
+                    <CaretDown size={16} className="text-purple-800 dark:text-purple-200" />
                   )}
                 </button>
 
                 {openSections.batches && (
                   <div className="p-4 space-y-3.5">
-                    <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/60 cursor-pointer">
+                    <label className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/60 cursor-pointer">
                       <div className="pr-3">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Controlar lotes y fecha de vencimiento
                         </span>
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-nx-ink-2">
                           Vende primero los lotes más próximos a vencer (FEFO) y activa alertas.
                         </span>
                       </div>
@@ -3545,13 +3545,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         disabled={isReadOnly}
                         checked={tracksBatches}
                         onChange={(e) => handleTracksBatchesToggle(e.target.checked)}
-                        className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                        className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                       />
                     </label>
 
                     {/* Confirmación activar lotes con stock existente */}
                     {pendingEnableBatchesConfirm && (
-                      <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl space-y-2.5 text-xs text-amber-950">
+                      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl space-y-2.5 text-xs text-amber-950 dark:text-amber-200">
                         <p className="font-semibold">
                           Este producto tiene {formatQuantity(parseFloat(stock) || product?.stock || 0, unit)}. Al activar el control de lotes, al guardar se creará automáticamente un lote INICIAL con esa existencia.
                         </p>
@@ -3559,7 +3559,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setPendingEnableBatchesConfirm(false)}
-                            className="min-h-[36px] px-3 rounded-lg bg-white border border-amber-300 font-semibold text-amber-950"
+                            className="min-h-[36px] px-3 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 font-semibold text-amber-950 dark:text-amber-200"
                           >
                             Cancelar
                           </button>
@@ -3581,7 +3581,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     {/* Confirmación desactivar lotes con lotes activos */}
                     {pendingDisableBatchesConfirm && (
-                      <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl space-y-2.5 text-xs text-amber-950">
+                      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl space-y-2.5 text-xs text-amber-950 dark:text-amber-200">
                         <p className="font-semibold">
                           El producto tiene lotes con stock activo. ¿Confirmás desactivar el control de lotes?
                         </p>
@@ -3589,7 +3589,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setPendingDisableBatchesConfirm(false)}
-                            className="min-h-[36px] px-3 rounded-lg bg-white border border-amber-300 font-semibold text-amber-950"
+                            className="min-h-[36px] px-3 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 font-semibold text-amber-950 dark:text-amber-200"
                           >
                             Mantener activo
                           </button>
@@ -3610,13 +3610,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                     {/* Caso CREAR producto con stock > 0 */}
                     {!product && tracksBatches && (parseFloat(stock) || 0) > 0 && (
-                      <div className="p-3.5 bg-purple-50/60 rounded-xl border border-purple-200/80 space-y-3">
-                        <p className="text-xs font-semibold text-purple-950">
+                      <div className="p-3.5 bg-purple-50/60 dark:bg-purple-950/40 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-3">
+                        <p className="text-xs font-semibold text-purple-950 dark:text-purple-200">
                           Lote y vencimiento del inventario inicial
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-semibold text-gray-800 mb-1">
+                            <label className="block text-xs font-semibold text-nx-ink mb-1">
                               Número de lote (opcional)
                             </label>
                             <input
@@ -3625,23 +3625,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               value={initialLotNumber}
                               onChange={(e) => setInitialLotNumber(e.target.value)}
                               placeholder="Por defecto: INICIAL"
-                              className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-semibold text-gray-800 mb-1">
+                            <label className="block text-xs font-semibold text-nx-ink mb-1">
                               Fecha de vencimiento (opcional)
                             </label>
                             <input
                               type="date"
                               value={initialExpiryDate}
                               onChange={(e) => setInitialExpiryDate(e.target.value)}
-                              className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                           </div>
                         </div>
                         {!initialExpiryDate && (
-                          <p className="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                          <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60">
                             Sin fecha no se generarán alertas de vencimiento hasta que la completés luego.
                           </p>
                         )}
@@ -3655,12 +3655,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           !batchesError &&
                           batchesStockBalance &&
                           batchesStockBalance.difference !== 0 && (
-                            <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs text-amber-950">
+                            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl flex flex-wrap items-center justify-between gap-2.5 text-xs text-amber-950 dark:text-amber-200">
                               <div className="flex items-start gap-2">
                                 <WarningCircle
                                   size={16}
                                   weight="fill"
-                                  className="text-amber-600 shrink-0 mt-0.5"
+                                  className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
                                 />
                                 <span className="font-medium">
                                   El stock del producto ({batchesStockBalance.productStock}) no coincide con sus lotes ({batchesStockBalance.batchesSum}). Diferencia: {batchesStockBalance.difference}.
@@ -3679,12 +3679,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           )}
 
                         {isLoadingBatches ? (
-                          <div className="py-5 text-center text-xs text-gray-600 flex items-center justify-center gap-2">
-                            <ArrowsClockwise size={16} className="animate-spin text-purple-600" />
+                          <div className="py-5 text-center text-xs text-nx-ink-2 flex items-center justify-center gap-2">
+                            <ArrowsClockwise size={16} className="animate-spin text-purple-600 dark:text-purple-300" />
                             <span>Cargando lotes del producto...</span>
                           </div>
                         ) : batchesError ? (
-                          <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between gap-2 text-xs text-red-800">
+                          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl flex items-center justify-between gap-2 text-xs text-red-800 dark:text-red-200">
                             <span>{batchesError}</span>
                             <button
                               type="button"
@@ -3695,9 +3695,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             </button>
                           </div>
                         ) : batches.length === 1 ? (
-                          <div className="p-3.5 bg-purple-50/50 rounded-xl border border-purple-200/80 space-y-3">
+                          <div className="p-3.5 bg-purple-50/50 dark:bg-purple-950/40 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-purple-950">
+                              <span className="text-xs font-semibold text-purple-950 dark:text-purple-200">
                                 Lote único ({formatQuantity(batches[0].quantity, unit)})
                               </span>
                               <span
@@ -3727,8 +3727,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div>
-                                <label className="block text-xs font-semibold text-gray-800 mb-1">
-                                  Lote <span className="text-red-600">*</span>
+                                <label className="block text-xs font-semibold text-nx-ink mb-1">
+                                  Lote <span className="text-red-600 dark:text-red-300">*</span>
                                 </label>
                                 <input
                                   type="text"
@@ -3740,28 +3740,28 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       setFieldErrors((p) => ({ ...p, singleBatchNumber: '' }));
                                     }
                                   }}
-                                  className={`w-full h-11 px-3 rounded-xl border bg-white text-xs font-mono text-gray-900 focus:outline-none ${
+                                  className={`w-full h-11 px-3 rounded-xl border bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none ${
                                     fieldErrors.singleBatchNumber
                                       ? 'border-red-500'
-                                      : 'border-gray-200 focus:border-purple-600'
+                                      : 'border-nx-border-strong focus:border-purple-600'
                                   }`}
                                 />
                                 {fieldErrors.singleBatchNumber && (
-                                  <p className="mt-1 text-xs text-red-700 font-medium">
+                                  <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
                                     {fieldErrors.singleBatchNumber}
                                   </p>
                                 )}
                               </div>
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="block text-xs font-semibold text-gray-800">
+                                  <label className="block text-xs font-semibold text-nx-ink">
                                     Fecha de vencimiento
                                   </label>
                                   {singleBatchExpiry && (
                                     <button
                                       type="button"
                                       onClick={() => setSingleBatchExpiry('')}
-                                      className="text-xs font-medium text-red-700 hover:underline"
+                                      className="text-xs font-medium text-red-700 dark:text-red-300 hover:underline"
                                     >
                                       Quitar fecha
                                     </button>
@@ -3771,7 +3771,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   type="date"
                                   value={singleBatchExpiry}
                                   onChange={(e) => setSingleBatchExpiry(e.target.value)}
-                                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                                 />
                               </div>
                             </div>
@@ -3789,7 +3789,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       initialQty: batches[0].quantity,
                                     })
                                   }
-                                  className="min-h-[40px] px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-xs font-semibold inline-flex items-center gap-1.5"
+                                  className="min-h-[40px] px-3 rounded-xl bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 text-xs font-semibold inline-flex items-center gap-1.5"
                                 >
                                   <Trash size={14} weight="bold" />
                                   <span>Dar de baja lote vencido</span>
@@ -3799,9 +3799,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         ) : batches.length >= 2 ? (
                           <div className="space-y-2.5">
                             {batchesWithoutDateCount > 0 && (
-                              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2 text-xs text-amber-900">
+                              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
                                 <div className="flex items-center gap-2">
-                                  <Clock size={16} className="shrink-0 text-amber-700" />
+                                  <Clock size={16} className="shrink-0 text-amber-700 dark:text-amber-300" />
                                   <span>
                                     {batchesWithoutDateCount === 1
                                       ? '1 lote activo sin fecha.'
@@ -3845,10 +3845,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   return (
                                     <div
                                       key={b.id}
-                                      className="p-3 rounded-xl border border-gray-200 bg-gray-50/40 space-y-2 text-xs"
+                                      className="p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/40 space-y-2 text-xs"
                                     >
                                       <div className="flex items-center justify-between gap-2">
-                                        <span className="font-mono font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
+                                        <span className="font-mono font-bold text-nx-ink bg-nx-surface-2 px-2 py-0.5 rounded">
                                           {b.batchNumber}
                                         </span>
                                         <span
@@ -3858,12 +3858,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                           {meta.label}
                                         </span>
                                       </div>
-                                      <div className="flex items-center justify-between text-gray-700">
+                                      <div className="flex items-center justify-between text-nx-ink-2">
                                         <span>
                                           Vence:{' '}
                                           {expValue ? formatCalendarDate(expValue) : 'Sin fecha'}
                                         </span>
-                                        <span className="font-bold text-gray-900">
+                                        <span className="font-bold text-nx-ink">
                                           {formatQuantity(b.quantity, unit)}
                                         </span>
                                       </div>
@@ -3882,7 +3882,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                             });
                                             setIsEditBatchOpen(true);
                                           }}
-                                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-white border border-gray-200 text-gray-800 font-semibold inline-flex items-center justify-center gap-1"
+                                          className="flex-1 min-h-[40px] px-3 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink font-semibold inline-flex items-center justify-center gap-1"
                                         >
                                           <PencilSimple size={14} weight="bold" />
                                           <span>Editar</span>
@@ -3900,7 +3900,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                                   initialQty: b.quantity,
                                                 })
                                               }
-                                              className="min-h-[40px] px-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-semibold inline-flex items-center justify-center gap-1"
+                                              className="min-h-[40px] px-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 font-semibold inline-flex items-center justify-center gap-1"
                                             >
                                               <Trash size={14} weight="bold" />
                                               <span>Baja</span>
@@ -3912,9 +3912,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 })}
                               </div>
 
-                              <div className="hidden sm:block rounded-xl border border-gray-200 overflow-hidden">
-                                <table className="w-full text-left text-xs text-gray-700">
-                                  <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
+                              <div className="hidden sm:block rounded-xl border border-nx-border-strong overflow-hidden">
+                                <table className="w-full text-left text-xs text-nx-ink-2">
+                                  <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                                     <tr>
                                       <th className="py-2.5 px-3">Lote</th>
                                       <th className="py-2.5 px-3">Vence</th>
@@ -3923,7 +3923,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       <th className="py-2.5 px-3 text-right">Acciones</th>
                                     </tr>
                                   </thead>
-                                  <tbody className="divide-y divide-gray-100">
+                                  <tbody className="divide-y divide-nx-border">
                                     {batches.map((b) => {
                                       const meta = getBatchStatusMeta(
                                         b.status,
@@ -3931,14 +3931,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       );
                                       const expValue = b.expiryDateYmd ?? b.expiryDate;
                                       return (
-                                        <tr key={b.id} className="hover:bg-gray-50/70">
-                                          <td className="py-2 px-3 font-mono font-semibold text-gray-900">
+                                        <tr key={b.id} className="hover:bg-nx-surface-2/70">
+                                          <td className="py-2 px-3 font-mono font-semibold text-nx-ink">
                                             {b.batchNumber}
                                           </td>
                                           <td className="py-2 px-3 whitespace-nowrap">
                                             {expValue ? formatCalendarDate(expValue) : 'Sin fecha'}
                                           </td>
-                                          <td className="py-2 px-3 text-right font-semibold text-gray-900 tabular-nums">
+                                          <td className="py-2 px-3 text-right font-semibold text-nx-ink tabular-nums">
                                             {formatQuantity(b.quantity, unit)}
                                           </td>
                                           <td className="py-2 px-3 text-center whitespace-nowrap">
@@ -3967,7 +3967,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                                   });
                                                   setIsEditBatchOpen(true);
                                                 }}
-                                                className="px-2 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold inline-flex items-center gap-1"
+                                                className="px-2 py-1 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-nx-ink font-semibold inline-flex items-center gap-1"
                                               >
                                                 <PencilSimple size={13} weight="bold" />
                                                 <span>Editar</span>
@@ -3985,7 +3985,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                                         initialQty: b.quantity,
                                                       })
                                                     }
-                                                    className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 font-semibold"
+                                                    className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 font-semibold"
                                                   >
                                                     Baja
                                                   </button>
@@ -4000,14 +4000,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               </div>
                             </div>
                           ) : (parseFloat(stock) || (product?.stock ?? 0)) > 0 ? (
-                            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">
+                            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-900 dark:text-amber-200">
                               <p className="font-semibold">Sin lote asignado todavía</p>
-                              <p className="mt-0.5 text-amber-800">
+                              <p className="mt-0.5 text-amber-800 dark:text-amber-200">
                                 Al guardar cambios se generará un lote INICIAL con la existencia actual para que puedas editar su código y vencimiento.
                               </p>
                             </div>
                           ) : (
-                            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 text-center">
+                            <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink-2 text-center">
                               Sin lotes registrados (existencia en 0). Los lotes nuevos se agregan desde Compras en NEXOL POS de escritorio o por Ajuste de existencia.
                             </div>
                           )}
@@ -4020,25 +4020,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* SECCIÓN 5: KÁRDEX Y TRAZABILIDAD DE MOVIMIENTOS DE INVENTARIO (Ticket 344c) */}
             {product?.id && !isService && (
-              <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+              <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                 <button
                   type="button"
                   onClick={() => toggleSection('kardex')}
-                  className="w-full px-4 py-3 bg-gray-50/80 flex items-center justify-between text-left border-b border-gray-100"
+                  className="w-full px-4 py-3 bg-nx-surface-2/80 flex items-center justify-between text-left border-b border-nx-border"
                 >
-                  <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                    <Clock size={15} className="text-purple-700" />
+                  <span className="text-xs font-bold text-nx-ink flex items-center gap-1.5">
+                    <Clock size={15} className="text-purple-700 dark:text-purple-300" />
                     <span>Kárdex y trazabilidad de movimientos de inventario</span>
                     {!isLoadingKardex && (
-                      <span className="ml-1 px-2 py-0.5 rounded-full bg-gray-200/80 text-gray-800 text-xs font-semibold">
+                      <span className="ml-1 px-2 py-0.5 rounded-full bg-nx-border-strong/80 text-nx-ink text-xs font-semibold">
                         {kardexTotal}
                       </span>
                     )}
                   </span>
                   {openSections.kardex ? (
-                    <CaretUp size={16} className="text-gray-600" />
+                    <CaretUp size={16} className="text-nx-ink-2" />
                   ) : (
-                    <CaretDown size={16} className="text-gray-600" />
+                    <CaretDown size={16} className="text-nx-ink-2" />
                   )}
                 </button>
 
@@ -4053,7 +4053,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           loadKardex(product.id, next);
                         }}
                         aria-label="Filtrar movimientos por tipo"
-                        className="h-9 px-3 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-900 focus:outline-none focus:border-purple-600 focus:bg-white"
+                        className="h-9 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:border-purple-600 focus:bg-nx-surface"
                       >
                         <option value="">Todos los movimientos</option>
                         <option value="COMPRA">Compra</option>
@@ -4070,7 +4070,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         type="button"
                         onClick={() => loadKardex(product.id, kardexTypeFilter)}
                         disabled={isLoadingKardex}
-                        className="h-9 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 disabled:opacity-50"
+                        className="h-9 px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 inline-flex items-center gap-1.5 disabled:opacity-50"
                       >
                         <ArrowsClockwise
                           size={14}
@@ -4081,12 +4081,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
 
                     {isLoadingKardex ? (
-                      <div className="py-6 text-center text-xs text-gray-600 flex items-center justify-center gap-2">
-                        <ArrowsClockwise size={16} className="animate-spin text-purple-600" />
+                      <div className="py-6 text-center text-xs text-nx-ink-2 flex items-center justify-center gap-2">
+                        <ArrowsClockwise size={16} className="animate-spin text-purple-600 dark:text-purple-300" />
                         <span>Cargando movimientos...</span>
                       </div>
                     ) : kardexError ? (
-                      <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center justify-between gap-2">
+                      <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-center justify-between gap-2">
                         <span>{kardexError}</span>
                         <button
                           type="button"
@@ -4097,13 +4097,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         </button>
                       </div>
                     ) : kardexMovements.length === 0 ? (
-                      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600 text-center">
+                      <div className="p-4 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2 text-center">
                         Sin movimientos registrados para este producto.
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-gray-200 overflow-x-auto">
-                        <table className="w-full text-left text-xs text-gray-700">
-                          <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
+                      <div className="rounded-xl border border-nx-border-strong overflow-x-auto">
+                        <table className="w-full text-left text-xs text-nx-ink-2">
+                          <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                             <tr>
                               <th className="py-2.5 px-3">Tipo</th>
                               <th className="py-2.5 px-3">Concepto</th>
@@ -4114,7 +4114,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               <th className="py-2.5 px-3">Fecha</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-gray-100">
+                          <tbody className="divide-y divide-nx-border">
                             {kardexMovements.map((m) => {
                               const typeMeta = getKardexMovementMeta(m.type);
                               const batchNum =
@@ -4125,7 +4125,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 '—';
                               const qtyNum = Number(m.quantity ?? 0);
                               return (
-                                <tr key={m.id} className="hover:bg-gray-50/70">
+                                <tr key={m.id} className="hover:bg-nx-surface-2/70">
                                   <td className="py-2 px-3 whitespace-nowrap">
                                     <span
                                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${typeMeta.badgeClass}`}
@@ -4133,17 +4133,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       {typeMeta.label}
                                     </span>
                                   </td>
-                                  <td className="py-2 px-3 min-w-[160px] text-gray-900">
+                                  <td className="py-2 px-3 min-w-[160px] text-nx-ink">
                                     <div className="flex items-center gap-1.5 flex-wrap">
                                       <span>{m.concept || '—'}</span>
                                       {String(m.type || '').toUpperCase() === 'TRASLADO' && m.reference && (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-mono font-semibold">
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/60 text-xs font-mono font-semibold">
                                           {m.reference}
                                         </span>
                                       )}
                                     </div>
                                     {String(m.type || '').toUpperCase() !== 'TRASLADO' && m.reference && (
-                                      <div className="text-xs text-gray-500 font-mono">
+                                      <div className="text-xs text-nx-ink-2 font-mono">
                                         Ref: {m.reference}
                                       </div>
                                     )}
@@ -4151,24 +4151,24 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   <td
                                     className={`py-2 px-3 text-right font-mono font-semibold whitespace-nowrap ${
                                       qtyNum > 0
-                                        ? 'text-emerald-700'
+                                        ? 'text-emerald-700 dark:text-emerald-300'
                                         : qtyNum < 0
-                                          ? 'text-red-700'
-                                          : 'text-gray-700'
+                                          ? 'text-red-700 dark:text-red-300'
+                                          : 'text-nx-ink-2'
                                     }`}
                                   >
                                     {qtyNum > 0 ? `+${qtyNum}` : qtyNum}
                                   </td>
-                                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap text-gray-800">
+                                  <td className="py-2 px-3 text-right font-mono whitespace-nowrap text-nx-ink">
                                     {m.stockBefore} → {m.stockAfter}
                                   </td>
-                                  <td className="py-2 px-3 font-mono whitespace-nowrap text-gray-700">
+                                  <td className="py-2 px-3 font-mono whitespace-nowrap text-nx-ink-2">
                                     {batchNum}
                                   </td>
-                                  <td className="py-2 px-3 whitespace-nowrap text-gray-700">
+                                  <td className="py-2 px-3 whitespace-nowrap text-nx-ink-2">
                                     {m.user?.name || 'Sistema'}
                                   </td>
-                                  <td className="py-2 px-3 whitespace-nowrap text-gray-600">
+                                  <td className="py-2 px-3 whitespace-nowrap text-nx-ink-2">
                                     {formatManaguaDateTime(m.createdAt)}
                                   </td>
                                 </tr>
@@ -4185,18 +4185,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* INSUMOS / COMPONENTES DEL COMBO O SERVICIO (solo SERVICIO) */}
             {isService && (
-              <section className="rounded-2xl border border-purple-200/80 bg-purple-50/40 p-4 space-y-3.5">
+              <section className="rounded-2xl border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/40 dark:bg-purple-950/40 p-4 space-y-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-bold text-purple-950 uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
                       Insumos / Componentes del Combo
                     </h4>
-                    <p className="text-xs text-purple-800/80 mt-0.5">
+                    <p className="text-xs text-purple-800/80 dark:text-purple-200 mt-0.5">
                       Agregá los productos que se descuentan del inventario cada vez que vendés este combo o servicio (por ejemplo, gaseosas para una canasta o insumos de taller).
                     </p>
                   </div>
                   {recipeComponents.length > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-900 shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 shrink-0">
                       {recipeComponents.length}{' '}
                       {recipeComponents.length === 1 ? 'componente' : 'componentes'}
                     </span>
@@ -4204,10 +4204,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </div>
 
                 {!isReadOnly && (
-                  <div className="bg-white p-3 rounded-xl border border-purple-200/80 space-y-2">
+                  <div className="bg-nx-surface p-3 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-2">
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                       <div className="sm:col-span-7">
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink mb-1">
                           Buscar insumo o producto (solo con control de existencia)
                         </label>
                         <select
@@ -4216,7 +4216,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             setSelectedCandidateId(e.target.value);
                             setComponentError(null);
                           }}
-                          className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
                         >
                           <option value="">Seleccioná un insumo o producto...</option>
                           {stockedCandidates.map((c) => (
@@ -4229,10 +4229,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label className="block text-xs font-semibold text-gray-800 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink mb-1">
                           Cantidad{' '}
                           {selectedCandidate && (
-                            <span className="text-purple-700 font-mono">
+                            <span className="text-purple-700 dark:text-purple-300 font-mono">
                               ({selectedCandidate.unit || 'UND'})
                             </span>
                           )}
@@ -4254,7 +4254,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             }
                           }}
                           placeholder="1"
-                          className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                         />
                       </div>
 
@@ -4271,7 +4271,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
 
                     {(componentError || fieldErrors.recipeComponents) && (
-                      <p className="text-xs text-red-700 font-medium">
+                      <p className="text-xs text-red-700 dark:text-red-300 font-medium">
                         {componentError || fieldErrors.recipeComponents}
                       </p>
                     )}
@@ -4279,14 +4279,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 )}
 
                 {recipeComponents.length === 0 ? (
-                  <div className="text-center py-3 px-4 bg-white/70 border border-dashed border-purple-200 rounded-xl text-purple-700 text-xs">
+                  <div className="text-center py-3 px-4 bg-nx-surface/70 border border-dashed border-purple-200 dark:border-purple-800/60 rounded-xl text-purple-700 dark:text-purple-300 text-xs">
                     Sin componentes configurados. Si el servicio no consume inventario (ej. solo mano de obra), podés guardarlo sin insumos.
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="bg-white rounded-xl border border-purple-200/80 overflow-x-auto">
+                    <div className="bg-nx-surface rounded-xl border border-purple-200/80 dark:border-purple-800/60 overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-purple-50/70 border-b border-purple-100 text-purple-950 font-semibold">
+                        <thead className="bg-purple-50/70 dark:bg-purple-950/40 border-b border-purple-100 dark:border-purple-800/60 text-purple-950 dark:text-purple-200 font-semibold">
                           <tr>
                             <th className="py-2 px-3">Producto / Insumo</th>
                             <th className="py-2 px-2 text-center">Stock</th>
@@ -4297,7 +4297,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             {!isReadOnly && <th className="py-2 px-2 text-center w-9"></th>}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100">
+                        <tbody className="divide-y divide-nx-border">
                           {recipeComponents.map((comp) => {
                             const isCompUnd = (comp.unit || 'UND') === 'UND';
                             const catMatch = catalogCandidates.find((p) => p.id === comp.productId);
@@ -4317,25 +4317,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               Math.round(Number(comp.quantity || 0) * unitPrice * 100) / 100;
 
                             return (
-                              <tr key={comp.productId} className="hover:bg-purple-50/30">
-                                <td className="py-2 px-3 font-semibold text-gray-900">
+                              <tr key={comp.productId} className="hover:bg-purple-50/30 dark:hover:bg-purple-950/60">
+                                <td className="py-2 px-3 font-semibold text-nx-ink">
                                   {comp.name}
                                 </td>
-                                <td className="py-2 px-2 text-center font-mono text-gray-600">
+                                <td className="py-2 px-2 text-center font-mono text-nx-ink-2">
                                   {Number(Number(comp.currentStock || 0).toFixed(3))}{' '}
                                   {comp.unit || 'UND'}
                                 </td>
-                                <td className="py-2 px-2 text-right font-mono text-gray-600">
+                                <td className="py-2 px-2 text-right font-mono text-nx-ink-2">
                                   {unitCost !== null && unitCost !== undefined
                                     ? formatCurrency(Number(unitCost), currency)
                                     : '—'}
                                 </td>
-                                <td className="py-2 px-2 text-right font-mono text-gray-700 font-medium">
+                                <td className="py-2 px-2 text-right font-mono text-nx-ink-2 font-medium">
                                   {formatCurrency(unitPrice, currency)}
                                 </td>
                                 <td className="py-2 px-3 text-right">
                                   {isReadOnly ? (
-                                    <span className="font-semibold font-mono text-gray-900">
+                                    <span className="font-semibold font-mono text-nx-ink">
                                       {Number(Number(comp.quantity).toFixed(3))} {comp.unit || 'UND'}
                                     </span>
                                   ) : (
@@ -4349,15 +4349,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                         onChange={(e) =>
                                           handleUpdateComponentQty(comp.productId, e.target.value)
                                         }
-                                        className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-xs font-mono text-right focus:outline-none focus:border-purple-600"
+                                        className="w-16 border border-nx-border-strong rounded-lg px-2 py-1 text-xs font-mono text-right focus:outline-none focus:border-purple-600"
                                       />
-                                      <span className="font-mono text-gray-500 text-xs">
+                                      <span className="font-mono text-nx-ink-2 text-xs">
                                         {comp.unit || 'UND'}
                                       </span>
                                     </div>
                                   )}
                                 </td>
-                                <td className="py-2 px-3 text-right font-mono font-bold text-gray-900">
+                                <td className="py-2 px-3 text-right font-mono font-bold text-nx-ink">
                                   {formatCurrency(lineRetailSubtotal, currency)}
                                 </td>
                                 {!isReadOnly && (
@@ -4365,7 +4365,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => handleRemoveComponent(comp.productId)}
-                                      className="p-1 text-gray-400 hover:text-red-600 transition-colors rounded cursor-pointer"
+                                      className="p-1 text-nx-ink-3 hover:text-red-600 transition-colors rounded cursor-pointer"
                                       title="Quitar insumo"
                                     >
                                       <Trash size={14} />
@@ -4380,24 +4380,24 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                     </div>
 
                     {/* Resumen financiero de insumos + Switch de Mano de Obra */}
-                    <div className="bg-white rounded-xl border border-purple-200 p-3.5 space-y-3">
+                    <div className="bg-nx-surface rounded-xl border border-purple-200 dark:border-purple-800/60 p-3.5 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200/80">
-                          <span className="text-gray-500 block">Costo total de insumos (COGS)</span>
-                          <span className="text-sm font-bold text-gray-900 font-mono mt-0.5 block">
+                        <div className="p-2.5 rounded-lg bg-nx-surface-2 border border-nx-border">
+                          <span className="text-nx-ink-2 block">Costo total de insumos (COGS)</span>
+                          <span className="text-sm font-bold text-nx-ink font-mono mt-0.5 block">
                             {recipeTotals.hasAnyCost
                               ? formatCurrency(recipeTotals.totalCost, currency)
                               : 'Sin costo'}
                           </span>
-                          <span className="text-[11px] text-gray-500">
+                          <span className="text-xs text-nx-ink-2">
                             Se registra como costo para reportes y utilidad
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-purple-50/70 border border-purple-200/70">
-                          <span className="text-purple-800 block">Suma precios sueltos</span>
+                        <div className="p-2.5 rounded-lg bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-800/60">
+                          <span className="text-purple-800 dark:text-purple-200 block">Suma precios sueltos</span>
                           <div className="flex items-center justify-between gap-2 mt-0.5">
-                            <span className="text-sm font-bold text-purple-950 font-mono">
+                            <span className="text-sm font-bold text-purple-950 dark:text-purple-200 font-mono">
                               {formatCurrency(recipeTotals.totalRetailPrice, currency)}
                             </span>
                             {!isReadOnly &&
@@ -4406,31 +4406,31 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setPrice(String(recipeTotals.totalRetailPrice))}
-                                  className="text-[11px] font-semibold text-purple-700 hover:text-purple-900 underline cursor-pointer"
+                                  className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline cursor-pointer"
                                 >
                                   Usar suma
                                 </button>
                               )}
                           </div>
-                          <span className="text-[11px] text-purple-700/80">
+                          <span className="text-xs text-purple-700/80 dark:text-purple-300">
                             Valor normal si se vendieran por separado
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200/70">
-                          <span className="text-emerald-800 block">Utilidad neta estimada</span>
+                        <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60">
+                          <span className="text-emerald-800 dark:text-emerald-200 block">Utilidad neta estimada</span>
                           {numericPrice !== null && numericPrice >= 0 ? (
                             <>
                               <span
                                 className={`text-sm font-bold font-mono mt-0.5 block ${
                                   numericPrice - recipeTotals.totalCost >= 0
-                                    ? 'text-emerald-800'
-                                    : 'text-red-600'
+                                    ? 'text-emerald-800 dark:text-emerald-200'
+                                    : 'text-red-600 dark:text-red-300'
                                 }`}
                               >
                                 {formatCurrency(numericPrice - recipeTotals.totalCost, currency)}
                               </span>
-                              <span className="text-[11px] text-emerald-700/80">
+                              <span className="text-xs text-emerald-700/80 dark:text-emerald-300">
                                 {!includeLaborInService &&
                                 recipeTotals.totalRetailPrice > numericPrice &&
                                 numericPrice > 0
@@ -4442,20 +4442,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               </span>
                             </>
                           ) : (
-                            <span className="text-xs text-gray-400 mt-0.5 block">
+                            <span className="text-xs text-nx-ink-3 mt-0.5 block">
                               Definí el precio de venta
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="pt-2.5 border-t border-purple-100 space-y-2.5">
+                      <div className="pt-2.5 border-t border-purple-100 dark:border-purple-800/60 space-y-2.5">
                         <label className="flex items-center justify-between gap-3 cursor-pointer">
                           <div>
-                            <span className="text-xs font-semibold text-gray-900 block">
+                            <span className="text-xs font-semibold text-nx-ink block">
                               Sumar mano de obra al precio de los productos
                             </span>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-nx-ink-2">
                               Activalo para servicios con insumos (ej. cambio de aceite + mano de obra). Dejalo apagado para combos con precio promocional fijo (ej. 3 gaseosas a C$120).
                             </p>
                           </div>
@@ -4491,14 +4491,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 );
                               }
                             }}
-                            className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                            className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                           />
                         </label>
 
                         {includeLaborInService && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
                             <div>
-                              <label className="block text-xs font-semibold text-gray-800 mb-1">
+                              <label className="block text-xs font-semibold text-nx-ink mb-1">
                                 Mano de obra / cargo del servicio ({currency})
                               </label>
                               <input
@@ -4510,10 +4510,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 onFocus={(e) => e.target.select()}
                                 onChange={(e) => setServiceLaborAmount(e.target.value)}
                                 placeholder="0.00"
-                                className="w-full h-11 px-3 rounded-xl border border-purple-300 bg-white text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                                className="w-full h-11 px-3 rounded-xl border border-purple-300 dark:border-purple-800/60 bg-nx-surface text-xs font-mono font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                               />
                             </div>
-                            <div className="text-xs text-purple-950 bg-purple-50/80 p-2.5 rounded-xl border border-purple-200/80 space-y-0.5">
+                            <div className="text-xs text-purple-950 dark:text-purple-200 bg-purple-50/80 dark:bg-purple-950/40 p-2.5 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-0.5">
                               <div>
                                 Productos ({formatCurrency(recipeTotals.totalRetailPrice, currency)}) + Mano de obra (
                                 {formatCurrency(
@@ -4521,7 +4521,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   currency,
                                 )})
                               </div>
-                              <div className="font-bold text-sm text-purple-900 font-mono">
+                              <div className="font-bold text-sm text-purple-900 dark:text-purple-200 font-mono">
                                 Precio de venta final:{' '}
                                 {formatCurrency(
                                   recipeTotals.totalRetailPrice +
@@ -4541,32 +4541,32 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
             {/* SECCIÓN 5: OPERACIÓN Y ESTADO */}
             {(isRestaurant && !isService) || product ? (
-              <section className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
+              <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                 <button
                   type="button"
                   onClick={() => toggleSection('operation')}
-                  className="w-full px-4 py-3 bg-gray-50/70 flex items-center justify-between text-left border-b border-gray-100"
+                  className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between text-left border-b border-nx-border"
                 >
-                  <span className="text-xs font-bold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <ChefHat size={15} className="text-purple-700" />
+                  <span className="text-xs font-bold text-nx-ink uppercase tracking-wider flex items-center gap-1.5">
+                    <ChefHat size={15} className="text-purple-700 dark:text-purple-300" />
                     <span>Operación y estado</span>
                   </span>
                   {openSections.operation ? (
-                    <CaretUp size={16} className="text-gray-600" />
+                    <CaretUp size={16} className="text-nx-ink-2" />
                   ) : (
-                    <CaretDown size={16} className="text-gray-600" />
+                    <CaretDown size={16} className="text-nx-ink-2" />
                   )}
                 </button>
 
                 {openSections.operation && (
                   <div className="p-4 space-y-3">
                     {isRestaurant && !isService && (
-                      <label className="flex items-center justify-between p-3 rounded-xl border border-amber-200 bg-amber-50/60 cursor-pointer">
+                      <label className="flex items-center justify-between p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/40 cursor-pointer">
                         <div className="pr-3">
-                          <span className="text-xs font-semibold text-amber-950 block">
+                          <span className="text-xs font-semibold text-amber-950 dark:text-amber-200 block">
                             Se prepara en cocina
                           </span>
-                          <span className="text-xs text-amber-800">
+                          <span className="text-xs text-amber-800 dark:text-amber-200">
                             Envía este producto a la comanda cuando se ordena en Salón. Desmarcalo para bebidas listas.
                           </span>
                         </div>
@@ -4575,18 +4575,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           disabled={isReadOnly}
                           checked={sendToKitchen}
                           onChange={(e) => setSendToKitchen(e.target.checked)}
-                          className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                          className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                         />
                       </label>
                     )}
 
                     {product && (
-                      <label className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/50 cursor-pointer">
+                      <label className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 cursor-pointer">
                         <div className="pr-3">
-                          <span className="text-xs font-semibold text-gray-900 block">
+                          <span className="text-xs font-semibold text-nx-ink block">
                             Producto activo en el catálogo
                           </span>
-                          <span className="text-xs text-gray-600">
+                          <span className="text-xs text-nx-ink-2">
                             Si lo desactivás, no aparecerá disponible en ventas.
                           </span>
                         </div>
@@ -4595,7 +4595,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           disabled={isReadOnly}
                           checked={isActive}
                           onChange={(e) => setIsActive(e.target.checked)}
-                          className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0"
+                          className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
                         />
                       </label>
                     )}
@@ -4607,12 +4607,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             </div>
 
             {/* Footer sticky */}
-            <div className="shrink-0 px-4 sm:px-6 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-end gap-2.5">
+            <div className="shrink-0 px-4 sm:px-6 py-3 bg-nx-surface-2 border-t border-nx-border-strong flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={handleRequestClose}
                 disabled={isSubmitting}
-                className="min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+                className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
               >
                 {isReadOnly ? 'Cerrar' : 'Cancelar'}
               </button>

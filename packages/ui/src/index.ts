@@ -6,3 +6,4 @@ export * from './StatusBadge';
 export * from './Input';
 export * from './ThemeSelector';
 export * from './theme/useTheme';
+export * from './theme/ThemeContext';

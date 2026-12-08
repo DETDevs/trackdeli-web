@@ -596,24 +596,24 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="receipt-modal-title"
-        className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="bg-nx-surface rounded-2xl shadow-2xl border border-nx-border-strong w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 bg-white">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-nx-border bg-nx-surface">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shadow-xs">
               <Receipt size={18} weight="bold" />
             </div>
             <div>
               <h2
                 id="receipt-modal-title"
-                className="text-sm sm:text-base font-bold text-gray-900 tracking-tight"
+                className="text-sm sm:text-base font-bold text-nx-ink tracking-tight"
               >
                 Comprobante de venta
               </h2>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Folio:{" "}
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-nx-ink">
                   {invoiceNumber}
                 </span>
                 {isReprint && " · Reimpresión"}
@@ -625,7 +625,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             title="Cerrar vista"
           >
             <X size={18} weight="bold" />
@@ -633,16 +633,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Barra de opciones de formato */}
-        <div className="px-5 py-2.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-2.5 bg-nx-surface-2 border-b border-nx-border-strong flex flex-wrap items-center justify-between gap-3">
           {/* Selector de formato (Ticket vs Hoja carta) */}
-          <div className="flex items-center gap-1.5 p-1 bg-gray-200/80 rounded-xl text-xs font-semibold">
+          <div className="flex items-center gap-1.5 p-1 bg-nx-border-strong/80 rounded-xl text-xs font-semibold">
             <button
               type="button"
               onClick={() => setFormat("ticket")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 format === "ticket"
-                  ? "bg-white text-gray-900 shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-nx-surface text-nx-ink shadow-xs"
+                  : "text-nx-ink-2 hover:text-nx-ink"
               }`}
             >
               <Receipt size={14} weight="bold" />
@@ -654,8 +654,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               onClick={() => setFormat("carta")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all ${
                 format === "carta"
-                  ? "bg-white text-gray-900 shadow-xs"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? "bg-nx-surface text-nx-ink shadow-xs"
+                  : "text-nx-ink-2 hover:text-nx-ink"
               }`}
             >
               <FileText size={14} weight="bold" />
@@ -666,15 +666,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
           {/* Si es ticket, selector de ancho 80 mm vs 58 mm */}
           {format === "ticket" && (
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-gray-500 font-medium">Ancho de papel:</span>
-              <div className="flex rounded-lg border border-gray-300 overflow-hidden bg-white">
+              <span className="text-nx-ink-2 font-medium">Ancho de papel:</span>
+              <div className="flex rounded-lg border border-nx-border-strong overflow-hidden bg-nx-surface">
                 <button
                   type="button"
                   onClick={() => setPaperWidth(80)}
                   className={`px-2.5 py-1 text-xs font-semibold transition-colors ${
                     paperWidth === 80
-                      ? "bg-gray-900 text-white"
-                      : "text-gray-700 hover:bg-gray-100"
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                      : "text-nx-ink-2 hover:bg-nx-surface-2"
                   }`}
                 >
                   80 mm
@@ -682,10 +682,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setPaperWidth(58)}
-                  className={`px-2.5 py-1 text-xs font-semibold border-l border-gray-300 transition-colors ${
+                  className={`px-2.5 py-1 text-xs font-semibold border-l border-nx-border-strong transition-colors ${
                     paperWidth === 58
-                      ? "bg-gray-900 text-white"
-                      : "text-gray-700 hover:bg-gray-100"
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                      : "text-nx-ink-2 hover:bg-nx-surface-2"
                   }`}
                 >
                   58 mm
@@ -699,21 +699,21 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <div
               className={`text-xs px-2.5 py-1 rounded-lg flex items-center gap-1.5 font-medium ${
                 feedback.type === "success"
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                  : "bg-red-50 text-red-800 border border-red-200"
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
+                  : "bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60"
               }`}
             >
               {feedback.type === "success" ? (
                 <CheckCircle
                   size={14}
                   weight="bold"
-                  className="text-emerald-600 shrink-0"
+                  className="text-emerald-600 dark:text-emerald-300 shrink-0"
                 />
               ) : (
                 <WarningCircle
                   size={14}
                   weight="bold"
-                  className="text-red-600 shrink-0"
+                  className="text-red-600 dark:text-red-300 shrink-0"
                 />
               )}
               <span>{feedback.message}</span>
@@ -723,9 +723,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
 
         {/* Aviso si el comprobante en Hoja Carta corresponde a un cliente sin dirección */}
         {isNamedCustomerWithoutAddress && (
-          <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+          <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-center gap-2 min-w-0">
-              <MapPin size={16} weight="fill" className="text-amber-600 shrink-0" />
+              <MapPin size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
               <span>
                 Este comprobante para <strong>{adaptedSale?.customerName}</strong> no tiene dirección registrada.
               </span>
@@ -741,7 +741,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         )}
 
         {/* Contenedor de Vista Previa fiel */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/70 flex justify-center items-start min-h-[320px]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-nx-border-strong/70 flex justify-center items-start min-h-[320px]">
           <div
             data-print-light="true"
             className={`paper-surface transition-all duration-200 bg-white shadow-xl rounded-lg overflow-hidden border border-gray-300/80 ${
@@ -766,14 +766,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         </div>
 
         {/* Barra de Acciones del comprobante */}
-        <div className="px-5 py-3.5 bg-white border-t border-gray-100 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-5 py-3.5 bg-nx-surface border-t border-nx-border flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {/* Imprimir */}
             <button
               type="button"
               onClick={handlePrint}
               disabled={isWorking}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gray-900 hover:bg-black disabled:opacity-50 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 transition-colors shadow-xs"
             >
               {isPrinting ? (
                 <ArrowsClockwise size={15} className="animate-spin" />
@@ -788,7 +788,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               type="button"
               onClick={handleSavePdf}
               disabled={isWorking}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-border disabled:opacity-50 transition-colors"
             >
               {isSavingPdf ? (
                 <ArrowsClockwise size={15} className="animate-spin" />
@@ -803,7 +803,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               type="button"
               onClick={handleShare}
               disabled={isWorking}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-border disabled:opacity-50 transition-colors"
             >
               {isSharingPdf ? (
                 <ArrowsClockwise size={15} className="animate-spin" />
@@ -820,18 +820,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               type="button"
               onClick={handleSendWhatsApp}
               disabled={isWorking}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 disabled:opacity-50 transition-colors"
             >
               {isSendingWhatsApp ? (
                 <ArrowsClockwise
                   size={15}
-                  className="animate-spin text-emerald-600"
+                  className="animate-spin text-emerald-600 dark:text-emerald-300"
                 />
               ) : (
                 <WhatsappLogo
                   size={15}
                   weight="bold"
-                  className="text-emerald-600"
+                  className="text-emerald-600 dark:text-emerald-300"
                 />
               )}
               <span>WhatsApp</span>
@@ -845,7 +845,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               title={
                 isVoided ? "Venta anulada" : "Copiar enlace público seguro"
               }
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-200 disabled:opacity-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-border border border-nx-border-strong disabled:opacity-50 transition-colors"
             >
               {isCopyingLink ? (
                 <ArrowsClockwise size={15} className="animate-spin" />
@@ -859,7 +859,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             >
               Cerrar
             </button>
@@ -872,18 +872,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-[1px]">
           <form
             onSubmit={handleSaveAddressAndContinue}
-            className="bg-white rounded-2xl border border-gray-200 shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="bg-nx-surface rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
-            <div className="px-5 py-4 border-b border-gray-100 bg-amber-50/70 flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-nx-border bg-amber-50/70 dark:bg-amber-950/40 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                   <MapPin size={20} weight="fill" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-gray-900">
+                  <h3 className="text-sm font-bold text-nx-ink">
                     Ups, este cliente aún no tiene dirección registrada
                   </h3>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-nx-ink-2">
                     Cliente: {adaptedSale?.customerName}
                   </p>
                 </div>
@@ -891,7 +891,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <button
                 type="button"
                 onClick={() => setMissingAddressAction(null)}
-                className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-amber-100/60"
+                className="p-1.5 rounded-lg text-nx-ink-2 hover:text-nx-ink hover:bg-amber-100/60 dark:hover:bg-amber-950/60"
                 aria-label="Cerrar"
               >
                 <X size={17} weight="bold" />
@@ -899,20 +899,20 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             </div>
 
             <div className="p-5 space-y-3.5 text-xs">
-              <p className="text-gray-600 leading-relaxed">
+              <p className="text-nx-ink-2 leading-relaxed">
                 {missingAddressAction === "edit-only"
                   ? "Completá su dirección y punto de referencia para que aparezcan en este comprobante en hoja carta."
                   : "Antes de generar este comprobante en hoja carta, completá su dirección y punto de referencia para el documento."}
               </p>
 
               {addressError && (
-                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium">
+                <div className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 font-medium">
                   {addressError}
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">
+                <label className="block font-semibold text-nx-ink-2 mb-1">
                   Dirección *
                 </label>
                 <textarea
@@ -921,12 +921,12 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   value={addressInput}
                   onChange={(e) => setAddressInput(e.target.value)}
                   placeholder="Ej. Barrio San Juan, de la esquina 2 cuadras al lago"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-gray-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-nx-border-strong focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">
+                <label className="block font-semibold text-nx-ink-2 mb-1">
                   Punto de referencia
                 </label>
                 <input
@@ -935,18 +935,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   value={referenceInput}
                   onChange={(e) => setReferenceInput(e.target.value)}
                   placeholder="Ej. Portón negro frente a pulpería La Fe"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 focus:outline-none focus:border-gray-900"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-nx-border-strong focus:outline-none focus:border-nx-ink"
                 />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex flex-wrap items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex flex-wrap items-center justify-end gap-2">
               {missingAddressAction === "edit-only" ? (
                 <button
                   type="button"
                   onClick={() => setMissingAddressAction(null)}
                   disabled={isSavingAddress}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 hover:bg-gray-200/70 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 hover:bg-nx-border cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -955,7 +955,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
                   type="button"
                   onClick={handleContinueWithoutAddress}
                   disabled={isSavingAddress}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-100 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-nx-ink-2 bg-nx-surface border border-nx-border-strong hover:bg-nx-surface-2 cursor-pointer"
                 >
                   Continuar sin dirección
                 </button>
@@ -964,7 +964,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
               <button
                 type="submit"
                 disabled={isSavingAddress}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0F0F0F] hover:bg-gray-800 text-white disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink disabled:opacity-50 cursor-pointer"
               >
                 {isSavingAddress
                   ? "Guardando..."

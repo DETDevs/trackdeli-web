@@ -402,18 +402,18 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
         {/* Cabecera */}
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
               <Gear size={18} weight="duotone" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-[#0F0F0F] truncate">
+              <h3 className="text-base font-bold text-nx-ink truncate">
                 Configurar salón
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Administrá tus zonas y mesas sin salir de la web
               </p>
             </div>
@@ -423,7 +423,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isMutating}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={20} />
@@ -431,8 +431,8 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-gray-100 bg-white shrink-0">
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-gray-100 border border-gray-200">
+        <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-nx-border bg-nx-surface shrink-0">
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
             <button
               type="button"
               onClick={() => {
@@ -441,8 +441,8 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               }}
               className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                 activeTab === 'TABLES'
-                  ? 'bg-white text-[#0F0F0F] shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Mesas ({tables.length})
@@ -455,8 +455,8 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               }}
               className={`min-h-[44px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                 activeTab === 'ZONES'
-                  ? 'bg-white text-[#0F0F0F] shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Zonas ({zones.length})
@@ -465,9 +465,9 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#FAFAFA]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-nx-bg">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -478,9 +478,9 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               {/* Crear zona */}
               <form
                 onSubmit={handleCreateZone}
-                className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3"
+                className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 space-y-3"
               >
-                <label className="block text-xs font-bold text-gray-900">
+                <label className="block text-xs font-bold text-nx-ink">
                   Nueva zona
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -490,12 +490,12 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                     onChange={(e) => setNewZoneName(e.target.value)}
                     placeholder="Ej: Salón principal, Terraza, Barra..."
                     maxLength={40}
-                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-gray-200 text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-xs sm:text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                   />
                   <button
                     type="submit"
                     disabled={isMutating || newZoneName.trim().length < 2}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                    className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <Plus size={15} weight="bold" />
                     <span>Crear zona</span>
@@ -504,13 +504,13 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               </form>
 
               {/* Listado de zonas */}
-              <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong divide-y divide-nx-border">
                 {zonesQuery.isLoading ? (
-                  <div className="p-6 text-center text-xs text-gray-500">
+                  <div className="p-6 text-center text-xs text-nx-ink-2">
                     Cargando zonas...
                   </div>
                 ) : zones.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-gray-500">
+                  <div className="p-6 text-center text-xs text-nx-ink-2">
                     Todavía no hay zonas creadas. Creá la primera zona arriba.
                   </div>
                 ) : (
@@ -530,13 +530,13 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                               value={editingZoneName}
                               onChange={(e) => setEditingZoneName(e.target.value)}
                               maxLength={40}
-                              className="flex-1 min-h-[44px] px-3 rounded-xl border border-gray-300 text-xs sm:text-sm font-medium text-gray-900"
+                              className="flex-1 min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-xs sm:text-sm font-medium text-nx-ink"
                             />
                             <button
                               type="button"
                               onClick={() => handleSaveZoneRename(zone.id)}
                               disabled={isMutating}
-                              className="min-h-[44px] min-w-[44px] rounded-xl bg-[#0F0F0F] text-white flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center cursor-pointer"
                               aria-label="Guardar nombre"
                             >
                               <Check size={16} weight="bold" />
@@ -544,7 +544,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setEditingZoneId(null)}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong text-nx-ink-2 flex items-center justify-center cursor-pointer"
                               aria-label="Cancelar edición"
                             >
                               <X size={16} />
@@ -553,10 +553,10 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                         ) : (
                           <>
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-[#0F0F0F] truncate">
+                              <p className="text-sm font-bold text-nx-ink truncate">
                                 {zone.name}
                               </p>
-                              <p className="text-xs text-gray-500">
+                              <p className="text-xs text-nx-ink-2">
                                 {tablesInZone} {tablesInZone === 1 ? 'mesa' : 'mesas'}
                               </p>
                             </div>
@@ -566,7 +566,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 type="button"
                                 onClick={() => handleMoveZone(idx, -1)}
                                 disabled={isMutating || idx === 0}
-                                className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 flex items-center justify-center cursor-pointer disabled:opacity-30"
+                                className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center cursor-pointer disabled:opacity-30"
                                 aria-label="Subir zona"
                               >
                                 <ArrowUp size={15} weight="bold" />
@@ -575,7 +575,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 type="button"
                                 onClick={() => handleMoveZone(idx, 1)}
                                 disabled={isMutating || idx === zones.length - 1}
-                                className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 flex items-center justify-center cursor-pointer disabled:opacity-30"
+                                className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center cursor-pointer disabled:opacity-30"
                                 aria-label="Bajar zona"
                               >
                                 <ArrowDown size={15} weight="bold" />
@@ -587,7 +587,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                   setEditingZoneName(zone.name);
                                 }}
                                 disabled={isMutating}
-                                className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 flex items-center justify-center cursor-pointer"
+                                className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center cursor-pointer"
                                 aria-label="Renombrar zona"
                               >
                                 <PencilSimple size={15} />
@@ -596,7 +596,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 type="button"
                                 onClick={() => handleDeleteZone(zone)}
                                 disabled={isMutating}
-                                className="min-h-[44px] min-w-[44px] rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 flex items-center justify-center cursor-pointer disabled:opacity-40"
+                                className="min-h-[44px] min-w-[44px] rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 flex items-center justify-center cursor-pointer disabled:opacity-40"
                                 aria-label="Eliminar zona"
                               >
                                 <Trash size={15} />
@@ -615,20 +615,20 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               {/* Crear una o varias mesas */}
               <form
                 onSubmit={handleCreateTables}
-                className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3"
+                className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold text-[#0F0F0F] uppercase tracking-wider">
+                  <h4 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Agregar mesas
                   </h4>
-                  <div className="inline-flex rounded-xl border border-gray-200 bg-gray-100 p-0.5">
+                  <div className="inline-flex rounded-xl border border-nx-border-strong bg-nx-surface-2 p-0.5">
                     <button
                       type="button"
                       onClick={() => setCreateMode('SINGLE')}
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                         createMode === 'SINGLE'
-                          ? 'bg-white text-gray-900 shadow-2xs'
-                          : 'text-gray-600'
+                          ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                          : 'text-nx-ink-2'
                       }`}
                     >
                       Una mesa
@@ -638,8 +638,8 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                       onClick={() => setCreateMode('BATCH')}
                       className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold cursor-pointer ${
                         createMode === 'BATCH'
-                          ? 'bg-white text-gray-900 shadow-2xs'
-                          : 'text-gray-600'
+                          ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                          : 'text-nx-ink-2'
                       }`}
                     >
                       Varias seguidas
@@ -648,12 +648,12 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                 </div>
 
                 {zones.length === 0 ? (
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                  <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
                     <span>Necesitás crear al menos una zona antes de agregar mesas.</span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('ZONES')}
-                      className="min-h-[36px] px-3 rounded-lg bg-[#0F0F0F] text-white text-xs font-semibold cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                     >
                       Ir a Zonas
                     </button>
@@ -662,13 +662,13 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           Zona
                         </label>
                         <select
                           value={targetZoneId}
                           onChange={(e) => setTargetZoneId(e.target.value)}
-                          className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900"
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink"
                         >
                           {zones.map((z) => (
                             <option key={z.id} value={z.id}>
@@ -680,7 +680,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
 
                       {createMode === 'BATCH' && (
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Cantidad a crear (1–50)
                           </label>
                           <div className="flex items-center gap-2">
@@ -690,12 +690,12 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                               max={50}
                               value={batchCountStr}
                               onChange={(e) => setBatchCountStr(e.target.value)}
-                              className="flex-1 min-h-[44px] px-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 tabular-nums"
+                              className="flex-1 min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-xs font-bold text-nx-ink tabular-nums"
                             />
                             <button
                               type="button"
                               onClick={() => setBatchCountStr('5')}
-                              className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-800 cursor-pointer whitespace-nowrap"
+                              className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer whitespace-nowrap"
                             >
                               5 mesas
                             </button>
@@ -704,7 +704,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                       )}
 
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           {createMode === 'BATCH'
                             ? `Número inicial (sugerido: ${suggestedNextNumber})`
                             : `Número / nombre (sugerido: ${suggestedNextNumber})`}
@@ -715,13 +715,13 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                           onChange={(e) => setStartNumberStr(e.target.value)}
                           placeholder={suggestedNextNumber}
                           maxLength={50}
-                          className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-xs text-gray-900"
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Capacidad
                           </label>
                           <input
@@ -730,17 +730,17 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                             max={100}
                             value={capacityStr}
                             onChange={(e) => setCapacityStr(e.target.value)}
-                            className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-900 tabular-nums"
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-xs font-bold text-nx-ink tabular-nums"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Forma
                           </label>
                           <select
                             value={shape}
                             onChange={(e) => setShape(e.target.value as PosTableShape)}
-                            className="w-full min-h-[44px] px-2.5 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900"
+                            className="w-full min-h-[44px] px-2.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink"
                           >
                             <option value="SQUARE">Cuadrada</option>
                             <option value="ROUND">Redonda</option>
@@ -752,7 +752,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                     <button
                       type="submit"
                       disabled={isMutating}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
+                      className="w-full min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
                     >
                       {isMutating ? (
                         <>
@@ -775,13 +775,13 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
               </form>
 
               {/* Listado de mesas existentes */}
-              <div className="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong divide-y divide-nx-border">
                 {tablesQuery.isLoading ? (
-                  <div className="p-6 text-center text-xs text-gray-500">
+                  <div className="p-6 text-center text-xs text-nx-ink-2">
                     Cargando mesas...
                   </div>
                 ) : tables.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-gray-500">
+                  <div className="p-6 text-center text-xs text-nx-ink-2">
                     No hay mesas activas todavía.
                   </div>
                 ) : (
@@ -793,10 +793,10 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                     return (
                       <div key={t.id} className="p-3.5 space-y-2.5">
                         {isEditing ? (
-                          <div className="space-y-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                          <div className="space-y-3 bg-nx-surface-2 p-3 rounded-xl border border-nx-border-strong">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                   Número / nombre
                                 </label>
                                 <input
@@ -804,17 +804,17 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                   value={editTableNumber}
                                   onChange={(e) => setEditTableNumber(e.target.value)}
                                   maxLength={50}
-                                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900"
+                                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink"
                                 />
                               </div>
                               <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                   Zona
                                 </label>
                                 <select
                                   value={editTableZoneId}
                                   onChange={(e) => setEditTableZoneId(e.target.value)}
-                                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900"
+                                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink"
                                 >
                                   {zones.map((z) => (
                                     <option key={z.id} value={z.id}>
@@ -824,7 +824,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 </select>
                               </div>
                               <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                   Capacidad
                                 </label>
                                 <input
@@ -833,11 +833,11 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                   max={100}
                                   value={editTableCapacityStr}
                                   onChange={(e) => setEditTableCapacityStr(e.target.value)}
-                                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-900"
+                                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink"
                                 />
                               </div>
                               <div>
-                                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                   Forma
                                 </label>
                                 <select
@@ -845,7 +845,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                   onChange={(e) =>
                                     setEditTableShape(e.target.value as PosTableShape)
                                   }
-                                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900"
+                                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink"
                                 >
                                   <option value="SQUARE">Cuadrada</option>
                                   <option value="ROUND">Redonda</option>
@@ -857,7 +857,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setEditingTableId(null)}
-                                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 cursor-pointer"
+                                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 cursor-pointer"
                               >
                                 Cancelar
                               </button>
@@ -865,7 +865,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 type="button"
                                 onClick={() => handleSaveEditTable(t)}
                                 disabled={isMutating}
-                                className="min-h-[44px] px-4 rounded-xl bg-[#0F0F0F] text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+                                className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer disabled:opacity-40"
                               >
                                 Guardar cambios
                               </button>
@@ -874,10 +874,10 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                         ) : (
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-[#0F0F0F] truncate">
+                              <p className="text-sm font-bold text-nx-ink truncate">
                                 {title}
                               </p>
-                              <p className="text-xs text-gray-600">
+                              <p className="text-xs text-nx-ink-2">
                                 {t.zoneName} · {t.capacity}{' '}
                                 {t.capacity === 1 ? 'persona' : 'personas'} ·{' '}
                                 {t.shape === 'ROUND' ? 'Redonda' : 'Cuadrada'}
@@ -900,7 +900,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteTableId(null)}
-                                  className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 cursor-pointer"
+                                  className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 cursor-pointer"
                                 >
                                   Cancelar
                                 </button>
@@ -911,7 +911,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                   type="button"
                                   onClick={() => beginEditTable(t)}
                                   disabled={isMutating}
-                                  className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer"
+                                  className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <PencilSimple size={14} />
                                   <span>Editar</span>
@@ -923,7 +923,7 @@ export const SalonConfigModal: React.FC<SalonConfigModalProps> = ({
                                     setErrorMsg(null);
                                   }}
                                   disabled={isMutating}
-                                  className="min-h-[44px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 cursor-pointer"
+                                  className="min-h-[44px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <Trash size={14} />
                                   <span>Desactivar</span>

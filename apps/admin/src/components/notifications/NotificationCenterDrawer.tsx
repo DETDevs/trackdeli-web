@@ -36,10 +36,10 @@ function renderCategoryIcon(
 ) {
   const iconColor =
     severity === 'CRITICAL'
-      ? 'text-red-600'
+      ? 'text-red-600 dark:text-red-300'
       : severity === 'WARNING'
-        ? 'text-amber-600'
-        : 'text-blue-600';
+        ? 'text-amber-600 dark:text-amber-300'
+        : 'text-blue-600 dark:text-blue-300';
 
   switch (category) {
     case 'MEMBERSHIP':
@@ -224,26 +224,26 @@ export const NotificationCenterDrawer: React.FC = () => {
 
       <aside
         data-testid="notification-center-drawer"
-        className="relative w-full max-w-md bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col z-10 animate-in slide-in-from-right duration-200"
+        className="relative w-full max-w-md bg-nx-surface h-full shadow-2xl border-l border-nx-border-strong flex flex-col z-10 animate-in slide-in-from-right duration-200"
       >
         {/* Encabezado */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-3 bg-white">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-3 bg-nx-surface">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-900 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-surface-2 text-nx-ink flex items-center justify-center shrink-0">
               <Bell size={20} weight="bold" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-bold text-gray-900">
+                <h2 className="text-sm font-bold text-nx-ink">
                   Centro de notificaciones
                 </h2>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 whitespace-nowrap">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 whitespace-nowrap">
                     {unreadCount} {unreadCount === 1 ? 'nueva' : 'nuevas'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Avisos prioritarios del negocio y accesos directos.
               </p>
             </div>
@@ -254,7 +254,7 @@ export const NotificationCenterDrawer: React.FC = () => {
               type="button"
               onClick={() => fetchNotifications(true)}
               disabled={isLoading}
-              className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+              className="p-2 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
               title="Actualizar notificaciones"
               aria-label="Actualizar notificaciones"
             >
@@ -266,7 +266,7 @@ export const NotificationCenterDrawer: React.FC = () => {
             <button
               type="button"
               onClick={closeDrawer}
-              className="p-2 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
               title="Cerrar"
               aria-label="Cerrar centro de notificaciones"
             >
@@ -276,7 +276,7 @@ export const NotificationCenterDrawer: React.FC = () => {
         </div>
 
         {/* Barra de acciones y filtros */}
-        <div className="px-5 py-3 border-b border-gray-100 bg-gray-50/70 space-y-2.5">
+        <div className="px-5 py-3 border-b border-nx-border bg-nx-surface-2/70 space-y-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {filterTabs.map((t) => (
               <button
@@ -285,8 +285,8 @@ export const NotificationCenterDrawer: React.FC = () => {
                 onClick={() => setTabFilter(t.id)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   tabFilter === t.id
-                    ? 'bg-[#0F0F0F] text-white shadow-2xs'
-                    : 'bg-white text-gray-600 border border-gray-200 hover:text-gray-900 hover:bg-gray-100'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                    : 'bg-nx-surface text-nx-ink-2 border border-nx-border-strong hover:text-nx-ink hover:bg-nx-surface-2'
                 }`}
               >
                 {t.label}
@@ -299,20 +299,20 @@ export const NotificationCenterDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-black transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors cursor-pointer"
               >
                 <Checks size={15} weight="bold" />
                 <span>Marcar todas como leídas</span>
               </button>
             ) : (
-              <span className="text-xs text-gray-500">Todas revisadas</span>
+              <span className="text-xs text-nx-ink-2">Todas revisadas</span>
             )}
 
             {snoozedItems.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowSnoozed((prev) => !prev)}
-                className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline cursor-pointer"
+                className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline cursor-pointer"
               >
                 {showSnoozed
                   ? 'Ocultar pospuestas'
@@ -323,19 +323,19 @@ export const NotificationCenterDrawer: React.FC = () => {
         </div>
 
         {/* Lista de alertas */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAFAFA]">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-nx-bg">
           {isLoading && items.length === 0 ? (
-            <div className="p-10 text-center text-xs text-gray-500 flex flex-col items-center gap-2">
-              <ArrowClockwise size={24} className="animate-spin text-gray-600" />
+            <div className="p-10 text-center text-xs text-nx-ink-2 flex flex-col items-center gap-2">
+              <ArrowClockwise size={24} className="animate-spin text-nx-ink-2" />
               <span>Analizando alertas del negocio...</span>
             </div>
           ) : filteredList.length === 0 ? (
-            <div className="p-10 bg-white rounded-2xl border border-gray-200/80 text-center space-y-2">
-              <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+            <div className="p-10 bg-nx-surface rounded-2xl border border-nx-border text-center space-y-2">
+              <div className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto">
                 <Checks size={20} weight="bold" />
               </div>
-              <p className="text-sm font-bold text-gray-900">Todo en orden</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-sm font-bold text-nx-ink">Todo en orden</p>
+              <p className="text-xs text-nx-ink-2">
                 No tenés alertas pendientes en esta categoría.
               </p>
             </div>
@@ -346,17 +346,17 @@ export const NotificationCenterDrawer: React.FC = () => {
 
               const containerCls =
                 item.severity === 'CRITICAL'
-                  ? 'border-red-200 bg-white'
+                  ? 'border-red-200 dark:border-red-800/60 bg-nx-surface'
                   : item.severity === 'WARNING'
-                    ? 'border-amber-200 bg-white'
-                    : 'border-gray-200 bg-white';
+                    ? 'border-amber-200 dark:border-amber-800/60 bg-nx-surface'
+                    : 'border-nx-border-strong bg-nx-surface';
 
               const badgeCls =
                 item.severity === 'CRITICAL'
-                  ? 'bg-red-100 text-red-800 border-red-200'
+                  ? 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60'
                   : item.severity === 'WARNING'
-                    ? 'bg-amber-100 text-amber-800 border-amber-200'
-                    : 'bg-blue-50 text-blue-700 border-blue-200';
+                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60'
+                    : 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60';
 
               const badgeLabel =
                 item.severity === 'CRITICAL'
@@ -374,7 +374,7 @@ export const NotificationCenterDrawer: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-nx-surface-2 border border-nx-border flex items-center justify-center shrink-0">
                         {renderCategoryIcon(item.category, item.severity)}
                       </div>
                       <span
@@ -386,7 +386,7 @@ export const NotificationCenterDrawer: React.FC = () => {
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       {isSnoozed && (
-                        <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-medium text-nx-ink-2 bg-nx-surface-2 px-2 py-0.5 rounded-full">
                           Pospuesta
                         </span>
                       )}
@@ -404,10 +404,10 @@ export const NotificationCenterDrawer: React.FC = () => {
                   </div>
 
                   <div>
-                    <h3 className="text-xs font-bold text-gray-900 leading-snug">
+                    <h3 className="text-xs font-bold text-nx-ink leading-snug">
                       {item.title}
                     </h3>
-                    <p className="text-xs text-gray-600 mt-1 leading-relaxed">
+                    <p className="text-xs text-nx-ink-2 mt-1 leading-relaxed">
                       {item.body}
                     </p>
                   </div>
@@ -417,7 +417,7 @@ export const NotificationCenterDrawer: React.FC = () => {
                       {item.highlights.map((h, i) => (
                         <span
                           key={i}
-                          className="text-xs text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md max-w-full truncate"
+                          className="text-xs text-nx-ink-2 bg-nx-surface-2 px-2 py-0.5 rounded-md max-w-full truncate"
                           title={h}
                         >
                           {h}
@@ -433,7 +433,7 @@ export const NotificationCenterDrawer: React.FC = () => {
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                         item.severity === 'CRITICAL'
                           ? 'bg-red-600 hover:bg-red-700 text-white'
-                          : 'bg-[#0F0F0F] hover:bg-gray-800 text-white'
+                          : 'bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink'
                       }`}
                     >
                       <span>{item.redirect.actionLabel}</span>
@@ -444,7 +444,7 @@ export const NotificationCenterDrawer: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => snoozeForToday(item.fingerprint)}
-                        className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-medium text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
                       >
                         Posponer hoy
                       </button>
@@ -457,8 +457,8 @@ export const NotificationCenterDrawer: React.FC = () => {
         </div>
 
         {/* Footer informativo */}
-        <div className="px-5 py-3 border-t border-gray-100 bg-white flex items-center gap-2 text-xs text-gray-500">
-          <WarningCircle size={15} className="shrink-0 text-gray-400" />
+        <div className="px-5 py-3 border-t border-nx-border bg-nx-surface flex items-center gap-2 text-xs text-nx-ink-2">
+          <WarningCircle size={15} className="shrink-0 text-nx-ink-3" />
           <span>
             Las alertas pospuestas reaparecen mañana o si cambia la gravedad.
           </span>

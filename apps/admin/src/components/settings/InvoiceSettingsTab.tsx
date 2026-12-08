@@ -123,8 +123,8 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
   if (isLoadingSettings) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-44 bg-gray-100 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -133,8 +133,8 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Comprobantes e impuestos</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h2 className="text-base font-semibold text-nx-ink">Comprobantes e impuestos</h2>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Margen de ganancia, compras con precio sugerido, precio de etiqueta y numeración de comprobantes.
           </p>
         </div>
@@ -144,7 +144,7 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
             type="button"
             onClick={handleSave}
             disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 cursor-pointer"
           >
             {saveMutation.isPending ? (
               <CircleNotch size={14} className="animate-spin" />
@@ -158,17 +158,17 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Tarjeta 1: Margen de Ganancia y Precios de Venta */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Percent size={20} className="text-gray-700" weight="bold" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Percent size={20} className="text-nx-ink-2" weight="bold" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Margen de Ganancia y Precios de Venta
             </h3>
           </div>
 
           {/* Margen de ganancia por defecto (%) */}
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-gray-700">
+            <label className="block text-xs font-medium text-nx-ink-2">
               Margen de ganancia sugerido por defecto (%)
             </label>
             <div className="relative max-w-xs">
@@ -180,22 +180,22 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                 value={defaultMarkupPct}
                 onChange={(e) => setDefaultMarkupPct(e.target.value)}
                 placeholder="Sin sugerencia (vacío)"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-1 focus:ring-gray-900 text-xs font-mono"
+                className="w-full border border-nx-border-strong rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-1 focus:ring-nx-ink text-xs font-mono"
               />
-              <span className="absolute right-3 top-2.5 text-xs text-gray-400 font-medium">%</span>
+              <span className="absolute right-3 top-2.5 text-xs text-nx-ink-3 font-medium">%</span>
             </div>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               Se usa como margen sugerido al crear productos o registrar compras si el producto no tiene margen propio. Vacío = sin sugerencia.
             </p>
           </div>
 
           {/* Actualizar precio automáticamente en compras */}
-          <div className="p-4 bg-gray-50/70 rounded-xl border border-gray-200/80 flex items-center justify-between gap-4">
+          <div className="p-4 bg-nx-surface-2/70 rounded-xl border border-nx-border flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <span className="text-xs font-medium text-gray-900 block">
+              <span className="text-xs font-medium text-nx-ink block">
                 Actualizar precio de venta automáticamente al registrar compras
               </span>
-              <p className="text-xs text-gray-500 leading-relaxed">
+              <p className="text-xs text-nx-ink-2 leading-relaxed">
                 Si está activado, cuando registres una compra con costo nuevo, el precio de venta se actualizará según el margen de ganancia sin pedir confirmación.
               </p>
             </div>
@@ -207,27 +207,27 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                 onChange={(e) => setAutoUpdatePriceOnPurchase(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+              <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
             </label>
           </div>
 
           {/* Precio de etiqueta (solo lectura, configurado por Superadmin) */}
-          <div className="p-4 bg-gray-50/70 rounded-xl border border-gray-200/80 flex items-start justify-between gap-4">
+          <div className="p-4 bg-nx-surface-2/70 rounded-xl border border-nx-border flex items-start justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <Tag size={16} className="text-gray-700" weight="bold" />
-                <span className="text-xs font-semibold text-gray-900">Uso de Precio de Etiqueta</span>
+                <Tag size={16} className="text-nx-ink-2" weight="bold" />
+                <span className="text-xs font-semibold text-nx-ink">Uso de Precio de Etiqueta</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  className={`px-2 py-0.5 rounded-full text-xs font-bold ${
                     isListPriceEnabled
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-gray-200 text-gray-700'
+                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+                      : 'bg-nx-border-strong text-nx-ink-2'
                   }`}
                 >
                   {isListPriceEnabled ? 'Activado por Superadmin' : 'Desactivado'}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 leading-relaxed">
+              <p className="text-xs text-nx-ink-2 leading-relaxed">
                 {isListPriceEnabled
                   ? 'El Superadmin activó el precio de etiqueta para tu negocio. Podés registrar precios de lista de referencia y visualizar descuentos automáticos en el catálogo.'
                   : 'Esta opción solo puede ser activada por el Superadmin si tu negocio maneja precios de etiqueta de referencia.'}
@@ -237,17 +237,17 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
         </div>
 
         {/* Tarjeta 2: Numeración de Comprobantes */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Hash size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Hash size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Numeración de Comprobantes
             </h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                 Prefijo de Comprobante
               </label>
               <input
@@ -257,19 +257,19 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                 value={invoicePrefix}
                 onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
                 placeholder="FAC-"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-gray-900 font-mono text-xs uppercase"
+                className="w-full border border-nx-border-strong rounded-xl px-3 py-2 focus:outline-none focus:ring-1 focus:ring-nx-ink font-mono text-xs uppercase"
               />
-              <p className="text-[11px] text-gray-500 mt-1.5">
+              <p className="text-xs text-nx-ink-2 mt-1.5">
                 Identificador inicial del número correlativo (ej: FAC-, T-, CV-).
               </p>
             </div>
 
-            <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-100 space-y-1.5">
-              <div className="text-[11px] text-gray-500 font-medium">Ejemplo de visualización</div>
-              <div className="font-mono text-xs font-semibold text-gray-900 bg-white px-3 py-1.5 rounded-lg border border-gray-200 inline-block shadow-2xs">
-                Próximo comprobante: <span className="text-gray-900">{effectivePrefix}0012</span>
+            <div className="p-3.5 bg-nx-surface-2 rounded-xl border border-nx-border space-y-1.5">
+              <div className="text-xs text-nx-ink-2 font-medium">Ejemplo de visualización</div>
+              <div className="font-mono text-xs font-semibold text-nx-ink bg-nx-surface px-3 py-1.5 rounded-lg border border-nx-border-strong inline-block shadow-2xs">
+                Próximo comprobante: <span className="text-nx-ink">{effectivePrefix}0012</span>
               </div>
-              <p className="text-[11px] text-gray-400 leading-relaxed">
+              <p className="text-xs text-nx-ink-3 leading-relaxed">
                 Cambiar el prefijo no altera los comprobantes ya emitidos.
               </p>
             </div>
@@ -277,15 +277,15 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
         </div>
 
         {/* Tarjeta 3: Configuración de IVA / Impuestos */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-nx-border">
             <div className="flex items-center gap-2">
-              <Receipt size={20} className="text-gray-700" />
+              <Receipt size={20} className="text-nx-ink-2" />
               <div>
-                <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                   Configuración de Impuesto (IVA)
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Control de cálculo y aplicación de impuesto al valor agregado en ventas.
                 </p>
               </div>
@@ -299,14 +299,14 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                 onChange={(e) => setTaxEnabled(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+              <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
             </label>
           </div>
 
           {taxEnabled && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre del impuesto
                 </label>
                 <input
@@ -315,12 +315,12 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                   value={taxName}
                   onChange={(e) => setTaxName(e.target.value)}
                   placeholder="IVA"
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Tasa de impuesto (%)
                 </label>
                 <div className="relative">
@@ -332,9 +332,9 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                     disabled={isReadOnly}
                     value={taxRate}
                     onChange={(e) => setTaxRate(e.target.value)}
-                    className="w-full text-xs py-2 px-3 pr-8 border border-gray-200 rounded-xl font-mono"
+                    className="w-full text-xs py-2 px-3 pr-8 border border-nx-border-strong rounded-xl font-mono"
                   />
-                  <span className="absolute right-3 top-2 text-xs text-gray-400 font-medium">%</span>
+                  <span className="absolute right-3 top-2 text-xs text-nx-ink-3 font-medium">%</span>
                 </div>
               </div>
 
@@ -345,9 +345,9 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
                     disabled={isReadOnly}
                     checked={taxIncluded}
                     onChange={(e) => setTaxIncluded(e.target.checked)}
-                    className="rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink"
                   />
-                  <span className="text-xs text-gray-700 font-medium">
+                  <span className="text-xs text-nx-ink-2 font-medium">
                     Impuesto ya incluido en precio
                   </span>
                 </label>
@@ -358,20 +358,20 @@ export const InvoiceSettingsTab: React.FC<InvoiceSettingsTabProps> = ({
 
         {/* Tarjeta 4: Personalización del Ticket */}
         {onNavigateToReceiptDesign && (
-          <div className="p-5 bg-white rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-gray-50 rounded-xl border border-gray-100">
+          <div className="p-5 bg-nx-surface rounded-2xl border border-nx-border shadow-sm space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-nx-surface-2 rounded-xl border border-nx-border">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-gray-900">
+                <p className="text-xs font-semibold text-nx-ink">
                   Encabezado, pie de página y datos del comprobante
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Personalizá el logotipo, eslogan, redes sociales y visibilidad de datos para los comprobantes.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onNavigateToReceiptDesign}
-                className="px-4 py-2 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 transition-colors flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
+                className="px-4 py-2 bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs font-medium text-nx-ink transition-colors flex items-center gap-1.5 shrink-0 shadow-2xs cursor-pointer"
               >
                 <span>Ir a Diseño del ticket</span>
                 <ArrowRight size={14} />

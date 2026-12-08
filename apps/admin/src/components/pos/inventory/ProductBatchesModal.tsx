@@ -140,20 +140,20 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
         aria-modal="true"
         aria-labelledby="product-batches-title"
       >
-        <div className="bg-white w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[92dvh]">
+        <div className="bg-nx-surface w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-nx-border overflow-hidden flex flex-col max-h-[92dvh]">
           {/* Header */}
-          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
+          <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between bg-nx-surface-2/70 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                 <Package size={20} weight="duotone" />
               </div>
               <div className="min-w-0">
-                <h2 id="product-batches-title" className="text-sm sm:text-base font-bold text-gray-900 truncate">
+                <h2 id="product-batches-title" className="text-sm sm:text-base font-bold text-nx-ink truncate">
                   Lotes y vencimientos
                 </h2>
-                <p className="text-xs text-gray-600 truncate">
+                <p className="text-xs text-nx-ink-2 truncate">
                   {product.name} · Existencia total:{' '}
-                  <span className="font-semibold text-gray-900">
+                  <span className="font-semibold text-nx-ink">
                     {formatQuantity(product.stock ?? 0, unit)}
                   </span>
                 </p>
@@ -164,7 +164,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                 type="button"
                 onClick={loadBatches}
                 disabled={isLoading}
-                className="w-11 h-11 flex items-center justify-center text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors"
+                className="w-11 h-11 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-xl transition-colors"
                 title="Recargar lotes"
                 aria-label="Recargar lotes"
               >
@@ -173,7 +173,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-11 h-11 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl transition-colors"
+                className="w-11 h-11 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-xl transition-colors"
                 aria-label="Cerrar lotes"
               >
                 <X size={20} weight="bold" />
@@ -184,9 +184,9 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
           {/* Body */}
           <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
             {errorMsg && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-start justify-between gap-2 text-xs text-red-800">
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl flex items-start justify-between gap-2 text-xs text-red-800 dark:text-red-200">
                 <div className="flex items-start gap-2">
-                  <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+                  <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
                 <button
@@ -200,9 +200,9 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
             )}
 
             {stockBalance && stockBalance.difference !== 0 && (
-              <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+              <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-200">
                 <div className="flex items-start gap-2.5 min-w-0">
-                  <WarningCircle size={18} weight="fill" className="shrink-0 text-amber-600 mt-0.5" />
+                  <WarningCircle size={18} weight="fill" className="shrink-0 text-amber-600 dark:text-amber-300 mt-0.5" />
                   <p className="font-semibold">
                     El stock del producto ({stockBalance.productStock}) no coincide con sus lotes ({stockBalance.batchesSum}). Diferencia: {stockBalance.difference}.
                   </p>
@@ -220,15 +220,15 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
             )}
 
             {batchesWithoutDateCount > 0 && canManageCatalog && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-900">
-                <Clock size={18} className="shrink-0 text-amber-700 mt-0.5" />
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <Clock size={18} className="shrink-0 text-amber-700 dark:text-amber-300 mt-0.5" />
                 <div>
                   <p className="font-semibold">
                     {batchesWithoutDateCount === 1
                       ? 'Hay 1 lote sin fecha de vencimiento'
                       : `Hay ${batchesWithoutDateCount} lotes sin fecha de vencimiento`}
                   </p>
-                  <p className="text-amber-800 mt-0.5">
+                  <p className="text-amber-800 dark:text-amber-200 mt-0.5">
                     Completá la fecha en cada lote para recibir alertas y priorizar la rotación FEFO al vender.
                   </p>
                 </div>
@@ -236,8 +236,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
             )}
 
             {canManageCatalog && (
-              <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl flex items-start gap-2 text-xs text-blue-900">
-                <Info size={16} className="shrink-0 text-blue-700 mt-0.5" />
+              <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 rounded-xl flex items-start gap-2 text-xs text-blue-900 dark:text-blue-200">
+                <Info size={16} className="shrink-0 text-blue-700 dark:text-blue-300 mt-0.5" />
                 <span>
                   Desde acá podés editar código o vencimiento de cada lote y dar de baja lotes vencidos. Para ingresar un lote nuevo por compra, andá a{' '}
                   <Link
@@ -254,16 +254,16 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
 
             {canManageCatalog && activeBatches.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-semibold text-emerald-900 block">
+                    <span className="font-semibold text-emerald-900 dark:text-emerald-200 block">
                       Inversión en lotes vigentes
                     </span>
-                    <span className="text-emerald-700">
+                    <span className="text-emerald-700 dark:text-emerald-300">
                       {formatQuantity(batchSummary.sellableUnits, unit)} vendibles
                     </span>
                   </div>
-                  <span className="font-mono font-bold text-sm text-emerald-900 whitespace-nowrap">
+                  <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-200 whitespace-nowrap">
                     {formatCurrency(batchSummary.sellableInvestment, currency)}
                   </span>
                 </div>
@@ -271,21 +271,21 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                 <div
                   className={`p-3.5 rounded-xl border flex items-center justify-between gap-2 ${
                     batchSummary.expiredUnits > 0
-                      ? 'bg-red-50/80 border-red-200'
-                      : 'bg-gray-50 border-gray-200'
+                      ? 'bg-red-50/80 dark:bg-red-950/40 border-red-200 dark:border-red-800/60'
+                      : 'bg-nx-surface-2 border-nx-border-strong'
                   }`}
                 >
                   <div>
                     <span
                       className={`font-semibold block ${
-                        batchSummary.expiredUnits > 0 ? 'text-red-900' : 'text-gray-700'
+                        batchSummary.expiredUnits > 0 ? 'text-red-900 dark:text-red-200' : 'text-nx-ink-2'
                       }`}
                     >
                       Pérdida en lotes vencidos en stock
                     </span>
                     <span
                       className={
-                        batchSummary.expiredUnits > 0 ? 'text-red-700' : 'text-gray-500'
+                        batchSummary.expiredUnits > 0 ? 'text-red-700 dark:text-red-300' : 'text-nx-ink-2'
                       }
                     >
                       {formatQuantity(batchSummary.expiredUnits, unit)} sin vender
@@ -293,7 +293,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                   </div>
                   <span
                     className={`font-mono font-bold text-sm whitespace-nowrap ${
-                      batchSummary.expiredUnits > 0 ? 'text-red-700' : 'text-gray-700'
+                      batchSummary.expiredUnits > 0 ? 'text-red-700 dark:text-red-300' : 'text-nx-ink-2'
                     }`}
                   >
                     {formatCurrency(batchSummary.expiredInvestment, currency)}
@@ -305,13 +305,13 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
             {isLoading ? (
               <div className="py-10 text-center space-y-2">
                 <div className="w-7 h-7 border-3 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-xs text-gray-600">Cargando lotes...</p>
+                <p className="text-xs text-nx-ink-2">Cargando lotes...</p>
               </div>
             ) : orderedBatches.length === 0 ? (
-              <div className="py-10 text-center space-y-2 border border-dashed border-gray-200 rounded-xl">
-                <Package size={32} className="text-gray-400 mx-auto" />
-                <p className="text-sm font-semibold text-gray-800">Sin lotes registrados</p>
-                <p className="text-xs text-gray-600 max-w-sm mx-auto">
+              <div className="py-10 text-center space-y-2 border border-dashed border-nx-border-strong rounded-xl">
+                <Package size={32} className="text-nx-ink-3 mx-auto" />
+                <p className="text-sm font-semibold text-nx-ink">Sin lotes registrados</p>
+                <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
                   Los lotes se generan al crear el producto con existencia inicial, al activar control de lotes con inventario existente o al ingresar mercadería.
                 </p>
               </div>
@@ -328,25 +328,25 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                         key={b.id}
                         className={`p-3.5 rounded-xl border space-y-2.5 ${
                           b.quantity <= 0
-                            ? 'bg-gray-50/70 border-gray-200 opacity-75'
-                            : 'bg-white border-gray-200 shadow-2xs'
+                            ? 'bg-nx-surface-2/70 border-nx-border-strong opacity-75'
+                            : 'bg-nx-surface border-nx-border-strong shadow-2xs'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono font-bold text-xs text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
+                              <span className="font-mono font-bold text-xs text-nx-ink bg-nx-surface-2 px-2 py-0.5 rounded">
                                 {b.batchNumber}
                               </span>
                               {b.batchNumber === 'INICIAL' && (
-                                <span className="text-xs font-semibold text-purple-800 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                <span className="text-xs font-semibold text-purple-800 dark:text-purple-200 bg-purple-50 dark:bg-purple-950/40 px-1.5 py-0.5 rounded border border-purple-200 dark:border-purple-800/60">
                                   Inicial
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-600 mt-1">
+                            <p className="text-xs text-nx-ink-2 mt-1">
                               Vence:{' '}
-                              <span className="font-medium text-gray-900">
+                              <span className="font-medium text-nx-ink">
                                 {effectiveExpiry ? formatCalendarDate(effectiveExpiry) : 'Sin fecha'}
                               </span>
                             </p>
@@ -357,15 +357,15 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100">
+                        <div className="flex items-center justify-between text-xs pt-2 border-t border-nx-border">
                           <div>
-                            <span className="text-gray-600">Existencia: </span>
-                            <span className="font-bold text-gray-900 tabular-nums">
+                            <span className="text-nx-ink-2">Existencia: </span>
+                            <span className="font-bold text-nx-ink tabular-nums">
                               {formatQuantity(b.quantity, unit)}
                             </span>
                           </div>
                           {canManageCatalog && (
-                            <span className="text-gray-700 tabular-nums whitespace-nowrap">
+                            <span className="text-nx-ink-2 tabular-nums whitespace-nowrap">
                               Inversión: {formatCurrency(round2(Number(b.quantity || 0) * Number(b.cost ?? product.cost ?? 0)), currency)}
                             </span>
                           )}
@@ -378,8 +378,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                               onClick={() => handleOpenEdit(b)}
                               className={`flex-1 min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
                                 !effectiveExpiry
-                                  ? 'bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300'
-                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800/60'
+                                  : 'bg-nx-surface-2 hover:bg-nx-border text-nx-ink'
                               }`}
                             >
                               <PencilSimple size={15} weight="bold" />
@@ -389,7 +389,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onWriteOffBatch(product, b)}
-                                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 inline-flex items-center justify-center gap-1.5"
+                                className="min-h-[44px] px-3 rounded-xl text-xs font-semibold bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 inline-flex items-center justify-center gap-1.5"
                               >
                                 <Trash size={15} weight="bold" />
                                 <span>Dar de baja</span>
@@ -403,9 +403,9 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                 </div>
 
                 {/* Desktop Table (>= sm) */}
-                <div className="hidden sm:block bg-white rounded-xl border border-gray-200 overflow-x-auto">
-                  <table className="w-full text-left text-xs text-gray-700">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-700 font-semibold">
+                <div className="hidden sm:block bg-nx-surface rounded-xl border border-nx-border-strong overflow-x-auto">
+                  <table className="w-full text-left text-xs text-nx-ink-2">
+                    <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                       <tr>
                         <th className="py-3 px-3.5">Lote</th>
                         <th className="py-3 px-3.5">Vencimiento</th>
@@ -416,7 +416,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                         {canManageCatalog && <th className="py-3 px-3.5 text-right">Acciones</th>}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {orderedBatches.map((b) => {
                         const effectiveExpiry = b.expiryDateYmd ?? b.expiryDate;
                         const meta = getBatchStatusMeta(b.status, effectiveExpiry);
@@ -424,17 +424,17 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                         return (
                           <tr
                             key={b.id}
-                            className={`hover:bg-gray-50/70 transition-colors ${
+                            className={`hover:bg-nx-surface-2/70 transition-colors ${
                               b.quantity <= 0 ? 'opacity-65' : ''
                             }`}
                           >
                             <td className="py-2.5 px-3.5">
                               <div className="flex items-center gap-1.5">
-                                <span className="font-mono font-semibold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">
+                                <span className="font-mono font-semibold text-nx-ink bg-nx-surface-2 px-2 py-0.5 rounded">
                                   {b.batchNumber}
                                 </span>
                                 {b.batchNumber === 'INICIAL' && (
-                                  <span className="text-xs font-semibold text-purple-800 bg-purple-50 px-1.5 py-0.5 rounded border border-purple-200">
+                                  <span className="text-xs font-semibold text-purple-800 dark:text-purple-200 bg-purple-50 dark:bg-purple-950/40 px-1.5 py-0.5 rounded border border-purple-200 dark:border-purple-800/60">
                                     Inicial
                                   </span>
                                 )}
@@ -442,11 +442,11 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                             </td>
                             <td className="py-2.5 px-3.5 whitespace-nowrap">
                               {effectiveExpiry ? (
-                                <span className="tabular-nums text-gray-900">
+                                <span className="tabular-nums text-nx-ink">
                                   {formatCalendarDate(effectiveExpiry)}
                                 </span>
                               ) : (
-                                <span className="text-xs font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                <span className="text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800/60">
                                   Sin fecha
                                 </span>
                               )}
@@ -457,16 +457,16 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                                 {meta.label}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3.5 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                            <td className="py-2.5 px-3.5 text-right font-semibold text-nx-ink tabular-nums whitespace-nowrap">
                               {formatQuantity(b.quantity, unit)}
                             </td>
                             {canManageCatalog && (
-                              <td className="py-2.5 px-3.5 text-right text-gray-700 tabular-nums whitespace-nowrap">
+                              <td className="py-2.5 px-3.5 text-right text-nx-ink-2 tabular-nums whitespace-nowrap">
                                 {b.cost != null ? formatCurrency(b.cost, currency) : '—'}
                               </td>
                             )}
                             {canManageCatalog && (
-                              <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums whitespace-nowrap text-gray-900">
+                              <td className="py-2.5 px-3.5 text-right font-semibold font-mono tabular-nums whitespace-nowrap text-nx-ink">
                                 {formatCurrency(
                                   round2(Number(b.quantity || 0) * Number(b.cost ?? product.cost ?? 0)),
                                   currency,
@@ -481,8 +481,8 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                                     onClick={() => handleOpenEdit(b)}
                                     className={`min-h-[36px] px-2.5 rounded-lg font-semibold inline-flex items-center gap-1 transition-colors ${
                                       !effectiveExpiry
-                                        ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
-                                        : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                                        ? 'bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200'
+                                        : 'bg-nx-surface-2 hover:bg-nx-border text-nx-ink'
                                     }`}
                                     title={!effectiveExpiry ? 'Completar fecha de vencimiento' : 'Editar lote'}
                                   >
@@ -493,7 +493,7 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => onWriteOffBatch(product, b)}
-                                      className="min-h-[36px] px-2.5 rounded-lg font-semibold bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 inline-flex items-center gap-1 transition-colors"
+                                      className="min-h-[36px] px-2.5 rounded-lg font-semibold bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 inline-flex items-center gap-1 transition-colors"
                                       title="Dar de baja lote vencido"
                                     >
                                       <Trash size={14} weight="bold" />
@@ -514,11 +514,11 @@ export const ProductBatchesModal: React.FC<ProductBatchesModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="px-4 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex justify-end shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 border-t border-nx-border bg-nx-surface-2 flex justify-end shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-5 text-xs font-semibold text-gray-800 bg-white border border-gray-200 hover:bg-gray-100 rounded-xl transition-colors"
+              className="min-h-[44px] px-5 text-xs font-semibold text-nx-ink bg-nx-surface border border-nx-border-strong hover:bg-nx-surface-2 rounded-xl transition-colors"
             >
               Cerrar
             </button>

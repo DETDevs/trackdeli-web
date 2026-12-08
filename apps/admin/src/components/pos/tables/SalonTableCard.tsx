@@ -52,22 +52,22 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
     const billRequestedAt = table.billRequestedAt || order?.billRequestedAt || null;
 
     const cardSurfaceClass = isBillRequested
-      ? 'border-indigo-300 bg-indigo-50/75 hover:border-indigo-400 hover:bg-indigo-50'
+      ? 'border-indigo-300 dark:border-indigo-800/60 bg-indigo-50/75 dark:bg-indigo-950/40 hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60'
       : isOccupied
-      ? 'border-amber-300 bg-amber-50/50 hover:border-amber-400 hover:bg-amber-50/80'
-      : 'border-gray-200 bg-white hover:border-emerald-400 hover:bg-emerald-50/30';
+      ? 'border-amber-300 dark:border-amber-800/60 bg-amber-50/50 dark:bg-amber-950/40 hover:border-amber-400 hover:bg-amber-50/80 dark:hover:bg-amber-950/60'
+      : 'border-nx-border-strong bg-nx-surface hover:border-emerald-400 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/60';
 
     const iconSurfaceClass = isBillRequested
-      ? 'bg-indigo-100 border-indigo-300 text-indigo-900'
+      ? 'bg-indigo-100 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200'
       : isOccupied
-      ? 'bg-amber-100 border-amber-300 text-amber-900'
-      : 'bg-gray-100 border-gray-200 text-gray-800';
+      ? 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+      : 'bg-nx-surface-2 border-nx-border-strong text-nx-ink';
 
     const statusBadgeClass = isBillRequested
-      ? 'bg-indigo-100 text-indigo-900 border-indigo-300'
+      ? 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-800/60'
       : isOccupied
-      ? 'bg-amber-100 text-amber-900 border-amber-300'
-      : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800/60'
+      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
 
     return (
       <button
@@ -90,15 +90,15 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
             </span>
 
             <div className="min-w-0 flex-1">
-              <h3 className="text-base font-bold text-[#0F0F0F] truncate leading-snug">
+              <h3 className="text-base font-bold text-nx-ink truncate leading-snug">
                 {formatTableTitle(table.number)}
               </h3>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-gray-600 mt-0.5">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-nx-ink-2 mt-0.5">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                  <Users size={14} weight="bold" className="shrink-0 text-gray-500" />
+                  <Users size={14} weight="bold" className="shrink-0 text-nx-ink-2" />
                   {table.capacity} {table.capacity === 1 ? 'persona' : 'personas'}
                 </span>
-                <span className="text-gray-300" aria-hidden="true">
+                <span className="text-nx-ink-3" aria-hidden="true">
                   ·
                 </span>
                 <span className="whitespace-nowrap">{shapeLabel}</span>
@@ -118,16 +118,16 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
         <div
           className={`pt-3 border-t w-full ${
             isBillRequested
-              ? 'border-indigo-200/80'
+              ? 'border-indigo-200/80 dark:border-indigo-800/60'
               : isOccupied
-              ? 'border-amber-200/80'
-              : 'border-gray-100'
+              ? 'border-amber-200/80 dark:border-amber-800/60'
+              : 'border-nx-border'
           }`}
         >
           {isOccupied && order ? (
             <div className="space-y-1.5">
               {isBillRequested && (
-                <div className="text-xs font-semibold text-indigo-800 flex items-center gap-1.5">
+                <div className="text-xs font-semibold text-indigo-800 dark:text-indigo-200 flex items-center gap-1.5">
                   <Receipt size={14} weight="bold" className="shrink-0" />
                   <span className="truncate">
                     Cuenta pedida{billRequestedAt ? ` · ${formatElapsed(billRequestedAt, nowMs)}` : ''}
@@ -135,21 +135,21 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2 text-xs text-gray-700">
+              <div className="flex items-center justify-between gap-2 text-xs text-nx-ink-2">
                 <span
                   className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap ${
-                    isBillRequested ? 'text-indigo-900' : 'text-amber-900'
+                    isBillRequested ? 'text-indigo-900 dark:text-indigo-200' : 'text-amber-900 dark:text-amber-200'
                   }`}
                 >
                   <Receipt
                     size={15}
-                    className={`shrink-0 ${isBillRequested ? 'text-indigo-700' : 'text-amber-700'}`}
+                    className={`shrink-0 ${isBillRequested ? 'text-indigo-700 dark:text-indigo-300' : 'text-amber-700 dark:text-amber-300'}`}
                   />
                   {order.itemsCount} {order.itemsCount === 1 ? 'ítem' : 'ítems'}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${
-                    isBillRequested ? 'text-indigo-800' : 'text-amber-800'
+                    isBillRequested ? 'text-indigo-800 dark:text-indigo-200' : 'text-amber-800 dark:text-amber-200'
                   }`}
                 >
                   <Clock size={14} className="shrink-0" />
@@ -160,18 +160,18 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
               <div className="flex items-baseline justify-between gap-2 pt-0.5">
                 <div className="min-w-0 flex-1 space-y-0.5">
                   {waiterName && (
-                    <p className="text-xs text-gray-700 truncate flex items-center gap-1">
-                      <UserIcon size={13} className="shrink-0 text-gray-500" />
+                    <p className="text-xs text-nx-ink-2 truncate flex items-center gap-1">
+                      <UserIcon size={13} className="shrink-0 text-nx-ink-2" />
                       <span className="truncate">{waiterName}</span>
                     </p>
                   )}
                   {customerName && (
-                    <p className="text-xs text-gray-500 truncate">{customerName}</p>
+                    <p className="text-xs text-nx-ink-2 truncate">{customerName}</p>
                   )}
                   {!waiterName && !customerName && (
                     <p
                       className={`text-xs font-medium ${
-                        isBillRequested ? 'text-indigo-800' : 'text-amber-800'
+                        isBillRequested ? 'text-indigo-800 dark:text-indigo-200' : 'text-amber-800 dark:text-amber-200'
                       }`}
                     >
                       {isBillRequested ? 'Lista para cobrar' : 'Ver mesa'}
@@ -179,13 +179,13 @@ export const SalonTableCard: React.FC<SalonTableCardProps> = React.memo(
                   )}
                 </div>
 
-                <span className="text-lg font-bold text-[#0F0F0F] tabular-nums shrink-0 whitespace-nowrap">
+                <span className="text-lg font-bold text-nx-ink tabular-nums shrink-0 whitespace-nowrap">
                   {formatCurrency(order.total, currency)}
                 </span>
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 text-sm font-semibold text-emerald-700">
+            <div className="flex items-center justify-between gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               <span>{isOpening ? 'Abriendo mesa...' : 'Abrir mesa'}</span>
               {isOpening ? (
                 <span className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin shrink-0" />

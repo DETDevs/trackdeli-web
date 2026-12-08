@@ -272,25 +272,25 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
       aria-modal="true"
       aria-labelledby="stock-adjustment-title"
     >
-      <div className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[94dvh]">
+      <div className="bg-nx-surface w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-nx-border overflow-hidden flex flex-col max-h-[94dvh]">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between bg-nx-surface-2/70 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
               <Package size={20} weight="duotone" />
             </div>
             <div className="min-w-0">
-              <h2 id="stock-adjustment-title" className="text-sm sm:text-base font-bold text-gray-900">
+              <h2 id="stock-adjustment-title" className="text-sm sm:text-base font-bold text-nx-ink">
                 Ajustar existencia
               </h2>
-              <p className="text-xs text-gray-600 truncate">{product.name}</p>
+              <p className="text-xs text-nx-ink-2 truncate">{product.name}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors shrink-0"
+            className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors shrink-0"
             aria-label="Cerrar modal"
           >
             <X size={20} weight="bold" />
@@ -300,25 +300,25 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-              <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2 text-xs text-red-800 dark:text-red-200">
+              <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Resumen Actual -> Nuevo */}
-          <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between gap-2 text-xs">
+          <div className="p-3.5 bg-nx-surface-2 rounded-xl border border-nx-border-strong flex items-center justify-between gap-2 text-xs">
             <div>
-              <span className="text-gray-600 block">Existencia actual</span>
-              <span className="text-sm font-bold text-gray-900 tabular-nums">
+              <span className="text-nx-ink-2 block">Existencia actual</span>
+              <span className="text-sm font-bold text-nx-ink tabular-nums">
                 {formatQuantity(currentStock, unit)}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-gray-600 block">Stock resultante</span>
+              <span className="text-nx-ink-2 block">Stock resultante</span>
               <span
                 className={`text-sm font-bold tabular-nums ${
-                  resultingStock < 0 ? 'text-red-700' : 'text-purple-700'
+                  resultingStock < 0 ? 'text-red-700 dark:text-red-300' : 'text-purple-700 dark:text-purple-300'
                 }`}
               >
                 {formatQuantity(resultingStock, unit)}
@@ -328,7 +328,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
           {/* Tipo de ajuste */}
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink mb-1.5">
               Tipo de ajuste
             </label>
             <select
@@ -345,7 +345,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                   setDeltaSign(-1);
                 }
               }}
-              className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs font-medium text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:border-purple-600"
+              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink bg-nx-surface-2 focus:bg-nx-surface focus:outline-none focus:border-purple-600"
             >
               {ADJUSTMENT_TYPES.map((opt) => (
                 <option key={opt.type} value={opt.type}>
@@ -354,17 +354,17 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               ))}
             </select>
             {currentTypeMeta && (
-              <p className="text-xs text-gray-600 mt-1">{currentTypeMeta.hint}</p>
+              <p className="text-xs text-nx-ink-2 mt-1">{currentTypeMeta.hint}</p>
             )}
           </div>
 
           {/* Entrada / Salida + Cantidad */}
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink mb-1.5">
               Cantidad a ajustar ({unit})
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
-              <div className="grid grid-cols-2 rounded-xl border border-gray-200 overflow-hidden bg-white shrink-0">
+              <div className="grid grid-cols-2 rounded-xl border border-nx-border-strong overflow-hidden bg-nx-surface shrink-0">
                 <button
                   type="button"
                   disabled={adjustmentType === 'EXPIRED'}
@@ -372,7 +372,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                   className={`min-h-[44px] px-3.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40 ${
                     deltaSign === 1
                       ? 'bg-emerald-600 text-white'
-                      : 'text-gray-700 hover:bg-gray-50'
+                      : 'text-nx-ink-2 hover:bg-nx-surface-2'
                   }`}
                 >
                   <Plus size={15} weight="bold" />
@@ -384,7 +384,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                   className={`min-h-[44px] px-3.5 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                     deltaSign === -1
                       ? 'bg-red-600 text-white'
-                      : 'text-gray-700 hover:bg-gray-50'
+                      : 'text-nx-ink-2 hover:bg-nx-surface-2'
                   }`}
                 >
                   <Minus size={15} weight="bold" />
@@ -406,7 +406,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                   }
                 }}
                 placeholder={isUnd ? 'Ej. 5' : '0.000'}
-                className="flex-1 min-h-[44px] px-3 rounded-xl border border-gray-200 text-sm font-mono font-bold text-gray-900 focus:outline-none focus:border-purple-600"
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-sm font-mono font-bold text-nx-ink focus:outline-none focus:border-purple-600"
                 required
               />
             </div>
@@ -414,22 +414,22 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
           {/* Selector de lote si el producto controla lotes */}
           {isTracked && (
-            <div className="p-3.5 bg-purple-50/50 border border-purple-200/80 rounded-xl space-y-2">
+            <div className="p-3.5 bg-purple-50/50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 rounded-xl space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-purple-950 flex items-center gap-1.5">
-                  <Tag size={14} weight="bold" className="text-purple-700" />
+                <label className="text-xs font-semibold text-purple-950 dark:text-purple-200 flex items-center gap-1.5">
+                  <Tag size={14} weight="bold" className="text-purple-700 dark:text-purple-300" />
                   <span>
                     Lote {adjustmentType === 'EXPIRED' ? '(obligatorio *)' : '(opcional)'}
                   </span>
                 </label>
-                {isLoadingBatches && <span className="text-xs text-purple-700">Cargando...</span>}
+                {isLoadingBatches && <span className="text-xs text-purple-700 dark:text-purple-300">Cargando...</span>}
               </div>
 
               <select
                 value={batchId}
                 onChange={(e) => setBatchId(e.target.value)}
                 required={adjustmentType === 'EXPIRED'}
-                className="w-full h-11 px-3 rounded-xl border border-purple-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600"
+                className="w-full h-11 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
               >
                 <option value="">
                   {adjustmentType === 'EXPIRED'
@@ -449,7 +449,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               </select>
 
               {!batchId && deltaSign > 0 && (
-                <p className="text-xs text-purple-900">
+                <p className="text-xs text-purple-900 dark:text-purple-200">
                   La entrada se registrará en el lote <strong>AJUSTE</strong> (sin fecha). Luego podés editar su código y vencimiento en Lotes.
                 </p>
               )}
@@ -458,22 +458,22 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
 
           {/* Motivo obligatorio */}
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1.5">
-              Motivo del ajuste <span className="text-red-600">*</span>
+            <label className="block text-xs font-semibold text-nx-ink mb-1.5">
+              Motivo del ajuste <span className="text-red-600 dark:text-red-300">*</span>
             </label>
             <textarea
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ej. Conteo físico, producto vencido, daño en almacenamiento..."
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:border-purple-600 resize-none"
+              className="w-full px-3 py-2.5 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface-2 focus:bg-nx-surface focus:outline-none focus:border-purple-600 resize-none"
               required
             />
           </div>
 
           {/* Notas opcionales */}
           <div>
-            <label className="block text-xs font-semibold text-gray-800 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink mb-1.5">
               Notas adicionales (opcional)
             </label>
             <input
@@ -481,27 +481,27 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Referencia, observación o respaldo..."
-              className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-gray-50 focus:bg-white focus:outline-none focus:border-purple-600"
+              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface-2 focus:bg-nx-surface focus:outline-none focus:border-purple-600"
             />
           </div>
 
           {/* Aprobación para CAJERO */}
           {needsApproval && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-3 text-xs text-amber-900">
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl space-y-3 text-xs text-amber-900 dark:text-amber-200">
               <div className="flex items-start gap-2">
-                <ShieldCheck size={18} className="text-amber-700 shrink-0 mt-0.5" />
+                <ShieldCheck size={18} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-amber-950">Autorización de encargado requerida</p>
-                  <p className="text-amber-800 mt-0.5">
+                  <p className="font-bold text-amber-950 dark:text-amber-200">Autorización de encargado requerida</p>
+                  <p className="text-amber-800 dark:text-amber-200 mt-0.5">
                     La política del negocio requiere aprobación de un Encargado o Administrador para aplicar este ajuste.
                   </p>
                 </div>
               </div>
 
               {showApprovalStep && (
-                <div className="pt-2 border-t border-amber-200/80 space-y-2.5">
+                <div className="pt-2 border-t border-amber-200/80 dark:border-amber-800/60 space-y-2.5">
                   <div>
-                    <label className="block text-xs font-semibold text-amber-950 mb-1">
+                    <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1">
                       Correo del encargado *
                     </label>
                     <input
@@ -509,12 +509,12 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       value={approverEmail}
                       onChange={(e) => setApproverEmail(e.target.value)}
                       placeholder="encargado@negocio.com"
-                      className="w-full h-11 px-3 rounded-xl border border-amber-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-amber-600"
+                      className="w-full h-11 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-amber-600"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-amber-950 mb-1">
+                    <label className="block text-xs font-semibold text-amber-950 dark:text-amber-200 mb-1">
                       Contraseña del encargado *
                     </label>
                     <input
@@ -522,7 +522,7 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
                       value={approverPassword}
                       onChange={(e) => setApproverPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full h-11 px-3 rounded-xl border border-amber-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-amber-600"
+                      className="w-full h-11 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-amber-600"
                       required
                     />
                   </div>
@@ -532,12 +532,12 @@ export const StockAdjustmentModal: React.FC<StockAdjustmentModalProps> = ({
           )}
 
           {/* Footer actions */}
-          <div className="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
+          <div className="pt-3 border-t border-nx-border flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
             >
               Cancelar
             </button>

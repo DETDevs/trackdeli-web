@@ -166,30 +166,30 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
       }}
     >
       <div
-        className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col max-h-[92dvh]"
+        className="bg-nx-surface w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-2xl border border-nx-border overflow-hidden flex flex-col max-h-[92dvh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/70 shrink-0">
+        <div className="px-4 sm:px-5 py-4 border-b border-nx-border flex items-center justify-between bg-nx-surface-2/70 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 flex items-center justify-center shrink-0">
               <Package size={18} weight="duotone" />
             </div>
             <div className="min-w-0">
               <h3
                 id="regularize-batches-title"
-                className="text-sm font-bold text-gray-900 truncate"
+                className="text-sm font-bold text-nx-ink truncate"
               >
                 Regularizar lotes
               </h3>
-              <p className="text-xs text-gray-600 truncate">{productName}</p>
+              <p className="text-xs text-nx-ink-2 truncate">{productName}</p>
             </div>
           </div>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="w-10 h-10 flex items-center justify-center text-gray-500 hover:text-gray-800 hover:bg-gray-100 rounded-xl cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-xl cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={18} weight="bold" />
@@ -199,14 +199,14 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
         {/* Body */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs flex-1">
           {isLoading ? (
-            <div className="py-10 text-center text-xs text-gray-500 flex items-center justify-center gap-2">
-              <ArrowsClockwise size={16} className="animate-spin text-purple-600" />
+            <div className="py-10 text-center text-xs text-nx-ink-2 flex items-center justify-center gap-2">
+              <ArrowsClockwise size={16} className="animate-spin text-purple-600 dark:text-purple-300" />
               <span>Consultando balance de lotes...</span>
             </div>
           ) : loadError ? (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start justify-between gap-2">
+            <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 flex items-start justify-between gap-2">
               <div className="flex items-start gap-2">
-                <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+                <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
                 <span>{loadError}</span>
               </div>
               <button
@@ -218,11 +218,11 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
               </button>
             </div>
           ) : !stockBalance ? null : isBalanced ? (
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2.5">
-              <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 flex items-start gap-2.5">
+              <CheckCircle size={18} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="font-semibold">El stock ya coincide con los lotes</p>
-                <p className="text-emerald-800">
+                <p className="text-emerald-800 dark:text-emerald-200">
                   Stock del producto: <strong>{formatQuantity(stockBalance.productStock, unit)}</strong> · Suma de lotes:{' '}
                   <strong>{formatQuantity(stockBalance.batchesSum, unit)}</strong>.
                 </p>
@@ -231,11 +231,11 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
           ) : (
             <form id="regularize-batches-form" onSubmit={handleSubmit} className="space-y-4">
               {/* Estado actual (números del API) */}
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5 text-amber-950">
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-1.5 text-amber-950 dark:text-amber-200">
                 <p className="font-semibold">
                   El stock del producto ({stockBalance.productStock}) no coincide con sus lotes ({stockBalance.batchesSum}). Diferencia: {stockBalance.difference}.
                 </p>
-                <p className="text-amber-800">
+                <p className="text-amber-800 dark:text-amber-200">
                   {isPositive
                     ? 'Hay existencia en el producto que todavía no está asignada a ningún lote.'
                     : 'La suma de los lotes supera la existencia registrada en el producto.'}
@@ -243,23 +243,23 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
               </div>
 
               {submitError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-start gap-2">
-                  <WarningCircle size={16} className="shrink-0 text-red-600 mt-0.5" />
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 flex items-start gap-2">
+                  <WarningCircle size={16} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
                   <span>{submitError}</span>
                 </div>
               )}
 
               {/* Opciones según signo de la diferencia */}
               <div className="space-y-2">
-                <p className="font-semibold text-gray-800">Elegí cómo regularizar</p>
+                <p className="font-semibold text-nx-ink">Elegí cómo regularizar</p>
 
                 {isPositive && (
                   <>
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         mode === 'CREATE_BATCH'
-                          ? 'border-purple-600 bg-purple-50/40'
-                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                          ? 'border-purple-600 bg-purple-50/40 dark:bg-purple-950/40'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -270,13 +270,13 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                           setMode('CREATE_BATCH');
                           setSubmitError(null);
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Crear lote con la diferencia
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           Crea un lote nuevo por {formatQuantity(stockBalance.difference, unit)} para respaldar el stock actual del producto.
                         </span>
                       </div>
@@ -285,10 +285,10 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border transition-colors ${
                         batches.length === 0
-                          ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
+                          ? 'border-nx-border-strong bg-nx-surface-2 opacity-50 cursor-not-allowed'
                           : mode === 'ASSIGN_TO_BATCH'
-                          ? 'border-purple-600 bg-purple-50/40 cursor-pointer'
-                          : 'border-gray-200 bg-white hover:bg-gray-50 cursor-pointer'
+                          ? 'border-purple-600 bg-purple-50/40 dark:bg-purple-950/40 cursor-pointer'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 cursor-pointer'
                       }`}
                     >
                       <input
@@ -301,13 +301,13 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                           if (!selectedBatchId && batches[0]) setSelectedBatchId(batches[0].id);
                           setSubmitError(null);
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Sumar a un lote existente
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           Suma {formatQuantity(stockBalance.difference, unit)} a un lote ya registrado de este producto.
                         </span>
                       </div>
@@ -316,8 +316,8 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         mode === 'MATCH_BATCHES'
-                          ? 'border-purple-600 bg-purple-50/40'
-                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                          ? 'border-purple-600 bg-purple-50/40 dark:bg-purple-950/40'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -328,13 +328,13 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                           setMode('MATCH_BATCHES');
                           setSubmitError(null);
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Igualar el stock del producto a sus lotes
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           Ajusta el stock del producto a {formatQuantity(stockBalance.batchesSum, unit)} para que coincida con los lotes actuales.
                         </span>
                       </div>
@@ -347,8 +347,8 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         mode === 'MATCH_BATCHES'
-                          ? 'border-purple-600 bg-purple-50/40'
-                          : 'border-gray-200 bg-white hover:bg-gray-50'
+                          ? 'border-purple-600 bg-purple-50/40 dark:bg-purple-950/40'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -359,13 +359,13 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                           setMode('MATCH_BATCHES');
                           setSubmitError(null);
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Igualar el stock del producto a sus lotes
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           Ajusta el stock del producto a {formatQuantity(stockBalance.batchesSum, unit)}.
                         </span>
                       </div>
@@ -374,10 +374,10 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border transition-colors ${
                         batches.length === 0
-                          ? 'border-gray-200 bg-gray-50 opacity-50 cursor-not-allowed'
+                          ? 'border-nx-border-strong bg-nx-surface-2 opacity-50 cursor-not-allowed'
                           : mode === 'REDUCE_BATCH'
-                          ? 'border-purple-600 bg-purple-50/40 cursor-pointer'
-                          : 'border-gray-200 bg-white hover:bg-gray-50 cursor-pointer'
+                          ? 'border-purple-600 bg-purple-50/40 dark:bg-purple-950/40 cursor-pointer'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 cursor-pointer'
                       }`}
                     >
                       <input
@@ -390,13 +390,13 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                           if (!selectedBatchId && batches[0]) setSelectedBatchId(batches[0].id);
                           setSubmitError(null);
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="font-semibold text-gray-900 block">
+                        <span className="font-semibold text-nx-ink block">
                           Bajar la diferencia de un lote
                         </span>
-                        <span className="text-gray-600 block mt-0.5">
+                        <span className="text-nx-ink-2 block mt-0.5">
                           Descuenta la diferencia de un lote existente sin cambiar el stock del producto.
                         </span>
                       </div>
@@ -407,9 +407,9 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
 
               {/* Campos específicos por modo */}
               {mode === 'CREATE_BATCH' && isPositive && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-gray-50 border border-gray-200">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
                   <div>
-                    <label className="block font-semibold text-gray-800 mb-1">
+                    <label className="block font-semibold text-nx-ink mb-1">
                       Número de lote sugerido
                     </label>
                     <input
@@ -418,27 +418,27 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                       value={batchNumber}
                       onChange={(e) => setBatchNumber(e.target.value)}
                       placeholder={suggestedBatchCode}
-                      className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-gray-800 mb-1">
+                    <label className="block font-semibold text-nx-ink mb-1">
                       Fecha de vencimiento (opcional)
                     </label>
                     <input
                       type="date"
                       value={expiryDate}
                       onChange={(e) => setExpiryDate(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+                      className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
                     />
                   </div>
                 </div>
               )}
 
               {(mode === 'ASSIGN_TO_BATCH' || mode === 'REDUCE_BATCH') && (
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200">
-                  <label className="block font-semibold text-gray-800 mb-1">
-                    Elegir lote <span className="text-red-600">*</span>
+                <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
+                  <label className="block font-semibold text-nx-ink mb-1">
+                    Elegir lote <span className="text-red-600 dark:text-red-300">*</span>
                   </label>
                   <select
                     value={selectedBatchId}
@@ -447,7 +447,7 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                       setSubmitError(null);
                     }}
                     required
-                    className="w-full h-10 px-3 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer"
                   >
                     <option value="">Seleccioná un lote...</option>
                     {batches.map((b) => (
@@ -464,8 +464,8 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
 
               {/* Motivo obligatorio */}
               <div>
-                <label className="block font-semibold text-gray-800 mb-1">
-                  Motivo <span className="text-red-600">*</span>
+                <label className="block font-semibold text-nx-ink mb-1">
+                  Motivo <span className="text-red-600 dark:text-red-300">*</span>
                 </label>
                 <textarea
                   rows={2}
@@ -477,23 +477,23 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
                     if (submitError) setSubmitError(null);
                   }}
                   placeholder="Ej. Conteo físico confirmó stock sin lote asignado"
-                  className="w-full px-3 py-2 rounded-xl border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-purple-600 resize-none"
+                  className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 resize-none"
                 />
               </div>
 
               {/* Resumen antes de confirmar */}
-              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-                <p className="font-semibold text-emerald-950">Cómo va a quedar al confirmar</p>
+              <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-1.5">
+                <p className="font-semibold text-emerald-950 dark:text-emerald-200">Cómo va a quedar al confirmar</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-lg bg-white border border-emerald-200/80">
-                    <span className="text-gray-500 block">Stock del producto</span>
-                    <span className="font-mono font-bold text-gray-900">
+                  <div className="p-2.5 rounded-lg bg-nx-surface border border-emerald-200/80 dark:border-emerald-800/60">
+                    <span className="text-nx-ink-2 block">Stock del producto</span>
+                    <span className="font-mono font-bold text-nx-ink">
                       {formatQuantity(projectedProductStock, unit)}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-white border border-emerald-200/80">
-                    <span className="text-gray-500 block">Suma de lotes</span>
-                    <span className="font-mono font-bold text-gray-900">
+                  <div className="p-2.5 rounded-lg bg-nx-surface border border-emerald-200/80 dark:border-emerald-800/60">
+                    <span className="text-nx-ink-2 block">Suma de lotes</span>
+                    <span className="font-mono font-bold text-nx-ink">
                       {formatQuantity(projectedBatchesSum, unit)}
                     </span>
                   </div>
@@ -504,12 +504,12 @@ export const RegularizeBatchesModal: React.FC<RegularizeBatchesModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-end gap-2 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-nx-border bg-nx-surface-2/70 flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
           >
             {isBalanced ? 'Cerrar' : 'Cancelar'}
           </button>

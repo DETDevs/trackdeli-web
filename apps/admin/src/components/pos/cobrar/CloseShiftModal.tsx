@@ -265,45 +265,45 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   if (closedResultData) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
-        <div className="bg-white rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto p-6 text-center space-y-5 shadow-2xl border border-gray-200">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-100">
+        <div className="bg-nx-surface rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto p-6 text-center space-y-5 shadow-2xl border border-nx-border-strong">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto border border-emerald-100 dark:border-emerald-800/60">
             <CheckCircle size={36} weight="duotone" />
           </div>
 
           <div>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 uppercase tracking-wide mb-1.5">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 uppercase tracking-wide mb-1.5">
               Turno cerrado
             </span>
-            <h3 className="text-xl font-black text-gray-900 tracking-tight">
+            <h3 className="text-xl font-black text-nx-ink tracking-tight">
               Cierre de caja completado
             </h3>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-nx-ink-2 mt-1">
               El turno ha sido cerrado y auditado correctamente.
             </p>
           </div>
 
-          <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-2 text-left text-xs">
+          <div className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs">
             <div className="flex justify-between">
-              <span className="text-gray-500">Efectivo esperado:</span>
-              <span className="font-mono font-bold text-gray-800">
+              <span className="text-nx-ink-2">Efectivo esperado:</span>
+              <span className="font-mono font-bold text-nx-ink">
                 {formatCurrency(closedResultData.expectedCash)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gray-500">Efectivo contado:</span>
-              <span className="font-mono font-bold text-gray-900">
+              <span className="text-nx-ink-2">Efectivo contado:</span>
+              <span className="font-mono font-bold text-nx-ink">
                 {formatCurrency(closedResultData.closingCash)}
               </span>
             </div>
-            <div className="flex justify-between pt-1 border-t border-gray-200 font-semibold">
-              <span className="text-gray-700">Diferencia:</span>
+            <div className="flex justify-between pt-1 border-t border-nx-border-strong font-semibold">
+              <span className="text-nx-ink-2">Diferencia:</span>
               <span
                 className={`font-mono ${
                   Math.abs(closedResultData.difference) < 0.01
-                    ? 'text-emerald-700'
+                    ? 'text-emerald-700 dark:text-emerald-300'
                     : closedResultData.difference < 0
-                    ? 'text-red-700'
-                    : 'text-blue-700'
+                    ? 'text-red-700 dark:text-red-300'
+                    : 'text-blue-700 dark:text-blue-300'
                 }`}
               >
                 {formatCurrency(closedResultData.difference)}
@@ -319,7 +319,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <button
               type="button"
               onClick={() => downloadShiftClosePdf(closedResultData, businessInfo)}
-              className="w-full py-3 px-4 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >
               <FilePdf size={18} />
               <span>Descargar comprobante en PDF</span>
@@ -328,7 +328,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 px-4 text-gray-600 hover:text-gray-900 text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
+              className="w-full py-2.5 px-4 text-nx-ink-2 hover:text-nx-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
             >
               Finalizar y salir
             </button>
@@ -340,23 +340,23 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs select-none">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
               <CashRegister size={22} weight="duotone" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gray-900 leading-tight">Cerrar turno de caja</h3>
-              <p className="text-xs text-gray-500">Realizá el arqueo y conteo final de efectivo</p>
+              <h3 className="text-base font-bold text-nx-ink leading-tight">Cerrar turno de caja</h3>
+              <p className="text-xs text-nx-ink-2">Realizá el arqueo y conteo final de efectivo</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isClosing}
-            className="w-10 h-10 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
+            className="w-10 h-10 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -365,14 +365,14 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleCloseSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
           {errorMessage && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium leading-relaxed">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-medium leading-relaxed">
               {errorMessage}
             </div>
           )}
 
           {/* Banner de información de cierre ciego vs supervisor */}
           {isBlind ? (
-            <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-xl flex items-center justify-between text-xs text-blue-900">
+            <div className="p-3 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 rounded-xl flex items-center justify-between text-xs text-blue-900 dark:text-blue-200">
               <span className="font-medium">
                 Arqueo ciego activo: contá el dinero sin ver el monto esperado del sistema.
               </span>
@@ -380,7 +380,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setRevealExpected(true)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-900 ml-2 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200 ml-2 cursor-pointer shrink-0"
                 >
                   <Eye size={14} />
                   <span>Revelar</span>
@@ -389,9 +389,9 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between text-xs text-gray-700">
-                <span className="text-gray-500">Efectivo esperado según ventas:</span>
-                <span className="font-mono font-bold text-gray-900">
+              <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl flex items-center justify-between text-xs text-nx-ink-2">
+                <span className="text-nx-ink-2">Efectivo esperado según ventas:</span>
+                <span className="font-mono font-bold text-nx-ink">
                   {formatCurrency(expectedCash)}
                 </span>
               </div>
@@ -402,14 +402,14 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           )}
 
           {/* Selector de modo de conteo */}
-          <div className="flex rounded-xl bg-gray-100 p-1">
+          <div className="flex rounded-xl bg-nx-surface-2 p-1">
             <button
               type="button"
               onClick={() => setCountingMode('DENOMINATIONS')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 countingMode === 'DENOMINATIONS'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               <Coins size={16} />
@@ -420,8 +420,8 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               onClick={() => setCountingMode('DIRECT')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 countingMode === 'DIRECT'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               <Calculator size={16} />
@@ -432,7 +432,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           {/* Conteo de Billetes y Monedas */}
           {countingMode === 'DENOMINATIONS' ? (
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-gray-700 px-1">
+              <div className="flex items-center justify-between text-xs font-semibold text-nx-ink-2 px-1">
                 <span>Billetes y monedas (Córdobas C$)</span>
                 <span>Cantidad</span>
               </div>
@@ -440,16 +440,16 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 {NIO_DENOMINATIONS.map((d) => (
                   <div
                     key={d.value}
-                    className="flex items-center justify-between p-2 bg-gray-50 rounded-xl border border-gray-100"
+                    className="flex items-center justify-between p-2 bg-nx-surface-2 rounded-xl border border-nx-border"
                   >
-                    <span className="text-xs font-bold text-gray-800">{d.label}</span>
+                    <span className="text-xs font-bold text-nx-ink">{d.label}</span>
                     <input
                       type="number"
                       min="0"
                       value={denomsNio[d.value] || ''}
                       onChange={(e) => handleDenomNioChange(d.value, e.target.value)}
                       placeholder="0"
-                      className="w-20 px-2 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-mono text-center text-gray-900 focus:border-gray-900 focus:outline-hidden min-h-[44px]"
+                      className="w-20 px-2 py-1.5 bg-nx-surface border border-nx-border-strong rounded-lg text-xs font-mono text-center text-nx-ink focus:border-nx-ink focus:outline-hidden min-h-[44px]"
                     />
                   </div>
                 ))}
@@ -457,24 +457,24 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
               {/* Si multimoneda está activa, conteo en USD */}
               {policies.multiCurrencyEnabled && (
-                <div className="pt-2 border-t border-gray-100 space-y-2">
-                  <span className="text-xs font-semibold text-gray-700 block">
+                <div className="pt-2 border-t border-nx-border space-y-2">
+                  <span className="text-xs font-semibold text-nx-ink-2 block">
                     Billetes en Dólares (US$)
                   </span>
                   <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
                     {USD_DENOMINATIONS.map((d) => (
                       <div
                         key={d.value}
-                        className="flex items-center justify-between p-2 bg-gray-50 rounded-xl border border-gray-100"
+                        className="flex items-center justify-between p-2 bg-nx-surface-2 rounded-xl border border-nx-border"
                       >
-                        <span className="text-xs font-bold text-gray-800">{d.label}</span>
+                        <span className="text-xs font-bold text-nx-ink">{d.label}</span>
                         <input
                           type="number"
                           min="0"
                           value={denomsUsd[d.value] || ''}
                           onChange={(e) => handleDenomUsdChange(d.value, e.target.value)}
                           placeholder="0"
-                          className="w-16 px-2 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-mono text-center text-gray-900 focus:border-gray-900 focus:outline-hidden min-h-[44px]"
+                          className="w-16 px-2 py-1.5 bg-nx-surface border border-nx-border-strong rounded-lg text-xs font-mono text-center text-nx-ink focus:border-nx-ink focus:outline-hidden min-h-[44px]"
                         />
                       </div>
                     ))}
@@ -485,11 +485,11 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           ) : (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                   Efectivo total contado (C$)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-nx-ink-3">
                     C$
                   </span>
                   <input
@@ -500,18 +500,18 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                     onChange={(e) => setDirectAmountNioStr(e.target.value)}
                     placeholder="0.00"
                     required
-                    className="w-full pl-11 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-hidden transition-colors min-h-[44px]"
+                    className="w-full pl-11 pr-3 py-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-base font-bold text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
                   />
                 </div>
               </div>
 
               {policies.multiCurrencyEnabled && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                     Efectivo contado en Dólares (US$)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-nx-ink-3">
                       $
                     </span>
                     <input
@@ -521,7 +521,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                       value={directAmountUsdStr}
                       onChange={(e) => setDirectAmountUsdStr(e.target.value)}
                       placeholder="0.00"
-                      className="w-full pl-9 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-hidden transition-colors min-h-[44px]"
+                      className="w-full pl-9 pr-3 py-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-base font-bold text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -530,23 +530,23 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           )}
 
           {/* Resumen del conteo antes de enviar */}
-          <div className="p-3 bg-gray-50 rounded-2xl border border-gray-200 space-y-1.5 text-xs">
+          <div className="p-3 bg-nx-surface-2 rounded-2xl border border-nx-border-strong space-y-1.5 text-xs">
             <div className="flex justify-between">
-              <span className="font-semibold text-gray-700">Total contado:</span>
-              <span className="font-mono font-bold text-gray-900 text-sm">
+              <span className="font-semibold text-nx-ink-2">Total contado:</span>
+              <span className="font-mono font-bold text-nx-ink text-sm">
                 {formatCurrency(effectiveClosingCash)}
               </span>
             </div>
             {!isBlind && (
-              <div className="flex justify-between pt-1 border-t border-gray-200">
-                <span className="text-gray-500">Diferencia:</span>
+              <div className="flex justify-between pt-1 border-t border-nx-border-strong">
+                <span className="text-nx-ink-2">Diferencia:</span>
                 <span
                   className={`font-mono font-bold ${
                     Math.abs(difference) <= tolerance
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-700 dark:text-emerald-300'
                       : difference < 0
-                      ? 'text-red-700'
-                      : 'text-blue-700'
+                      ? 'text-red-700 dark:text-red-300'
+                      : 'text-blue-700 dark:text-blue-300'
                   }`}
                 >
                   {formatCurrency(difference)}
@@ -557,20 +557,20 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
           {/* Campos de autorización por descuadre (si se detectó o si el API lo exigió) */}
           {(showAuthFields || (!isBlind && hasDiscrepancy)) && (
-            <div className="p-4 bg-amber-50/70 border border-amber-200/80 rounded-2xl space-y-3">
-              <div className="flex items-center gap-2 text-amber-800 text-xs font-bold">
+            <div className="p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl space-y-3">
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 text-xs font-bold">
                 <WarningCircle size={18} />
                 <span>Descuadre fuera de tolerancia detectado</span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Motivo del descuadre (obligatorio)
                 </label>
                 <select
                   value={discrepancyReason}
                   onChange={(e) => setDiscrepancyReason(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs text-gray-900 focus:outline-hidden min-h-[44px] cursor-pointer"
+                  className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:outline-hidden min-h-[44px] cursor-pointer"
                 >
                   {DISCREPANCY_REASONS.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -581,7 +581,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Nota explicativa {discrepancyReason === 'OTRO' ? '(mínimo 10 caracteres)' : '(obligatoria)'}
                 </label>
                 <input
@@ -590,18 +590,18 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                   onChange={(e) => setDiscrepancyNote(e.target.value)}
                   placeholder="Detalle o justificación de la diferencia"
                   required
-                  className="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-xs text-gray-900 focus:outline-hidden min-h-[44px]"
+                  className="w-full px-3.5 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:outline-hidden min-h-[44px]"
                 />
               </div>
 
               {/* PIN de autorización si no es supervisor */}
               {!isSupervisor && policies.cashCloseDiscrepancyPolicy === 'AUTORIZACION' && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                     PIN del encargado (obligatorio)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3">
                       <Key size={16} />
                     </span>
                     <input
@@ -611,7 +611,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                       onChange={(e) => setAuthorizerPin(e.target.value)}
                       placeholder="PIN de autorización"
                       required
-                      className="w-full pl-10 pr-3 py-2.5 bg-white border border-gray-300 rounded-xl text-xs font-mono text-gray-900 focus:outline-hidden min-h-[44px]"
+                      className="w-full pl-10 pr-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs font-mono text-nx-ink focus:outline-hidden min-h-[44px]"
                     />
                   </div>
                 </div>
@@ -621,7 +621,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
           {/* Notas generales opcionales */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
               Observaciones adicionales (opcional)
             </label>
             <input
@@ -629,7 +629,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Notas generales del turno"
-              className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden min-h-[44px]"
+              className="w-full px-3.5 py-2.5 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden min-h-[44px]"
             />
           </div>
 
@@ -638,7 +638,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <button
               type="submit"
               disabled={isClosing}
-              className="w-full py-3 px-4 bg-gray-900 hover:bg-black disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >
               {isClosing ? (
                 <>

@@ -70,24 +70,24 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in duration-200">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-gray-200 w-full max-w-md max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-3xl border border-nx-border-strong w-full max-w-md max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between bg-emerald-50/60">
+        <div className="p-4 sm:p-5 border-b border-nx-border flex items-center justify-between bg-emerald-50/60 dark:bg-emerald-950/40">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-2xs">
               <CheckCircle size={22} weight="bold" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-bold text-gray-900">
+              <h3 className="text-sm sm:text-base font-bold text-nx-ink">
                 Devolución Procesada
               </h3>
-              <p className="text-xs text-emerald-700">Comprobante #{returnData.returnNumber}</p>
+              <p className="text-xs text-emerald-700 dark:text-emerald-300">Comprobante #{returnData.returnNumber}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 rounded-xl hover:bg-emerald-100 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-nx-ink-2 hover:text-nx-ink flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={20} weight="bold" />
           </button>
@@ -95,27 +95,27 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
 
         {/* Feedback message */}
         {successMsg && (
-          <div className="mx-4 mt-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-xs text-emerald-800 font-medium">
-            <CheckCircle size={16} weight="fill" className="text-emerald-600 shrink-0" />
+          <div className="mx-4 mt-3 p-2.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-200 font-medium">
+            <CheckCircle size={16} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
 
         {/* Content */}
         <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
-          <div className="p-4 rounded-2xl bg-gray-50 border border-gray-200/80 space-y-2">
+          <div className="p-4 rounded-2xl bg-nx-surface-2 border border-nx-border space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-gray-400">Total reembolsado</span>
-              <span className="text-lg font-bold text-gray-900 font-mono">
+              <span className="text-xs text-nx-ink-3">Total reembolsado</span>
+              <span className="text-lg font-bold text-nx-ink font-mono">
                 {formatCurrency(returnData.refundAmount)}
               </span>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-gray-600 pt-1 border-t border-gray-200">
+            <div className="flex items-center justify-between text-xs text-nx-ink-2 pt-1 border-t border-nx-border-strong">
               <span>Método: <strong>{returnData.refundMethod}</strong></span>
               <span>Factura: <strong>#{returnData.invoiceNumber}</strong></span>
             </div>
             {returnData.reason && (
-              <p className="text-[11px] text-gray-500 pt-1">
+              <p className="text-xs text-nx-ink-2 pt-1">
                 Motivo: {returnData.reason}
               </p>
             )}
@@ -123,15 +123,15 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
 
           {/* Lista de productos devueltos */}
           <div className="space-y-1.5">
-            <h4 className="font-bold text-xs text-gray-800">Artículos devueltos</h4>
-            <div className="divide-y divide-gray-100 rounded-xl border border-gray-100 overflow-hidden bg-white">
+            <h4 className="font-bold text-xs text-nx-ink">Artículos devueltos</h4>
+            <div className="divide-y divide-nx-border rounded-xl border border-nx-border overflow-hidden bg-nx-surface">
               {returnData.items.map((it, idx) => (
                 <div key={idx} className="p-2.5 flex items-center justify-between">
                   <div>
-                    <p className="font-semibold text-gray-900">{it.productName}</p>
-                    <p className="text-[11px] text-gray-400">Cantidad devuelta: {it.quantity}</p>
+                    <p className="font-semibold text-nx-ink">{it.productName}</p>
+                    <p className="text-xs text-nx-ink-3">Cantidad devuelta: {it.quantity}</p>
                   </div>
-                  <span className="font-mono font-bold text-gray-900">
+                  <span className="font-mono font-bold text-nx-ink">
                     {formatCurrency(it.refundAmount)}
                   </span>
                 </div>
@@ -141,13 +141,13 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
         </div>
 
         {/* Actions Footer */}
-        <div className="p-4 bg-gray-50/80 border-t border-gray-100 space-y-2 shrink-0">
+        <div className="p-4 bg-nx-surface-2/80 border-t border-nx-border space-y-2 shrink-0">
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={handleShare}
               disabled={isProcessing}
-              className="h-11 px-3 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-11 px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
             >
               <ShareNetwork size={16} weight="bold" />
               <span>Compartir</span>
@@ -166,7 +166,7 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
               type="button"
               onClick={handleDownload}
               disabled={isProcessing}
-              className="h-11 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <DownloadSimple size={16} weight="bold" />
               <span>Descargar PDF</span>
@@ -174,7 +174,7 @@ export const ReturnReceiptModal: React.FC<ReturnReceiptModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-11 px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold text-xs transition-colors cursor-pointer"
+              className="h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 font-semibold text-xs transition-colors cursor-pointer"
             >
               Listo
             </button>

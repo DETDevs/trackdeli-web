@@ -1,3 +1,4 @@
+
 import React, { useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -509,21 +510,21 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
         if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden">
+      <div className="bg-nx-surface rounded-t-2xl sm:rounded-2xl shadow-xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden">
         {/* Encabezado */}
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+            <h2 className="text-base sm:text-lg font-semibold text-nx-ink">
               Asistente de importación
             </h2>
-            <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-gray-600">
-              <span className={step === 1 ? 'font-bold text-gray-900' : ''}>1. Archivo</span>
+            <div className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-nx-ink-2">
+              <span className={step === 1 ? 'font-bold text-nx-ink' : ''}>1. Archivo</span>
               <span>·</span>
-              <span className={step === 2 ? 'font-bold text-gray-900' : ''}>2. Columnas</span>
+              <span className={step === 2 ? 'font-bold text-nx-ink' : ''}>2. Columnas</span>
               <span>·</span>
-              <span className={step === 3 ? 'font-bold text-gray-900' : ''}>3. Vista previa</span>
+              <span className={step === 3 ? 'font-bold text-nx-ink' : ''}>3. Vista previa</span>
               <span>·</span>
-              <span className={step === 4 ? 'font-bold text-gray-900' : ''}>4. Resumen</span>
+              <span className={step === 4 ? 'font-bold text-nx-ink' : ''}>4. Resumen</span>
             </div>
           </div>
           <button
@@ -531,7 +532,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
             onClick={handleClose}
             disabled={isProcessing || isCreatingSuppliers}
             aria-label="Cerrar asistente"
-            className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="p-2 text-nx-ink-2 hover:bg-nx-surface-2 rounded-lg disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -540,7 +541,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
         {/* Cuerpo */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           {errorMsg && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm rounded-xl flex items-start gap-2">
+            <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs sm:text-sm rounded-xl flex items-start gap-2">
               <WarningCircle size={18} className="shrink-0 mt-0.5" weight="fill" />
               <span>{errorMsg}</span>
             </div>
@@ -560,15 +561,15 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 onDrop={handleDrop}
                 className={`text-center py-8 px-4 border-2 border-dashed rounded-xl transition-colors ${
                   isDragging
-                    ? 'border-purple-500 bg-purple-50/70'
-                    : 'border-gray-200 bg-gray-50'
+                    ? 'border-purple-500 bg-purple-50/70 dark:bg-purple-950/40'
+                    : 'border-nx-border-strong bg-nx-surface-2'
                 }`}
               >
-                <FileCsv size={44} className="mx-auto text-gray-400 mb-3" />
-                <h3 className="text-sm font-semibold text-gray-900 mb-1">
+                <FileCsv size={44} className="mx-auto text-nx-ink-3 mb-3" />
+                <h3 className="text-sm font-semibold text-nx-ink mb-1">
                   Subí tu archivo Excel o CSV
                 </h3>
-                <p className="text-xs text-gray-600 mb-4">
+                <p className="text-xs text-nx-ink-2 mb-4">
                   Arrastralo acá o seleccionalo (.xlsx o .csv, máximo 5 MB y 5,000 filas)
                 </p>
                 <input
@@ -582,7 +583,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isProcessing}
-                  className="px-4 py-2.5 bg-gray-900 text-white text-xs sm:text-sm font-medium rounded-xl hover:bg-black transition-colors disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2.5 bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs sm:text-sm font-medium rounded-xl hover:opacity-90 transition-colors disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
                 >
                   {isProcessing ? (
                     <>
@@ -598,36 +599,36 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 </button>
               </div>
 
-              <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex items-start gap-3">
-                <DownloadSimple size={20} className="text-blue-600 mt-0.5 shrink-0" />
+              <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 p-4 rounded-xl flex items-start gap-3">
+                <DownloadSimple size={20} className="text-blue-600 dark:text-blue-300 mt-0.5 shrink-0" />
                 <div className="min-w-0">
-                  <h4 className="text-sm font-medium text-blue-900">¿No tenés una plantilla?</h4>
-                  <p className="text-xs text-blue-800 mb-2 mt-0.5">
+                  <h4 className="text-sm font-medium text-blue-900 dark:text-blue-200">¿No tenés una plantilla?</h4>
+                  <p className="text-xs text-blue-800 dark:text-blue-200 mb-2 mt-0.5">
                     Descargá nuestra plantilla precargada con las columnas básicas y los campos configurados para tu negocio.
                   </p>
                   <button
                     type="button"
                     onClick={handleDownloadTemplate}
                     disabled={isProcessing}
-                    className="text-xs font-semibold text-blue-700 hover:text-blue-900 underline disabled:opacity-50 cursor-pointer"
+                    className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-blue-200 underline disabled:opacity-50 cursor-pointer"
                   >
                     Descargar plantilla de mi negocio
                   </button>
                 </div>
               </div>
 
-              <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2 text-xs text-gray-700">
-                <h4 className="font-semibold text-gray-900 flex items-center gap-1.5">
-                  <Info size={16} className="text-gray-600 shrink-0" />
+              <div className="p-4 bg-nx-surface-2 border border-nx-border-strong rounded-xl space-y-2 text-xs text-nx-ink-2">
+                <h4 className="font-semibold text-nx-ink flex items-center gap-1.5">
+                  <Info size={16} className="text-nx-ink-2 shrink-0" />
                   <span>Columnas de la plantilla y ayuda de importación</span>
                 </h4>
-                <p className="text-xs text-gray-600 leading-relaxed">
+                <p className="text-xs text-nx-ink-2 leading-relaxed">
                   Podés importar tu archivo con los encabezados estándar o asignar las columnas en el siguiente paso:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
-                  <div className="p-3 bg-white rounded-lg border border-gray-200/80 space-y-1">
-                    <span className="font-semibold text-gray-900 block">Columnas básicas:</span>
-                    <ul className="list-disc list-inside text-gray-600 space-y-0.5">
+                  <div className="p-3 bg-nx-surface rounded-lg border border-nx-border space-y-1">
+                    <span className="font-semibold text-nx-ink block">Columnas básicas:</span>
+                    <ul className="list-disc list-inside text-nx-ink-2 space-y-0.5">
                       <li><strong>Nombre del producto *</strong>: nombre del artículo o servicio</li>
                       <li><strong>Precio *</strong>: precio de venta (o costo + margen %)</li>
                       <li><strong>Costo</strong>: costo unitario de compra</li>
@@ -636,9 +637,9 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                       <li><strong>Código de barras / SKU</strong>: códigos identificadores</li>
                     </ul>
                   </div>
-                  <div className="p-3 bg-white rounded-lg border border-gray-200/80 space-y-1">
-                    <span className="font-semibold text-blue-900 block">Precios e impuestos:</span>
-                    <ul className="list-disc list-inside text-gray-600 space-y-0.5">
+                  <div className="p-3 bg-nx-surface rounded-lg border border-nx-border space-y-1">
+                    <span className="font-semibold text-blue-900 dark:text-blue-200 block">Precios e impuestos:</span>
+                    <ul className="list-disc list-inside text-nx-ink-2 space-y-0.5">
                       <li><strong>Precio etiqueta</strong>: precio de lista o referencia</li>
                       <li><strong>Margen %</strong>: margen sobre costo (ej. 25 para 25 %)</li>
                       <li><strong>Aplica IVA (SI/NO)</strong>: SI para gravados (15 %), NO para exentos</li>
@@ -652,15 +653,15 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
           {step === 2 && analyzeData && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-gray-900">Mapear columnas</h3>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-gray-700">
+                <h3 className="text-sm font-semibold text-nx-ink">Mapear columnas</h3>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-nx-ink-2">
                   {analyzeData.sheets.length > 1 && (
                     <select
                       value={selectedSheet}
                       onChange={(e) => {
                         if (file) void performAnalyze(file, e.target.value, headerRow);
                       }}
-                      className="border border-gray-200 rounded-lg py-1.5 pl-2.5 pr-7 text-xs bg-white"
+                      className="border border-nx-border-strong rounded-lg py-1.5 pl-2.5 pr-7 text-xs bg-nx-surface"
                     >
                       {analyzeData.sheets.map((s) => (
                         <option key={s} value={s}>
@@ -679,23 +680,23 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                         const hr = parseInt(e.target.value, 10) || 1;
                         if (file) void performAnalyze(file, selectedSheet, hr);
                       }}
-                      className="w-16 border border-gray-200 rounded-lg py-1.5 px-2 text-xs"
+                      className="w-16 border border-nx-border-strong rounded-lg py-1.5 px-2 text-xs"
                     />
                   </label>
                 </div>
               </div>
 
               {/* Vista escritorio (md+): tabla */}
-              <div className="hidden md:block border border-gray-200 rounded-xl overflow-hidden overflow-x-auto">
+              <div className="hidden md:block border border-nx-border-strong rounded-xl overflow-hidden overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-200">
+                  <thead className="bg-nx-surface-2 border-b border-nx-border-strong">
                     <tr>
-                      <th className="px-4 py-2.5 font-semibold text-gray-700">Columna en tu archivo</th>
-                      <th className="px-4 py-2.5 font-semibold text-gray-700 w-2/5">Destino en el sistema</th>
-                      <th className="px-4 py-2.5 font-semibold text-gray-600">Ejemplos de valores</th>
+                      <th className="px-4 py-2.5 font-semibold text-nx-ink-2">Columna en tu archivo</th>
+                      <th className="px-4 py-2.5 font-semibold text-nx-ink-2 w-2/5">Destino en el sistema</th>
+                      <th className="px-4 py-2.5 font-semibold text-nx-ink-2">Ejemplos de valores</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-nx-border">
                     {analyzeData.headers.map((header, i) => {
                       const colKey = `col_${i}`;
                       const currentTarget = mapping[colKey]?.target || 'ignore';
@@ -711,8 +712,8 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                         ).length > 0;
 
                       return (
-                        <tr key={colKey} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 font-medium text-gray-900 max-w-[200px] truncate">
+                        <tr key={colKey} className="hover:bg-nx-surface-2">
+                          <td className="px-4 py-3 font-medium text-nx-ink max-w-[200px] truncate">
                             {header}
                           </td>
                           <td className="px-4 py-3">
@@ -721,8 +722,8 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                               onChange={(e) => handleMappingChange(colKey, e.target.value)}
                               className={`w-full border rounded-lg px-2.5 py-2 text-xs outline-hidden ${
                                 isDuplicate
-                                  ? 'border-red-400 bg-red-50'
-                                  : 'border-gray-200 focus:border-gray-900 bg-white'
+                                  ? 'border-red-400 bg-red-50 dark:bg-red-950/40'
+                                  : 'border-nx-border-strong focus:border-nx-ink bg-nx-surface'
                               }`}
                             >
                               <option value="ignore">Ignorar</option>
@@ -757,10 +758,10 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                               )}
                             </select>
                             {isDuplicate && (
-                              <p className="text-xs text-red-600 mt-1">Destino duplicado</p>
+                              <p className="text-xs text-red-600 dark:text-red-300 mt-1">Destino duplicado</p>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-gray-500 italic max-w-[200px] truncate">
+                          <td className="px-4 py-3 text-nx-ink-2 italic max-w-[200px] truncate">
                             {sampleValues.length > 0 ? sampleValues.join(', ') : '-'}
                           </td>
                         </tr>
@@ -789,12 +790,12 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                   return (
                     <div
                       key={colKey}
-                      className="rounded-xl border border-gray-200 p-3 bg-white space-y-2 text-xs"
+                      className="rounded-xl border border-nx-border-strong p-3 bg-nx-surface space-y-2 text-xs"
                     >
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-gray-900 break-words">{header}</span>
+                        <span className="font-semibold text-nx-ink break-words">{header}</span>
                         {sampleValues.length > 0 && (
-                          <span className="text-gray-500 italic truncate max-w-[160px]">
+                          <span className="text-nx-ink-2 italic truncate max-w-[160px]">
                             {sampleValues.join(', ')}
                           </span>
                         )}
@@ -805,8 +806,8 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                         onChange={(e) => handleMappingChange(colKey, e.target.value)}
                         className={`w-full border rounded-lg px-2.5 py-2 text-xs outline-hidden ${
                           isDuplicate
-                            ? 'border-red-400 bg-red-50'
-                            : 'border-gray-200 focus:border-gray-900 bg-white'
+                            ? 'border-red-400 bg-red-50 dark:bg-red-950/40'
+                            : 'border-nx-border-strong focus:border-nx-ink bg-nx-surface'
                         }`}
                       >
                         <option value="ignore">Ignorar</option>
@@ -840,7 +841,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                           </optgroup>
                         )}
                       </select>
-                      {isDuplicate && <p className="text-xs text-red-600">Destino duplicado</p>}
+                      {isDuplicate && <p className="text-xs text-red-600 dark:text-red-300">Destino duplicado</p>}
                     </div>
                   );
                 })}
@@ -853,8 +854,8 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 );
                 if (missingRequired.length > 0) {
                   return (
-                    <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-xl flex items-center gap-2">
-                      <WarningCircle size={16} className="shrink-0 text-amber-700" />
+                    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs p-3 rounded-xl flex items-center gap-2">
+                      <WarningCircle size={16} className="shrink-0 text-amber-700 dark:text-amber-300" />
                       <span>
                         Faltan campos obligatorios: {missingRequired.map((t) => t.label).join(', ')}
                       </span>
@@ -864,7 +865,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 return null;
               })()}
 
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-nx-ink-2">
                 Las columnas marcadas como Ignorar no se importarán. Las asignadas a "Añadir a la descripción" se incluirán en la descripción del producto.
               </p>
             </div>
@@ -873,56 +874,56 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
           {step === 3 && previewData && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-gray-900">Vista previa</h3>
-                <span className="text-xs text-gray-600 font-medium">
+                <h3 className="text-sm font-semibold text-nx-ink">Vista previa</h3>
+                <span className="text-xs text-nx-ink-2 font-medium">
                   Total de filas analizadas: {previewData.totalRows}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-emerald-700 tabular-nums">
+                <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3">
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                     {previewData.created}
                   </p>
-                  <p className="text-xs font-medium text-emerald-800">Por crear</p>
+                  <p className="text-xs font-medium text-emerald-800 dark:text-emerald-200">Por crear</p>
                 </div>
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-blue-700 tabular-nums">
+                <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl p-3">
+                  <p className="text-2xl font-bold text-blue-700 dark:text-blue-300 tabular-nums">
                     {previewData.updated}
                   </p>
-                  <p className="text-xs font-medium text-blue-800">Por actualizar</p>
+                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">Por actualizar</p>
                 </div>
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-gray-700 tabular-nums">
+                <div className="bg-nx-surface-2 border border-nx-border-strong rounded-xl p-3">
+                  <p className="text-2xl font-bold text-nx-ink-2 tabular-nums">
                     {previewData.unchanged}
                   </p>
-                  <p className="text-xs font-medium text-gray-600">Sin cambios</p>
+                  <p className="text-xs font-medium text-nx-ink-2">Sin cambios</p>
                 </div>
-                <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-red-700 tabular-nums">
+                <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl p-3">
+                  <p className="text-2xl font-bold text-red-700 dark:text-red-300 tabular-nums">
                     {previewData.errors.length}
                   </p>
-                  <p className="text-xs font-medium text-red-800">Errores</p>
+                  <p className="text-xs font-medium text-red-800 dark:text-red-200">Errores</p>
                 </div>
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 col-span-2 sm:col-span-1">
-                  <p className="text-2xl font-bold text-amber-700 tabular-nums">
+                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3 col-span-2 sm:col-span-1">
+                  <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                     {previewData.warnings.length}
                   </p>
-                  <p className="text-xs font-medium text-amber-800">Advertencias</p>
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-200">Advertencias</p>
                 </div>
               </div>
 
               {previewData.errors.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold text-red-800 flex items-center gap-1.5">
+                  <h4 className="text-xs font-semibold text-red-800 dark:text-red-200 flex items-center gap-1.5">
                     <WarningCircle size={16} weight="fill" />
                     <span>Corregí estos errores antes de importar:</span>
                   </h4>
-                  <div className="bg-red-50 border border-red-200 rounded-xl max-h-48 overflow-y-auto p-3 space-y-1.5">
+                  <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl max-h-48 overflow-y-auto p-3 space-y-1.5">
                     {previewData.errors.map((e, i) => (
                       <div
                         key={i}
-                        className="text-xs text-red-800 border-b border-red-100 pb-1.5 last:border-0 last:pb-0"
+                        className="text-xs text-red-800 dark:text-red-200 border-b border-red-100 dark:border-red-800/60 pb-1.5 last:border-0 last:pb-0"
                       >
                         <span className="font-semibold">
                           Fila {e.row}
@@ -936,11 +937,11 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
               )}
 
               {missingSuppliers.length > 0 && (
-                <div className="bg-amber-50/80 border border-amber-200 rounded-xl p-4 space-y-3">
+                <div className="bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl p-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Buildings size={18} weight="bold" className="text-amber-700 shrink-0" />
-                      <h4 className="text-sm font-semibold text-amber-950">
+                      <Buildings size={18} weight="bold" className="text-amber-700 dark:text-amber-300 shrink-0" />
+                      <h4 className="text-sm font-semibold text-amber-950 dark:text-amber-200">
                         Proveedores no registrados ({missingSuppliers.length})
                       </h4>
                     </div>
@@ -956,25 +957,25 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                       </span>
                     </button>
                   </div>
-                  <p className="text-xs text-amber-900">
+                  <p className="text-xs text-amber-900 dark:text-amber-200">
                     Los siguientes proveedores no existen en el sistema. Podés crearlos automáticamente con su nombre para vincularlos al importar:
                   </p>
-                  <div className="flex flex-wrap gap-1.5 bg-white border border-amber-200 rounded-lg p-2.5">
+                  <div className="flex flex-wrap gap-1.5 bg-nx-surface border border-amber-200 dark:border-amber-800/60 rounded-lg p-2.5">
                     {missingSuppliers.map((name) => (
                       <span
                         key={name}
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-100 text-amber-900 border border-amber-200"
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
                       >
                         {name}
                       </span>
                     ))}
                   </div>
-                  <label className="flex items-center gap-2 text-xs font-medium text-amber-950 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-medium text-amber-950 dark:text-amber-200 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoCreateSuppliers}
                       onChange={(e) => setAutoCreateSuppliers(e.target.checked)}
-                      className="rounded border-amber-300"
+                      className="rounded border-amber-300 dark:border-amber-800/60"
                     />
                     <span>Crear automáticamente al confirmar la importación</span>
                   </label>
@@ -983,15 +984,15 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
 
               {previewData.warnings.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+                  <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
                     <Warning size={16} />
                     <span>Advertencias ({previewData.warnings.length})</span>
                   </h4>
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl max-h-36 overflow-y-auto p-3 space-y-1.5">
+                  <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl max-h-36 overflow-y-auto p-3 space-y-1.5">
                     {previewData.warnings.map((w, i) => (
                       <div
                         key={i}
-                        className="text-xs text-amber-900 border-b border-amber-100 pb-1 last:border-0 last:pb-0"
+                        className="text-xs text-amber-900 dark:text-amber-200 border-b border-amber-100 dark:border-amber-800/60 pb-1 last:border-0 last:pb-0"
                       >
                         <span className="font-semibold">
                           Fila {w.row}
@@ -1008,33 +1009,33 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
 
           {step === 4 && importResult && (
             <div className="py-4 space-y-5 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">
                 <CheckCircle size={28} weight="fill" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-gray-900">Importación completada</h3>
-                <p className="text-xs text-gray-600">
+                <h3 className="text-base font-bold text-nx-ink">Importación completada</h3>
+                <p className="text-xs text-nx-ink-2">
                   El catálogo de productos se actualizó correctamente.
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-2.5 max-w-md mx-auto">
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-emerald-700 tabular-nums">
+                <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl p-3">
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                     {importResult.created}
                   </p>
-                  <p className="text-xs font-medium text-emerald-800">Creados</p>
+                  <p className="text-xs font-medium text-emerald-800 dark:text-emerald-200">Creados</p>
                 </div>
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-blue-700 tabular-nums">
+                <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl p-3">
+                  <p className="text-2xl font-bold text-blue-700 dark:text-blue-300 tabular-nums">
                     {importResult.updated}
                   </p>
-                  <p className="text-xs font-medium text-blue-800">Actualizados</p>
+                  <p className="text-xs font-medium text-blue-800 dark:text-blue-200">Actualizados</p>
                 </div>
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
-                  <p className="text-2xl font-bold text-gray-700 tabular-nums">
+                <div className="bg-nx-surface-2 border border-nx-border-strong rounded-xl p-3">
+                  <p className="text-2xl font-bold text-nx-ink-2 tabular-nums">
                     {importResult.unchanged}
                   </p>
-                  <p className="text-xs font-medium text-gray-600">Sin cambios</p>
+                  <p className="text-xs font-medium text-nx-ink-2">Sin cambios</p>
                 </div>
               </div>
             </div>
@@ -1042,13 +1043,13 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
         </div>
 
         {/* Pie */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-nx-border bg-nx-surface-2 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           {step < 4 && (
             <button
               type="button"
               onClick={handleClose}
               disabled={isProcessing || isCreatingSuppliers}
-              className="px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
+              className="px-4 py-2 text-xs sm:text-sm font-medium text-nx-ink-2 hover:bg-nx-border rounded-xl transition-colors disabled:opacity-40 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1060,7 +1061,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 type="button"
                 onClick={resetWizard}
                 disabled={isProcessing}
-                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-xl hover:bg-gray-100 transition-colors flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                className="px-4 py-2 bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs sm:text-sm font-medium rounded-xl hover:bg-nx-surface-2 transition-colors flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
               >
                 <UploadSimple size={16} />
                 <span>Cambiar archivo</span>
@@ -1069,7 +1070,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 type="button"
                 onClick={handlePreview}
                 disabled={isProcessing || !canProceedToPreview()}
-                className="px-4 py-2 bg-gray-900 text-white text-xs sm:text-sm font-medium rounded-xl hover:bg-black transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs sm:text-sm font-medium rounded-xl hover:opacity-90 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
               >
                 {isProcessing ? (
                   <>
@@ -1092,7 +1093,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 type="button"
                 onClick={() => setStep(2)}
                 disabled={isProcessing || isCreatingSuppliers}
-                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-40 cursor-pointer"
+                className="px-4 py-2 bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs sm:text-sm font-medium rounded-xl hover:bg-nx-surface-2 transition-colors disabled:opacity-40 cursor-pointer"
               >
                 Volver
               </button>
@@ -1101,7 +1102,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                   type="button"
                   onClick={downloadErrorsCsv}
                   disabled={isProcessing}
-                  className="px-4 py-2 bg-white border border-red-200 text-red-700 text-xs sm:text-sm font-medium rounded-xl hover:bg-red-50 transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-nx-surface border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs sm:text-sm font-medium rounded-xl hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
                 >
                   Descargar errores
                 </button>
@@ -1131,7 +1132,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
             <button
               type="button"
               onClick={handleClose}
-              className="px-5 py-2 bg-gray-900 hover:bg-black text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+              className="px-5 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer"
             >
               Cerrar
             </button>
@@ -1142,14 +1143,14 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
       {/* Mini modal para crear campo dinámico */}
       {isCreatingField && (
         <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden p-5 space-y-4">
-            <h3 className="text-sm font-semibold text-gray-900">Crear nuevo campo dinámico</h3>
-            <p className="text-xs text-gray-600">
+          <div className="bg-nx-surface rounded-xl shadow-2xl w-full max-w-sm overflow-hidden p-5 space-y-4">
+            <h3 className="text-sm font-semibold text-nx-ink">Crear nuevo campo dinámico</h3>
+            <p className="text-xs text-nx-ink-2">
               Este campo se agregará al catálogo de tu negocio permanentemente ({activeDynamicFieldsCount} de 15 usados) y podrás usarlo para mapear esta columna.
             </p>
 
             {fieldCreationError ? (
-              <div className="bg-red-50 border border-red-100 p-3 rounded-lg text-xs text-red-700 space-y-2">
+              <div className="bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 p-3 rounded-lg text-xs text-red-700 dark:text-red-300 space-y-2">
                 <div className="flex items-start gap-1.5 font-medium">
                   <WarningCircle size={16} className="mt-0.5 shrink-0" />
                   <span>{fieldCreationError.message}</span>
@@ -1168,7 +1169,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                           }));
                           setFieldCreationError(null);
                         }}
-                        className="px-2.5 py-1 bg-white border border-red-200 hover:bg-red-50 rounded text-xs cursor-pointer"
+                        className="px-2.5 py-1 bg-nx-surface border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/60 rounded text-xs cursor-pointer"
                       >
                         Ignorar
                       </button>
@@ -1182,7 +1183,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                           }));
                           setFieldCreationError(null);
                         }}
-                        className="px-2.5 py-1 bg-white border border-red-200 hover:bg-red-50 rounded text-xs cursor-pointer"
+                        className="px-2.5 py-1 bg-nx-surface border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/60 rounded text-xs cursor-pointer"
                       >
                         Añadir a desc.
                       </button>
@@ -1193,24 +1194,24 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
             ) : (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                     Nombre visible
                   </label>
                   <input
                     type="text"
                     value={newFieldLabel}
                     onChange={(e) => setNewFieldLabel(e.target.value)}
-                    className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 outline-hidden focus:border-gray-900"
+                    className="w-full text-sm border border-nx-border-strong rounded-lg px-3 py-2 outline-hidden focus:border-nx-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                     Tipo de dato
                   </label>
                   <select
                     value={newFieldType}
                     onChange={(e) => setNewFieldType(e.target.value as DynamicFieldType)}
-                    className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 outline-hidden focus:border-gray-900"
+                    className="w-full text-sm border border-nx-border-strong rounded-lg px-3 py-2 outline-hidden focus:border-nx-ink"
                   >
                     <option value="TEXT">Texto corto</option>
                     <option value="NUMBER">Número</option>
@@ -1222,7 +1223,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 </div>
                 {newFieldType === 'SELECT' && (
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                       Opciones (separadas por coma)
                     </label>
                     <input
@@ -1230,7 +1231,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                       value={newFieldOptions}
                       onChange={(e) => setNewFieldOptions(e.target.value)}
                       placeholder="Ej. Rojo, Verde, Azul"
-                      className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 outline-hidden focus:border-gray-900"
+                      className="w-full text-sm border border-nx-border-strong rounded-lg px-3 py-2 outline-hidden focus:border-nx-ink"
                     />
                   </div>
                 )}
@@ -1248,7 +1249,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                   }));
                   setFieldCreationError(null);
                 }}
-                className="px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-lg cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1257,7 +1258,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                   type="button"
                   onClick={handleCreateFieldSubmit}
                   disabled={isProcessing || !newFieldLabel.trim()}
-                  className="px-3 py-1.5 bg-gray-900 text-white text-xs font-medium rounded-lg hover:bg-black disabled:bg-gray-400 cursor-pointer"
+                  className="px-3 py-1.5 bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-medium rounded-lg hover:opacity-90 disabled:bg-gray-400 cursor-pointer"
                 >
                   Crear campo
                 </button>

@@ -302,7 +302,7 @@ export const AppLayout = () => {
       return <Navigate to="/preventa/inicio" replace />;
     }
     return (
-      <div className="min-h-[100dvh] w-full bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
+      <div className="min-h-[100dvh] w-full bg-nx-bg font-sans antialiased text-nx-ink">
         <Outlet />
       </div>
     );
@@ -310,9 +310,9 @@ export const AppLayout = () => {
 
   if (!isSuperAdmin && (isLoadingProducts || (isPosActive && isLoadingPosAccess))) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#FAFAFA]">
-        <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs text-gray-500 font-medium tracking-tight">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-nx-bg">
+        <div className="w-8 h-8 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-nx-ink-2 font-medium tracking-tight">
           Verificando suscripciones del negocio...
         </p>
       </div>
@@ -379,7 +379,7 @@ export const AppLayout = () => {
   // 2. Modo pantalla completa para POS en Cobrar
   if (isPosCobrar && isFullscreen) {
     return (
-      <div className="h-[100dvh] w-full bg-[#FAFAFA] overflow-hidden">
+      <div className="h-[100dvh] w-full bg-nx-bg overflow-hidden">
         <Outlet />
       </div>
     );
@@ -417,7 +417,7 @@ export const AppLayout = () => {
   const pageMotionKey = isPreventaAdminRoute ? 'preventa-admin' : location.pathname;
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-nx-bg font-sans antialiased text-nx-ink">
       {/* 1. Barra superior fija estilo POS desktop (oculta en celular/tablet cuando está en /pos/cobrar para evitar encabezados apilados) */}
       <div className={isPosCobrar ? 'hidden lg:block shrink-0' : 'shrink-0'}>
         <Header
@@ -436,12 +436,12 @@ export const AppLayout = () => {
 
       {/* Banner de advertencia si la membresía está inactiva */}
       {isMembershipInactive && !membershipAlert?.shouldShowTopBanner && (
-        <div className="bg-amber-50 border-b border-amber-200/80 px-4 lg:px-6 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-amber-900 z-20 shrink-0">
+        <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-800/60 px-4 lg:px-6 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-amber-900 dark:text-amber-200 z-20 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0" />
+            <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
             <div className="truncate">
               <span className="font-semibold">Membresía inactiva o pago pendiente: </span>
-              <span className="text-amber-800">
+              <span className="text-amber-800 dark:text-amber-200">
                 {paymentRequiredMessage || 'Tu suscripción ha vencido. Contacta al soporte para renovar y habilitar todas las operaciones.'}
               </span>
             </div>
@@ -488,7 +488,7 @@ export const AppLayout = () => {
         />
 
         <main
-          className={`flex-1 overflow-x-hidden min-w-0 bg-[#FAFAFA] ${
+          className={`flex-1 overflow-x-hidden min-w-0 bg-nx-bg ${
             isPosCobrar ? 'overflow-hidden' : 'overflow-y-auto'
           }`}
         >

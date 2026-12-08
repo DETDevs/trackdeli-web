@@ -66,24 +66,24 @@ export const CancelQuoteModal: React.FC<CancelQuoteModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+      <div className="bg-nx-surface rounded-2xl w-full max-w-md shadow-2xl border border-nx-border-strong overflow-hidden">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
               <Prohibit size={19} weight="bold" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 truncate">
+              <h3 className="text-sm font-bold text-nx-ink truncate">
                 Cancelar proforma {quote.quoteNumber}
               </h3>
-              <p className="text-xs text-slate-500">Esta acción no se puede deshacer</p>
+              <p className="text-xs text-nx-ink-2">Esta acción no se puede deshacer</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1.5 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
             aria-label="Cerrar"
           >
             <X size={18} />
@@ -91,15 +91,15 @@ export const CancelQuoteModal: React.FC<CancelQuoteModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          <p className="text-xs text-slate-600 leading-relaxed">
-            La proforma quedará marcada como <strong className="text-slate-900">Cancelada</strong>{' '}
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
+            La proforma quedará marcada como <strong className="text-nx-ink">Cancelada</strong>{' '}
             y se conservará en el historial con el motivo ingresado.
           </p>
 
           <div>
             <label
               htmlFor="cancel-quote-reason"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
+              className="block text-xs font-semibold text-nx-ink-2 mb-1.5"
             >
               Motivo de cancelación *
             </label>
@@ -111,15 +111,15 @@ export const CancelQuoteModal: React.FC<CancelQuoteModalProps> = ({
               onChange={(e) => setReason(e.target.value)}
               disabled={isSubmitting}
               placeholder="Ej.: Cliente desistió de la compra o solicitó otra cotización..."
-              className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-none"
+              className="w-full rounded-xl border border-nx-border-strong px-3 py-2.5 text-sm text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 resize-none"
             />
             <div className="flex justify-end mt-1">
-              <span className="text-xs text-slate-400">{reason.length}/500</span>
+              <span className="text-xs text-nx-ink-3">{reason.length}/500</span>
             </div>
           </div>
 
           {error && (
-            <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2.5 text-xs text-rose-700 flex items-start gap-2">
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
               <WarningCircle size={16} className="shrink-0 mt-0.5" weight="fill" />
               <span>{error}</span>
             </div>
@@ -130,7 +130,7 @@ export const CancelQuoteModal: React.FC<CancelQuoteModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               Volver
             </button>

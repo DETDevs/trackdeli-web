@@ -108,7 +108,7 @@ export const TeamPage = () => {
   if (isLoadingBusiness) {
     return (
       <div className="flex items-center justify-center min-h-[300px]">
-        <CircleNotch size={24} className="animate-spin text-gray-400" />
+        <CircleNotch size={24} className="animate-spin text-nx-ink-3" />
       </div>
     );
   }
@@ -155,18 +155,18 @@ export const TeamPage = () => {
     <div className="space-y-6 max-w-6xl pb-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">Usuarios</h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <h1 className="text-xl font-semibold text-nx-ink">Usuarios</h1>
+          <p className="text-sm text-nx-ink-2 mt-1">
             {twoStepSaleEnabled
               ? 'Personal, encargados, cajeros y vendedores de mostrador autorizados para operar el punto de venta (POS)'
               : 'Personal, encargados y cajeros autorizados para operar el punto de venta (POS)'}
           </p>
           {hasPreventa && (
-            <p className="text-xs text-gray-600 mt-1.5">
+            <p className="text-xs text-nx-ink-2 mt-1.5">
               Los vendedores de ruta se crean en{' '}
               <Link
                 to="/preventa/vendedores"
-                className="font-semibold text-gray-900 underline hover:text-gray-700"
+                className="font-semibold text-nx-ink underline hover:text-nx-ink"
               >
                 Preventa → Vendedores
               </Link>
@@ -190,7 +190,7 @@ export const TeamPage = () => {
             id="btn-add-cajero"
             type="button"
             onClick={() => handleOpenCreate('CAJERO')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition-colors shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-sm font-medium rounded-lg transition-colors shadow-xs cursor-pointer"
           >
             <Plus size={16} weight="bold" />
             <span>{twoStepSaleEnabled ? 'Agregar usuario' : 'Agregar cajero'}</span>
@@ -200,25 +200,25 @@ export const TeamPage = () => {
 
       {/* Aviso de licencias (solo con el modo activo) */}
       {twoStepSaleEnabled && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/50 border border-amber-200/70 rounded-xl px-4 py-2.5 text-xs text-amber-950">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 rounded-xl px-4 py-2.5 text-xs text-amber-950 dark:text-amber-200">
           <div className="flex items-center gap-2">
-            <Users size={18} className="text-amber-700 shrink-0" weight="duotone" />
+            <Users size={18} className="text-amber-700 dark:text-amber-300 shrink-0" weight="duotone" />
             <span>
-              Este plan permite <strong className="font-semibold text-gray-900">{limit}</strong> usuarios; hay <strong className="font-semibold text-gray-900">{used}</strong> en uso.
+              Este plan permite <strong className="font-semibold text-nx-ink">{limit}</strong> usuarios; hay <strong className="font-semibold text-nx-ink">{used}</strong> en uso.
             </span>
           </div>
-          <span className="text-xs text-amber-800">
+          <span className="text-xs text-amber-800 dark:text-amber-200">
             (los vendedores cuentan en el límite del plan)
           </span>
         </div>
       )}
 
       {isError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 flex items-center justify-between">
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl p-4 text-sm text-red-700 dark:text-red-300 flex items-center justify-between">
           <span>No se pudo cargar la lista de cajeros.</span>
           <button
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-100 dark:bg-red-950/60 hover:bg-red-200 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
           >
             <ArrowClockwise size={14} />
             <span>Reintentar</span>
@@ -227,28 +227,28 @@ export const TeamPage = () => {
       )}
 
       {!isLoading && !isError && teamUsers.length > 0 && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-gray-100 shadow-xs">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-nx-surface p-3 rounded-xl border border-nx-border shadow-xs">
           <div className="relative flex-1">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
               placeholder="Buscar por nombre, email o teléfono..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:border-gray-900 transition-colors"
+              className="w-full pl-9 pr-3 py-1.5 text-sm border border-nx-border-strong rounded-lg focus:outline-none focus:border-nx-ink transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 bg-gray-50 p-1 rounded-lg border border-gray-100 text-xs">
+          <div className="flex items-center gap-1 shrink-0 bg-nx-surface-2 p-1 rounded-lg border border-nx-border text-xs">
             <button
               onClick={() => setStatusFilter('ALL')}
               className={`px-3 py-1 rounded-md transition-colors cursor-pointer font-medium ${
                 statusFilter === 'ALL'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Todos ({teamUsers.length})
@@ -257,8 +257,8 @@ export const TeamPage = () => {
               onClick={() => setStatusFilter('ACTIVE')}
               className={`px-3 py-1 rounded-md transition-colors cursor-pointer font-medium ${
                 statusFilter === 'ACTIVE'
-                  ? 'bg-white text-green-700 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-nx-surface text-green-700 dark:text-emerald-300 shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Activos ({teamUsers.filter((c) => c.isActive).length})
@@ -267,8 +267,8 @@ export const TeamPage = () => {
               onClick={() => setStatusFilter('INACTIVE')}
               className={`px-3 py-1 rounded-md transition-colors cursor-pointer font-medium ${
                 statusFilter === 'INACTIVE'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-800'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Inactivos ({teamUsers.filter((c) => !c.isActive).length})
@@ -278,22 +278,22 @@ export const TeamPage = () => {
       )}
 
       {isLoading && (
-        <div className="bg-white rounded-xl border border-gray-100 overflow-hidden shadow-xs">
-          <div className="p-4 border-b border-gray-100 flex gap-4">
-            <div className="h-5 bg-gray-100 rounded w-1/4 animate-pulse" />
-            <div className="h-5 bg-gray-100 rounded w-1/4 animate-pulse" />
+        <div className="bg-nx-surface rounded-xl border border-nx-border overflow-hidden shadow-xs">
+          <div className="p-4 border-b border-nx-border flex gap-4">
+            <div className="h-5 bg-nx-surface-2 rounded w-1/4 animate-pulse" />
+            <div className="h-5 bg-nx-surface-2 rounded w-1/4 animate-pulse" />
           </div>
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-100 animate-pulse" />
+                  <div className="w-10 h-10 rounded-full bg-nx-surface-2 animate-pulse" />
                   <div className="space-y-1.5">
-                    <div className="h-4 bg-gray-100 rounded w-36 animate-pulse" />
-                    <div className="h-3 bg-gray-100 rounded w-48 animate-pulse" />
+                    <div className="h-4 bg-nx-surface-2 rounded w-36 animate-pulse" />
+                    <div className="h-3 bg-nx-surface-2 rounded w-48 animate-pulse" />
                   </div>
                 </div>
-                <div className="h-8 bg-gray-100 rounded w-28 animate-pulse" />
+                <div className="h-8 bg-nx-surface-2 rounded w-28 animate-pulse" />
               </div>
             ))}
           </div>
@@ -301,15 +301,15 @@ export const TeamPage = () => {
       )}
 
       {!isLoading && !isError && teamUsers.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 text-center bg-white border border-gray-100 rounded-xl shadow-xs p-6 space-y-4">
-          <div className="w-12 h-12 rounded-xl bg-gray-50 text-gray-700 flex items-center justify-center border border-gray-100">
+        <div className="flex flex-col items-center justify-center py-16 text-center bg-nx-surface border border-nx-border rounded-xl shadow-xs p-6 space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center border border-nx-border">
             <Users size={24} weight="regular" />
           </div>
           <div className="max-w-md space-y-1">
-            <h3 className="text-base font-semibold text-gray-900">
+            <h3 className="text-base font-semibold text-nx-ink">
               Aún no tienes cajeros registrados
             </h3>
-            <p className="text-xs sm:text-sm text-gray-500">
+            <p className="text-xs sm:text-sm text-nx-ink-2">
               Da de alta a tus cajeros o meseros para que puedan iniciar sesión con su propia cuenta
               en el punto de venta (POS) y registrar ventas.
             </p>
@@ -317,7 +317,7 @@ export const TeamPage = () => {
           <button
             type="button"
             onClick={() => handleOpenCreate('CAJERO')}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer shadow-xs"
           >
             <Plus size={16} weight="bold" />
             <span>Agregar primer usuario</span>
@@ -326,19 +326,19 @@ export const TeamPage = () => {
       )}
 
       {!isLoading && !isError && teamUsers.length > 0 && filteredTeamUsers.length === 0 && (
-        <div className="text-center py-12 bg-white border border-gray-100 rounded-xl p-6">
-          <p className="text-sm font-medium text-gray-900">
+        <div className="text-center py-12 bg-nx-surface border border-nx-border rounded-xl p-6">
+          <p className="text-sm font-medium text-nx-ink">
             {twoStepSaleEnabled
               ? 'No se encontraron usuarios con los filtros actuales'
               : 'No se encontraron cajeros con los filtros actuales'}
           </p>
-          <p className="text-xs text-gray-400 mt-1">Prueba con otro término de búsqueda.</p>
+          <p className="text-xs text-nx-ink-3 mt-1">Prueba con otro término de búsqueda.</p>
           <button
             onClick={() => {
               setSearch('');
               setStatusFilter('ALL');
             }}
-            className="mt-3 text-xs text-brand-600 hover:text-brand-700 font-medium cursor-pointer"
+            className="mt-3 text-xs text-nx-accent hover:text-brand-700 font-medium cursor-pointer"
           >
             Limpiar filtros
           </button>
@@ -346,11 +346,11 @@ export const TeamPage = () => {
       )}
 
       {!isLoading && !isError && filteredTeamUsers.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+        <div className="bg-nx-surface rounded-xl border border-nx-border shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50/50 text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <tr className="border-b border-nx-border bg-nx-surface-2/50 text-xs font-medium text-nx-ink-2 uppercase tracking-wider">
                   <th className="py-3 px-4">Usuario</th>
                   <th className="py-3 px-4">Correo electrónico</th>
                   <th className="py-3 px-4">Rol</th>
@@ -359,7 +359,7 @@ export const TeamPage = () => {
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-sm">
+              <tbody className="divide-y divide-nx-border text-sm">
                 {filteredTeamUsers.map((user) => {
                   const isSelf = Boolean(currentUser?.id && user.id === currentUser.id);
                   const canManageTarget =
@@ -368,23 +368,23 @@ export const TeamPage = () => {
                     (isOrgOwner || user.role !== 'ENCARGADO');
 
                   return (
-                    <tr key={user.id} className="hover:bg-gray-50/40 transition-colors">
+                    <tr key={user.id} className="hover:bg-nx-surface-2/40 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gray-100 border border-gray-200/80 flex items-center justify-center text-xs font-semibold text-gray-700 shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-nx-surface-2 border border-nx-border flex items-center justify-center text-xs font-semibold text-nx-ink-2 shrink-0">
                             {initials(user.name)}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <p className="font-medium text-gray-900 truncate">{user.name}</p>
+                              <p className="font-medium text-nx-ink truncate">{user.name}</p>
                               {isSelf && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200 shrink-0">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong shrink-0">
                                   Vos
                                 </span>
                               )}
                               {user.isVisiting && (
                                 <span
-                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 shrink-0"
+                                  className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 shrink-0"
                                   title={`Usuario autorizado desde ${user.primaryBusinessName || 'otra sucursal'}`}
                                 >
                                   Acceso desde {user.primaryBusinessName || 'otra sucursal'}
@@ -392,47 +392,47 @@ export const TeamPage = () => {
                               )}
                             </div>
                             {user.phone ? (
-                              <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                              <p className="text-xs text-nx-ink-2 flex items-center gap-1 mt-0.5">
                                 <Phone size={12} />
                                 <span>{user.phone}</span>
                               </p>
                             ) : (
-                              <p className="text-xs text-gray-400">Sin teléfono</p>
+                              <p className="text-xs text-nx-ink-3">Sin teléfono</p>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 text-gray-600 font-mono text-xs">
+                      <td className="py-3.5 px-4 text-nx-ink-2 font-mono text-xs">
                         <div className="flex items-center gap-1.5">
-                          <EnvelopeSimple size={14} className="text-gray-400 shrink-0" />
+                          <EnvelopeSimple size={14} className="text-nx-ink-3 shrink-0" />
                           <span className="truncate">{user.email}</span>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4">
                         {user.isOrgOwner ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100/80 text-amber-900 border border-amber-200">
-                            <Crown size={13} weight="fill" className="text-amber-600" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                            <Crown size={13} weight="fill" className="text-amber-600 dark:text-amber-300" />
                             Dueño
                           </span>
                         ) : user.role === 'ENCARGADO' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200/70">
-                            <Storefront size={13} className="text-purple-700" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200/70 dark:border-purple-800/60">
+                            <Storefront size={13} className="text-purple-700 dark:text-purple-300" />
                             Encargado
                           </span>
                         ) : user.role === 'VENDEDOR' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/70">
-                            <Tag size={13} className="text-amber-700" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/70 dark:border-amber-800/60">
+                            <Tag size={13} className="text-amber-700 dark:text-amber-300" />
                             Vendedor de mostrador
                           </span>
                         ) : user.role === 'CAJERO' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/70">
-                            <UserCheck size={13} className="text-gray-600" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
+                            <UserCheck size={13} className="text-nx-ink-2" />
                             Cajero
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/70">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
                             {user.role}
                           </span>
                         )}
@@ -442,35 +442,35 @@ export const TeamPage = () => {
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             user.isActive
-                              ? 'bg-green-50 text-green-700 border border-green-200/60'
-                              : 'bg-gray-100 text-gray-500 border border-gray-200'
+                              ? 'bg-green-50 dark:bg-emerald-950/40 text-green-700 dark:text-emerald-300 border border-green-200/60 dark:border-emerald-800/60'
+                              : 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong'
                           }`}
                         >
                           <Circle
                             size={6}
                             weight="fill"
-                            className={user.isActive ? 'text-green-500' : 'text-gray-400'}
+                            className={user.isActive ? 'text-green-500' : 'text-nx-ink-3'}
                           />
                           {user.isActive ? 'Activo' : 'Inactivo'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-xs text-nx-ink-2 whitespace-nowrap">
                         {formatDateTime(user.createdAt)}
                       </td>
 
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         {isSelf ? (
-                          <span className="text-xs text-gray-400 px-2">Tu cuenta</span>
+                          <span className="text-xs text-nx-ink-3 px-2">Tu cuenta</span>
                         ) : !canManageTarget ? (
-                          <span className="text-xs text-gray-400 px-2">Solo lectura</span>
+                          <span className="text-xs text-nx-ink-3 px-2">Solo lectura</span>
                         ) : (
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => setEditTargetUser(user)}
                               title="Editar usuario y rol"
-                              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
                             >
                               <PencilSimple size={16} weight="regular" />
                             </button>
@@ -479,7 +479,7 @@ export const TeamPage = () => {
                               type="button"
                               onClick={() => setPasswordTargetUser(user)}
                               title="Cambiar contraseña"
-                              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
                             >
                               <Key size={16} weight="regular" />
                             </button>
@@ -494,8 +494,8 @@ export const TeamPage = () => {
                               }
                               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                 user.isActive
-                                  ? 'text-gray-500 hover:text-amber-700 hover:bg-amber-50'
-                                  : 'text-gray-500 hover:text-green-700 hover:bg-green-50'
+                                  ? 'text-nx-ink-2 hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60'
+                                  : 'text-nx-ink-2 hover:text-green-700 dark:hover:text-emerald-200 hover:bg-green-50 dark:hover:bg-emerald-950/60'
                               }`}
                             >
                               {user.isActive ? (

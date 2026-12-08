@@ -217,12 +217,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       <div className="flex-1" onClick={onClose} />
 
       {/* Drawer content */}
-      <div className="bg-white rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl border-t border-gray-200 animate-in slide-in-from-bottom duration-200">
+      <div className="bg-nx-surface rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl border-t border-nx-border-strong animate-in slide-in-from-bottom duration-200">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <Receipt size={20} className="text-gray-900" weight="bold" />
-            <h3 className="font-bold text-base text-gray-900">
+            <Receipt size={20} className="text-nx-ink" weight="bold" />
+            <h3 className="font-bold text-base text-nx-ink">
               Detalle de la orden ({items.length} {items.length === 1 ? 'ítem' : 'ítems'})
             </h3>
           </div>
@@ -231,7 +231,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 type="button"
                 onClick={clearCart}
-                className="text-xs text-red-600 hover:text-red-700 font-medium px-2 py-1 rounded-md hover:bg-red-50 transition-colors"
+                className="text-xs text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-red-200 font-medium px-2 py-1 rounded-md hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
               >
                 Vaciar
               </button>
@@ -239,7 +239,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="p-1 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             >
               <X size={20} />
             </button>
@@ -248,16 +248,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Selector de canal (Mostrador / A domicilio) */}
         {deliveryChannelEnabled && !lockChannel && (
-          <div className="px-5 py-2.5 bg-gray-50 border-b border-gray-200/80 flex items-center justify-between gap-2 shrink-0">
-            <span className="text-xs font-bold text-gray-600">Canal:</span>
-            <div className="inline-flex rounded-xl bg-gray-200/70 p-1 gap-1">
+          <div className="px-5 py-2.5 bg-nx-surface-2 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
+            <span className="text-xs font-bold text-nx-ink-2">Canal:</span>
+            <div className="inline-flex rounded-xl bg-nx-border-strong/70 p-1 gap-1">
               <button
                 type="button"
                 onClick={() => setChannel('MOSTRADOR')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] flex items-center gap-1.5 cursor-pointer ${
                   effectiveChannel === 'MOSTRADOR'
-                    ? 'bg-gray-900 text-white shadow-2xs'
-                    : 'text-gray-700 hover:text-gray-900'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <Storefront size={15} weight={effectiveChannel === 'MOSTRADOR' ? 'fill' : 'regular'} />
@@ -269,7 +269,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[36px] flex items-center gap-1.5 cursor-pointer ${
                   effectiveChannel === 'DOMICILIO'
                     ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'text-gray-700 hover:text-gray-900'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <Motorcycle size={15} weight={effectiveChannel === 'DOMICILIO' ? 'fill' : 'regular'} />
@@ -280,14 +280,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         )}
 
         {/* Items list */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-gray-100">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 divide-y divide-nx-border">
           {sourceQuote && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+            <div className="rounded-xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0">
-                <span className="font-bold text-indigo-950">
+                <span className="font-bold text-indigo-950 dark:text-indigo-200">
                   Desde proforma {sourceQuote.quoteNumber}
                 </span>
-                <p className="text-indigo-800 mt-0.5">
+                <p className="text-indigo-800 dark:text-indigo-200 mt-0.5">
                   {sourceQuote.priceProtectionApplied
                     ? `Precio cotizado vigente hasta ${sourceQuote.validUntilLabel}.`
                     : 'Proforma vencida: usando precios actuales del catálogo.'}
@@ -296,7 +296,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <button
                 type="button"
                 onClick={discardSourceQuote}
-                className="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-900 font-bold shrink-0 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-800/60 bg-nx-surface hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 font-bold shrink-0 cursor-pointer"
               >
                 Descartar
               </button>
@@ -304,14 +304,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
 
           {lastRemovedItem && (
-            <div className="mb-3 p-2.5 rounded-xl bg-gray-900 text-white text-xs flex items-center justify-between gap-2">
+            <div className="mb-3 p-2.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs flex items-center justify-between gap-2">
               <span className="truncate">
                 Quitaste <strong>{lastRemovedItem.productName}</strong>
               </span>
               <button
                 type="button"
                 onClick={restoreLastRemovedItem}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white text-gray-900 hover:bg-gray-100 font-semibold shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-nx-surface text-nx-ink hover:bg-nx-surface-2 font-semibold shrink-0 cursor-pointer"
               >
                 <ArrowCounterClockwise size={13} weight="bold" />
                 <span>Deshacer (Ctrl+Z)</span>
@@ -320,7 +320,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           )}
 
           {items.length === 0 ? (
-            <div className="py-12 text-center text-gray-400 text-sm">
+            <div className="py-12 text-center text-nx-ink-3 text-sm">
               El carrito está vacío. Agregá productos del catálogo.
             </div>
           ) : (
@@ -383,25 +383,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   key={itemKey}
                   onClick={() => setSelectedItemKey(itemKey)}
                   className={`pt-3 first:pt-0 space-y-2 rounded-xl transition-colors ${
-                    isSelected ? 'bg-purple-50/50 -mx-2 px-2 py-2' : ''
+                    isSelected ? 'bg-purple-50/50 dark:bg-purple-950/40 -mx-2 px-2 py-2' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs sm:text-sm font-semibold text-gray-900 leading-snug break-words">
+                        <span className="text-xs sm:text-sm font-semibold text-nx-ink leading-snug break-words">
                           {item.productName}
                         </span>
                         {activeFormsForLine.length > 0 && (
                           <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-purple-100/80 text-purple-900 border border-purple-200 text-xs font-semibold"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-purple-100/80 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-semibold"
                             title="Cambiá la forma de venta con las flechas o ← / → al seleccionar la línea"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <button
                               type="button"
                               onClick={() => handleCycleForm(itemKey, -1)}
-                              className="p-0.5 hover:bg-purple-200 rounded cursor-pointer"
+                              className="p-0.5 hover:bg-purple-200 dark:hover:bg-purple-950/60 rounded cursor-pointer"
                               aria-label="Forma de venta anterior"
                             >
                               <CaretLeft size={12} weight="bold" />
@@ -412,7 +412,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             <button
                               type="button"
                               onClick={() => handleCycleForm(itemKey, 1)}
-                              className="p-0.5 hover:bg-purple-200 rounded cursor-pointer"
+                              className="p-0.5 hover:bg-purple-200 dark:hover:bg-purple-950/60 rounded cursor-pointer"
                               aria-label="Siguiente forma de venta"
                             >
                               <CaretRight size={12} weight="bold" />
@@ -423,58 +423,58 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold ${
                               item.taxable
-                                ? 'bg-blue-50 text-blue-700 border border-blue-200/60'
-                                : 'bg-gray-100 text-gray-600'
+                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60'
+                                : 'bg-nx-surface-2 text-nx-ink-2'
                             }`}
                           >
                             {item.taxable ? '15% IVA' : 'Exento'}
                           </span>
                         )}
                         {(item.promotionName || (item.promoDiscount && item.promoDiscount > 0)) && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60">
                             <Tag size={12} weight="bold" />
                             <span>Promo: {item.promotionName || 'Promoción'} (-{formatCurrency(item.promoDiscount || 0)})</span>
                           </span>
                         )}
                         {item.isWholesale && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
                             Precio por mayor
                           </span>
                         )}
                         {isPromo && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60">
                             Oferta {item.promoDiscountPct ? `-${item.promoDiscountPct}%` : ''}
                           </span>
                         )}
                         {item.allowDiscount === false && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                             Sin desc.
                           </span>
                         )}
                         {lineManualDisc > 0 && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                             -{formatCurrency(lineManualDisc)}
                             {lineDiscType === 'PERCENT' && lineDiscVal > 0 ? ` (${lineDiscVal}%)` : ''}
                           </span>
                         )}
                         {item.isCustomLine && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                             Línea libre
                           </span>
                         )}
                         {item.isPriceProtected && !item.isCustomLine && sourceQuote?.priceProtectionApplied && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60">
                             Precio proforma
                           </span>
                         )}
                         {item.priceOverridden && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                             <span>Precio editado</span>
                             {priceOverrideEnabled && (
                               <button
                                 type="button"
                                 onClick={() => updateUnitPrice(item.productId, null)}
-                                className="underline text-amber-900 hover:text-black cursor-pointer"
+                                className="underline text-amber-900 dark:text-amber-200 hover:text-nx-ink cursor-pointer"
                               >
                                 Restaurar
                               </button>
@@ -482,11 +482,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-gray-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                      <div className="text-xs text-nx-ink-2 flex items-center gap-2 mt-0.5 flex-wrap">
                         {priceOverrideEnabled ? (
                           editingPriceProductId === itemKey ? (
                             <span className="inline-flex items-center gap-1">
-                              <span className="text-xs font-bold text-gray-500">C$</span>
+                              <span className="text-xs font-bold text-nx-ink-2">C$</span>
                               <input
                                 type="number"
                                 step="0.01"
@@ -514,7 +514,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                     setEditingPriceProductId(null);
                                   }
                                 }}
-                                className="w-24 px-2 py-0.5 text-xs font-bold text-gray-900 bg-white border border-amber-400 rounded-lg focus:outline-hidden focus:border-amber-600"
+                                className="w-24 px-2 py-0.5 text-xs font-bold text-nx-ink bg-nx-surface border border-amber-400 rounded-lg focus:outline-hidden focus:border-amber-600"
                               />
                             </span>
                           ) : (
@@ -525,19 +525,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                 setEditingPriceProductId(itemKey);
                               }}
                               title="Clic para modificar el precio unitario manualmente"
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-gray-300 hover:border-amber-400 bg-gray-50 hover:bg-amber-50 text-gray-800 hover:text-amber-900 font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-dashed border-nx-border-strong hover:border-amber-400 bg-nx-surface-2 hover:bg-amber-50 dark:hover:bg-amber-950/60 text-nx-ink hover:text-amber-900 dark:hover:text-amber-200 font-semibold transition-colors cursor-pointer"
                             >
                               <span>{formatCurrency(item.unitPrice)} c/u</span>
-                              <PencilSimple size={12} weight="bold" className="text-amber-600" />
+                              <PencilSimple size={12} weight="bold" className="text-amber-600 dark:text-amber-300" />
                             </button>
                           )
                         ) : (
                           <span
                             className={
                               item.isWholesale
-                                ? 'font-bold text-purple-700'
+                                ? 'font-bold text-purple-700 dark:text-purple-300'
                                 : isPromo
-                                  ? 'font-bold text-emerald-700'
+                                  ? 'font-bold text-emerald-700 dark:text-emerald-300'
                                   : ''
                             }
                           >
@@ -547,18 +547,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           </span>
                         )}
                         {businessContext.useListPrice && item.listPrice && item.listPrice > item.unitPrice && (
-                          <span className="line-through text-gray-400 text-xs">
+                          <span className="line-through text-nx-ink-3 text-xs">
                             Etiqueta: {formatCurrency(item.listPrice)}
                           </span>
                         )}
                         {(item.isWholesale || isPromo || item.priceOverridden) &&
                           Math.abs(item.regularPrice - item.unitPrice) > 0.005 && (
-                          <span className="line-through text-gray-400 text-xs">
+                          <span className="line-through text-nx-ink-3 text-xs">
                             {formatCurrency(item.regularPrice)}
                           </span>
                         )}
                         {!item.isWholesale && item.wholesaleMinQty && item.wholesalePrice && (
-                          <span className="text-xs text-gray-400">
+                          <span className="text-xs text-nx-ink-3">
                             (Mayor: {formatCurrency(item.wholesalePrice)} desde {item.wholesaleMinQty})
                           </span>
                         )}
@@ -568,14 +568,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     {/* Controles de cantidad y descuento por línea */}
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                       {item.unitAllowsDecimals ? (
-                        <div className="flex items-center border border-gray-200 rounded-xl bg-gray-50 overflow-hidden">
+                        <div className="flex items-center border border-nx-border-strong rounded-xl bg-nx-surface-2 overflow-hidden">
                           <button
                             type="button"
                             onClick={() => {
                               const newQ = Math.max(0, Math.round((item.quantity - 1) * 1000) / 1000);
                               updateQuantity(itemKey, newQ);
                             }}
-                            className="p-1.5 sm:p-2 text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+                            className="p-1.5 sm:p-2 text-nx-ink-2 hover:bg-nx-border transition-colors cursor-pointer"
                             title="Disminuir 1"
                           >
                             <Minus size={14} weight="bold" />
@@ -589,7 +589,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               const val = parseFloat(e.target.value);
                               updateQuantity(itemKey, isNaN(val) ? 0 : val);
                             }}
-                            className="w-16 px-1 text-xs font-bold text-gray-900 text-center bg-transparent focus:outline-none focus:bg-white tabular-nums"
+                            className="w-16 px-1 text-xs font-bold text-nx-ink text-center bg-transparent focus:outline-none focus:bg-nx-surface tabular-nums"
                           />
                           <button
                             type="button"
@@ -597,22 +597,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               const newQ = Math.round((item.quantity + 1) * 1000) / 1000;
                               updateQuantity(itemKey, newQ);
                             }}
-                            className="p-1.5 sm:p-2 text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+                            className="p-1.5 sm:p-2 text-nx-ink-2 hover:bg-nx-border transition-colors cursor-pointer"
                             title="Aumentar 1"
                           >
                             <Plus size={14} weight="bold" />
                           </button>
                         </div>
                       ) : (
-                        <div className="flex items-center border border-gray-200 rounded-xl bg-gray-50 overflow-hidden">
+                        <div className="flex items-center border border-nx-border-strong rounded-xl bg-nx-surface-2 overflow-hidden">
                           <button
                             type="button"
                             onClick={() => removeItem(itemKey)}
-                            className="p-1.5 sm:p-2 text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+                            className="p-1.5 sm:p-2 text-nx-ink-2 hover:bg-nx-border transition-colors cursor-pointer"
                           >
                             <Minus size={14} weight="bold" />
                           </button>
-                          <span className="px-2 text-xs font-bold text-gray-900 min-w-[24px] text-center tabular-nums">
+                          <span className="px-2 text-xs font-bold text-nx-ink min-w-[24px] text-center tabular-nums">
                             {item.quantity}
                           </span>
                           <button
@@ -628,7 +628,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               }
                               updateQuantity(itemKey, nextQty);
                             }}
-                            className="p-1.5 sm:p-2 text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
+                            className="p-1.5 sm:p-2 text-nx-ink-2 hover:bg-nx-border transition-colors cursor-pointer"
                           >
                             <Plus size={14} weight="bold" />
                           </button>
@@ -653,10 +653,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           }
                           className={`p-1.5 rounded-lg border text-xs font-bold transition-colors ${
                             blockedFromManual
-                              ? 'border-gray-100 bg-gray-50 text-gray-300 cursor-not-allowed'
+                              ? 'border-nx-border bg-nx-surface-2 text-nx-ink-3 cursor-not-allowed'
                               : lineManualDisc > 0 || isEditingThisLine
-                                ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer'
-                                : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100 cursor-pointer'
+                                ? 'border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 cursor-pointer'
+                                : 'border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer'
                           }`}
                         >
                           <Percent size={14} weight="bold" />
@@ -664,11 +664,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       )}
 
                       <div className="text-right min-w-[65px]">
-                        <div className="text-xs sm:text-sm font-bold text-gray-900 tabular-nums">
+                        <div className="text-xs sm:text-sm font-bold text-nx-ink tabular-nums">
                           {formatCurrency(lineNetAfterItemDisc)}
                         </div>
                         {lineManualDisc > 0 && (
-                          <div className="text-[11px] text-gray-400 line-through tabular-nums">
+                          <div className="text-xs text-nx-ink-3 line-through tabular-nums">
                             {formatCurrency(lineGross)}
                           </div>
                         )}
@@ -677,7 +677,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => deleteItem(itemKey)}
-                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition-colors cursor-pointer"
                       >
                         <Trash size={16} />
                       </button>
@@ -686,17 +686,17 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                   {/* Editor inline de descuento por producto */}
                   {isEditingThisLine && (
-                    <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-amber-950">Desc. producto:</span>
-                        <div className="inline-flex rounded-lg border border-amber-300 bg-white p-0.5">
+                        <span className="font-bold text-amber-950 dark:text-amber-200">Desc. producto:</span>
+                        <div className="inline-flex rounded-lg border border-amber-300 dark:border-amber-800/60 bg-nx-surface p-0.5">
                           <button
                             type="button"
                             onClick={() => setItemDiscount(itemKey, 'PERCENT', 0)}
                             className={`px-2 py-0.5 rounded text-xs font-bold transition-colors cursor-pointer ${
                               lineDiscType === 'PERCENT'
-                                ? 'bg-gray-900 text-white'
-                                : 'text-gray-600 hover:text-gray-900'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                                : 'text-nx-ink-2 hover:text-nx-ink'
                             }`}
                           >
                             %
@@ -706,8 +706,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             onClick={() => setItemDiscount(itemKey, 'FIXED', 0)}
                             className={`px-2 py-0.5 rounded text-xs font-bold transition-colors cursor-pointer ${
                               lineDiscType === 'FIXED'
-                                ? 'bg-gray-900 text-white'
-                                : 'text-gray-600 hover:text-gray-900'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                                : 'text-nx-ink-2 hover:text-nx-ink'
                             }`}
                           >
                             C$
@@ -723,8 +723,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             onClick={() => setItemDiscount(itemKey, 'PERCENT', pct)}
                             className={`px-2 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                               lineDiscType === 'PERCENT' && lineDiscVal === pct
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-700 border-amber-200 hover:bg-amber-100/60'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                                : 'bg-nx-surface text-nx-ink-2 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100/60 dark:hover:bg-amber-950/60'
                             }`}
                           >
                             {pct}%
@@ -746,9 +746,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               );
                             }}
                             placeholder="0"
-                            className="w-full text-right pr-6 pl-2 py-1 bg-white border border-amber-300 rounded-lg text-xs font-bold text-gray-900 focus:outline-hidden focus:border-gray-900"
+                            className="w-full text-right pr-6 pl-2 py-1 bg-nx-surface border border-amber-300 dark:border-amber-800/60 rounded-lg text-xs font-bold text-nx-ink focus:outline-hidden focus:border-nx-ink"
                           />
-                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-nx-ink-3">
                             {lineDiscType === 'PERCENT' ? '%' : 'C$'}
                           </span>
                         </div>
@@ -759,7 +759,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                               setItemDiscount(item.productId, 'PERCENT', 0);
                               setEditingDiscountProductId(null);
                             }}
-                            className="px-2 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            className="px-2 py-1 rounded-lg text-xs font-semibold text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
                           >
                             Quitar
                           </button>
@@ -775,7 +775,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Sección de descuento y totales */}
         {items.length > 0 && (
-          <div className="p-4 bg-gray-50/80 border-t border-gray-200/80 space-y-3 shrink-0">
+          <div className="p-4 bg-nx-surface-2/80 border-t border-nx-border space-y-3 shrink-0">
             {/* Control de descuento general */}
             {discountsEnabled && (() => {
               const eligibleBase = calcSummary.eligibleForGlobalDiscountSubtotal;
@@ -798,26 +798,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
               return (
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-gray-700">
+                  <div className="flex items-center justify-between text-xs font-semibold text-nx-ink-2">
                     <div>
                       <span>Descuento general de la venta</span>
                       {excludedLinesCount > 0 && (
-                        <p className="text-[11px] font-normal text-amber-800 mt-0.5">
+                        <p className="text-xs font-normal text-amber-800 dark:text-amber-200 mt-0.5">
                           {noEligibleBase
                             ? 'Ningún producto del carrito admite descuento general (ya tienen oferta, precio por mayor o descuento propio).'
                             : `Aplica sobre ${formatCurrency(eligibleBase)} (${eligibleLinesCount} de ${items.length} productos).`}
                         </p>
                       )}
                     </div>
-                    <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 shrink-0">
+                    <div className="inline-flex rounded-lg border border-nx-border-strong bg-nx-surface p-0.5 shrink-0">
                       <button
                         type="button"
                         disabled={noEligibleBase}
                         onClick={() => handleDiscountTypeChange('PERCENT')}
                         className={`px-2 py-0.5 rounded text-xs font-bold transition-colors ${
                           discountType === 'PERCENT'
-                            ? 'bg-gray-900 text-white shadow-2xs'
-                            : 'text-gray-500 hover:text-gray-900'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                            : 'text-nx-ink-2 hover:text-nx-ink'
                         } disabled:opacity-40`}
                       >
                         %
@@ -828,8 +828,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         onClick={() => handleDiscountTypeChange('FIXED')}
                         className={`px-2 py-0.5 rounded text-xs font-bold transition-colors ${
                           discountType === 'FIXED'
-                            ? 'bg-gray-900 text-white shadow-2xs'
-                            : 'text-gray-500 hover:text-gray-900'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                            : 'text-nx-ink-2 hover:text-nx-ink'
                         } disabled:opacity-40`}
                       >
                         C$
@@ -847,8 +847,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         onClick={() => handleQuickDiscount(pct)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                           discountType === 'PERCENT' && discountValue === pct
-                            ? 'bg-gray-900 text-white border-gray-900'
-                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                            : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                         } disabled:opacity-40 disabled:cursor-not-allowed`}
                       >
                         {pct}%
@@ -859,7 +859,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => setDiscount('PERCENT', 0)}
-                        className="px-2 py-1 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors ml-auto"
+                        className="px-2 py-1 rounded-lg text-xs font-medium text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors ml-auto"
                       >
                         Quitar
                       </button>
@@ -875,9 +875,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         value={discountValue === 0 ? '' : discountValue}
                         onChange={handleDiscountValueChange}
                         placeholder="0"
-                        className="w-full text-right pr-6 pl-2 py-1 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-900 focus:outline-hidden focus:border-gray-900 disabled:bg-gray-100 disabled:text-gray-400"
+                        className="w-full text-right pr-6 pl-2 py-1 bg-nx-surface border border-nx-border-strong rounded-lg text-xs font-bold text-nx-ink focus:outline-hidden focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
                       />
-                      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
+                      <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-nx-ink-3">
                         {discountType === 'PERCENT' ? '%' : 'C$'}
                       </span>
                     </div>
@@ -887,21 +887,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             })()}
 
             {/* Resumen financiero */}
-            <div className="space-y-1.5 text-xs pt-1 border-t border-gray-200/60">
+            <div className="space-y-1.5 text-xs pt-1 border-t border-nx-border">
               {hasListDiscount ? (
                 <>
-                  <div className="flex justify-between text-gray-600">
+                  <div className="flex justify-between text-nx-ink-2">
                     <span>Precio</span>
-                    <span className="font-semibold text-gray-800">
+                    <span className="font-semibold text-nx-ink">
                       {formatCurrency(calcSummary.listPriceTotal)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-emerald-700 font-medium">
+                  <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                     <span>Descuento ({listDiscountPct}%)</span>
                     <span>-{formatCurrency(calcSummary.listDiscountTotal)}</span>
                   </div>
                   {(calcSummary.promoDiscountTotal ?? 0) > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-bold">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-bold">
                       <span className="flex items-center gap-1">
                         <Tag size={13} weight="bold" />
                         <span>Ahorro en promociones</span>
@@ -910,46 +910,46 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
                   )}
                   {calcSummary.lineDiscountTotal > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                       <span>Descuento por producto</span>
                       <span>-{formatCurrency(calcSummary.lineDiscountTotal)}</span>
                     </div>
                   )}
                   {calcSummary.discountAmount > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                       <span>Descuento adicional</span>
                       <span>-{formatCurrency(calcSummary.discountAmount)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-gray-700 font-medium pt-1 border-t border-gray-200/60">
+                  <div className="flex justify-between text-nx-ink-2 font-medium pt-1 border-t border-nx-border">
                     <span>Subtotal antes de IVA</span>
                     <span>{formatCurrency(calcSummary.subtotalBeforeTax)}</span>
                   </div>
                   {hasTaxable && (
-                    <div className="flex justify-between text-gray-600">
+                    <div className="flex justify-between text-nx-ink-2">
                       <span>IVA 15 %</span>
                       <span>{formatCurrency(calcSummary.taxAmount)}</span>
                     </div>
                   )}
                   {effectiveChannel === 'DOMICILIO' && (
-                    <div className="flex justify-between text-gray-700 font-medium">
+                    <div className="flex justify-between text-nx-ink-2 font-medium">
                       <span>Envío</span>
-                      <span className="font-semibold text-gray-900">{formatCurrency(effectiveDeliveryFee)}</span>
+                      <span className="font-semibold text-nx-ink">{formatCurrency(effectiveDeliveryFee)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm sm:text-base font-bold text-gray-900 pt-1 border-t border-gray-200">
+                  <div className="flex justify-between text-sm sm:text-base font-bold text-nx-ink pt-1 border-t border-nx-border-strong">
                     <span>TOTAL A PAGAR {hasTaxable ? '(con IVA)' : ''}</span>
-                    <span className="text-emerald-800 font-black">{formatCurrency(total)}</span>
+                    <span className="text-emerald-800 dark:text-emerald-200 font-black">{formatCurrency(total)}</span>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="flex justify-between text-gray-500">
+                  <div className="flex justify-between text-nx-ink-2">
                     <span>Subtotal</span>
-                    <span className="font-semibold text-gray-800">{formatCurrency(calcSummary.subtotal)}</span>
+                    <span className="font-semibold text-nx-ink">{formatCurrency(calcSummary.subtotal)}</span>
                   </div>
                   {(calcSummary.promoDiscountTotal ?? 0) > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-bold">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-bold">
                       <span className="flex items-center gap-1">
                         <Tag size={13} weight="bold" />
                         <span>Ahorro en promociones</span>
@@ -958,13 +958,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     </div>
                   )}
                   {calcSummary.lineDiscountTotal > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                       <span>Descuento por producto</span>
                       <span>-{formatCurrency(calcSummary.lineDiscountTotal)}</span>
                     </div>
                   )}
                   {calcSummary.discountAmount > 0 && (
-                    <div className="flex justify-between text-emerald-700 font-medium">
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                       <span>
                         Descuento general {discountType === 'PERCENT' ? `(${discountValue}%)` : ''}
                       </span>
@@ -973,25 +973,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   )}
                   {hasTaxable && (
                     <>
-                      <div className="flex justify-between text-gray-700 font-medium pt-1 border-t border-gray-200/60">
+                      <div className="flex justify-between text-nx-ink-2 font-medium pt-1 border-t border-nx-border">
                         <span>Subtotal antes de IVA</span>
                         <span>{formatCurrency(calcSummary.subtotalBeforeTax)}</span>
                       </div>
-                      <div className="flex justify-between text-gray-600">
+                      <div className="flex justify-between text-nx-ink-2">
                         <span>IVA 15 %</span>
                         <span>{formatCurrency(calcSummary.taxAmount)}</span>
                       </div>
                     </>
                   )}
                   {effectiveChannel === 'DOMICILIO' && (
-                    <div className="flex justify-between text-gray-700 font-medium">
+                    <div className="flex justify-between text-nx-ink-2 font-medium">
                       <span>Envío</span>
-                      <span className="font-semibold text-gray-900">{formatCurrency(effectiveDeliveryFee)}</span>
+                      <span className="font-semibold text-nx-ink">{formatCurrency(effectiveDeliveryFee)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm sm:text-base font-bold text-gray-900 pt-1 border-t border-gray-200">
+                  <div className="flex justify-between text-sm sm:text-base font-bold text-nx-ink pt-1 border-t border-nx-border-strong">
                     <span>{hasTaxable ? 'TOTAL A PAGAR (con IVA)' : 'Total a cobrar'}</span>
-                    <span className="text-emerald-800 font-black">{formatCurrency(total)}</span>
+                    <span className="text-emerald-800 dark:text-emerald-200 font-black">{formatCurrency(total)}</span>
                   </div>
                 </>
               )}
@@ -1000,8 +1000,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             {/* Botones de acción del carrito */}
             <div className="space-y-2">
               {isQuoteOfflineBlocked && (
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold flex items-start gap-2">
-                  <WifiSlash size={16} className="text-amber-700 shrink-0 mt-0.5" weight="bold" />
+                <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs font-semibold flex items-start gap-2">
+                  <WifiSlash size={16} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" weight="bold" />
                   <span>Esta proforma solo se puede convertir en venta con conexión a internet</span>
                 </div>
               )}
@@ -1032,7 +1032,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <button
                   type="button"
                   onClick={onSaveAsQuote}
-                  className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
+                  className="w-full py-2.5 px-4 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border border-nx-border-strong font-semibold text-xs sm:text-sm rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer min-h-[42px]"
                 >
                   <FileText size={16} />
                   <span>Guardar como proforma</span>

@@ -107,7 +107,7 @@ const renderRoundPrintBadge = (round?: PosKitchenRound | null) => {
   }
   if (round.printStatus === 'PENDING') {
     return (
-      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 inline-flex items-center gap-1 whitespace-nowrap">
         <Printer size={13} />
         <span>Pendiente de imprimir en cocina</span>
       </span>
@@ -115,14 +115,14 @@ const renderRoundPrintBadge = (round?: PosKitchenRound | null) => {
   }
   if (round.printStatus === 'PRINTED') {
     return (
-      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 inline-flex items-center gap-1 whitespace-nowrap">
         <CheckCircle size={13} weight="fill" />
         <span>Impresa en cocina</span>
       </span>
     );
   }
   return (
-    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 inline-flex items-center gap-1 whitespace-nowrap">
+    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong inline-flex items-center gap-1 whitespace-nowrap">
       <Printer size={13} />
       <span>No impresa en cocina</span>
     </span>
@@ -541,8 +541,8 @@ export const PosTableOrderPage: React.FC = () => {
   if (isLoadingBusiness && !business && !isRestaurant) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[280px]">
-        <div className="w-7 h-7 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs text-gray-500 font-medium">
+        <div className="w-7 h-7 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-nx-ink-2 font-medium">
           Cargando configuración del salón...
         </p>
       </div>
@@ -1199,8 +1199,8 @@ export const PosTableOrderPage: React.FC = () => {
   if (orderQuery.isLoading && !order) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[280px]">
-        <CircleNotch size={28} className="animate-spin text-gray-900 mb-3" />
-        <p className="text-xs text-gray-600 font-medium">Cargando orden de mesa...</p>
+        <CircleNotch size={28} className="animate-spin text-nx-ink mb-3" />
+        <p className="text-xs text-nx-ink-2 font-medium">Cargando orden de mesa...</p>
       </div>
     );
   }
@@ -1212,19 +1212,19 @@ export const PosTableOrderPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/pos/tables')}
-          className="min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-2 cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-2 cursor-pointer"
         >
           <ArrowLeft size={16} weight="bold" />
           <span>Volver al salón</span>
         </button>
 
-        <div className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 text-center space-y-4">
-          <WarningCircle size={32} weight="duotone" className="text-amber-600 mx-auto" />
+        <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 sm:p-8 text-center space-y-4">
+          <WarningCircle size={32} weight="duotone" className="text-amber-600 dark:text-amber-300 mx-auto" />
           <div className="space-y-1">
-            <h1 className="text-base sm:text-lg font-bold text-[#0F0F0F]">
+            <h1 className="text-base sm:text-lg font-bold text-nx-ink">
               {is404 ? 'Esta mesa no tiene orden abierta' : 'No pudimos cargar la orden'}
             </h1>
-            <p className="text-xs sm:text-sm text-gray-600">
+            <p className="text-xs sm:text-sm text-nx-ink-2">
               {is404
                 ? 'Podés abrir la mesa ahora para empezar a cargar productos o volver al salón.'
                 : extractApiErrorMessage(orderQuery.error, 'Error consultando el servidor.')}
@@ -1238,7 +1238,7 @@ export const PosTableOrderPage: React.FC = () => {
                   await openPosTableOrder(tableId);
                   await orderQuery.refetch();
                 }}
-                className="min-h-[44px] px-5 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
               >
                 Abrir mesa
               </button>
@@ -1246,7 +1246,7 @@ export const PosTableOrderPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => orderQuery.refetch()}
-                className="min-h-[44px] px-5 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
               >
                 Reintentar
               </button>
@@ -1278,13 +1278,13 @@ export const PosTableOrderPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-10 max-w-7xl mx-auto">
       {/* Barra superior / cabecera de la mesa */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 sm:p-5 space-y-3">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate('/pos/tables')}
-              className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <ArrowLeft size={16} weight="bold" />
               <span>Volver al salón</span>
@@ -1292,19 +1292,19 @@ export const PosTableOrderPage: React.FC = () => {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold text-[#0F0F0F] truncate">
+                <h1 className="text-lg sm:text-xl font-bold text-nx-ink truncate">
                   {formatTableTitle(order.table?.number)}
                 </h1>
                 {isBillRequested && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-900 border border-indigo-300 inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-800/60 inline-flex items-center gap-1 whitespace-nowrap">
                     <Receipt size={13} weight="bold" />
                     <span>Cuenta pedida</span>
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-gray-600 mt-0.5">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-nx-ink-2 mt-0.5">
                 {order.table?.zoneName && (
-                  <span className="font-medium text-gray-800">{order.table.zoneName}</span>
+                  <span className="font-medium text-nx-ink">{order.table.zoneName}</span>
                 )}
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Clock size={14} />
@@ -1321,18 +1321,18 @@ export const PosTableOrderPage: React.FC = () => {
           </div>
 
           <div className="text-left sm:text-right">
-            <p className="text-xs font-medium text-gray-500">Total actual</p>
-            <p className="text-xl sm:text-2xl font-extrabold text-[#0F0F0F] tabular-nums">
+            <p className="text-xs font-medium text-nx-ink-2">Total actual</p>
+            <p className="text-xl sm:text-2xl font-extrabold text-nx-ink tabular-nums">
               {formatCurrency(order.total, currency)}
             </p>
           </div>
         </div>
 
         {isBillRequested && (
-          <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="min-w-0 text-xs text-indigo-950 space-y-0.5">
+          <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0 text-xs text-indigo-950 dark:text-indigo-200 space-y-0.5">
               <p className="font-bold">Cuenta pedida</p>
-              <p className="text-indigo-800">
+              <p className="text-indigo-800 dark:text-indigo-200">
                 {order.billRequestedAt
                   ? (() => {
                       const elapsed = formatElapsed(order.billRequestedAt, nowMs);
@@ -1346,7 +1346,7 @@ export const PosTableOrderPage: React.FC = () => {
               type="button"
               onClick={handleCancelBillRequest}
               disabled={!isOnline || isCancellingBill}
-              className="min-h-[44px] px-3.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-100 text-xs font-semibold text-indigo-900 cursor-pointer disabled:opacity-50"
+              className="min-h-[44px] px-3.5 rounded-xl border border-indigo-300 dark:border-indigo-800/60 bg-nx-surface hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-xs font-semibold text-indigo-900 dark:text-indigo-200 cursor-pointer disabled:opacity-50"
             >
               {isCancellingBill ? 'Cancelando...' : 'Cancelar pedido de cuenta'}
             </button>
@@ -1364,7 +1364,7 @@ export const PosTableOrderPage: React.FC = () => {
         )}
 
         {webBillingEnabled && deviceError && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
             <span>{deviceError.message}</span>
             <button
               type="button"
@@ -1380,9 +1380,9 @@ export const PosTableOrderPage: React.FC = () => {
         {!isOnline && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-center gap-2"
+            className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 flex items-center gap-2"
           >
-            <WifiSlash size={18} weight="bold" className="text-amber-700 shrink-0" />
+            <WifiSlash size={18} weight="bold" className="text-amber-700 dark:text-amber-300 shrink-0" />
             <span>
               Sin conexión a internet. Reconectá para agregar productos o cobrar esta mesa.
             </span>
@@ -1393,12 +1393,12 @@ export const PosTableOrderPage: React.FC = () => {
       {/* Cuerpo principal: Catálogo (izq) y Cuenta (der) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* Columna izquierda: Catálogo y búsqueda */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 space-y-3.5">
+        <section className="lg:col-span-7 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 space-y-3.5">
           <div className="space-y-2.5">
             <div className="relative">
               <MagnifyingGlass
                 size={18}
-                className="text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="text-nx-ink-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               />
               <input
                 type="text"
@@ -1406,13 +1406,13 @@ export const PosTableOrderPage: React.FC = () => {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Buscar por nombre, SKU o código de barras (Enter agrega exacto)..."
-                className="w-full min-h-[44px] pl-10 pr-9 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs sm:text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                className="w-full min-h-[44px] pl-10 pr-9 rounded-xl border border-nx-border-strong bg-nx-surface-2 focus:bg-nx-surface text-xs sm:text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-nx-ink-3 hover:text-nx-ink cursor-pointer"
                   aria-label="Limpiar búsqueda"
                 >
                   <X size={16} />
@@ -1427,8 +1427,8 @@ export const PosTableOrderPage: React.FC = () => {
                 onClick={() => setSelectedCategoryId('ALL')}
                 className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                   selectedCategoryId === 'ALL'
-                    ? 'bg-[#0F0F0F] text-white'
-                    : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                    : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
                 }`}
               >
                 Todas ({products.length})
@@ -1440,8 +1440,8 @@ export const PosTableOrderPage: React.FC = () => {
                   onClick={() => setSelectedCategoryId(cat.id)}
                   className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
                     selectedCategoryId === cat.id
-                      ? 'bg-[#0F0F0F] text-white'
-                      : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                      : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
                   }`}
                 >
                   {cat.name}
@@ -1451,11 +1451,11 @@ export const PosTableOrderPage: React.FC = () => {
           </div>
 
           {productsQuery.isLoading ? (
-            <div className="py-10 text-center text-xs text-gray-500">
+            <div className="py-10 text-center text-xs text-nx-ink-2">
               Cargando catálogo...
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="py-10 text-center text-xs text-gray-500">
+            <div className="py-10 text-center text-xs text-nx-ink-2">
               No se encontraron productos que coincidan con la búsqueda.
             </div>
           ) : (
@@ -1476,11 +1476,11 @@ export const PosTableOrderPage: React.FC = () => {
         </section>
 
         {/* Columna derecha: Cuenta, rondas de cocina y acciones */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
+        <section className="lg:col-span-5 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-nx-border">
             <div>
-              <h2 className="text-base font-bold text-[#0F0F0F]">Cuenta de mesa</h2>
-              <p className="text-xs text-gray-500">
+              <h2 className="text-base font-bold text-nx-ink">Cuenta de mesa</h2>
+              <p className="text-xs text-nx-ink-2">
                 {order.itemsCount} {order.itemsCount === 1 ? 'producto' : 'productos'} en la
                 orden
               </p>
@@ -1495,7 +1495,7 @@ export const PosTableOrderPage: React.FC = () => {
                     setIsDiscountModalOpen(true);
                   }}
                   disabled={!isOnline || isMutatingOrder || (order.items || []).length === 0}
-                  className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                  className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                 >
                   <Percent size={15} weight="bold" />
                   <span>Descuento</span>
@@ -1509,7 +1509,7 @@ export const PosTableOrderPage: React.FC = () => {
                   setIsCancelModalOpen(true);
                 }}
                 disabled={!isOnline || isCancelSubmitting}
-                className="min-h-[44px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="min-h-[44px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <DoorOpen size={15} weight="bold" />
                 <span>Liberar mesa</span>
@@ -1520,7 +1520,7 @@ export const PosTableOrderPage: React.FC = () => {
           {/* Sin enviar */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-nx-ink-2">
                 Sin enviar ({unsentItems.length})
               </h3>
               {unsentToKitchenCount > 0 && (
@@ -1537,7 +1537,7 @@ export const PosTableOrderPage: React.FC = () => {
             </div>
 
             {unsentItems.length === 0 ? (
-              <p className="text-xs text-gray-500 bg-gray-50 border border-dashed border-gray-200 rounded-xl p-3">
+              <p className="text-xs text-nx-ink-2 bg-nx-surface-2 border border-dashed border-nx-border-strong rounded-xl p-3">
                 No hay renglones pendientes de enviar a cocina.
               </p>
             ) : (
@@ -1549,24 +1549,24 @@ export const PosTableOrderPage: React.FC = () => {
                   return (
                     <div
                       key={item.id}
-                      className="p-3 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2"
+                      className="p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/40 space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold text-[#0F0F0F] break-words">
+                          <p className="text-sm font-bold text-nx-ink break-words">
                             {item.productName}
                           </p>
-                          <p className="text-xs text-gray-600 tabular-nums">
+                          <p className="text-xs text-nx-ink-2 tabular-nums">
                             {formatCurrency(item.unitPrice, currency)} c/u
                           </p>
                           {item.notes && !isEditingNote && (
-                            <p className="text-xs text-amber-900 mt-1 break-words">
+                            <p className="text-xs text-amber-900 dark:text-amber-200 mt-1 break-words">
                               Nota: {item.notes}
                             </p>
                           )}
                         </div>
 
-                        <span className="text-sm font-bold text-[#0F0F0F] tabular-nums shrink-0">
+                        <span className="text-sm font-bold text-nx-ink tabular-nums shrink-0">
                           {formatCurrency(item.subtotal, currency)}
                         </span>
                       </div>
@@ -1579,13 +1579,13 @@ export const PosTableOrderPage: React.FC = () => {
                             onChange={(e) => setEditingNoteText(e.target.value)}
                             maxLength={200}
                             placeholder="Ej: Sin cebolla, término medio..."
-                            className="flex-1 min-h-[40px] px-2.5 rounded-lg border border-gray-300 bg-white text-xs text-gray-900"
+                            className="flex-1 min-h-[40px] px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink"
                           />
                           <button
                             type="button"
                             onClick={() => handleSaveNote(item)}
                             disabled={isMutatingOrder}
-                            className="min-h-[40px] min-w-[40px] rounded-lg bg-[#0F0F0F] text-white flex items-center justify-center cursor-pointer"
+                            className="min-h-[40px] min-w-[40px] rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center cursor-pointer"
                             aria-label="Guardar nota"
                           >
                             <Check size={15} weight="bold" />
@@ -1596,7 +1596,7 @@ export const PosTableOrderPage: React.FC = () => {
                               setEditingNoteItemId(null);
                               setEditingNoteText('');
                             }}
-                            className="min-h-[40px] min-w-[40px] rounded-lg border border-gray-200 bg-white text-gray-600 flex items-center justify-center cursor-pointer"
+                            className="min-h-[40px] min-w-[40px] rounded-lg border border-nx-border-strong bg-nx-surface text-nx-ink-2 flex items-center justify-center cursor-pointer"
                             aria-label="Cancelar nota"
                           >
                             <X size={15} />
@@ -1611,12 +1611,12 @@ export const PosTableOrderPage: React.FC = () => {
                                 handleUpdateUnsentQty(item, round3(qty - 1))
                               }
                               disabled={!isOnline || isMutatingOrder}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-800 flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink flex items-center justify-center cursor-pointer"
                               aria-label="Restar"
                             >
                               <Minus size={14} weight="bold" />
                             </button>
-                            <span className="min-w-[32px] text-center text-sm font-bold text-[#0F0F0F] tabular-nums">
+                            <span className="min-w-[32px] text-center text-sm font-bold text-nx-ink tabular-nums">
                               {qty}
                             </span>
                             <button
@@ -1625,7 +1625,7 @@ export const PosTableOrderPage: React.FC = () => {
                                 handleUpdateUnsentQty(item, round3(qty + 1))
                               }
                               disabled={!isOnline || isMutatingOrder}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-gray-800 flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink flex items-center justify-center cursor-pointer"
                               aria-label="Sumar"
                             >
                               <Plus size={14} weight="bold" />
@@ -1640,7 +1640,7 @@ export const PosTableOrderPage: React.FC = () => {
                                 setEditingNoteText(item.notes || '');
                               }}
                               disabled={!isOnline || isMutatingOrder}
-                              className="min-h-[44px] px-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                              className="min-h-[44px] px-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                             >
                               <NotePencil size={14} />
                               <span>Nota</span>
@@ -1649,7 +1649,7 @@ export const PosTableOrderPage: React.FC = () => {
                               type="button"
                               onClick={() => handleDeleteUnsentItem(item)}
                               disabled={!isOnline || isMutatingOrder}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-red-600 dark:text-red-300 flex items-center justify-center cursor-pointer"
                               aria-label="Quitar producto"
                             >
                               <Trash size={15} />
@@ -1666,18 +1666,18 @@ export const PosTableOrderPage: React.FC = () => {
 
           {/* Rondas enviadas a cocina */}
           {groupedSentRounds.length > 0 && (
-            <div className="space-y-3 pt-2 border-t border-gray-100">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">
+            <div className="space-y-3 pt-2 border-t border-nx-border">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-nx-ink-2">
                 Rondas enviadas a cocina
               </h3>
 
               {groupedSentRounds.map((group) => (
                 <div
                   key={group.roundId}
-                  className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 space-y-2.5"
+                  className="rounded-xl border border-nx-border-strong bg-nx-surface-2/70 p-3 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#0F0F0F]">
+                    <span className="text-xs font-bold text-nx-ink">
                       Ronda {group.roundNumber}
                       {group.round?.type === 'VOID' ? ' · Anulación' : ''}
                     </span>
@@ -1687,7 +1687,7 @@ export const PosTableOrderPage: React.FC = () => {
                   {group.round?.type === 'VOID' ? (
                     <div className="space-y-1">
                       {(group.round.items || []).map((ri, idx) => (
-                        <p key={`${ri.id}-${idx}`} className="text-xs text-red-700">
+                        <p key={`${ri.id}-${idx}`} className="text-xs text-red-700 dark:text-red-300">
                           Anulado: {ri.quantity} × {ri.name}
                           {ri.voidReason ? ` (${ri.voidReason})` : ''}
                         </p>
@@ -1698,18 +1698,18 @@ export const PosTableOrderPage: React.FC = () => {
                       {group.items.map((item) => (
                         <div
                           key={item.id}
-                          className="p-2.5 rounded-xl bg-white border border-gray-200/80 flex items-center justify-between gap-2"
+                          className="p-2.5 rounded-xl bg-nx-surface border border-nx-border flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs sm:text-sm font-semibold text-[#0F0F0F] break-words">
+                            <p className="text-xs sm:text-sm font-semibold text-nx-ink break-words">
                               {item.quantity} × {item.productName}
                             </p>
                             {item.notes && (
-                              <p className="text-xs text-gray-500 break-words">
+                              <p className="text-xs text-nx-ink-2 break-words">
                                 Nota: {item.notes}
                               </p>
                             )}
-                            <p className="text-xs text-gray-600 tabular-nums mt-0.5">
+                            <p className="text-xs text-nx-ink-2 tabular-nums mt-0.5">
                               {formatCurrency(item.subtotal, currency)}
                             </p>
                           </div>
@@ -1721,7 +1721,7 @@ export const PosTableOrderPage: React.FC = () => {
                               setVoidTargetItem(item);
                             }}
                             disabled={!isOnline || isVoidSubmitting}
-                            className="min-h-[44px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 shrink-0 cursor-pointer disabled:opacity-40"
+                            className="min-h-[44px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 shrink-0 cursor-pointer disabled:opacity-40"
                           >
                             Anular
                           </button>
@@ -1735,16 +1735,16 @@ export const PosTableOrderPage: React.FC = () => {
           )}
 
           {/* Totales y botones principales de cierre (#269d) */}
-          <div className="pt-3 border-t border-gray-200 space-y-3">
+          <div className="pt-3 border-t border-nx-border-strong space-y-3">
             <div className="space-y-1 text-xs sm:text-sm">
-              <div className="flex justify-between text-gray-600">
+              <div className="flex justify-between text-nx-ink-2">
                 <span>Subtotal</span>
-                <span className="font-semibold text-gray-900 tabular-nums">
+                <span className="font-semibold text-nx-ink tabular-nums">
                   {formatCurrency(order.subtotal, currency)}
                 </span>
               </div>
               {order.discountTotal > 0 && (
-                <div className="flex justify-between text-emerald-700 font-medium">
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                   <span>
                     Descuento
                     {order.discountPercent > 0 ? ` (${order.discountPercent} %)` : ''}
@@ -1755,14 +1755,14 @@ export const PosTableOrderPage: React.FC = () => {
                 </div>
               )}
               {order.taxTotal > 0 && (
-                <div className="flex justify-between text-gray-600">
+                <div className="flex justify-between text-nx-ink-2">
                   <span>Impuesto ({order.taxRate}%)</span>
-                  <span className="font-semibold text-gray-900 tabular-nums">
+                  <span className="font-semibold text-nx-ink tabular-nums">
                     {formatCurrency(order.taxTotal, currency)}
                   </span>
                 </div>
               )}
-              <div className="flex justify-between items-baseline pt-2 border-t border-gray-100 text-base font-extrabold text-[#0F0F0F]">
+              <div className="flex justify-between items-baseline pt-2 border-t border-nx-border text-base font-extrabold text-nx-ink">
                 <span>Total</span>
                 <span className="tabular-nums">
                   {formatCurrency(order.total, currency)}
@@ -1775,7 +1775,7 @@ export const PosTableOrderPage: React.FC = () => {
                 type="button"
                 onClick={() => setIsSplitModalOpen(true)}
                 disabled={!isOnline || (order.items || []).length === 0}
-                className="min-h-[46px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="min-h-[46px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <Scissors size={15} weight="bold" />
                 <span>
@@ -1792,8 +1792,8 @@ export const PosTableOrderPage: React.FC = () => {
                   disabled={!isOnline || (order.items || []).length === 0 || isRequestingBill}
                   className={`min-h-[46px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                     isGeneralBillReprint
-                      ? 'border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900'
-                      : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-800'
+                      ? 'border-indigo-300 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink'
                   }`}
                 >
                   <Receipt size={15} weight="bold" />

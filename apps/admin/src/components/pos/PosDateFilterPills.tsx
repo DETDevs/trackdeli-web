@@ -51,7 +51,7 @@ export const PosDateFilterPills: React.FC<PosDateFilterPillsProps> = ({
     <div className="space-y-2">
       {/* Pills bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-gray-200/80 shadow-2xs shrink-0">
+        <div className="flex items-center gap-1 bg-nx-surface p-1 rounded-xl border border-nx-border shadow-2xs shrink-0">
           {presetsList.map((p) => {
             const isActive = preset === p.id;
             return (
@@ -61,8 +61,8 @@ export const PosDateFilterPills: React.FC<PosDateFilterPillsProps> = ({
                 onClick={() => handlePresetClick(p.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors shrink-0 ${
                   isActive
-                    ? 'bg-gray-900 text-white shadow-2xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2'
                 }`}
               >
                 {p.label}
@@ -76,10 +76,10 @@ export const PosDateFilterPills: React.FC<PosDateFilterPillsProps> = ({
       {(showCustomInputs || preset === 'custom') && (
         <form
           onSubmit={handleApplyCustom}
-          className="flex flex-wrap items-center gap-2 p-2.5 bg-white border border-gray-200/80 rounded-xl shadow-2xs animate-in fade-in duration-200"
+          className="flex flex-wrap items-center gap-2 p-2.5 bg-nx-surface border border-nx-border rounded-xl shadow-2xs animate-in fade-in duration-200"
         >
-          <div className="flex items-center gap-2 text-xs text-gray-500 shrink-0">
-            <CalendarBlank size={15} className="text-gray-400" />
+          <div className="flex items-center gap-2 text-xs text-nx-ink-2 shrink-0">
+            <CalendarBlank size={15} className="text-nx-ink-3" />
             <span className="font-medium">Rango:</span>
           </div>
 
@@ -88,18 +88,18 @@ export const PosDateFilterPills: React.FC<PosDateFilterPillsProps> = ({
               type="date"
               value={localFrom}
               onChange={(e) => setLocalFrom(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs text-gray-800 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-gray-900"
+              className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-nx-ink"
             />
-            <span className="text-xs text-gray-400">a</span>
+            <span className="text-xs text-nx-ink-3">a</span>
             <input
               type="date"
               value={localTo}
               onChange={(e) => setLocalTo(e.target.value)}
-              className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs text-gray-800 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-gray-900"
+              className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-nx-ink"
             />
             <button
               type="submit"
-              className="h-8 px-3 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 transition-colors shrink-0 shadow-2xs"
+              className="h-8 px-3 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-medium hover:opacity-90 transition-colors shrink-0 shadow-2xs"
             >
               Aplicar
             </button>
