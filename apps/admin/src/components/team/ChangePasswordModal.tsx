@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, CircleNotch, Eye, EyeSlash, Key, Copy, Check, Sparkle } from '@phosphor-icons/react';
 import { useResetAdminUserPassword } from '../../hooks/useAdminUsers';
-import { type AdminUser } from 'api-client';
+import { parseApiError, type AdminUser } from 'api-client';
 import { toast } from 'react-hot-toast';
 
 interface ChangePasswordModalProps {
@@ -68,12 +68,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       });
       setSuccessPassword(newPassword);
     } catch (err: any) {
-      if (err?.response?.status === 403) {
-        setErrorMessage('No tienes permisos para modificar la contraseña de este usuario');
-      } else {
-        const msg = err?.response?.data?.message || 'Error al cambiar la contraseña';
-        setErrorMessage(msg);
-      }
+      setErrorMessage(parseApiError(err, 'Error al cambiar la contraseña.'));
     }
   };
 
@@ -222,7 +217,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 }`}
               />
               {confirmPassword && confirmPassword !== newPassword && (
-                <p className="text-[11px] text-red-500 mt-1">Las contraseñas no coinciden</p>
+                <p className="text-xs text-red-500 mt-1">Las contraseñas no coinciden</p>
               )}
             </div>
 

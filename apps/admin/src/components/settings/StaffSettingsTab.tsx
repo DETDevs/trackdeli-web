@@ -4,11 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
   getPosUsers,
+  getMyBusiness,
   createPosUser,
   setPosUserPin,
   activatePosUser,
   deactivatePosUser,
+  parseApiError,
   type PosUserData,
+  type AdminUser,
 } from 'api-client';
 import {
   Plus,
@@ -16,15 +19,39 @@ import {
   Eye,
   EyeSlash,
   ArrowSquareOut,
+  Crown,
+  PencilSimple,
 } from '@phosphor-icons/react';
+import { useAuthStore } from '../../store/auth.store';
+import { EditTeamUserModal } from '../team/EditTeamUserModal';
 
 interface StaffSettingsTabProps {
   isReadOnly?: boolean;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  SUPERADMIN: 'SuperAdmin',
+  ENCARGADO: 'Encargado',
+  CAJERO: 'Cajero',
+  VENDEDOR: 'Vendedor de mostrador',
+  PREVENTISTA: 'Preventista',
+  REPARTIDOR: 'Repartidor',
+};
+
 export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly = false }) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const currentUser = useAuthStore((s) => s.user);
+  const branches = useAuthStore((s) => s.branches);
+  const activeBranch = branches.find((b) => b.id === currentUser?.businessId);
+  const isOrgOwner = Boolean(currentUser?.isOrgOwner || activeBranch?.isOwner);
+
+  const { data: business } = useQuery({
+    queryKey: ['business', 'me'],
+    queryFn: getMyBusiness,
+    staleTime: 60000,
+  });
+  const twoStepSaleEnabled = Boolean(business?.twoStepSaleEnabled);
 
   const { data: users = [], isLoading } = useQuery<PosUserData[]>({
     queryKey: ['pos', 'users'],
@@ -39,6 +66,9 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
   const [newRole, setNewRole] = useState<'CAJERO' | 'ENCARGADO' | 'VENDEDOR'>('CAJERO');
   const [newPin, setNewPin] = useState('');
 
+  // Modal edit user
+  const [editTargetUser, setEditTargetUser] = useState<AdminUser | null>(null);
+
   // Modal PIN
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
   const [selectedUserForPin, setSelectedUserForPin] = useState<PosUserData | null>(null);
@@ -47,31 +77,32 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
   const createUserMutation = useMutation({
     mutationFn: (dto: any) => createPosUser(dto),
     onSuccess: () => {
-      toast.success('Usuario registrado');
+      toast.success('Usuario registrado correctamente.');
       setIsCreateModalOpen(false);
       setNewName('');
       setNewEmail('');
       setNewPhone('');
       setNewPin('');
       queryClient.invalidateQueries({ queryKey: ['pos', 'users'] });
+      queryClient.invalidateQueries({ queryKey: ['pos-users-quota'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Error al crear usuario';
-      toast.error(msg);
+      toast.error(parseApiError(err, 'Error al crear el usuario.'));
     },
   });
 
   const pinMutation = useMutation({
     mutationFn: ({ id, pin }: { id: string; pin: string }) => setPosUserPin(id, pin),
     onSuccess: () => {
-      toast.success('PIN de 4 dígitos actualizado');
+      toast.success('PIN de 4 dígitos actualizado.');
       setIsPinModalOpen(false);
       setPinValue('');
       queryClient.invalidateQueries({ queryKey: ['pos', 'users'] });
+      queryClient.invalidateQueries({ queryKey: ['pos-users-quota'] });
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Error al asignar PIN';
-      toast.error(msg);
+      toast.error(parseApiError(err, 'Error al asignar el PIN.'));
     },
   });
 
@@ -81,14 +112,20 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
       return activatePosUser(id);
     },
     onSuccess: () => {
-      toast.success('Estado del usuario actualizado');
+      toast.success('Estado del usuario actualizado.');
       queryClient.invalidateQueries({ queryKey: ['pos', 'users'] });
+      queryClient.invalidateQueries({ queryKey: ['pos-users-quota'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Error al cambiar estado';
-      toast.error(msg);
+      toast.error(parseApiError(err, 'Error al cambiar el estado del usuario.'));
     },
   });
+
+  const handleOpenCreate = (role: 'CAJERO' | 'ENCARGADO' | 'VENDEDOR') => {
+    setNewRole(role === 'ENCARGADO' && !isOrgOwner ? 'CAJERO' : role);
+    setIsCreateModalOpen(true);
+  };
 
   const handleOpenPinModal = (u: PosUserData) => {
     setSelectedUserForPin(u);
@@ -100,7 +137,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
     e.preventDefault();
     if (!selectedUserForPin) return;
     if (pinValue.length !== 4 || !/^\d{4}$/.test(pinValue)) {
-      toast.error('El PIN debe tener exactamente 4 dígitos numéricos');
+      toast.error('El PIN debe tener exactamente 4 dígitos numéricos.');
       return;
     }
     pinMutation.mutate({ id: selectedUserForPin.id, pin: pinValue });
@@ -109,18 +146,19 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
   const handleCreateUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim() || !newEmail.trim()) {
-      toast.error('Nombre y correo son obligatorios');
+      toast.error('Nombre y correo son obligatorios.');
       return;
     }
     if (newPin && (newPin.length !== 4 || !/^\d{4}$/.test(newPin))) {
-      toast.error('El PIN debe tener exactamente 4 dígitos');
+      toast.error('El PIN debe tener exactamente 4 dígitos.');
       return;
     }
+    const safeRole = newRole === 'ENCARGADO' && !isOrgOwner ? 'CAJERO' : newRole;
     createUserMutation.mutate({
       name: newName.trim(),
       email: newEmail.trim().toLowerCase(),
       phone: newPhone.trim() || undefined,
-      role: newRole,
+      role: safeRole,
       pin: newPin || undefined,
     });
   };
@@ -144,20 +182,31 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => navigate('/team')}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-medium transition-colors cursor-pointer"
           >
-            <span>Ver equipo completo</span>
+            <span>Ver usuarios completos</span>
             <ArrowSquareOut size={13} />
           </button>
+
+          {!isReadOnly && isOrgOwner && (
+            <button
+              type="button"
+              onClick={() => handleOpenCreate('ENCARGADO')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
+            >
+              <Plus size={14} />
+              <span>Agregar encargado</span>
+            </button>
+          )}
 
           {!isReadOnly && (
             <button
               type="button"
-              onClick={() => setIsCreateModalOpen(true)}
+              onClick={() => handleOpenCreate('CAJERO')}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
             >
               <Plus size={14} />
@@ -173,64 +222,97 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
             No hay usuarios registrados en el punto de venta.
           </div>
         ) : (
-          users.map((u) => (
-            <div key={u.id} className="p-4 flex items-center justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-gray-900">{u.name}</span>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                      u.role === 'SUPERADMIN' || u.role === 'ENCARGADO'
-                        ? 'bg-purple-100 text-purple-800'
-                        : 'bg-blue-100 text-blue-800'
-                    }`}
-                  >
-                    {u.role}
-                  </span>
-                  {u.hasPin ? (
-                    <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                      PIN activo
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                      Sin PIN
-                    </span>
-                  )}
+          users.map((u) => {
+            const isSelf = Boolean(currentUser?.id && u.id === currentUser.id);
+            const canManageRow =
+              !isReadOnly &&
+              !u.isOrgOwner &&
+              !u.isVisiting &&
+              (isOrgOwner || u.role !== 'ENCARGADO');
+            const canTogglePin = !isReadOnly && (isSelf || canManageRow);
+
+            return (
+              <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-gray-900">{u.name}</span>
+                    {u.isOrgOwner ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200">
+                        <Crown size={12} weight="fill" className="text-amber-600" />
+                        <span>Dueño</span>
+                      </span>
+                    ) : (
+                      <span
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                          u.role === 'SUPERADMIN' || u.role === 'ENCARGADO'
+                            ? 'bg-purple-100 text-purple-800'
+                            : 'bg-blue-100 text-blue-800'
+                        }`}
+                      >
+                        {ROLE_LABELS[u.role] || u.role}
+                      </span>
+                    )}
+                    {u.hasPin ? (
+                      <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        PIN activo
+                      </span>
+                    ) : (
+                      <span className="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                        Sin PIN
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-gray-500 mt-0.5 truncate">
+                    {u.email} {u.phone ? `· ${u.phone}` : ''}
+                  </p>
                 </div>
-                <p className="text-[11px] text-gray-500 mt-0.5 truncate">
-                  {u.email} {u.phone ? `· ${u.phone}` : ''}
-                </p>
+
+                {!isReadOnly && (
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {canTogglePin && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenPinModal(u)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 cursor-pointer"
+                      >
+                        <Key size={13} />
+                        <span>{u.hasPin ? 'Cambiar PIN' : 'Asignar PIN'}</span>
+                      </button>
+                    )}
+
+                    {canManageRow && !isSelf && (
+                      <button
+                        type="button"
+                        onClick={() => setEditTargetUser(u as unknown as AdminUser)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 cursor-pointer"
+                        title="Editar usuario y rol"
+                      >
+                        <PencilSimple size={13} />
+                        <span>Editar</span>
+                      </button>
+                    )}
+
+                    {canManageRow && !isSelf && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleActiveMutation.mutate({ id: u.id, active: u.isActive })
+                        }
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                          u.isActive
+                            ? 'text-emerald-600 hover:bg-emerald-50'
+                            : 'text-gray-400 hover:bg-gray-100'
+                        }`}
+                        title={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
+                      >
+                        {u.isActive ? <Eye size={16} /> : <EyeSlash size={16} />}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
-
-              {!isReadOnly && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPinModal(u)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 cursor-pointer"
-                  >
-                    <Key size={13} />
-                    <span>{u.hasPin ? 'Cambiar PIN' : 'Asignar PIN'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleActiveMutation.mutate({ id: u.id, active: u.isActive })
-                    }
-                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                      u.isActive
-                        ? 'text-emerald-600 hover:bg-emerald-50'
-                        : 'text-gray-400 hover:bg-gray-100'
-                    }`}
-                    title={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
-                  >
-                    {u.isActive ? <Eye size={16} /> : <EyeSlash size={16} />}
-                  </button>
-                </div>
-              )}
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -342,11 +424,13 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as any)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl bg-white"
+                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl bg-white cursor-pointer"
                 >
+                  {isOrgOwner && (
+                    <option value="ENCARGADO">Encargado (Administra la sucursal)</option>
+                  )}
                   <option value="CAJERO">Cajero (Ventas y cobro)</option>
-                  <option value="ENCARGADO">Encargado (Autorizaciones y configuración)</option>
-                  <option value="VENDEDOR">Vendedor</option>
+                  <option value="VENDEDOR">Vendedor de mostrador</option>
                 </select>
               </div>
 
@@ -384,6 +468,15 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
           </div>
         </div>
       )}
+
+      <EditTeamUserModal
+        isOpen={Boolean(editTargetUser)}
+        user={editTargetUser}
+        currentUserId={currentUser?.id}
+        isOrgOwner={isOrgOwner}
+        twoStepSaleEnabled={twoStepSaleEnabled}
+        onClose={() => setEditTargetUser(null)}
+      />
     </div>
   );
 };

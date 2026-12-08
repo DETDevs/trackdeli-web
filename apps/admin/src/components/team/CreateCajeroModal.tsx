@@ -1,7 +1,17 @@
-import React, { useState } from 'react';
-import { X, CircleNotch, Eye, EyeSlash, Sparkle, UserCheck, Tag, Info } from '@phosphor-icons/react';
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  CircleNotch,
+  Eye,
+  EyeSlash,
+  Sparkle,
+  UserCheck,
+  Tag,
+  Info,
+  Storefront,
+} from '@phosphor-icons/react';
 import { useCreateAdminUser } from '../../hooks/useAdminUsers';
-import { type AdminUser } from 'api-client';
+import { parseApiError, type AdminUser } from 'api-client';
 
 interface CreateCajeroModalProps {
   isOpen: boolean;
@@ -9,6 +19,8 @@ interface CreateCajeroModalProps {
   onSuccess: (user: AdminUser, initialPassword: string) => void;
   twoStepSaleEnabled?: boolean;
   hasPreventa?: boolean;
+  isOrgOwner?: boolean;
+  initialRole?: 'ENCARGADO' | 'CAJERO' | 'VENDEDOR';
 }
 
 export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
@@ -17,8 +29,16 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
   onSuccess,
   twoStepSaleEnabled = false,
   hasPreventa = false,
+  isOrgOwner = false,
+  initialRole = 'CAJERO',
 }) => {
-  const [role, setRole] = useState<'CAJERO' | 'VENDEDOR'>('CAJERO');
+  const resolveInitialRole = (): 'ENCARGADO' | 'CAJERO' | 'VENDEDOR' => {
+    if (initialRole === 'ENCARGADO' && isOrgOwner) return 'ENCARGADO';
+    if (initialRole === 'VENDEDOR') return 'VENDEDOR';
+    return 'CAJERO';
+  };
+
+  const [role, setRole] = useState<'ENCARGADO' | 'CAJERO' | 'VENDEDOR'>(resolveInitialRole);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -28,11 +48,19 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
 
   const createMutation = useCreateAdminUser();
 
+  useEffect(() => {
+    if (isOpen) {
+      setRole(resolveInitialRole());
+      setErrorMessage(null);
+    }
+  }, [isOpen, initialRole, isOrgOwner]);
+
   if (!isOpen) return null;
 
   const generatePassword = () => {
     const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    let result = role === 'VENDEDOR' ? 'Ven-' : 'Caj-';
+    let result =
+      role === 'ENCARGADO' ? 'Enc-' : role === 'VENDEDOR' ? 'Ven-' : 'Caj-';
     for (let i = 0; i < 5; i++) {
       result += chars.charAt(Math.floor(Math.random() * chars.length));
     }
@@ -53,25 +81,21 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
     const trimmedPassword = password.trim();
 
     if (!trimmedName) {
-      setErrorMessage(
-        twoStepSaleEnabled
-          ? 'Por favor ingresa el nombre del usuario'
-          : 'Por favor ingresa el nombre del cajero'
-      );
+      setErrorMessage('Ingresá el nombre completo del usuario.');
       return;
     }
 
     if (!trimmedEmail || !validateEmail(trimmedEmail)) {
-      setErrorMessage('Por favor ingresa un correo electrónico válido');
+      setErrorMessage('Ingresá un correo electrónico válido.');
       return;
     }
 
     if (!trimmedPassword || trimmedPassword.length < 6) {
-      setErrorMessage('La contraseña debe tener al menos 6 caracteres');
+      setErrorMessage('La contraseña debe tener al menos 6 caracteres.');
       return;
     }
 
-    const assignedRole = role;
+    const assignedRole = role === 'ENCARGADO' && !isOrgOwner ? 'CAJERO' : role;
 
     try {
       const createdUser = await createMutation.mutateAsync({
@@ -86,30 +110,29 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
       setEmail('');
       setPhone('');
       setPassword('');
-      setRole('CAJERO');
+      setRole(resolveInitialRole());
       setErrorMessage(null);
 
       onSuccess(createdUser, trimmedPassword);
     } catch (err: any) {
-      const msgObj = err?.response?.data?.message;
-      const serverMsg =
-        typeof msgObj === 'string'
-          ? msgObj
-          : msgObj?.message || 'Ocurrió un error al registrar el usuario';
-      setErrorMessage(serverMsg);
+      setErrorMessage(parseApiError(err, 'Ocurrió un error al registrar el usuario.'));
     }
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <div>
             <h3 className="text-base font-semibold text-gray-900">
-              Agregar usuario
+              {role === 'ENCARGADO' ? 'Agregar encargado' : 'Agregar usuario'}
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Creá una cuenta para que un cajero o vendedor opere en el punto de venta
+              {role === 'ENCARGADO'
+                ? 'Creá una cuenta de encargado para administrar esta sucursal'
+                : twoStepSaleEnabled
+                  ? 'Creá una cuenta para que un cajero o vendedor opere en el punto de venta'
+                  : 'Creá una cuenta para operar en el punto de venta'}
             </p>
           </div>
           <button
@@ -133,18 +156,39 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
             <label className="block text-xs font-medium text-gray-500 uppercase tracking-wide mb-1.5">
               Rol del usuario <span className="text-red-500">*</span>
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {isOrgOwner && (
+                <button
+                  type="button"
+                  id="role-encargado"
+                  onClick={() => setRole('ENCARGADO')}
+                  className={`p-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer flex items-start gap-2 sm:col-span-2 ${
+                    role === 'ENCARGADO'
+                      ? 'border-purple-700 bg-purple-700 text-white shadow-xs'
+                      : 'border-gray-200 hover:bg-gray-50 text-gray-700'
+                  }`}
+                >
+                  <Storefront size={16} className="shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold">Encargado</p>
+                    <p className={role === 'ENCARGADO' ? 'text-purple-100 text-xs' : 'text-gray-500 text-xs'}>
+                      Administra esta sucursal
+                    </p>
+                  </div>
+                </button>
+              )}
+
               <button
                 type="button"
                 id="role-cajero"
                 onClick={() => setRole('CAJERO')}
-                className={`p-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer flex items-center gap-2 ${
+                className={`p-2.5 rounded-lg border text-left text-xs transition-colors cursor-pointer flex items-start gap-2 ${
                   role === 'CAJERO'
                     ? 'border-gray-900 bg-gray-900 text-white shadow-xs'
                     : 'border-gray-200 hover:bg-gray-50 text-gray-700'
                 }`}
               >
-                <UserCheck size={16} />
+                <UserCheck size={16} className="shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Cajero</p>
                   <p className={role === 'CAJERO' ? 'text-gray-300 text-xs' : 'text-gray-500 text-xs'}>
@@ -263,7 +307,7 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
                 {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
               </button>
             </div>
-            <p className="text-[11px] text-gray-400 mt-1">
+            <p className="text-xs text-gray-500 mt-1">
               Podrás ver y copiar la contraseña una vez creado el usuario.
             </p>
           </div>
@@ -286,7 +330,11 @@ export const CreateCajeroModal: React.FC<CreateCajeroModalProps> = ({
                 <CircleNotch size={14} className="animate-spin" />
               )}
               <span>
-                {role === 'VENDEDOR' ? 'Crear vendedor de mostrador' : 'Crear cajero'}
+                {role === 'ENCARGADO'
+                  ? 'Crear encargado'
+                  : role === 'VENDEDOR'
+                    ? 'Crear vendedor de mostrador'
+                    : 'Crear cajero'}
               </span>
             </button>
           </div>

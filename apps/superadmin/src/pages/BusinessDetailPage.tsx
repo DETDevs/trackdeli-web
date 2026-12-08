@@ -2035,7 +2035,11 @@ export const BusinessDetailPage = () => {
                     : u.role === 'CAJERO'
                     ? 'Cajero'
                     : u.role === 'VENDEDOR'
-                    ? 'Vendedor'
+                    ? 'Vendedor de mostrador'
+                    : u.role === 'PREVENTISTA'
+                    ? 'Preventista'
+                    : u.role === 'REPARTIDOR'
+                    ? 'Repartidor'
                     : u.role;
                 const isGroupOwner = Boolean(
                   business.organizationId && groupOwnerUserIds.has(u.id)
@@ -2866,6 +2870,13 @@ export const BusinessDetailPage = () => {
         isOpen={isAddUserModalOpen}
         presetBusinessId={business.id}
         presetBusinessName={business.name}
+        hasPreventa={Boolean(
+          productsData?.products?.PREVENTA?.status === 'ACTIVE' ||
+            business.hasPreventa
+        )}
+        hasDelivery={Boolean(
+          isDeliveryActive || business.businessType === 'EMPRESA_RIDERS'
+        )}
         onClose={() => setIsAddUserModalOpen(false)}
         onSuccess={(newUser, initialPass) => {
           setIsAddUserModalOpen(false);

@@ -19,7 +19,14 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
   if (!isOpen || !user) return null;
 
   const willDeactivate = user.isActive;
-  const roleName = user.role === 'VENDEDOR' ? 'Vendedor' : user.role === 'CAJERO' ? 'Cajero' : 'Usuario';
+  const roleName =
+    user.role === 'ENCARGADO'
+      ? 'Encargado'
+      : user.role === 'VENDEDOR'
+        ? 'Vendedor'
+        : user.role === 'CAJERO'
+          ? 'Cajero'
+          : 'Usuario';
 
   const handleConfirm = async () => {
     try {

@@ -27,6 +27,15 @@ export const CreatedPasswordModal: React.FC<CreatedPasswordModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
+  const roleLabel =
+    user.role === 'ENCARGADO'
+      ? 'Encargado'
+      : user.role === 'VENDEDOR'
+        ? 'Vendedor de mostrador'
+        : user.role === 'CAJERO'
+          ? 'Cajero'
+          : 'Usuario';
+
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
@@ -36,8 +45,8 @@ export const CreatedPasswordModal: React.FC<CreatedPasswordModalProps> = ({
               <ShieldCheck size={20} weight="regular" />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-gray-900">Cajero Creado</h3>
-              <p className="text-xs text-gray-500">Credenciales de acceso al POS</p>
+              <h3 className="text-base font-semibold text-gray-900">{roleLabel} creado</h3>
+              <p className="text-xs text-gray-500">Credenciales de acceso a NEXOL POS</p>
             </div>
           </div>
           <button
@@ -51,9 +60,9 @@ export const CreatedPasswordModal: React.FC<CreatedPasswordModalProps> = ({
 
         <div className="space-y-4">
           <p className="text-xs text-gray-600">
-            El cajero <span className="font-semibold text-gray-900">{user.name}</span> (
-            <span className="font-mono text-gray-700">{user.email}</span>) ha sido registrado
-            correctamente. Proporciónale esta contraseña para que inicie sesión en el POS:
+            <span className="font-semibold text-gray-900">{user.name}</span> (
+            <span className="font-mono text-gray-700">{user.email}</span>) quedó registrado como{' '}
+            <span className="font-semibold text-gray-900">{roleLabel}</span>. Compartile esta contraseña para iniciar sesión:
           </p>
 
           <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 flex flex-col items-center justify-center gap-2">
@@ -89,8 +98,8 @@ export const CreatedPasswordModal: React.FC<CreatedPasswordModalProps> = ({
             </button>
           </div>
 
-          <p className="text-[11px] text-gray-400 text-center">
-            Guarda o comunica esta contraseña al cajero. Siempre podrás restablecerla si la olvida.
+          <p className="text-xs text-gray-500 text-center">
+            Guardá o compartí esta contraseña con el usuario. Siempre podés restablecerla si la olvida.
           </p>
         </div>
 

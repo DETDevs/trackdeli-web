@@ -1490,19 +1490,24 @@ export interface PosUserData {
   id: string;
   name: string;
   email: string;
-  phone?: string;
-  role: 'ENCARGADO' | 'SUPERADMIN' | 'CAJERO' | 'WAITER' | 'VENDEDOR';
+  phone?: string | null;
+  role: 'ENCARGADO' | 'SUPERADMIN' | 'CAJERO' | 'WAITER' | 'VENDEDOR' | 'PREVENTISTA' | 'REPARTIDOR';
   isActive: boolean;
   hasPin?: boolean;
+  isOrgOwner?: boolean;
+  isVisiting?: boolean;
+  primaryBusinessName?: string | null;
   createdAt: string;
   [key: string]: any;
 }
 
 export const getPosUsers = async (businessId?: string): Promise<PosUserData[]> => {
-  const res = await apiClient.get<PosUserData[]>('/pos/users', {
+  const res = await apiClient.get<PosUserData[] | { users?: PosUserData[] }>('/pos/users', {
     params: businessId ? { businessId } : undefined,
   });
-  return Array.isArray(res.data) ? res.data : [];
+  if (Array.isArray(res.data)) return res.data;
+  if (res.data && Array.isArray(res.data.users)) return res.data.users;
+  return [];
 };
 
 export const createPosUser = async (dto: any, businessId?: string): Promise<any> => {

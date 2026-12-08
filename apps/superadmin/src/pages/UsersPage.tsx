@@ -148,7 +148,14 @@ export const UsersPage = () => {
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/60">
             <Tag size={13} className="text-amber-700" />
-            Vendedor
+            Vendedor de mostrador
+          </span>
+        );
+      case 'PREVENTISTA':
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200/60">
+            <Tag size={13} className="text-purple-700" />
+            Preventista
           </span>
         );
       case 'REPARTIDOR':
@@ -245,6 +252,7 @@ export const UsersPage = () => {
                 { id: 'ENCARGADO', label: 'Encargados' },
                 { id: 'CAJERO', label: 'Cajeros' },
                 { id: 'VENDEDOR', label: 'Vendedores' },
+                { id: 'PREVENTISTA', label: 'Preventistas' },
                 { id: 'REPARTIDOR', label: 'Repartidores' },
               ].map((r) => (
                 <button
