@@ -1010,7 +1010,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 type="button"
                 disabled={isQuoteOfflineBlocked || isPreparingPayment || isPreviewLoading}
                 onClick={handleProceed}
-                className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-sm rounded-2xl transition-colors flex items-center justify-between cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[48px]"
+                className="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white font-bold text-sm rounded-2xl transition-colors flex items-center justify-between cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[48px]"
               >
                 {isPreparingPayment || isPreviewLoading ? (
                   <div className="flex items-center justify-center gap-2 w-full py-0.5">

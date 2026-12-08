@@ -106,7 +106,7 @@ export const PreorderPdfPreviewModal: React.FC<PreorderPdfPreviewModalProps> = (
           </div>
         </div>
 
-        <div className="p-3.5 border-t border-gray-100 bg-white grid grid-cols-2 gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+        <div className="p-3.5 border-t border-nx-border bg-nx-surface grid grid-cols-2 gap-2 shrink-0 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={handleDownloadPdf}

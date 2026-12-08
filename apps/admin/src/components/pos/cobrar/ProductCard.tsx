@@ -271,7 +271,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Pie de tarjeta: Precio (en >=360px) y botones de cantidad >= 44x44px */}
-      <div className="flex flex-col justify-end min-[360px]:justify-between min-[360px]:pt-2 min-[360px]:border-t min-[360px]:border-gray-100 gap-2 shrink-0">
+      <div className="flex flex-col justify-end min-[360px]:justify-between min-[360px]:pt-2 min-[360px]:border-t min-[360px]:border-nx-border gap-2 shrink-0">
         {quantityInCart > 0 ? (
           <>
             {/* Precios completos (>=360px) */}
@@ -332,7 +332,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 onClick={handleIncrementClick}
                 disabled={isInteractiveDisabled}
                 aria-label={`Agregar uno más de ${product.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-gray-200 disabled:text-nx-ink-3 text-nx-btn-primary-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 text-nx-btn-primary-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Plus size={16} weight="bold" />
               </button>

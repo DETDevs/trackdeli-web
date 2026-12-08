@@ -461,7 +461,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                   onClose();
                   onOpenConvert(quote);
                 }}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ShoppingCart size={15} weight="bold" />
                 Convertir en venta

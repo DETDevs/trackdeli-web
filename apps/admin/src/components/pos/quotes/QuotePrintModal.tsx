@@ -234,7 +234,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={!printable || isLoading || isPrinting || !htmlContent}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-slate-300 text-nx-btn-primary-ink text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-nx-btn-primary-ink text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
             >
               {isPrinting ? <CircleNotch size={16} className="animate-spin" /> : <Printer size={16} />}
               Imprimir
@@ -243,7 +243,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={!printable || isLoading || isSavingPdf || !htmlContent}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
             >
               {isSavingPdf ? (
                 <CircleNotch size={16} className="animate-spin" />

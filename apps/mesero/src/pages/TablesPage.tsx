@@ -298,7 +298,7 @@ export const TablesPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-nx-bg flex flex-col">
       {/* Header fijo */}
       <Header
         waiterName={session.waiter.name}
@@ -309,8 +309,8 @@ export const TablesPage: React.FC = () => {
             type="button"
             onClick={handleManualRefetch}
             disabled={isManualRefetching}
-            className={`p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors cursor-pointer touch-manipulation ${
-              isManualRefetching ? 'animate-spin text-gray-900' : ''
+            className={`p-2 rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer touch-manipulation ${
+              isManualRefetching ? 'animate-spin text-nx-ink' : ''
             }`}
             title="Actualizar mesas"
           >
@@ -323,15 +323,15 @@ export const TablesPage: React.FC = () => {
       <main className="flex-1 max-w-md w-full mx-auto p-3.5 sm:p-4 space-y-3.5 pb-12">
         {/* Aviso discreto en caso de desconexión o fallo (B.4) */}
         {isErrorOrOffline && (
-          <div className="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs shadow-2xs">
+          <div className="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs shadow-2xs">
             <div className="flex items-center gap-2 min-w-0">
-              <WifiSlash size={16} weight="bold" className="text-amber-600 shrink-0" />
+              <WifiSlash size={16} weight="bold" className="text-amber-600 dark:text-amber-400 shrink-0" />
               <span className="font-semibold truncate">Sin conexión, reintentando…</span>
             </div>
             <button
               type="button"
               onClick={handleManualRefetch}
-              className="text-xs font-bold text-amber-950 underline hover:no-underline shrink-0 ml-2"
+              className="text-xs font-bold text-amber-950 dark:text-amber-100 underline hover:no-underline shrink-0 ml-2"
             >
               Reintentar
             </button>
@@ -348,8 +348,8 @@ export const TablesPage: React.FC = () => {
                 onClick={() => setSelectedZoneId('ALL')}
                 className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-colors flex items-center justify-center cursor-pointer touch-manipulation ${
                   selectedZoneId === 'ALL'
-                    ? 'bg-gray-900 text-white shadow-xs'
-                    : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                    : 'bg-nx-surface text-nx-ink-2 border border-nx-border hover:border-nx-border-strong'
                 }`}
               >
                 Todas ({tables.length})
@@ -366,8 +366,8 @@ export const TablesPage: React.FC = () => {
                     onClick={() => setSelectedZoneId(zone.id)}
                     className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition-colors flex items-center justify-center cursor-pointer touch-manipulation ${
                       isSelected
-                        ? 'bg-gray-900 text-white shadow-xs'
-                        : 'bg-white text-gray-700 border border-gray-200 hover:border-gray-300'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                        : 'bg-nx-surface text-nx-ink-2 border border-nx-border hover:border-nx-border-strong'
                     }`}
                   >
                     {zone.name} ({count})
@@ -386,8 +386,8 @@ export const TablesPage: React.FC = () => {
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer touch-manipulation shrink-0 ${
                 statusFilter === 'all'
-                  ? 'bg-gray-900 text-white shadow-xs'
-                  : 'bg-white text-gray-600 border border-gray-200 hover:border-gray-300'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                  : 'bg-nx-surface text-nx-ink-2 border border-nx-border hover:border-nx-border-strong'
               }`}
             >
               Todas ({tablesInSelectedZone.length})
@@ -400,8 +400,8 @@ export const TablesPage: React.FC = () => {
                 statusFilter === 'bill_requested'
                   ? 'bg-indigo-700 text-white shadow-xs'
                   : billRequestedCountInZone > 0
-                  ? 'bg-indigo-50 text-indigo-900 border border-indigo-200 hover:border-indigo-300'
-                  : 'bg-white text-gray-600 border border-gray-200 hover:border-gray-300'
+                  ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70 hover:border-indigo-300'
+                  : 'bg-nx-surface text-nx-ink-2 border border-nx-border hover:border-nx-border-strong'
               }`}
             >
               Cuenta pedida ({billRequestedCountInZone})
@@ -413,7 +413,7 @@ export const TablesPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer touch-manipulation flex items-center gap-1 shrink-0 ${
                 statusFilter === 'occupied'
                   ? 'bg-amber-500 text-white shadow-xs'
-                  : 'bg-white text-amber-800 border border-amber-200 hover:border-amber-300'
+                  : 'bg-nx-surface text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:border-amber-300'
               }`}
             >
               Ocupadas ({occupiedCountInZone})
@@ -425,7 +425,7 @@ export const TablesPage: React.FC = () => {
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer touch-manipulation flex items-center gap-1 shrink-0 ${
                 statusFilter === 'free'
                   ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white text-emerald-800 border border-emerald-200 hover:border-emerald-300'
+                  : 'bg-nx-surface text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:border-emerald-300'
               }`}
             >
               Libres ({freeCountInZone})
@@ -446,10 +446,10 @@ export const TablesPage: React.FC = () => {
             <span
               className={`text-xs font-semibold transition-colors ${
                 isLive
-                  ? 'text-emerald-700'
+                  ? 'text-emerald-700 dark:text-emerald-400'
                   : isErrorOrOffline
-                  ? 'text-rose-700'
-                  : 'text-amber-700'
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-amber-700 dark:text-amber-400'
               }`}
             >
               {isLive
@@ -469,10 +469,10 @@ export const TablesPage: React.FC = () => {
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div
                 key={i}
-                className="h-36 rounded-3xl bg-white border border-gray-200 p-4 space-y-3"
+                className="h-36 rounded-3xl bg-nx-surface border border-nx-border p-4 space-y-3"
               >
-                <div className="h-6 w-16 bg-gray-200 rounded-lg" />
-                <div className="h-4 w-24 bg-gray-100 rounded-lg" />
+                <div className="h-6 w-16 bg-nx-border rounded-lg" />
+                <div className="h-4 w-24 bg-nx-surface-2 rounded-lg" />
               </div>
             ))}
           </div>
@@ -480,11 +480,11 @@ export const TablesPage: React.FC = () => {
 
         {/* Error state completo cuando no hay mesas cargadas */}
         {error && tables.length === 0 && (
-          <div className="p-5 rounded-3xl bg-rose-50 border border-rose-200 text-center space-y-2 text-rose-900">
-            <WarningCircle size={32} className="mx-auto text-rose-500" />
+          <div className="p-5 rounded-3xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-center space-y-2 text-rose-900 dark:text-rose-200">
+            <WarningCircle size={32} className="mx-auto text-rose-500 dark:text-rose-400" />
             <h3 className="text-sm font-bold">Error al cargar mesas</h3>
-            <p className="text-xs text-rose-700">
-              No se pudo obtener el estado de las mesas. Verifica tu conexión.
+            <p className="text-xs text-rose-700 dark:text-rose-300">
+              No se pudo obtener el estado de las mesas. Verificá tu conexión.
             </p>
             <button
               type="button"
@@ -498,12 +498,12 @@ export const TablesPage: React.FC = () => {
 
         {/* Empty state cuando no hay mesas en el filtro/zona */}
         {!isLoading && displayedTables.length === 0 && (
-          <div className="p-8 rounded-3xl bg-white border border-gray-200 text-center space-y-2">
-            <Armchair size={36} className="text-gray-400 mx-auto" />
-            <h3 className="text-sm font-bold text-gray-800">
+          <div className="p-8 rounded-3xl bg-nx-surface border border-nx-border text-center space-y-2">
+            <Armchair size={36} className="text-nx-ink-3 mx-auto" />
+            <h3 className="text-sm font-bold text-nx-ink">
               No hay mesas en esta selección
             </h3>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               Cambiá la zona o el filtro para ver las mesas disponibles.
             </p>
           </div>
@@ -517,20 +517,20 @@ export const TablesPage: React.FC = () => {
                 {/* Título de Sección de la Zona */}
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-1.5">
-                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-gray-900">
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-nx-ink">
                       {sec.zone.name}
                     </h2>
-                    <span className="text-xs font-semibold text-gray-400">
+                    <span className="text-xs font-semibold text-nx-ink-3">
                       ({sec.tables.length})
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
-                    <span className="text-emerald-700 font-semibold">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-nx-ink-2">
+                    <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                       {sec.freeCount} {sec.freeCount === 1 ? 'libre' : 'libres'}
                     </span>
                     <span>•</span>
-                    <span className="text-amber-700 font-semibold">
+                    <span className="text-amber-700 dark:text-amber-400 font-semibold">
                       {sec.occupiedCount}{' '}
                       {sec.occupiedCount === 1 ? 'ocupada' : 'ocupadas'}
                     </span>

@@ -49,8 +49,8 @@ const CompactStatusBadge = ({ status }: { status: string }) => {
       );
     case 'CANCELADO':
       return (
-        <div className="flex items-center gap-1.5 text-[#6B7280] font-medium text-xs">
-          <span className="w-2 h-2 rounded-full bg-[#6B7280]"></span>
+        <div className="flex items-center gap-1.5 text-nx-ink-2 font-medium text-xs">
+          <span className="w-2 h-2 rounded-full bg-nx-ink-3"></span>
           Cancelado
         </div>
       );
@@ -363,11 +363,11 @@ export const DashboardPage = () => {
         <div className="flex items-center justify-between mb-3 lg:mb-4">
           <div>
             <h2 className="text-sm font-medium text-nx-ink uppercase tracking-wider">Pedidos Recientes</h2>
-            <p className="text-xs text-[#6B7280] mt-0.5">{enCamino} en camino · {entregadosHoy} entregados hoy</p>
+            <p className="text-xs text-nx-ink-2 mt-0.5">{enCamino} en camino · {entregadosHoy} entregados hoy</p>
           </div>
           <button
             onClick={() => navigate('/orders')}
-            className="text-xs font-medium text-[#6B7280] hover:text-[#0F0F0F] transition-colors"
+            className="text-xs font-medium text-nx-ink-2 hover:text-nx-ink transition-colors"
           >
             Ver todos →
           </button>
@@ -379,7 +379,7 @@ export const DashboardPage = () => {
               <div key={i} className="bg-nx-surface p-3 rounded-lg border border-nx-border animate-pulse h-20" />
             ))
           ) : recientes.length === 0 ? (
-            <div className="bg-nx-surface rounded-lg border border-nx-border px-5 py-10 text-center text-sm text-[#9CA3AF]">
+            <div className="bg-nx-surface rounded-lg border border-nx-border px-5 py-10 text-center text-sm text-nx-ink-3">
               No hay pedidos aún.
             </div>
           ) : (
@@ -401,7 +401,7 @@ export const DashboardPage = () => {
                 <div className="flex items-end justify-between gap-2">
                   <div className="flex-1 min-w-0 pr-2">
                     <p className="text-[13px] font-medium text-nx-ink leading-snug break-words">{order.customerName}</p>
-                    <p className="text-xs text-[#6B7280] leading-snug break-words mt-0.5">
+                    <p className="text-xs text-nx-ink-2 leading-snug break-words mt-0.5">
                       {order.destinationAddress}
                       {order.distanceKm && order.distanceKm > 0 ? ` · ${order.distanceKm} km` : ''}
                     </p>
@@ -414,7 +414,7 @@ export const DashboardPage = () => {
                           ? 'Gratis'
                           : `C$ ${Number(order.deliveryFee).toFixed(2)}`}
                       </div>
-                      <div className="text-xs text-[#6B7280]">
+                      <div className="text-xs text-nx-ink-2">
                         {order.deliveryUser?.name ?? <span className="text-nx-ink-2">Sin asignar</span>}
                       </div>
                     </div>

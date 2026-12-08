@@ -145,7 +145,7 @@ export const ManagerApprovalModal: React.FC<ManagerApprovalModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-gray-300 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-colors flex items-center gap-2 min-h-[44px] cursor-pointer shadow-xs"
+              className="px-5 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-colors flex items-center gap-2 min-h-[44px] cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <>

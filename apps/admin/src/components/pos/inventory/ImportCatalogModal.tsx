@@ -1070,7 +1070,7 @@ export const ImportCatalogModal: React.FC<ImportCatalogModalProps> = ({
                 type="button"
                 onClick={handlePreview}
                 disabled={isProcessing || !canProceedToPreview()}
-                className="px-4 py-2 bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs sm:text-sm font-medium rounded-xl hover:opacity-90 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs sm:text-sm font-medium rounded-xl hover:opacity-90 transition-colors disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
               >
                 {isProcessing ? (
                   <>

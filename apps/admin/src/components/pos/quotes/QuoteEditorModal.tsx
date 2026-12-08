@@ -1084,7 +1084,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               type="button"
               disabled={lines.length === 0 || Boolean(savingTarget)}
               onClick={() => submitQuote('DRAFT')}
-              className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:bg-nx-surface-2 disabled:text-slate-400 text-xs font-bold text-nx-ink flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 text-xs font-bold text-nx-ink flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               {savingTarget === 'DRAFT' ? (
                 <CircleNotch size={15} className="animate-spin" />
@@ -1097,7 +1097,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               type="button"
               disabled={lines.length === 0 || Boolean(savingTarget)}
               onClick={() => submitQuote('SENT')}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               {savingTarget === 'SENT' ? (
                 <CircleNotch size={15} className="animate-spin" />

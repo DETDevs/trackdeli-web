@@ -267,7 +267,7 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
             type="button"
             disabled={!isOnline || status !== 'ready' || !whatsappHref}
             onClick={handleOpenWhatsApp}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <WhatsappLogo size={18} weight="fill" />
             <span>Enviar por WhatsApp</span>

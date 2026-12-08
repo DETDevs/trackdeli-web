@@ -611,7 +611,7 @@ export const PosDashboardPage: React.FC = () => {
 
                       <div className="flex items-center gap-1 text-xs font-semibold text-nx-ink-2 shrink-0 ml-2 group-hover:translate-x-0.5 transition-transform">
                         <span className="hidden sm:inline text-xs text-nx-ink-2 font-medium">{item.actionText}</span>
-                        <CaretRight size={14} className="text-nx-ink-2 group-hover:text-gray-800" />
+                        <CaretRight size={14} className="text-nx-ink-2 group-hover:text-nx-ink" />
                       </div>
                     </div>
                   );

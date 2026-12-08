@@ -618,7 +618,7 @@ export const ProfitReportTab: React.FC<ProfitReportTabProps> = ({
                         {formatCurrency(totals.coveredSales)}
                       </strong>{' '}
                       vendidos con costo conocido, la mercadería te costó{' '}
-                      <strong className="text-gray-950 font-bold whitespace-nowrap">
+                      <strong className="text-nx-ink font-bold whitespace-nowrap">
                         {formatCurrency(totals.cost)}
                       </strong>{' '}
                       y te quedó una ganancia total de{' '}
@@ -638,7 +638,7 @@ export const ProfitReportTab: React.FC<ProfitReportTabProps> = ({
                         {formatCurrency(totals.sales)}
                       </strong>
                       . Esa mercadería te costó{' '}
-                      <strong className="text-gray-950 font-bold whitespace-nowrap">
+                      <strong className="text-nx-ink font-bold whitespace-nowrap">
                         {formatCurrency(totals.cost)}
                       </strong>
                       . Te quedó una ganancia total de{' '}

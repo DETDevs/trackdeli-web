@@ -488,7 +488,7 @@ export const OrderPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col pb-28">
+    <div className="min-h-screen bg-nx-bg flex flex-col pb-28">
       {/* Header Fijo */}
       <Header
         title={tableDisplayName}
@@ -506,12 +506,12 @@ export const OrderPage: React.FC = () => {
                 onClick={() => setIsSplitModalOpen(true)}
                 className={`px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation border ${
                   activeOrder?.splitMode
-                    ? 'bg-purple-100 border-purple-300 text-purple-800 shadow-2xs'
-                    : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+                    ? 'bg-purple-100 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700/70 text-purple-800 dark:text-purple-200 shadow-2xs'
+                    : 'bg-nx-surface border-nx-border text-nx-ink-2 hover:bg-nx-surface-2'
                 }`}
                 title={activeOrder?.splitMode ? 'Gestionar cuentas divididas' : 'Dividir cuenta'}
               >
-                <ArrowsLeftRight size={15} weight="bold" className={activeOrder?.splitMode ? 'text-purple-600' : 'text-gray-500'} />
+                <ArrowsLeftRight size={15} weight="bold" className={activeOrder?.splitMode ? 'text-purple-600 dark:text-purple-300' : 'text-nx-ink-2'} />
                 <span>
                   {activeOrder?.splitMode
                     ? `Dividida (${activeOrder.subAccounts?.length || 0})`
@@ -525,8 +525,8 @@ export const OrderPage: React.FC = () => {
               onClick={() => setIsSearchOpen(!isSearchOpen)}
               className={`p-2 rounded-xl transition-colors cursor-pointer touch-manipulation ${
                 isSearchOpen || search
-                  ? 'bg-gray-900 text-white'
-                  : 'text-gray-600 hover:bg-gray-100'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                  : 'text-nx-ink-2 hover:bg-nx-surface-2'
               }`}
               title="Buscar producto"
             >
@@ -542,24 +542,24 @@ export const OrderPage: React.FC = () => {
         {isBillRequested && (
           <div
             onClick={() => handleStartRequestBill()}
-            className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 flex items-center justify-between gap-2.5 text-xs font-semibold shadow-2xs cursor-pointer hover:bg-indigo-100/70 transition-colors animate-fadeIn"
+            className="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 text-indigo-950 dark:text-indigo-100 flex items-center justify-between gap-2.5 text-xs font-semibold shadow-2xs cursor-pointer hover:bg-indigo-100/70 dark:hover:bg-indigo-950/60 transition-colors animate-fadeIn"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-indigo-200/80 text-indigo-800 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-indigo-200/80 dark:bg-indigo-900/70 text-indigo-800 dark:text-indigo-200 flex items-center justify-center shrink-0">
                 <Receipt size={17} weight="bold" />
               </div>
               <div className="min-w-0">
-                <p className="font-extrabold text-indigo-900 truncate">
+                <p className="font-extrabold text-indigo-900 dark:text-indigo-100 truncate">
                   Cuenta pedida · Por cobrar en caja
                 </p>
-                <p className="text-xs text-indigo-700 truncate">
+                <p className="text-xs text-indigo-700 dark:text-indigo-300 truncate">
                   {activeOrder?.billRequestedAt
                     ? `Pedida a las ${new Date(activeOrder.billRequestedAt).toLocaleTimeString('es-NI', { hour: '2-digit', minute: '2-digit', hour12: false })}`
                     : 'Lista para cobrar'}
                 </p>
               </div>
             </div>
-            <span className="text-xs font-extrabold text-indigo-700 underline shrink-0">
+            <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 underline shrink-0">
               Ver cuenta
             </span>
           </div>
@@ -569,17 +569,17 @@ export const OrderPage: React.FC = () => {
         {activeOrder?.splitMode && (
           <div
             onClick={() => setIsSplitModalOpen(true)}
-            className="p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-purple-950 flex items-center justify-between gap-2.5 text-xs font-semibold shadow-2xs cursor-pointer hover:bg-purple-100/70 transition-colors animate-fadeIn"
+            className="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/70 text-purple-950 dark:text-purple-100 flex items-center justify-between gap-2.5 text-xs font-semibold shadow-2xs cursor-pointer hover:bg-purple-100/70 dark:hover:bg-purple-950/60 transition-colors animate-fadeIn"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-purple-200/80 text-purple-800 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-purple-200/80 dark:bg-purple-900/70 text-purple-800 dark:text-purple-200 flex items-center justify-center shrink-0">
                 <ArrowsLeftRight size={17} weight="bold" />
               </div>
               <div className="min-w-0">
-                <p className="font-extrabold text-purple-900 truncate">
+                <p className="font-extrabold text-purple-900 dark:text-purple-100 truncate">
                   Cuenta dividida ({activeOrder.subAccounts?.length || 0} cuentas)
                 </p>
-                <p className="text-xs text-purple-700 truncate">
+                <p className="text-xs text-purple-700 dark:text-purple-300 truncate">
                   {activeOrder.splitMode === 'ITEMS'
                     ? 'Dividida por productos'
                     : 'Dividida en partes iguales'}
@@ -587,17 +587,17 @@ export const OrderPage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="text-xs font-extrabold text-purple-700 underline shrink-0">
+            <span className="text-xs font-extrabold text-purple-700 dark:text-purple-300 underline shrink-0">
               Ver cuentas
             </span>
           </div>
         )}
         {/* Banner de alerta: comanda sin imprimir tras 60s (Requerimiento 3) */}
         {unprintedAlert && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex items-start gap-2.5 text-xs font-semibold shadow-xs animate-fadeIn">
-            <WarningCircle size={20} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 flex items-start gap-2.5 text-xs font-semibold shadow-xs animate-fadeIn">
+            <WarningCircle size={20} weight="fill" className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <p className="font-extrabold text-amber-900">Atención en cocina</p>
+              <p className="font-extrabold text-amber-900 dark:text-amber-200">Atención en cocina</p>
               <p>{unprintedAlert}</p>
             </div>
           </div>
@@ -605,15 +605,15 @@ export const OrderPage: React.FC = () => {
 
         {/* Banner de confirmación de última ronda enviada */}
         {lastSentRoundConfirmation && (
-          <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 flex items-center justify-between gap-2 text-xs font-semibold animate-fadeIn">
+          <div className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/70 text-blue-900 dark:text-blue-200 flex items-center justify-between gap-2 text-xs font-semibold animate-fadeIn">
             <div className="flex items-center gap-2">
-              <CheckCircle size={18} weight="fill" className="text-blue-600 shrink-0" />
+              <CheckCircle size={18} weight="fill" className="text-blue-600 dark:text-blue-400 shrink-0" />
               <span>{lastSentRoundConfirmation}</span>
             </div>
             <button
               type="button"
               onClick={() => setLastSentRoundConfirmation(null)}
-              className="text-blue-400 hover:text-blue-700 p-1"
+              className="text-blue-400 hover:text-blue-700 dark:hover:text-blue-200 p-1"
             >
               <X size={14} />
             </button>
@@ -629,17 +629,17 @@ export const OrderPage: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre de producto..."
               autoFocus
-              className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-gray-300 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 shadow-2xs"
+              className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-nx-surface border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:ring-2 focus:ring-nx-ink/20 shadow-2xs"
             />
             <MagnifyingGlass
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 p-1"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-nx-ink-3 hover:text-nx-ink p-1"
               >
                 <X size={14} />
               </button>
@@ -662,21 +662,21 @@ export const OrderPage: React.FC = () => {
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div
                 key={i}
-                className="h-44 rounded-2xl bg-white border border-gray-200 p-3 space-y-2"
+                className="h-44 rounded-2xl bg-nx-surface border border-nx-border p-3 space-y-2"
               >
-                <div className="w-full aspect-4/3 bg-gray-100 rounded-xl" />
-                <div className="h-4 w-20 bg-gray-200 rounded" />
-                <div className="h-3 w-12 bg-gray-100 rounded" />
+                <div className="w-full aspect-4/3 bg-nx-surface-2 rounded-xl" />
+                <div className="h-4 w-20 bg-nx-border rounded" />
+                <div className="h-3 w-12 bg-nx-surface-2 rounded" />
               </div>
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="p-8 rounded-3xl bg-white border border-gray-200 text-center space-y-2">
-            <ForkKnife size={36} className="text-gray-400 mx-auto" />
-            <h3 className="text-sm font-bold text-gray-800">
+          <div className="p-8 rounded-3xl bg-nx-surface border border-nx-border text-center space-y-2">
+            <ForkKnife size={36} className="text-nx-ink-3 mx-auto" />
+            <h3 className="text-sm font-bold text-nx-ink">
               No se encontraron productos
             </h3>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               {search
                 ? 'No hay productos que coincidan con la búsqueda.'
                 : 'Esta categoría no tiene productos activos.'}

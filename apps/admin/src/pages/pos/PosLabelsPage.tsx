@@ -631,7 +631,7 @@ export const PosLabelsPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-gray-500 text-center py-6">
+                <p className="text-xs text-nx-ink-2 text-center py-6">
                   Seleccioná un producto de la lista para ver la vista previa de su etiqueta.
                 </p>
               )}

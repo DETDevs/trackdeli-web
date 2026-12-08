@@ -2132,7 +2132,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 (activeTab === 'SIMPLE' && singleMethod === 'CREDITO' && !creditValidation.valid) ||
                 (activeTab === 'MIXTO' && !mixedSummary.isCovered)
               }
-              className="w-full py-4 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm sm:text-base font-bold rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[50px]"
+              className="w-full py-4 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-sm sm:text-base font-bold rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[50px]"
             >
               {isSubmitting ? (
                 <>

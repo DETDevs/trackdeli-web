@@ -746,7 +746,7 @@ export const PosQuotesPage: React.FC = () => {
                         type="button"
                         disabled={!isOnline}
                         onClick={() => setConvertQuoteTarget(q)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingCart size={14} weight="bold" />
                         Convertir

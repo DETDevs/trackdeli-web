@@ -3384,7 +3384,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 setStock(e.target.value);
                                 if (fieldErrors.stock) setFieldErrors((p) => ({ ...p, stock: '' }));
                               }}
-                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 disabled:text-gray-700 ${
+                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                                 fieldErrors.stock
                                   ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
                                   : 'border-nx-border-strong focus:border-purple-600'

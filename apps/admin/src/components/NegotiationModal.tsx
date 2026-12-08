@@ -225,7 +225,7 @@ export const NegotiationModal: React.FC<NegotiationModalProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-[#F9FAFB] min-h-[220px] max-h-[320px]">
+        <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-nx-bg min-h-[220px] max-h-[320px]">
           {isLoadingMessages ? (
             <div className="flex items-center justify-center h-32 text-xs text-nx-ink-3 animate-pulse">
               Cargando mensajes...

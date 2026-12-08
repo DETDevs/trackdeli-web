@@ -1622,7 +1622,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             type="button"
             onClick={() => setIsCartDrawerOpen(true)}
             disabled={cartItems.length === 0}
-            className="px-4 sm:px-6 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-gray-200 disabled:text-nx-ink-3 disabled:cursor-not-allowed text-nx-btn-primary-ink text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 min-h-[44px] shrink-0 whitespace-nowrap cursor-pointer tabular-nums"
+            className="px-4 sm:px-6 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 disabled:cursor-not-allowed text-nx-btn-primary-ink text-xs sm:text-sm font-bold rounded-xl transition-all shadow-sm flex items-center gap-1.5 min-h-[44px] shrink-0 whitespace-nowrap cursor-pointer tabular-nums"
           >
             <span>Ver carrito</span>
             <span>({totalItemCount})</span>

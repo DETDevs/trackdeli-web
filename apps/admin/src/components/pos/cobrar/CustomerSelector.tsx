@@ -588,7 +588,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 <button
                   type="submit"
                   disabled={isSubmittingQuick}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer shadow-xs"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer shadow-xs"
                 >
                   {isSubmittingQuick ? (
                     <>

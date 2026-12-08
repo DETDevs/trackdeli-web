@@ -434,7 +434,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
             type="button"
             disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
             onClick={handleAddEmptyRow}
-            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border border-dashed border-nx-border-strong hover:border-gray-500 transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border border-dashed border-nx-border-strong hover:border-nx-ink-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             + Otra
           </button>
