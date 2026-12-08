@@ -116,11 +116,11 @@ export const IndustryDetailPage = () => {
   const columns: Column<IndustryField>[] = [
     {
       header: 'Etiqueta',
-      accessor: (row) => <span className="font-medium text-gray-900">{row.label}</span>,
+      accessor: (row) => <span className="font-medium text-nx-ink">{row.label}</span>,
     },
     {
       header: 'Tipo',
-      accessor: (row) => <span className="text-sm text-gray-600">{row.dataType}</span>,
+      accessor: (row) => <span className="text-sm text-nx-ink-2">{row.dataType}</span>,
     },
     {
       header: 'Atributos',
@@ -136,9 +136,9 @@ export const IndustryDetailPage = () => {
       header: 'Orden',
       accessor: (row) => (
         <div className="flex items-center gap-1">
-          <button onClick={(e) => moveField(e, row.id, 'UP')} className="p-1 hover:bg-gray-100 rounded text-gray-500">↑</button>
+          <button onClick={(e) => moveField(e, row.id, 'UP')} className="p-1 hover:bg-nx-surface-2 rounded text-nx-ink-2">↑</button>
           <span className="text-xs w-4 text-center">{row.order}</span>
-          <button onClick={(e) => moveField(e, row.id, 'DOWN')} className="p-1 hover:bg-gray-100 rounded text-gray-500">↓</button>
+          <button onClick={(e) => moveField(e, row.id, 'DOWN')} className="p-1 hover:bg-nx-surface-2 rounded text-nx-ink-2">↓</button>
         </div>
       ),
     },
@@ -162,7 +162,7 @@ export const IndustryDetailPage = () => {
       accessor: (row) => (
         <button
           onClick={(e) => openEditModal(e, row)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200/60 transition-colors"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border transition-colors"
         >
           Editar
         </button>
@@ -179,14 +179,14 @@ export const IndustryDetailPage = () => {
           <div className="flex items-center flex-wrap gap-2 w-full md:w-auto">
             <button
               onClick={() => navigate('/industries')}
-              className="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-medium hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-2 h-9 px-3.5 rounded-xl border border-nx-border-strong text-nx-ink-2 text-xs font-medium hover:bg-nx-surface-2 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft size={14} />
               <span>Volver</span>
             </button>
             <button
               onClick={openCreateModal}
-              className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 transition-colors shadow-xs cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-medium hover:opacity-90 transition-colors shadow-xs cursor-pointer whitespace-nowrap"
             >
               <Plus size={14} weight="bold" />
               <span>Nuevo Campo</span>
@@ -196,18 +196,18 @@ export const IndustryDetailPage = () => {
       />
 
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-4">
-        <div className="bg-blue-50 text-blue-800 text-xs sm:text-sm p-3.5 sm:p-4 rounded-lg border border-blue-200">
+        <div className="bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 text-xs sm:text-sm p-3.5 sm:p-4 rounded-lg border border-blue-200 dark:border-blue-800/60">
           <strong>Aviso:</strong> Los cambios en la plantilla solo afectan a negocios nuevos. Los negocios existentes mantendrán la estructura que tenían al momento de su creación.
         </div>
 
         {/* Vista móvil: tarjetas */}
         <div className="md:hidden space-y-2.5">
           {isLoading ? (
-            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-xs text-gray-400">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-8 text-center text-xs text-nx-ink-3">
               Cargando campos...
             </div>
           ) : !industry?.fields || industry.fields.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-xs text-gray-400">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-8 text-center text-xs text-nx-ink-3">
               No hay campos configurados para este tipo de negocio.
             </div>
           ) : (
@@ -216,14 +216,14 @@ export const IndustryDetailPage = () => {
               .map((row) => (
                 <div
                   key={row.id}
-                  className="bg-white rounded-xl border border-gray-200/80 p-3.5 shadow-2xs space-y-2.5"
+                  className="bg-nx-surface rounded-xl border border-nx-border p-3.5 shadow-2xs space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="font-semibold text-sm text-gray-900 block truncate">
+                      <span className="font-semibold text-sm text-nx-ink block truncate">
                         {row.label}
                       </span>
-                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-gray-50 border border-gray-200 text-xs text-gray-700 font-medium">
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2 font-medium">
                         {row.dataType}
                       </span>
                     </div>
@@ -247,13 +247,13 @@ export const IndustryDetailPage = () => {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
-                    <div className="flex items-center gap-1 text-xs text-gray-600">
-                      <span className="text-[11px] text-gray-400 mr-1">Orden:</span>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-nx-border">
+                    <div className="flex items-center gap-1 text-xs text-nx-ink-2">
+                      <span className="text-xs text-nx-ink-3 mr-1">Orden:</span>
                       <button
                         type="button"
                         onClick={(e) => moveField(e, row.id, 'UP')}
-                        className="w-7 h-7 flex items-center justify-center bg-gray-50 border border-gray-200 hover:bg-gray-100 rounded text-gray-600 cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center bg-nx-surface-2 border border-nx-border-strong hover:bg-nx-surface-2 rounded text-nx-ink-2 cursor-pointer"
                       >
                         ↑
                       </button>
@@ -261,7 +261,7 @@ export const IndustryDetailPage = () => {
                       <button
                         type="button"
                         onClick={(e) => moveField(e, row.id, 'DOWN')}
-                        className="w-7 h-7 flex items-center justify-center bg-gray-50 border border-gray-200 hover:bg-gray-100 rounded text-gray-600 cursor-pointer"
+                        className="w-7 h-7 flex items-center justify-center bg-nx-surface-2 border border-nx-border-strong hover:bg-nx-surface-2 rounded text-nx-ink-2 cursor-pointer"
                       >
                         ↓
                       </button>
@@ -270,7 +270,7 @@ export const IndustryDetailPage = () => {
                     <button
                       type="button"
                       onClick={(e) => openEditModal(e, row)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200/60 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border transition-colors cursor-pointer"
                     >
                       Editar
                     </button>

@@ -34,6 +34,68 @@
   ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgb(var(--nx-border-strong)); border-radius: 4px; }
+
+  /* Inputs de fecha nativos y selects legibles en oscuro */
+  html.dark input[type='date'],
+  html.dark input[type='datetime-local'],
+  html.dark input[type='time'],
+  html.dark select {
+    color-scheme: dark;
+  }
+
+  html.dark input[type='date']::-webkit-calendar-picker-indicator,
+  html.dark input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  html.dark input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.88) brightness(1.05);
+    opacity: 0.85;
+    cursor: pointer;
+  }
+}
+
+/* Mapbox popups y controles con tokens */
+.mapboxgl-popup-content {
+  background: rgb(var(--nx-surface)) !important;
+  color: rgb(var(--nx-ink)) !important;
+  border: 1px solid rgb(var(--nx-border)) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
+  padding: 8px 10px !important;
+}
+
+.mapboxgl-popup-anchor-bottom .mapboxgl-popup-tip {
+  border-top-color: rgb(var(--nx-surface)) !important;
+}
+.mapboxgl-popup-anchor-top .mapboxgl-popup-tip {
+  border-bottom-color: rgb(var(--nx-surface)) !important;
+}
+.mapboxgl-popup-anchor-left .mapboxgl-popup-tip {
+  border-right-color: rgb(var(--nx-surface)) !important;
+}
+.mapboxgl-popup-anchor-right .mapboxgl-popup-tip {
+  border-left-color: rgb(var(--nx-surface)) !important;
+}
+
+html.dark .mapboxgl-ctrl-group {
+  background: rgb(var(--nx-surface)) !important;
+  border: 1px solid rgb(var(--nx-border)) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.dark .mapboxgl-ctrl-group button + button {
+  border-top-color: rgb(var(--nx-border)) !important;
+}
+
+html.dark .mapboxgl-ctrl-group button .mapboxgl-ctrl-icon {
+  filter: invert(0.92);
+}
+
+html.dark .mapboxgl-ctrl-attrib {
+  background-color: rgb(var(--nx-surface) / 0.85) !important;
+  color: rgb(var(--nx-ink-2)) !important;
+}
+
+html.dark .mapboxgl-ctrl-attrib a {
+  color: rgb(var(--nx-ink-2)) !important;
 }
 
 /* ─── MAPBOX CUSTOM MARKERS ─── */

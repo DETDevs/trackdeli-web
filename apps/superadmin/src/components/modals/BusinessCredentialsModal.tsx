@@ -119,44 +119,44 @@ export const BusinessCredentialsModal: React.FC<BusinessCredentialsModalProps> =
       maxWidth="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-100 text-xs">
-          <CheckCircle size={16} className="text-brand-600 shrink-0" weight="fill" />
+        <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-100 dark:border-emerald-800/60 text-xs">
+          <CheckCircle size={16} className="text-nx-accent shrink-0" weight="fill" />
           <span>El negocio fue registrado correctamente en el sistema.</span>
         </div>
 
         {/* Información del grupo y sincronización de catálogo */}
         {organization && (
-          <div className="p-3 rounded-xl bg-purple-50/50 border border-purple-200/80 space-y-1.5 text-xs">
+          <div className="p-3 rounded-xl bg-purple-50/50 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 space-y-1.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-gray-900 flex items-center gap-1.5">
-                <Buildings size={15} className="text-purple-700 shrink-0" />
+              <span className="font-semibold text-nx-ink flex items-center gap-1.5">
+                <Buildings size={15} className="text-purple-700 dark:text-purple-300 shrink-0" />
                 <span>Grupo: {organization.name}</span>
               </span>
               {onGoToOrganization && (
                 <button
                   type="button"
                   onClick={() => onGoToOrganization(organization.id)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 hover:text-purple-900 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 cursor-pointer shrink-0"
                 >
                   <span>Ver grupo</span>
                   <ArrowRight size={12} />
                 </button>
               )}
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               {organization.created
                 ? 'Se creó el grupo y el dueño ya puede administrar sus sucursales.'
                 : 'El dueño del grupo ya puede ver esta sucursal desde su selector.'}
             </p>
             {catalogSync?.synced && (
-              <p className="text-xs text-emerald-800 font-medium">
+              <p className="text-xs text-emerald-800 dark:text-emerald-200 font-medium">
                 Catálogo sincronizado: {catalogSync.productsCopied}{' '}
                 {catalogSync.productsCopied === 1 ? 'producto copiado' : 'productos copiados'}{' '}
                 con stock en 0.
               </p>
             )}
             {activatedSummary && (
-              <p className="text-xs text-emerald-800 font-medium">
+              <p className="text-xs text-emerald-800 dark:text-emerald-200 font-medium">
                 Catálogo compartido activado: {activatedSummary.matchedProducts} vinculados y{' '}
                 {activatedSummary.productsCopied} copiados con stock en 0.
               </p>
@@ -166,12 +166,12 @@ export const BusinessCredentialsModal: React.FC<BusinessCredentialsModalProps> =
 
         {/* Avisos del API (ej. catálogo compartido inactivo) */}
         {warnings.length > 0 && !activatedSummary && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5 text-xs text-amber-900">
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-2.5 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-start gap-2">
-              <Warning size={16} className="text-amber-600 shrink-0 mt-0.5" />
+              <Warning size={16} className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 {warnings.map((w, idx) => (
-                  <p key={idx} className="text-xs text-amber-900 leading-relaxed">
+                  <p key={idx} className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
                     {w}
                   </p>
                 ))}
@@ -203,71 +203,71 @@ export const BusinessCredentialsModal: React.FC<BusinessCredentialsModalProps> =
 
         {hasCredentials ? (
           <>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               Compartí estas credenciales de acceso con el encargado del negocio:
             </p>
 
-            <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
-              <span className="text-xs font-medium text-gray-500 uppercase flex items-center gap-1.5">
-                <EnvelopeSimple size={13} className="text-gray-400" />
+            <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1">
+              <span className="text-xs font-medium text-nx-ink-2 uppercase flex items-center gap-1.5">
+                <EnvelopeSimple size={13} className="text-nx-ink-3" />
                 <span>Correo</span>
               </span>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-mono font-medium text-gray-900 select-all truncate">
+                <span className="text-xs font-mono font-medium text-nx-ink select-all truncate">
                   {email}
                 </span>
                 <button
                   type="button"
                   onClick={() => copyToClipboard(email, 'email')}
-                  className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:text-gray-900 transition-colors shrink-0 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink transition-colors shrink-0 cursor-pointer"
                   title="Copiar correo"
                 >
-                  {copiedEmail ? <Check size={14} className="text-brand-600" /> : <Copy size={14} />}
+                  {copiedEmail ? <Check size={14} className="text-nx-accent" /> : <Copy size={14} />}
                 </button>
               </div>
             </div>
 
             {password && (
-              <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
-                <span className="text-xs font-medium text-gray-500 uppercase flex items-center gap-1.5">
-                  <Key size={13} className="text-gray-400" />
+              <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1">
+                <span className="text-xs font-medium text-nx-ink-2 uppercase flex items-center gap-1.5">
+                  <Key size={13} className="text-nx-ink-3" />
                   <span>Contraseña temporal</span>
                 </span>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-mono font-medium text-gray-900 select-all">
+                  <span className="text-xs font-mono font-medium text-nx-ink select-all">
                     {password}
                   </span>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(password, 'password')}
-                    className="p-1.5 rounded-lg bg-white border border-gray-200 text-gray-600 hover:text-gray-900 transition-colors shrink-0 cursor-pointer"
+                    className="p-1.5 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink transition-colors shrink-0 cursor-pointer"
                     title="Copiar contraseña"
                   >
-                    {copiedPassword ? <Check size={14} className="text-brand-600" /> : <Copy size={14} />}
+                    {copiedPassword ? <Check size={14} className="text-nx-accent" /> : <Copy size={14} />}
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-100/80 flex items-start gap-2.5 text-xs text-amber-900">
-              <Warning size={16} className="text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-800 leading-relaxed">
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100/80 dark:border-amber-800/60 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+              <Warning size={16} className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
                 <span className="font-semibold">Importante:</span> esta contraseña temporal solo se muestra una vez. Guardala o enviala antes de cerrar esta ventana.
               </p>
             </div>
           </>
         ) : (
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+          <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
             No se generó una contraseña nueva porque el acceso quedó asignado a usuarios existentes del grupo.
           </div>
         )}
 
-        <div className="space-y-2 pt-2 border-t border-gray-100">
+        <div className="space-y-2 pt-2 border-t border-nx-border">
           {hasCredentials && (
             <button
               type="button"
               onClick={() => copyToClipboard(getWhatsAppMessage(), 'all')}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-medium transition-colors shadow-xs cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-nx-accent hover:bg-nx-accent-hover text-white text-xs font-medium transition-colors shadow-xs cursor-pointer"
             >
               {copiedAll ? (
                 <>
@@ -297,7 +297,7 @@ export const BusinessCredentialsModal: React.FC<BusinessCredentialsModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="w-full py-2 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Listo
           </button>

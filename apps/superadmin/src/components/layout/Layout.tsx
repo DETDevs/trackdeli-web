@@ -24,7 +24,7 @@ export const Layout = () => {
 
   return (
     <SidebarContext.Provider value={{ sidebarOpen, setSidebarOpen }}>
-      <div className="flex h-dvh w-full overflow-hidden bg-gray-25 font-sans">
+      <div className="flex h-dvh w-full overflow-hidden bg-nx-bg text-nx-ink font-sans">
         {sidebarOpen && (
           <div
             className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-sm transition-opacity"

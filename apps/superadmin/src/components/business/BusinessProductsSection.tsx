@@ -29,25 +29,25 @@ function getOwnBillingBadge(status?: string | null): {
     case 'VIGENTE':
       return {
         label: 'Vigente',
-        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        className: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60',
         dotClass: 'bg-emerald-500',
       };
     case 'POR_VENCER':
       return {
         label: 'Por vencer',
-        className: 'bg-amber-50 text-amber-800 border-amber-200',
+        className: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60',
         dotClass: 'bg-amber-500',
       };
     case 'EN_GRACIA':
       return {
         label: 'En gracia',
-        className: 'bg-orange-50 text-orange-800 border-orange-200',
+        className: 'bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-800/60',
         dotClass: 'bg-orange-500',
       };
     case 'VENCIDO':
       return {
         label: 'Vencido',
-        className: 'bg-red-50 text-red-700 border-red-200',
+        className: 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60',
         dotClass: 'bg-red-500',
       };
     default:
@@ -340,23 +340,23 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   const uncontracted = allProductDefs.filter((p) => !p.isActive);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+    <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-[15px] font-semibold text-gray-900">Productos contratados</h3>
-          <p className="text-[13px] text-gray-500 mt-0.5">
+          <h3 className="text-[15px] font-semibold text-nx-ink">Productos contratados</h3>
+          <p className="text-[13px] text-nx-ink-2 mt-0.5">
             Módulos activos en este negocio y sus tarifas vigentes
           </p>
         </div>
-        {isLoading && <span className="text-xs text-gray-400">Sincronizando...</span>}
+        {isLoading && <span className="text-xs text-nx-ink-3">Sincronizando...</span>}
       </div>
 
       {contracted.length === 0 ? (
-        <p className="text-xs text-gray-500 py-2">
+        <p className="text-xs text-nx-ink-2 py-2">
           Este negocio no tiene productos activos en este momento.
         </p>
       ) : (
-        <div className="divide-y divide-gray-100 border-t border-gray-100">
+        <div className="divide-y divide-nx-border border-t border-nx-border">
           {contracted.map((item) => {
             const isProductTrial = !isNonBilling && item.isTrial;
             const isTrialExpired =
@@ -428,14 +428,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`w-2 h-2 rounded-full ${dotClass} shrink-0`} />
-                    <span className="text-sm font-semibold text-gray-900">{item.label}</span>
+                    <span className="text-sm font-semibold text-nx-ink">{item.label}</span>
                     {isProductTrial && !isTrialExpired && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60">
                         En prueba
                       </span>
                     )}
                     {isTrialExpired && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-red-50 text-red-700 border-red-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60">
                         Prueba vencida
                       </span>
                     )}
@@ -447,16 +447,16 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                       </span>
                     )}
                     {!item.autoRenew && !isProductTrial && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                         Renovación cancelada
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-600">{secondLineText}</p>
+                  <p className="text-xs text-nx-ink-2">{secondLineText}</p>
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                  <span className="text-xs sm:text-sm font-semibold text-gray-900 font-mono">
+                  <span className="text-xs sm:text-sm font-semibold text-nx-ink font-mono">
                     {isProductTrial ? 'Gratis (en prueba)' : item.feeLabel}
                   </span>
 
@@ -466,7 +466,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                       onClick={() =>
                         setOpenMenuType((prev) => (prev === item.type ? null : item.type))
                       }
-                      className="w-8 h-8 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 flex items-center justify-center cursor-pointer"
+                      className="w-8 h-8 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center cursor-pointer"
                       title={`Acciones de ${item.label}`}
                       aria-label={`Acciones de ${item.label}`}
                     >
@@ -479,7 +479,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                           className="fixed inset-0 z-40"
                           onClick={() => setOpenMenuType(null)}
                         />
-                        <div className="absolute right-0 mt-1 w-56 rounded-xl bg-white shadow-lg border border-gray-200/80 py-1.5 z-50 text-left">
+                        <div className="absolute right-0 mt-1 w-56 rounded-xl bg-nx-surface shadow-lg border border-nx-border py-1.5 z-50 text-left">
                           {!isNonBilling && item.isMembershipProduct && onRegisterPaymentClick && (
                             <button
                               type="button"
@@ -487,7 +487,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                                 setOpenMenuType(null);
                                 onRegisterPaymentClick(item.type);
                               }}
-                              className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                              className="w-full text-left px-3 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                             >
                               Registrar pago
                             </button>
@@ -503,7 +503,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                                   isCurrentlyActive: true,
                                 });
                               }}
-                              className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                              className="w-full text-left px-3 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                             >
                               {item.type === 'PREVENTA'
                                 ? 'Cambiar tarifa o cupo'
@@ -518,7 +518,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                               setOpenMenuType(null);
                               setAuditLogModal({ isOpen: true, productType: item.type });
                             }}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                           >
                             Auditoría
                           </button>
@@ -537,12 +537,12 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                                     coverageEndDate: getProductCoverageEndDate(item.type),
                                   });
                                 }}
-                                className="w-full text-left px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-50 cursor-pointer"
+                                className="w-full text-left px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60 cursor-pointer"
                               >
                                 Cancelar renovación
                               </button>
                             )}
-                          <div className="my-1 border-t border-gray-100" />
+                          <div className="my-1 border-t border-nx-border" />
                           <button
                             type="button"
                             onClick={() => {
@@ -559,7 +559,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                                 setDeactivateModal({ isOpen: true, productType: item.type });
                               }
                             }}
-                            className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                           >
                             {isProductTrial && !isTrialExpired ? 'Terminar prueba' : 'Desactivar ahora'}
                           </button>
@@ -576,13 +576,13 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
 
       {/* No contratados como botones "+ Producto" que abren "Agregar <producto>" */}
       {uncontracted.length > 0 && (
-        <div className="pt-3 border-t border-gray-100 space-y-2.5">
-          <p className="text-[13px] font-medium text-gray-500">No contratados</p>
+        <div className="pt-3 border-t border-nx-border space-y-2.5">
+          <p className="text-[13px] font-medium text-nx-ink-2">No contratados</p>
           <div className="flex flex-wrap items-center gap-2">
             {uncontracted.map((item) => (
               <div
                 key={item.type}
-                className="inline-flex items-center rounded-lg border border-gray-200 bg-white overflow-hidden"
+                className="inline-flex items-center rounded-lg border border-nx-border-strong bg-nx-surface overflow-hidden"
               >
                 <button
                   type="button"
@@ -593,7 +593,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                       isCurrentlyActive: false,
                     });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
                   title={`Agregar ${item.shortAddLabel}`}
                 >
                   <Plus size={13} weight="bold" />
@@ -602,7 +602,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                 <button
                   type="button"
                   onClick={() => setAuditLogModal({ isOpen: true, productType: item.type })}
-                  className="px-2 py-1.5 border-l border-gray-200 text-xs text-gray-500 hover:text-gray-900 hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1.5 border-l border-nx-border-strong text-xs text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 inline-flex items-center gap-1 cursor-pointer"
                   title={`Auditoría de ${item.label}`}
                 >
                   <ClockCounterClockwise size={13} />

@@ -13,6 +13,8 @@ import {
   Tag,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../../lib/auth';
+import { useAppTheme } from '../../lib/theme';
+import { ThemeSelector } from '../../../../../packages/ui/src/ThemeSelector';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: SquaresFour },
@@ -31,6 +33,7 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => {
   const { user, logout } = useAuthStore();
+  const { theme, setTheme } = useAppTheme();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -40,18 +43,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-100 flex flex-col h-dvh shrink-0 select-none transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:z-auto ${
+      className={`fixed inset-y-0 left-0 z-40 w-64 bg-nx-surface border-r border-nx-border flex flex-col h-dvh shrink-0 select-none transform transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:z-auto ${
         isOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
       }`}
     >
-      <div className="h-16 px-6 flex items-center justify-between border-b border-gray-100">
+      <div className="h-16 px-6 flex items-center justify-between border-b border-nx-border">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center font-bold text-xs">
+          <div className="w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center font-bold text-xs">
             TD
           </div>
           <div>
-            <h1 className="text-sm font-semibold text-gray-900 leading-tight">TrackDeli</h1>
-            <p className="text-[11px] text-brand-600 font-medium flex items-center gap-1">
+            <h1 className="text-sm font-semibold text-nx-ink leading-tight">TrackDeli</h1>
+            <p className="text-xs text-nx-accent font-medium flex items-center gap-1">
               <ShieldCheck size={12} weight="fill" />
               SuperAdmin
             </p>
@@ -61,7 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 lg:hidden transition-colors"
+            className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 lg:hidden transition-colors"
             aria-label="Cerrar menú"
           >
             <X size={18} />
@@ -80,8 +83,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-gray-900 text-white shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2'
                 }`
               }
             >
@@ -92,22 +95,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = false, onClose }) => 
         })}
       </nav>
 
-      <div className="p-3 border-t border-gray-100">
-        <div className="px-3 py-2 mb-2 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-semibold">
+      <div className="p-3 border-t border-nx-border space-y-2.5">
+        <ThemeSelector
+          value={theme}
+          onChange={setTheme}
+          className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:gap-1"
+        />
+
+        <div className="px-3 py-1.5 flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-nx-accent-soft text-nx-accent-ink border border-nx-accent-border flex items-center justify-center text-xs font-semibold">
             SA
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-gray-900 truncate">
+            <p className="text-xs font-medium text-nx-ink truncate">
               {user?.name || 'Super Admin'}
             </p>
-            <p className="text-[11px] text-gray-400 truncate">{user?.email}</p>
+            <p className="text-xs text-nx-ink-3 truncate">{user?.email}</p>
           </div>
         </div>
 
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-gray-500 hover:text-danger hover:bg-red-50/50 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-danger hover:bg-red-50/50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
         >
           <SignOut size={16} />
           <span>Cerrar sesión</span>

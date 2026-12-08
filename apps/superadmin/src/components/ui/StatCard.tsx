@@ -20,26 +20,26 @@ export const StatCard: React.FC<StatCardProps> = ({
   icon,
 }) => {
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 p-4 sm:p-5 transition-all">
+    <div className="bg-nx-surface rounded-xl border border-nx-border p-4 sm:p-5 transition-all">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-gray-500 min-w-0">
+        <span className="text-[13px] font-medium text-nx-ink-2 min-w-0">
           {title}
         </span>
         {icon && (
-          <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center text-gray-600 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 shrink-0">
             {icon}
           </div>
         )}
       </div>
 
       <div className="mt-2.5 flex items-baseline gap-2 flex-wrap">
-        <span className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight break-words">
+        <span className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight break-words">
           {value}
         </span>
         {trend && (
           <span
             className={`text-xs font-medium ${
-              trend.positive ? 'text-emerald-700' : 'text-red-600'
+              trend.positive ? 'text-nx-accent-ink' : 'text-red-600 dark:text-red-400'
             }`}
           >
             {trend.value}
@@ -48,7 +48,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       </div>
 
       {subtitle && (
-        <p className="mt-1 text-[13px] text-gray-500 font-normal">
+        <p className="mt-1 text-[13px] text-nx-ink-2 font-normal">
           {subtitle}
         </p>
       )}

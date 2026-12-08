@@ -44,38 +44,38 @@ export const BusinessOrganizationSection: React.FC<BusinessOrganizationSectionPr
   const canAddBranch = Boolean(onAddBranch && business.businessType !== 'EMPRESA_RIDERS');
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 p-5">
+    <div className="bg-nx-surface rounded-xl border border-nx-border p-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0 space-y-1.5">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <h3 className="text-[15px] font-semibold text-gray-900 leading-tight flex items-center gap-2">
-              <Buildings size={18} className="text-gray-700 shrink-0" />
+            <h3 className="text-[15px] font-semibold text-nx-ink leading-tight flex items-center gap-2">
+              <Buildings size={18} className="text-nx-ink-2 shrink-0" />
               <span>Empresa y sucursales</span>
             </h3>
 
             {isLoading && directOrgId ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink-2">
                 <CircleNotch size={12} className="animate-spin" />
                 <span>Cargando...</span>
               </span>
             ) : currentOrg ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink border border-nx-border-strong flex-wrap">
                 <span>{currentOrg.name}</span>
                 {orgRubroName && (
-                  <span className="text-gray-600 font-normal">· {orgRubroName}</span>
+                  <span className="text-nx-ink-2 font-normal">· {orgRubroName}</span>
                 )}
               </span>
             ) : (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink-2">
                 Independiente
               </span>
             )}
           </div>
 
           {currentOrg ? (
-            <div className="flex items-center gap-4 flex-wrap text-xs text-gray-600 pt-0.5">
+            <div className="flex items-center gap-4 flex-wrap text-xs text-nx-ink-2 pt-0.5">
               <span className="inline-flex items-center gap-1.5">
-                <Storefront size={14} className="text-gray-400" />
+                <Storefront size={14} className="text-nx-ink-3" />
                 <span>
                   {branchCount} {branchCount === 1 ? 'sucursal' : 'sucursales'}
                 </span>
@@ -86,12 +86,12 @@ export const BusinessOrganizationSection: React.FC<BusinessOrganizationSectionPr
                   {ownerCount} {ownerCount === 1 ? 'dueño' : 'dueños'}
                 </span>
               </span>
-              <span className="text-gray-500">
+              <span className="text-nx-ink-2">
                 Administrá sucursales, dueños y accesos desde el detalle del grupo.
               </span>
             </div>
           ) : (
-            <p className="text-xs text-gray-500 max-w-xl">
+            <p className="text-xs text-nx-ink-2 max-w-xl">
               Este negocio opera de forma independiente. Si agregás una sucursal, se creará automáticamente un grupo con el mismo rubro y ambos locales quedarán vinculados.
             </p>
           )}
@@ -111,7 +111,7 @@ export const BusinessOrganizationSection: React.FC<BusinessOrganizationSectionPr
           {currentOrg ? (
             <Link
               to={`/organizations/${currentOrg.id}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors"
             >
               <span>Ver grupo</span>
               <ArrowRight size={14} />
@@ -119,7 +119,7 @@ export const BusinessOrganizationSection: React.FC<BusinessOrganizationSectionPr
           ) : (
             <Link
               to="/organizations"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors"
             >
               <span>Ir a Grupos</span>
               <ArrowRight size={14} />

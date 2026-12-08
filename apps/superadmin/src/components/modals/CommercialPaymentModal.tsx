@@ -31,8 +31,8 @@ const METHODS: Array<{ value: PaymentMethod; label: string }> = [
 ];
 
 const inputCls =
-  'w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-900 focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600';
-const labelCls = 'block text-xs font-semibold text-gray-700 mb-1';
+  'w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink focus:outline-none focus:border-purple-600 focus:ring-1 focus:ring-purple-600';
+const labelCls = 'block text-xs font-semibold text-nx-ink-2 mb-1';
 
 export const CommercialPaymentModal: React.FC<Props> = ({
   isOpen,
@@ -237,7 +237,7 @@ export const CommercialPaymentModal: React.FC<Props> = ({
                   className={`h-9 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer text-center truncate ${
                     isSelected
                       ? 'border-purple-700 bg-purple-700 text-white'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      : 'border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2'
                   }`}
                 >
                   {label}
@@ -247,13 +247,13 @@ export const CommercialPaymentModal: React.FC<Props> = ({
           </div>
 
           {kind === 'PRIMA' && (
-            <p className="text-xs text-gray-500 mt-1.5">
+            <p className="text-xs text-nx-ink-2 mt-1.5">
               Prima pendiente de cobro: {formatCurrency(remainingDown, currency)}.
             </p>
           )}
 
           {kind === 'MANTENIMIENTO' && (
-            <p className="text-xs text-gray-500 mt-1.5">
+            <p className="text-xs text-nx-ink-2 mt-1.5">
               El mantenimiento mensual se registra en córdobas (C$ {maintenanceAmount} NIO).
             </p>
           )}
@@ -335,29 +335,29 @@ export const CommercialPaymentModal: React.FC<Props> = ({
         <div>
           <label className={labelCls}>Comprobante digital (opcional)</label>
           {file ? (
-            <div className="flex items-center gap-2 p-2 rounded-lg border border-gray-200 bg-gray-50">
+            <div className="flex items-center gap-2 p-2 rounded-lg border border-nx-border-strong bg-nx-surface-2">
               {previewUrl ? (
                 <img
                   src={previewUrl}
                   alt="Comprobante"
-                  className="w-10 h-10 rounded object-cover border border-gray-200"
+                  className="w-10 h-10 rounded object-cover border border-nx-border-strong"
                 />
               ) : (
-                <div className="w-10 h-10 rounded bg-red-50 text-red-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center">
                   <FilePdf size={20} weight="duotone" />
                 </div>
               )}
-              <span className="text-xs text-gray-700 truncate flex-1">{file.name}</span>
+              <span className="text-xs text-nx-ink-2 truncate flex-1">{file.name}</span>
               <button
                 type="button"
                 onClick={removeFile}
-                className="p-1 text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="p-1 text-nx-ink-3 hover:text-nx-ink cursor-pointer"
               >
                 <X size={14} />
               </button>
             </div>
           ) : (
-            <label className="flex items-center justify-center gap-1.5 h-10 rounded-lg border border-dashed border-gray-300 text-xs text-gray-600 hover:bg-gray-50 cursor-pointer">
+            <label className="flex items-center justify-center gap-1.5 h-10 rounded-lg border border-dashed border-nx-border-strong text-xs text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer">
               <UploadSimple size={15} />
               <span>Adjuntar imagen o PDF</span>
               <input
@@ -371,18 +371,18 @@ export const CommercialPaymentModal: React.FC<Props> = ({
         </div>
 
         {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 flex items-start gap-2">
+          <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-lg text-xs text-rose-700 dark:text-rose-400 flex items-start gap-2">
             <WarningCircle size={16} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={mutation.isPending}
-            className="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             Cancelar
           </button>

@@ -29,6 +29,7 @@ import {
   Crown,
 } from '@phosphor-icons/react';
 import { useSuperadminSidebar } from '../components/layout/Layout';
+import { useAppTheme } from '../lib/theme';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import {
@@ -136,11 +137,11 @@ const SwitchButton: React.FC<{
     disabled={disabled}
     onClick={onChange}
     className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-      checked ? 'bg-emerald-600' : 'bg-gray-300'
+      checked ? 'bg-emerald-600' : 'bg-nx-border-strong'
     }`}
   >
     <span
-      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-2xs transition-transform ${
+      className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface shadow-2xs transition-transform ${
         checked ? 'translate-x-6' : 'translate-x-1'
       }`}
     />
@@ -518,8 +519,14 @@ export const BusinessDetailPage = () => {
   };
 
   // Mapbox en pestaña Resumen
+  const { resolvedTheme } = useAppTheme();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
+  const currentMapStyleRef = useRef<string>(
+    resolvedTheme === 'dark'
+      ? 'mapbox://styles/mapbox/dark-v11'
+      : 'mapbox://styles/mapbox/light-v11',
+  );
 
   useEffect(() => {
     if (
@@ -531,9 +538,15 @@ export const BusinessDetailPage = () => {
       return;
     }
 
+    const initialStyle =
+      resolvedTheme === 'dark'
+        ? 'mapbox://styles/mapbox/dark-v11'
+        : 'mapbox://styles/mapbox/light-v11';
+    currentMapStyleRef.current = initialStyle;
+
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
+      style: initialStyle,
       center: [business.longitude, business.latitude],
       zoom: 14,
     });
@@ -549,6 +562,16 @@ export const BusinessDetailPage = () => {
       map.current = null;
     };
   }, [activeTab, business?.latitude, business?.longitude, business?.name]);
+
+  useEffect(() => {
+    const nextStyle =
+      resolvedTheme === 'dark'
+        ? 'mapbox://styles/mapbox/dark-v11'
+        : 'mapbox://styles/mapbox/light-v11';
+    if (!map.current || currentMapStyleRef.current === nextStyle) return;
+    currentMapStyleRef.current = nextStyle;
+    map.current.setStyle(nextStyle);
+  }, [resolvedTheme]);
 
   // Cálculos de dispositivos activos para resumen y franja superior
   const deviceCounts = useMemo(() => {
@@ -582,19 +605,19 @@ export const BusinessDetailPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50/50">
-        <header className="bg-white border-b border-gray-200/80 px-4 sm:px-6 lg:px-8 py-4">
+      <div className="min-h-screen bg-nx-surface-2/50">
+        <header className="bg-nx-surface border-b border-nx-border px-4 sm:px-6 lg:px-8 py-4">
           <button
             type="button"
             onClick={() => navigate('/businesses')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-ink-2 hover:text-nx-ink cursor-pointer"
           >
             <ArrowLeft size={14} />
             <span>Negocios</span>
           </button>
         </header>
-        <div className="p-6 max-w-6xl mx-auto flex items-center justify-center py-24 text-gray-500 text-sm">
-          <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-700 border-t-transparent mr-3" />
+        <div className="p-6 max-w-6xl mx-auto flex items-center justify-center py-24 text-nx-ink-2 text-sm">
+          <div className="animate-spin rounded-full h-5 w-5 border-2 border-nx-ink border-t-transparent mr-3" />
           <span>Cargando información del negocio…</span>
         </div>
       </div>
@@ -603,19 +626,19 @@ export const BusinessDetailPage = () => {
 
   if (isError || !business) {
     return (
-      <div className="min-h-screen bg-gray-50/50">
-        <header className="bg-white border-b border-gray-200/80 px-4 sm:px-6 lg:px-8 py-4">
+      <div className="min-h-screen bg-nx-surface-2/50">
+        <header className="bg-nx-surface border-b border-nx-border px-4 sm:px-6 lg:px-8 py-4">
           <button
             type="button"
             onClick={() => navigate('/businesses')}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-gray-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-ink-2 hover:text-nx-ink cursor-pointer"
           >
             <ArrowLeft size={14} />
             <span>Negocios</span>
           </button>
         </header>
         <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto">
-          <div className="p-5 bg-white border border-red-200 rounded-xl text-sm text-red-700">
+          <div className="p-5 bg-nx-surface border border-red-200 dark:border-red-800/60 rounded-xl text-sm text-red-700 dark:text-red-400">
             No se pudo encontrar la información del negocio solicitado.
           </div>
         </div>
@@ -826,19 +849,19 @@ export const BusinessDetailPage = () => {
   ];
 
   const btnSecondary =
-    'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-gray-800 bg-white border border-gray-300 hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap';
+    'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-nx-ink bg-nx-surface border border-nx-border-strong hover:bg-nx-surface-2 transition-colors cursor-pointer whitespace-nowrap';
 
   return (
-    <div className="min-h-screen bg-gray-50/50">
+    <div className="min-h-screen bg-nx-surface-2/50">
       {/* Encabezado del negocio */}
-      <header className="bg-white border-b border-gray-200/80 px-4 sm:px-6 lg:px-8 pt-4 pb-0">
+      <header className="bg-nx-surface border-b border-nx-border px-4 sm:px-6 lg:px-8 pt-4 pb-0">
         <div className="max-w-7xl mx-auto space-y-3">
           {/* Fila superior: menú móvil + ← Negocios */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 -ml-1 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 -ml-1 text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
               aria-label="Abrir menú"
             >
               <List size={18} weight="bold" />
@@ -846,7 +869,7 @@ export const BusinessDetailPage = () => {
             <button
               type="button"
               onClick={() => navigate('/businesses')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 hover:text-gray-900 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-ink-2 hover:text-nx-ink transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>Negocios</span>
@@ -857,14 +880,14 @@ export const BusinessDetailPage = () => {
           <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4">
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+                <h1 className="text-lg sm:text-xl font-semibold text-nx-ink leading-tight">
                   {business.name}
                 </h1>
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${
                     isNonBilling
-                      ? 'bg-gray-100 text-gray-700 border-gray-300/80'
-                      : 'bg-white text-gray-700 border-gray-200'
+                      ? 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
+                      : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                   }`}
                 >
                   {accountTypeLabel}
@@ -885,7 +908,7 @@ export const BusinessDetailPage = () => {
                 )}
               </div>
 
-              <p className="text-[13px] text-gray-500 flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
+              <p className="text-[13px] text-nx-ink-2 flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
                 <span className="capitalize">{rubroLabel}</span>
                 <span>·</span>
                 <span>Registrado el {formatDateShort(business.createdAt)}</span>
@@ -908,7 +931,7 @@ export const BusinessDetailPage = () => {
                   <WhatsappLogo
                     size={15}
                     weight="fill"
-                    className="text-emerald-600"
+                    className="text-emerald-600 dark:text-emerald-400"
                   />
                   <span>WhatsApp</span>
                 </a>
@@ -921,7 +944,7 @@ export const BusinessDetailPage = () => {
                   }}
                   className={btnSecondary}
                 >
-                  <WhatsappLogo size={15} className="text-gray-500" />
+                  <WhatsappLogo size={15} className="text-nx-ink-2" />
                   <span>WhatsApp</span>
                 </button>
               )}
@@ -955,7 +978,7 @@ export const BusinessDetailPage = () => {
                 <button
                   type="button"
                   onClick={() => handleOpenRegisterPayment(undefined)}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg text-xs font-semibold text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={14} weight="bold" />
                   <span>Registrar pago</span>
@@ -966,7 +989,7 @@ export const BusinessDetailPage = () => {
                 <button
                   type="button"
                   onClick={() => setHeaderMenuOpen((prev) => !prev)}
-                  className="w-9 h-9 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center cursor-pointer"
                   aria-label="Más acciones del negocio"
                   title="Más acciones"
                 >
@@ -979,19 +1002,19 @@ export const BusinessDetailPage = () => {
                       className="fixed inset-0 z-40"
                       onClick={() => setHeaderMenuOpen(false)}
                     />
-                    <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white shadow-lg border border-gray-200/80 py-1.5 z-50 text-left">
+                    <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-nx-surface shadow-lg border border-nx-border py-1.5 z-50 text-left">
                       <button
                         type="button"
                         onClick={() => {
                           setHeaderMenuOpen(false);
                           openEditModelModal();
                         }}
-                        className="w-full text-left px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2 cursor-pointer"
                       >
                         <Gear size={14} />
                         <span>Configurar modelo</span>
                       </button>
-                      <div className="my-1 border-t border-gray-100" />
+                      <div className="my-1 border-t border-nx-border" />
                       {business.isActive ? (
                         <button
                           type="button"
@@ -999,7 +1022,7 @@ export const BusinessDetailPage = () => {
                             setHeaderMenuOpen(false);
                             setIsDeactivateModalOpen(true);
                           }}
-                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer"
                         >
                           Desactivar negocio
                         </button>
@@ -1010,7 +1033,7 @@ export const BusinessDetailPage = () => {
                             setHeaderMenuOpen(false);
                             toggleMutation.mutate(business.id);
                           }}
-                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 cursor-pointer"
                         >
                           Activar negocio
                         </button>
@@ -1036,8 +1059,8 @@ export const BusinessDetailPage = () => {
                   onClick={() => setActiveTab(t.id)}
                   className={`py-3 text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'border-gray-900 text-gray-900'
-                      : 'border-transparent text-gray-500 hover:text-gray-800 hover:border-gray-300'
+                      ? 'border-nx-ink text-nx-ink'
+                      : 'border-transparent text-nx-ink-2 hover:text-nx-ink hover:border-nx-border-strong'
                   }`}
                 >
                   {t.label}
@@ -1052,15 +1075,15 @@ export const BusinessDetailPage = () => {
       <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
         {/* Aviso si el negocio está bloqueado */}
         {!isNonBilling && accountStatement?.billingStatus?.isBlocked && (
-          <div className="p-4 rounded-xl bg-white border border-red-200 text-red-900 flex items-start gap-3">
+          <div className="p-4 rounded-xl bg-nx-surface border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 flex items-start gap-3">
             <WarningOctagon
               size={20}
               weight="fill"
-              className="text-red-600 shrink-0 mt-0.5"
+              className="text-red-600 dark:text-red-400 shrink-0 mt-0.5"
             />
             <div>
               <p className="text-sm font-semibold">Negocio bloqueado</p>
-              <p className="text-[13px] text-red-700 mt-0.5">
+              <p className="text-[13px] text-red-700 dark:text-red-400 mt-0.5">
                 {accountStatement.billingStatus.blockMessage ||
                   accountStatement.billingStatus.blockReason ||
                   'Este negocio está bloqueado por cuota o membresía vencida. Registrá el pago para reactivar el servicio.'}
@@ -1070,16 +1093,16 @@ export const BusinessDetailPage = () => {
         )}
 
         {/* Franja de 4 datos en una sola tarjeta dividida */}
-        <div className="bg-white rounded-xl border border-gray-200/80 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-200/70">
+        <div className="bg-nx-surface rounded-xl border border-nx-border grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-nx-border">
           {/* 1. Membresía */}
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-[13px] font-medium text-gray-500">Membresía</p>
+            <p className="text-[13px] font-medium text-nx-ink-2">Membresía</p>
             {isNonBilling ? (
               <>
-                <p className="text-base font-semibold text-gray-700">
+                <p className="text-base font-semibold text-nx-ink-2">
                   Sin vencimiento
                 </p>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   No se cobra ni se bloquea
                 </p>
               </>
@@ -1089,11 +1112,11 @@ export const BusinessDetailPage = () => {
                   <span
                     className={`inline-block w-2 h-2 rounded-full ${billingInfo.statusBadge.dotClass}`}
                   />
-                  <span className="text-base font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-nx-ink">
                     {billingInfo.statusBadge.text}
                   </span>
                 </div>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   {billingInfo.hasMembership &&
                   billingInfo.dueDateFormatted !== '—'
                     ? `Vence ${billingInfo.dueDateFormatted}${
@@ -1113,38 +1136,38 @@ export const BusinessDetailPage = () => {
 
           {/* 2. Próximo cobro */}
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-[13px] font-medium text-gray-500">
+            <p className="text-[13px] font-medium text-nx-ink-2">
               Próximo cobro
             </p>
             {isNonBilling ? (
               <>
-                <p className="text-base font-semibold text-gray-700">
+                <p className="text-base font-semibold text-nx-ink-2">
                   Sin cobro
                 </p>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   Cuenta {accountTypeLabel.toLowerCase()}
                 </p>
               </>
             ) : accountStatement?.maintenance?.status === 'INCLUIDO' &&
               accountStatement.maintenance.includedUntil ? (
               <>
-                <p className="text-base font-semibold text-emerald-700">
+                <p className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
                   Incluido
                 </p>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   Mantenimiento hasta{' '}
                   {formatDateShort(accountStatement.maintenance.includedUntil)}
                 </p>
               </>
             ) : accountStatement?.maintenance?.status === 'EN_COBRO' ? (
               <>
-                <p className="text-base font-semibold text-gray-900 font-mono">
+                <p className="text-base font-semibold text-nx-ink font-mono">
                   {formatCurrency(
                     accountStatement.maintenance.monthlyAmount || 550,
                     'NIO'
                   )}
                 </p>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   Mantenimiento mensual
                 </p>
               </>
@@ -1165,17 +1188,17 @@ export const BusinessDetailPage = () => {
                   return (
                     <div
                       key={`${ch.scope}-${ch.productType || 'biz'}-${idx}`}
-                      className="flex items-center gap-1.5 flex-wrap text-xs sm:text-[13px] font-semibold text-gray-900 leading-snug"
+                      className="flex items-center gap-1.5 flex-wrap text-xs sm:text-[13px] font-semibold text-nx-ink leading-snug"
                     >
                       <span>{chargeTitle} </span>
                       <span className="font-mono">{amountStr}</span>
-                      <span className="font-normal text-gray-500">· {dueStr}</span>
+                      <span className="font-normal text-nx-ink-2">· {dueStr}</span>
                       {showAlertBadge && (
                         <span
                           className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium border ${
                             st === 'VENCIDO'
-                              ? 'bg-red-50 text-red-700 border-red-200'
-                              : 'bg-orange-50 text-orange-800 border-orange-200'
+                              ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60'
+                              : 'bg-orange-50 dark:bg-orange-950/40 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-800/60'
                           }`}
                         >
                           {st === 'VENCIDO' ? 'Vencido' : 'En gracia'}
@@ -1187,10 +1210,10 @@ export const BusinessDetailPage = () => {
               </div>
             ) : (
               <>
-                <p className="text-base font-semibold text-gray-900 font-mono">
+                <p className="text-base font-semibold text-nx-ink font-mono">
                   {billingInfo.priceFormatted}
                 </p>
-                <p className="text-[13px] text-gray-500">
+                <p className="text-[13px] text-nx-ink-2">
                   {billingInfo.hasMembership &&
                   billingInfo.dueDateFormatted !== '—'
                     ? `Programado el ${billingInfo.dueDateFormatted}`
@@ -1203,7 +1226,7 @@ export const BusinessDetailPage = () => {
           {/* 3. Computadoras */}
           <div className="p-4 sm:p-5 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-medium text-gray-500">
+              <p className="text-[13px] font-medium text-nx-ink-2">
                 Computadoras
               </p>
               {isComputersQuotaFull && (
@@ -1212,22 +1235,22 @@ export const BusinessDetailPage = () => {
                 </Badge>
               )}
             </div>
-            <p className="text-base font-semibold text-gray-900 font-mono">
+            <p className="text-base font-semibold text-nx-ink font-mono">
               {deviceCounts.desktop} /{' '}
               {isComputersUnlimited ? 'Sin límite' : maxComputers}
             </p>
-            <p className="text-[13px] text-gray-500">
+            <p className="text-[13px] text-nx-ink-2">
               Equipos de escritorio activos
             </p>
           </div>
 
           {/* 4. Usuarios */}
           <div className="p-4 sm:p-5 space-y-1">
-            <p className="text-[13px] font-medium text-gray-500">Usuarios</p>
-            <p className="text-base font-semibold text-gray-900 font-mono">
+            <p className="text-[13px] font-medium text-nx-ink-2">Usuarios</p>
+            <p className="text-base font-semibold text-nx-ink font-mono">
               {usedUsers} / {limitUsers} activos
             </p>
-            <p className="text-[13px] text-gray-500 truncate">
+            <p className="text-[13px] text-nx-ink-2 truncate">
               {lastActivitySignal
                 ? `Última actividad: ${formatRelativeTime(lastActivitySignal)}`
                 : 'Sin actividad reciente'}
@@ -1241,13 +1264,13 @@ export const BusinessDetailPage = () => {
         {activeTab === 'resumen' && (
           <div className="space-y-6">
             {/* Tarjeta Cliente */}
-            <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-gray-900">
+                  <h3 className="text-[15px] font-semibold text-nx-ink">
                     Cliente
                   </h3>
-                  <p className="text-[13px] text-gray-500 mt-0.5">
+                  <p className="text-[13px] text-nx-ink-2 mt-0.5">
                     Persona de contacto, ubicación fiscal y notas comerciales
                   </p>
                 </div>
@@ -1262,44 +1285,44 @@ export const BusinessDetailPage = () => {
               </div>
 
               {!hasAnyContactData ? (
-                <div className="pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-[13px] text-gray-500">
+                <div className="pt-3 border-t border-nx-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <p className="text-[13px] text-nx-ink-2">
                     Todavía no cargaste los datos de contacto de este negocio.
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsEditDataModalOpen(true)}
-                    className="text-xs font-semibold text-gray-800 underline underline-offset-2 cursor-pointer text-left"
+                    className="text-xs font-semibold text-nx-ink underline underline-offset-2 cursor-pointer text-left"
                   >
                     Agregar contacto
                   </button>
                 </div>
               ) : (
-                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4 pt-4 border-t border-nx-border text-xs">
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Contacto</dt>
-                    <dd className="text-sm font-semibold text-gray-900">
+                    <dt className="text-[13px] text-nx-ink-2">Contacto</dt>
+                    <dd className="text-sm font-semibold text-nx-ink">
                       {contactData.name || '—'}
                     </dd>
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Cargo</dt>
-                    <dd className="text-sm text-gray-900">
+                    <dt className="text-[13px] text-nx-ink-2">Cargo</dt>
+                    <dd className="text-sm text-nx-ink">
                       {contactData.role || '—'}
                     </dd>
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Teléfono</dt>
-                    <dd className="text-sm text-gray-900 flex items-center flex-wrap gap-2">
+                    <dt className="text-[13px] text-nx-ink-2">Teléfono</dt>
+                    <dd className="text-sm text-nx-ink flex items-center flex-wrap gap-2">
                       <span className="font-mono">
                         {contactData.phone || contactData.whatsapp || '—'}
                       </span>
                       {telHref && (
                         <a
                           href={`tel:${telHref}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2"
                         >
                           <Phone size={12} />
                           <span>Llamar</span>
@@ -1310,7 +1333,7 @@ export const BusinessDetailPage = () => {
                           href={`https://wa.me/${waDigits}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 underline underline-offset-2"
                         >
                           <WhatsappLogo size={13} weight="fill" />
                           <span>WhatsApp</span>
@@ -1320,8 +1343,8 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Correo</dt>
-                    <dd className="text-sm text-gray-900 break-all">
+                    <dt className="text-[13px] text-nx-ink-2">Correo</dt>
+                    <dd className="text-sm text-nx-ink break-all">
                       {contactData.email ? (
                         <a
                           href={`mailto:${contactData.email}`}
@@ -1336,17 +1359,17 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">RUC o cédula</dt>
-                    <dd className="text-sm text-gray-900 font-mono">
+                    <dt className="text-[13px] text-nx-ink-2">RUC o cédula</dt>
+                    <dd className="text-sm text-nx-ink font-mono">
                       {contactData.taxId || '—'}
                     </dd>
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">
+                    <dt className="text-[13px] text-nx-ink-2">
                       Municipio y departamento
                     </dt>
-                    <dd className="text-sm text-gray-900">
+                    <dd className="text-sm text-nx-ink">
                       {[contactData.municipality, contactData.department]
                         .filter(Boolean)
                         .join(', ') || '—'}
@@ -1354,15 +1377,15 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div className="space-y-0.5 sm:col-span-2">
-                    <dt className="text-[13px] text-gray-500">Dirección</dt>
-                    <dd className="text-sm text-gray-900">
+                    <dt className="text-[13px] text-nx-ink-2">Dirección</dt>
+                    <dd className="text-sm text-nx-ink">
                       {contactData.address || '—'}
                     </dd>
                   </div>
 
                   <div className="space-y-0.5 sm:col-span-3">
-                    <dt className="text-[13px] text-gray-500">Notas</dt>
-                    <dd className="text-sm text-gray-700 whitespace-pre-line">
+                    <dt className="text-[13px] text-nx-ink-2">Notas</dt>
+                    <dd className="text-sm text-nx-ink-2 whitespace-pre-line">
                       {contactData.notes || '—'}
                     </dd>
                   </div>
@@ -1392,41 +1415,41 @@ export const BusinessDetailPage = () => {
             {/* Resumen de cuenta, Funciones y Equipos */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Resumen de cuenta */}
-              <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+              <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-[15px] font-semibold text-gray-900">
+                    <h3 className="text-[15px] font-semibold text-nx-ink">
                       Resumen de cuenta
                     </h3>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Estado financiero, pagos y equipo instalado
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('cobros')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer shrink-0"
                   >
                     <span>Ver cobros</span>
                     <ArrowRight size={13} />
                   </button>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3 border-t border-gray-100 text-xs">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-3 border-t border-nx-border text-xs">
                   <div>
-                    <dt className="text-[13px] text-gray-500">Forma de venta</dt>
-                    <dd className="text-sm font-semibold text-gray-900 mt-0.5">
+                    <dt className="text-[13px] text-nx-ink-2">Forma de venta</dt>
+                    <dd className="text-sm font-semibold text-nx-ink mt-0.5">
                       {isNonBilling ? `Sin cobro (${accountTypeLabel.toLowerCase()})` : saleModalityLabel}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-[13px] text-gray-500">Pagado</dt>
+                    <dt className="text-[13px] text-nx-ink-2">Pagado</dt>
                     {business.accountSummary && business.accountSummary.products.length > 0 ? (
                       <dd className="mt-0.5 space-y-1">
-                        <div className="text-xs sm:text-[13px] text-gray-900 flex items-center justify-between gap-2">
-                          <span className="text-gray-600">Membresía</span>
-                          <span className="font-semibold text-emerald-700 font-mono">
+                        <div className="text-xs sm:text-[13px] text-nx-ink flex items-center justify-between gap-2">
+                          <span className="text-nx-ink-2">Membresía</span>
+                          <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono">
                             {business.accountSummary.membership.totalPaidNio > 0 &&
                             business.accountSummary.membership.totalPaidUsd === 0
                               ? formatCurrency(business.accountSummary.membership.totalPaidNio, 'NIO')
@@ -1436,10 +1459,10 @@ export const BusinessDetailPage = () => {
                         {business.accountSummary.products.map((pg) => (
                           <div
                             key={pg.productType || pg.label}
-                            className="text-xs sm:text-[13px] text-gray-900 flex items-center justify-between gap-2"
+                            className="text-xs sm:text-[13px] text-nx-ink flex items-center justify-between gap-2"
                           >
-                            <span className="text-gray-600">{pg.label}</span>
-                            <span className="font-semibold text-emerald-700 font-mono">
+                            <span className="text-nx-ink-2">{pg.label}</span>
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono">
                               {pg.totalPaidNio > 0 && pg.totalPaidUsd === 0
                                 ? formatCurrency(pg.totalPaidNio, 'NIO')
                                 : formatCurrency(pg.totalPaidUsd, 'USD')}
@@ -1448,7 +1471,7 @@ export const BusinessDetailPage = () => {
                         ))}
                       </dd>
                     ) : (
-                      <dd className="text-sm font-semibold text-emerald-700 font-mono mt-0.5">
+                      <dd className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">
                         {business.accountSummary
                           ? business.accountSummary.membership.totalPaidNio > 0 &&
                             business.accountSummary.membership.totalPaidUsd === 0
@@ -1465,8 +1488,8 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div>
-                    <dt className="text-[13px] text-gray-500">Saldo</dt>
-                    <dd className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                    <dt className="text-[13px] text-nx-ink-2">Saldo</dt>
+                    <dd className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
                       {accountStatement
                         ? formatCurrency(
                             accountStatement.balance,
@@ -1477,11 +1500,11 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div>
-                    <dt className="text-[13px] text-gray-500">Último pago</dt>
+                    <dt className="text-[13px] text-nx-ink-2">Último pago</dt>
                     {business.accountSummary && business.accountSummary.products.length > 0 ? (
-                      <dd className="mt-0.5 space-y-1 text-xs sm:text-[13px] text-gray-900">
+                      <dd className="mt-0.5 space-y-1 text-xs sm:text-[13px] text-nx-ink">
                         <div>
-                          <span className="text-gray-600">Membresía: </span>
+                          <span className="text-nx-ink-2">Membresía: </span>
                           {business.accountSummary.membership.lastPayment ? (
                             <span className="font-medium">
                               {formatDateShort(business.accountSummary.membership.lastPayment.paidAt)} ·{' '}
@@ -1493,12 +1516,12 @@ export const BusinessDetailPage = () => {
                               </span>
                             </span>
                           ) : (
-                            <span className="text-gray-500">Sin pagos</span>
+                            <span className="text-nx-ink-2">Sin pagos</span>
                           )}
                         </div>
                         {business.accountSummary.products.map((pg) => (
                           <div key={pg.productType || pg.label}>
-                            <span className="text-gray-600">{pg.label}: </span>
+                            <span className="text-nx-ink-2">{pg.label}: </span>
                             {pg.lastPayment ? (
                               <span className="font-medium">
                                 {formatDateShort(pg.lastPayment.paidAt)} ·{' '}
@@ -1507,13 +1530,13 @@ export const BusinessDetailPage = () => {
                                 </span>
                               </span>
                             ) : (
-                              <span className="text-gray-500">Sin pagos</span>
+                              <span className="text-nx-ink-2">Sin pagos</span>
                             )}
                           </div>
                         ))}
                       </dd>
                     ) : (
-                      <dd className="text-sm text-gray-900 mt-0.5">
+                      <dd className="text-sm text-nx-ink mt-0.5">
                         {business.accountSummary?.membership.lastPayment
                           ? `${formatDateShort(
                               business.accountSummary.membership.lastPayment.paidAt
@@ -1534,17 +1557,17 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div>
-                    <dt className="text-[13px] text-gray-500">Mantenimiento</dt>
-                    <dd className="text-sm text-gray-900 mt-0.5">
+                    <dt className="text-[13px] text-nx-ink-2">Mantenimiento</dt>
+                    <dd className="text-sm text-nx-ink mt-0.5">
                       {maintenanceSummaryLabel}
                     </dd>
                   </div>
 
                   <div>
-                    <dt className="text-[13px] text-gray-500">
+                    <dt className="text-[13px] text-nx-ink-2">
                       Equipo entregado
                     </dt>
-                    <dd className="text-sm text-gray-900 mt-0.5">
+                    <dd className="text-sm text-nx-ink mt-0.5">
                       {equipmentDeliveredCount === 0
                         ? 'Ninguna pieza'
                         : `${equipmentDeliveredCount} ${
@@ -1558,38 +1581,38 @@ export const BusinessDetailPage = () => {
               {/* Columna derecha: Funciones activas + Resumen de equipos */}
               <div className="space-y-6">
                 {/* Funciones activas */}
-                <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-3">
+                <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-[15px] font-semibold text-gray-900">
+                      <h3 className="text-[15px] font-semibold text-nx-ink">
                         Funciones
                       </h3>
-                      <p className="text-[13px] text-gray-500 mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2 mt-0.5">
                         Módulos y reglas operativas habilitadas
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('configuracion')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer shrink-0"
                     >
                       <span>Configurar</span>
                       <ArrowRight size={13} />
                     </button>
                   </div>
 
-                  <div className="pt-3 border-t border-gray-100 flex flex-wrap gap-2">
+                  <div className="pt-3 border-t border-nx-border flex flex-wrap gap-2">
                     {activeFeatureTags.length > 0 ? (
                       activeFeatureTags.map((tag) => (
                         <span
                           key={tag}
-                          className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200/80"
+                          className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink border border-nx-border"
                         >
                           {tag}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[13px] text-gray-500">
+                      <span className="text-[13px] text-nx-ink-2">
                         Ninguna función adicional activa
                       </span>
                     )}
@@ -1597,20 +1620,20 @@ export const BusinessDetailPage = () => {
                 </div>
 
                 {/* Resumen de equipos */}
-                <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-3">
+                <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="text-[15px] font-semibold text-gray-900">
+                      <h3 className="text-[15px] font-semibold text-nx-ink">
                         Resumen de equipos
                       </h3>
-                      <p className="text-[13px] text-gray-500 mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2 mt-0.5">
                         Uso actual de cupos por tipo de acceso
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('equipos')}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer shrink-0"
                     >
                       <span>Ver equipos</span>
                       <ArrowRight size={13} />
@@ -1618,36 +1641,36 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   <div
-                    className={`grid gap-4 pt-3 border-t border-gray-100 text-xs ${
+                    className={`grid gap-4 pt-3 border-t border-nx-border text-xs ${
                       productsData?.products?.PREVENTA?.status === 'ACTIVE' || business.hasPreventa
                         ? 'grid-cols-2 sm:grid-cols-4'
                         : 'grid-cols-3'
                     }`}
                   >
                     <div>
-                      <p className="text-[13px] text-gray-500">Computadoras</p>
-                      <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2">Computadoras</p>
+                      <p className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
                         {deviceCounts.desktop} /{' '}
                         {isComputersUnlimited ? '∞' : maxComputers}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[13px] text-gray-500">Navegadores</p>
-                      <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2">Navegadores</p>
+                      <p className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
                         {deviceCounts.web} /{' '}
                         {maxWebAllowed === null ? '∞' : maxWebAllowed}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[13px] text-gray-500">Teléfonos</p>
-                      <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2">Teléfonos</p>
+                      <p className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
                         {deviceCounts.mobile} / {maxMobileAllowed}
                       </p>
                     </div>
                     {(productsData?.products?.PREVENTA?.status === 'ACTIVE' || business.hasPreventa) && (
                       <div>
-                        <p className="text-[13px] text-gray-500">Vendedores de preventa</p>
-                        <p className="text-sm font-semibold text-gray-900 font-mono mt-0.5">
+                        <p className="text-[13px] text-nx-ink-2">Vendedores de preventa</p>
+                        <p className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
                           {productsData?.products?.PREVENTA?.routeSellersUsed ??
                             business.routeSellersUsed ??
                             0}{' '}
@@ -1666,38 +1689,38 @@ export const BusinessDetailPage = () => {
             {/* Actividad de entregas si tiene Delivery contratado */}
             {isDeliveryActive && (
               <div className="space-y-6">
-                <div className="bg-white rounded-xl border border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-200/70">
+                <div className="bg-nx-surface rounded-xl border border-nx-border grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-nx-border">
                   <div className="p-4 sm:p-5 space-y-1">
-                    <p className="text-[13px] font-medium text-gray-500">
+                    <p className="text-[13px] font-medium text-nx-ink-2">
                       Pedidos hoy
                     </p>
-                    <p className="text-lg font-semibold text-gray-900 font-mono">
+                    <p className="text-lg font-semibold text-nx-ink font-mono">
                       {business.ordersToday}
                     </p>
-                    <p className="text-[13px] text-gray-500">
+                    <p className="text-[13px] text-nx-ink-2">
                       Creados hoy por este negocio
                     </p>
                   </div>
                   <div className="p-4 sm:p-5 space-y-1">
-                    <p className="text-[13px] font-medium text-gray-500">
+                    <p className="text-[13px] font-medium text-nx-ink-2">
                       Pedidos este mes
                     </p>
-                    <p className="text-lg font-semibold text-gray-900 font-mono">
+                    <p className="text-lg font-semibold text-nx-ink font-mono">
                       {business.monthlyMetrics.ordersCreated}
                     </p>
-                    <p className="text-[13px] text-gray-500">
+                    <p className="text-[13px] text-nx-ink-2">
                       {business.monthlyMetrics.ordersDelivered} entregados (
                       {business.monthlyMetrics.deliveryRate}%)
                     </p>
                   </div>
                   <div className="p-4 sm:p-5 space-y-1">
-                    <p className="text-[13px] font-medium text-gray-500">
+                    <p className="text-[13px] font-medium text-nx-ink-2">
                       Total histórico
                     </p>
-                    <p className="text-lg font-semibold text-gray-900 font-mono">
+                    <p className="text-lg font-semibold text-nx-ink font-mono">
                       {business._count?.orders ?? 0}
                     </p>
-                    <p className="text-[13px] text-gray-500">
+                    <p className="text-[13px] text-nx-ink-2">
                       {business.monthlyMetrics.ordersCancelled} cancelados este
                       mes
                     </p>
@@ -1705,60 +1728,60 @@ export const BusinessDetailPage = () => {
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-3">
-                    <h3 className="text-[15px] font-semibold text-gray-900">
+                  <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-3">
+                    <h3 className="text-[15px] font-semibold text-nx-ink">
                       Repartidores vinculados ({business.riders.length})
                     </h3>
-                    <div className="divide-y divide-gray-100 border-t border-gray-100">
+                    <div className="divide-y divide-nx-border border-t border-nx-border">
                       {business.riders.map((r) => (
                         <div
                           key={r.id}
                           className="py-3 flex items-center justify-between gap-3 text-xs"
                         >
                           <div className="min-w-0">
-                            <p className="font-semibold text-gray-900 truncate">
+                            <p className="font-semibold text-nx-ink truncate">
                               {r.name}
                             </p>
-                            <p className="text-xs text-gray-500 truncate">
+                            <p className="text-xs text-nx-ink-2 truncate">
                               {r.vehicleType || 'Repartidor'}
                               {r.vehiclePlate ? ` · ${r.vehiclePlate}` : ''}
                             </p>
                           </div>
                           {r.phone && (
-                            <span className="text-xs text-gray-600 font-mono shrink-0">
+                            <span className="text-xs text-nx-ink-2 font-mono shrink-0">
                               {r.phone}
                             </span>
                           )}
                         </div>
                       ))}
                       {business.riders.length === 0 && (
-                        <p className="py-6 text-center text-[13px] text-gray-500">
+                        <p className="py-6 text-center text-[13px] text-nx-ink-2">
                           Aún ningún repartidor tomó pedidos de este negocio.
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-3">
+                  <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-[15px] font-semibold text-gray-900">
+                      <h3 className="text-[15px] font-semibold text-nx-ink">
                         Últimos pedidos
                       </h3>
-                      <span className="text-[13px] text-gray-500">
+                      <span className="text-[13px] text-nx-ink-2">
                         10 más recientes
                       </span>
                     </div>
-                    <div className="overflow-x-auto border-t border-gray-100">
+                    <div className="overflow-x-auto border-t border-nx-border">
                       <table className="w-full text-left border-collapse text-xs min-w-[460px]">
                         <thead>
-                          <tr className="border-b border-gray-100 text-gray-500 font-semibold">
+                          <tr className="border-b border-nx-border text-nx-ink-2 font-semibold">
                             <th className="py-2.5 px-2">Cliente</th>
                             <th className="py-2.5 px-2">Monto</th>
                             <th className="py-2.5 px-2">Fecha</th>
                             <th className="py-2.5 px-2 text-right">Estado</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 text-gray-700">
+                        <tbody className="divide-y divide-nx-border text-nx-ink-2">
                           {business.recentOrders.map((o) => {
                             const isDelivered = o.status === 'ENTREGADO';
                             const isCancelled = o.status === 'CANCELADO';
@@ -1766,17 +1789,17 @@ export const BusinessDetailPage = () => {
                             return (
                               <tr key={o.id}>
                                 <td className="py-2.5 px-2">
-                                  <p className="font-medium text-gray-900">
+                                  <p className="font-medium text-nx-ink">
                                     {o.customerName}
                                   </p>
-                                  <p className="text-xs text-gray-500">
+                                  <p className="text-xs text-nx-ink-2">
                                     {o.customerPhone}
                                   </p>
                                 </td>
-                                <td className="py-2.5 px-2 font-mono font-semibold text-gray-900 whitespace-nowrap">
+                                <td className="py-2.5 px-2 font-mono font-semibold text-nx-ink whitespace-nowrap">
                                   C$ {Number(o.deliveryFee).toFixed(2)}
                                 </td>
-                                <td className="py-2.5 px-2 text-gray-500 whitespace-nowrap">
+                                <td className="py-2.5 px-2 text-nx-ink-2 whitespace-nowrap">
                                   {formatDateTime(o.createdAt)}
                                 </td>
                                 <td className="py-2.5 px-2 text-right">
@@ -1803,7 +1826,7 @@ export const BusinessDetailPage = () => {
                             <tr>
                               <td
                                 colSpan={4}
-                                className="py-6 text-center text-[13px] text-gray-500"
+                                className="py-6 text-center text-[13px] text-nx-ink-2"
                               >
                                 No hay pedidos registrados.
                               </td>
@@ -1819,11 +1842,14 @@ export const BusinessDetailPage = () => {
 
             {/* Ubicación en mapa si tiene coordenadas */}
             {business.latitude && business.longitude && (
-              <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-3">
-                <h3 className="text-[15px] font-semibold text-gray-900">
+              <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-3">
+                <h3 className="text-[15px] font-semibold text-nx-ink">
                   Ubicación del negocio
                 </h3>
-                <div className="h-64 rounded-xl overflow-hidden border border-gray-200/80">
+                <div
+                  data-map-style={resolvedTheme === 'dark' ? 'dark-v11' : 'light-v11'}
+                  className="h-64 rounded-xl overflow-hidden border border-nx-border bg-nx-surface-2"
+                >
                   <div ref={mapContainer} className="w-full h-full" />
                 </div>
               </div>
@@ -1860,13 +1886,13 @@ export const BusinessDetailPage = () => {
             PESTAÑA 4: USUARIOS (N)
            ════════════════════════════════════════════════════════════════ */}
         {activeTab === 'usuarios' && (
-          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-5">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-[15px] font-semibold text-gray-900">
+                <h3 className="text-[15px] font-semibold text-nx-ink">
                   Usuarios y cupo
                 </h3>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[13px] text-nx-ink-2 mt-0.5">
                   Cuentas con acceso al sistema, cupo incluido y plazas extra
                 </p>
               </div>
@@ -1894,24 +1920,24 @@ export const BusinessDetailPage = () => {
             </div>
 
             {business.userUsage && (
-              <div className="pt-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="pt-4 border-t border-nx-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div className="min-w-0">
                   <p
                     className={`text-sm font-semibold ${
                       business.userUsage.used >= business.userUsage.limit
-                        ? 'text-red-600'
-                        : 'text-gray-900'
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-nx-ink'
                     }`}
                   >
                     {business.userUsage.used} de {business.userUsage.limit}{' '}
                     usuarios activos
                   </p>
-                  <p className="text-[13px] text-gray-500 mt-0.5">
+                  <p className="text-[13px] text-nx-ink-2 mt-0.5">
                     El cupo base es de {business.userUsage.base} usuarios. Cada
                     usuario extra se cobra aparte.
                   </p>
                   {business.userUsage.used >= business.userUsage.limit && (
-                    <p className="text-xs text-red-600 mt-1 font-medium">
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">
                       Este negocio alcanzó su cupo. Ampliá los cupos extra para
                       agregar otro usuario.
                     </p>
@@ -1919,13 +1945,13 @@ export const BusinessDetailPage = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <label className="text-xs text-gray-600 font-medium">
+                  <label className="text-xs text-nx-ink-2 font-medium">
                     Extras:
                   </label>
                   <input
                     type="number"
                     min="0"
-                    className="w-16 h-9 px-2.5 border border-gray-300 rounded-lg text-xs focus:border-gray-900 focus:outline-none bg-white"
+                    className="w-16 h-9 px-2.5 border border-nx-border-strong rounded-lg text-xs focus:border-nx-ink focus:outline-none bg-nx-surface"
                     value={extraSlotsInput}
                     onChange={(e) => setExtraSlotsInput(e.target.value)}
                   />
@@ -1959,18 +1985,18 @@ export const BusinessDetailPage = () => {
             )}
 
             {business.organizationId && externalGroupOwners.length > 0 && (
-              <div className="pt-4 border-t border-gray-100 space-y-3">
+              <div className="pt-4 border-t border-nx-border space-y-3">
                 <div>
-                  <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+                  <h4 className="text-sm font-semibold text-nx-ink flex items-center gap-1.5">
                     <Crown size={15} weight="fill" className="text-amber-500 shrink-0" />
                     <span>Dueños del grupo</span>
                   </h4>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-nx-ink-2 mt-0.5">
                     Ven todas las sucursales del grupo y no cuentan en el cupo de esta sucursal.
                   </p>
                 </div>
 
-                <div className="divide-y divide-amber-100/80 rounded-xl border border-amber-200/80 bg-amber-50/30 px-4">
+                <div className="divide-y divide-amber-100/80 dark:divide-amber-900/50 rounded-xl border border-amber-200/80 dark:border-amber-800/60 bg-amber-50/30 dark:bg-amber-950/40 px-4">
                   {externalGroupOwners.map((owner) => {
                     const ownerName = owner.user?.name || 'Dueño';
                     const ownerEmail = owner.user?.email || '—';
@@ -1986,38 +2012,38 @@ export const BusinessDetailPage = () => {
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-center flex-wrap gap-2">
-                            <p className="font-semibold text-sm text-gray-900 truncate">
+                            <p className="font-semibold text-sm text-nx-ink truncate">
                               {ownerName}
                             </p>
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200">
-                              <Crown size={12} weight="fill" className="text-amber-600 shrink-0" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                              <Crown size={12} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                               <span>Dueño del grupo</span>
                             </span>
                           </div>
-                          <div className="flex items-center gap-x-4 gap-y-1 text-gray-600 flex-wrap text-xs">
+                          <div className="flex items-center gap-x-4 gap-y-1 text-nx-ink-2 flex-wrap text-xs">
                             <span className="flex items-center gap-1 font-mono break-all sm:break-normal">
-                              <EnvelopeSimple size={13} className="shrink-0 text-gray-400" />
+                              <EnvelopeSimple size={13} className="shrink-0 text-nx-ink-3" />
                               {ownerEmail}
                             </span>
                             {primaryBranchId && primaryBranchName ? (
-                              <span className="text-gray-600">
+                              <span className="text-nx-ink-2">
                                 Sucursal principal:{' '}
                                 <Link
                                   to={`/businesses/${primaryBranchId}?tab=usuarios`}
-                                  className="font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2"
+                                  className="font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline underline-offset-2"
                                 >
                                   {primaryBranchName}
                                 </Link>
                               </span>
                             ) : primaryBranchName ? (
-                              <span className="text-gray-600">
+                              <span className="text-nx-ink-2">
                                 Sucursal principal: {primaryBranchName}
                               </span>
                             ) : null}
                           </div>
                         </div>
 
-                        <p className="text-xs text-gray-500 shrink-0">
+                        <p className="text-xs text-nx-ink-2 shrink-0">
                           Se administra desde su sucursal principal.
                         </p>
                       </div>
@@ -2027,7 +2053,7 @@ export const BusinessDetailPage = () => {
               </div>
             )}
 
-            <div className="divide-y divide-gray-100 border-t border-gray-100">
+            <div className="divide-y divide-nx-border border-t border-nx-border">
               {businessUsers.map((u) => {
                 const roleLabel =
                   u.role === 'ENCARGADO'
@@ -2052,20 +2078,20 @@ export const BusinessDetailPage = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center flex-wrap gap-2">
-                        <p className="font-semibold text-sm text-gray-900 truncate">
+                        <p className="font-semibold text-sm text-nx-ink truncate">
                           {u.name}
                         </p>
                         {isGroupOwner && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200">
-                            <Crown size={12} weight="fill" className="text-amber-600 shrink-0" />
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                            <Crown size={12} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                             <span>Dueño</span>
                           </span>
                         )}
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/80">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
                           {roleLabel}
                         </span>
                       </div>
-                      <div className="flex items-center gap-x-4 gap-y-1 text-gray-500 mt-1 flex-wrap text-xs">
+                      <div className="flex items-center gap-x-4 gap-y-1 text-nx-ink-2 mt-1 flex-wrap text-xs">
                         <span className="flex items-center gap-1 font-mono break-all sm:break-normal">
                           <EnvelopeSimple size={13} className="shrink-0" />
                           {u.email}
@@ -2087,12 +2113,12 @@ export const BusinessDetailPage = () => {
                         {u.isActive ? 'Activo' : 'Inactivo'}
                       </Badge>
 
-                      <div className="flex items-center gap-1.5 sm:ml-2 sm:border-l sm:border-gray-100 sm:pl-3">
+                      <div className="flex items-center gap-1.5 sm:ml-2 sm:border-l sm:border-nx-border sm:pl-3">
                         <button
                           type="button"
                           onClick={() => setPasswordTargetUser(u)}
                           title="Cambiar contraseña"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
                         >
                           <Key size={14} />
                           <span>Contraseña</span>
@@ -2106,8 +2132,8 @@ export const BusinessDetailPage = () => {
                           }
                           className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                             u.isActive
-                              ? 'border-gray-200 text-gray-700 hover:bg-gray-50'
-                              : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                              ? 'border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
+                              : 'border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                           }`}
                         >
                           {u.isActive ? (
@@ -2130,13 +2156,13 @@ export const BusinessDetailPage = () => {
 
               {!loadingBusinessUsers && businessUsers.length === 0 && (
                 <div className="py-8 text-center space-y-2">
-                  <p className="text-[13px] text-gray-500">
+                  <p className="text-[13px] text-nx-ink-2">
                     No hay usuarios registrados para este negocio.
                   </p>
                   <button
                     type="button"
                     onClick={() => setIsAddUserModalOpen(true)}
-                    className="text-xs text-gray-800 font-semibold underline underline-offset-2 cursor-pointer"
+                    className="text-xs text-nx-ink font-semibold underline underline-offset-2 cursor-pointer"
                   >
                     Agregar el primer usuario
                   </button>
@@ -2152,12 +2178,12 @@ export const BusinessDetailPage = () => {
         {activeTab === 'configuracion' && (
           <div className="space-y-6">
             {/* 1. Tipo de cuenta */}
-            <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
               <div>
-                <h3 className="text-[15px] font-semibold text-gray-900">
+                <h3 className="text-[15px] font-semibold text-nx-ink">
                   Tipo de cuenta
                 </h3>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[13px] text-nx-ink-2 mt-0.5">
                   Las demos y cuentas internas no cuentan en los ingresos, no se
                   cobran y no se bloquean.
                 </p>
@@ -2181,9 +2207,9 @@ export const BusinessDetailPage = () => {
                       className={`h-9 px-4 rounded-lg text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 ${
                         selected
                           ? opt.id === 'CLIENTE'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : 'bg-gray-100 text-gray-900 border-gray-400'
-                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:text-gray-900'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800/60'
+                            : 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2 hover:text-nx-ink'
                       }`}
                     >
                       {opt.label}
@@ -2194,25 +2220,25 @@ export const BusinessDetailPage = () => {
             </div>
 
             {/* 2. Funciones como filas con interruptor */}
-            <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-2">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-2">
               <div className="pb-2">
-                <h3 className="text-[15px] font-semibold text-gray-900">
+                <h3 className="text-[15px] font-semibold text-nx-ink">
                   Funciones
                 </h3>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[13px] text-nx-ink-2 mt-0.5">
                   Activá o desactivá módulos operativos y definí el perfil del
                   salón
                 </p>
               </div>
 
-              <div className="divide-y divide-gray-100 border-t border-gray-100">
+              <div className="divide-y divide-nx-border border-t border-nx-border">
                 {/* Lotes y vencimientos */}
                 <div className="py-4 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       Lotes y vencimientos
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Agrega número de lote y fecha de vencimiento a compras,
                       ventas, alertas y plantillas Excel.
                     </p>
@@ -2234,10 +2260,10 @@ export const BusinessDetailPage = () => {
                 {/* Precio de etiqueta */}
                 <div className="py-4 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       Precio de etiqueta
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Muestra precio de etiqueta y descuento en productos y
                       comprobantes.
                     </p>
@@ -2254,10 +2280,10 @@ export const BusinessDetailPage = () => {
                 <div className="py-4 space-y-3">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-sm font-semibold text-nx-ink">
                         Venta en dos pasos
                       </p>
-                      <p className="text-[13px] text-gray-500 mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2 mt-0.5">
                         El vendedor arma la orden y la envía a caja; el cajero
                         la cobra.
                       </p>
@@ -2271,13 +2297,13 @@ export const BusinessDetailPage = () => {
                   </div>
 
                   {business.twoStepSaleEnabled && (
-                    <div className="pl-0 sm:pl-4 border-l-2 border-gray-200 space-y-2.5 pt-1">
+                    <div className="pl-0 sm:pl-4 border-l-2 border-nx-border-strong space-y-2.5 pt-1">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs font-semibold text-gray-900">
+                          <p className="text-xs font-semibold text-nx-ink">
                             Vencimiento del ticket
                           </p>
-                          <p className="text-[13px] text-gray-500">
+                          <p className="text-[13px] text-nx-ink-2">
                             Los tickets no cobrados vencen después de este
                             tiempo.
                           </p>
@@ -2298,14 +2324,14 @@ export const BusinessDetailPage = () => {
                                   )
                                 )
                               }
-                              className="w-20 h-8 px-2.5 text-xs rounded-lg border border-gray-300 bg-white focus:outline-none focus:border-gray-900"
+                              className="w-20 h-8 px-2.5 text-xs rounded-lg border border-nx-border-strong bg-nx-surface focus:outline-none focus:border-nx-ink"
                             />
-                            <span className="text-xs text-gray-600">horas</span>
+                            <span className="text-xs text-nx-ink-2">horas</span>
                             <button
                               type="button"
                               onClick={handleSaveTtl}
                               disabled={updateMutation.isPending}
-                              className="h-8 px-3 text-xs font-semibold border border-gray-300 bg-white text-gray-800 rounded-lg hover:bg-gray-50 cursor-pointer"
+                              className="h-8 px-3 text-xs font-semibold border border-nx-border-strong bg-nx-surface text-nx-ink rounded-lg hover:bg-nx-surface-2 cursor-pointer"
                             >
                               Guardar
                             </button>
@@ -2317,20 +2343,20 @@ export const BusinessDetailPage = () => {
                                 );
                                 setIsEditingTtl(false);
                               }}
-                              className="h-8 px-2 text-xs text-gray-500 hover:text-gray-700 cursor-pointer"
+                              className="h-8 px-2 text-xs text-nx-ink-2 hover:text-nx-ink cursor-pointer"
                             >
                               Cancelar
                             </button>
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-semibold text-gray-900 font-mono">
+                            <span className="text-xs font-semibold text-nx-ink font-mono">
                               {business.twoStepTicketTtlHours || 4} horas
                             </span>
                             <button
                               type="button"
                               onClick={() => setIsEditingTtl(true)}
-                              className="text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+                              className="text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
                             >
                               Cambiar
                             </button>
@@ -2338,13 +2364,13 @@ export const BusinessDetailPage = () => {
                         )}
                       </div>
 
-                      <div className="flex items-start gap-2 text-xs text-gray-600">
+                      <div className="flex items-start gap-2 text-xs text-nx-ink-2">
                         <Info
                           size={15}
-                          className="text-orange-600 shrink-0 mt-0.5"
+                          className="text-orange-600 dark:text-orange-300 shrink-0 mt-0.5"
                           weight="fill"
                         />
-                        <p className="text-[13px] text-gray-600">
+                        <p className="text-[13px] text-nx-ink-2">
                           Las computadoras de vendedores cuentan en el límite
                           del plan.
                           {business.twoStepMinVersion
@@ -2359,10 +2385,10 @@ export const BusinessDetailPage = () => {
                 {/* Venta a domicilio */}
                 <div className="py-4 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       Venta a domicilio
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Habilita pedidos a domicilio, tarifa de envío y asignación
                       de repartidores.
                     </p>
@@ -2378,10 +2404,10 @@ export const BusinessDetailPage = () => {
                 {/* PedidosYa */}
                 <div className="py-4 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       PedidosYa
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Habilita el canal de venta para órdenes recibidas desde
                       PedidosYa.
                     </p>
@@ -2398,10 +2424,10 @@ export const BusinessDetailPage = () => {
                 <div className="py-4 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-sm font-semibold text-nx-ink">
                         Perfil del salón
                       </p>
-                      <p className="text-[13px] text-gray-500 mt-0.5">
+                      <p className="text-[13px] text-nx-ink-2 mt-0.5">
                         Define si el punto de venta trabaja con mesas de
                         restaurante o con órdenes de taller.
                       </p>
@@ -2409,7 +2435,7 @@ export const BusinessDetailPage = () => {
 
                     {!isEditingSalonProfile ? (
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-xs font-semibold text-gray-800">
+                        <span className="text-xs font-semibold text-nx-ink">
                           {currentSalonProfile === 'TALLER'
                             ? 'Taller / órdenes'
                             : 'Restaurante / mesas'}
@@ -2431,7 +2457,7 @@ export const BusinessDetailPage = () => {
                               e.target.value as 'RESTAURANTE' | 'TALLER'
                             )
                           }
-                          className="h-9 px-3 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                          className="h-9 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
                         >
                           <option value="RESTAURANTE">
                             Restaurante / mesas
@@ -2452,7 +2478,7 @@ export const BusinessDetailPage = () => {
                             setSalonProfileDraft(currentSalonProfile);
                             setIsEditingSalonProfile(false);
                           }}
-                          className="text-xs text-gray-500 hover:text-gray-800 px-2 cursor-pointer"
+                          className="text-xs text-nx-ink-2 hover:text-nx-ink px-2 cursor-pointer"
                         >
                           Cancelar
                         </button>
@@ -2482,26 +2508,26 @@ export const BusinessDetailPage = () => {
             />
 
             {/* 5. Zona de peligro */}
-            <div className="bg-white rounded-xl border border-red-200 p-5 space-y-4">
+            <div className="bg-nx-surface rounded-xl border border-red-200 dark:border-red-800/60 p-5 space-y-4">
               <div>
-                <h3 className="text-[15px] font-semibold text-red-700">
+                <h3 className="text-[15px] font-semibold text-red-700 dark:text-red-400">
                   Zona de peligro
                 </h3>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[13px] text-nx-ink-2 mt-0.5">
                   Acciones delicadas sobre el acceso y los datos permanentes del
                   negocio
                 </p>
               </div>
 
-              <div className="divide-y divide-gray-100 border-t border-gray-100">
+              <div className="divide-y divide-nx-border border-t border-nx-border">
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       {business.isActive
                         ? 'Desactivar negocio'
                         : 'Activar negocio'}
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       {business.isActive
                         ? 'Pausa temporalmente el acceso de los usuarios de este negocio sin borrar sus datos.'
                         : 'Restaura el acceso operativo para los usuarios de este negocio.'}
@@ -2513,7 +2539,7 @@ export const BusinessDetailPage = () => {
                       type="button"
                       disabled={toggleMutation.isPending}
                       onClick={() => setIsDeactivateModalOpen(true)}
-                      className="h-9 px-4 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-semibold text-red-600 transition-colors cursor-pointer shrink-0"
+                      className="h-9 px-4 rounded-lg border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-xs font-semibold text-red-600 dark:text-red-400 transition-colors cursor-pointer shrink-0"
                     >
                       Desactivar negocio
                     </button>
@@ -2522,7 +2548,7 @@ export const BusinessDetailPage = () => {
                       type="button"
                       disabled={toggleMutation.isPending}
                       onClick={() => toggleMutation.mutate(business.id)}
-                      className="h-9 px-4 rounded-lg border border-emerald-200 bg-white hover:bg-emerald-50 text-xs font-semibold text-emerald-700 transition-colors cursor-pointer shrink-0"
+                      className="h-9 px-4 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-nx-surface hover:bg-emerald-50 dark:hover:bg-emerald-950/60 text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition-colors cursor-pointer shrink-0"
                     >
                       Activar negocio
                     </button>
@@ -2531,10 +2557,10 @@ export const BusinessDetailPage = () => {
 
                 <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-semibold text-nx-ink">
                       Eliminar definitivamente
                     </p>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       Borra de forma permanente usuarios, productos, ventas y
                       configuraciones asociadas.
                     </p>
@@ -2605,10 +2631,10 @@ export const BusinessDetailPage = () => {
       >
         {membershipToVoid && (
           <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 space-y-2 text-xs">
+            <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-2 text-xs">
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Período:</span>
-                <span className="font-medium text-gray-900">
+                <span className="text-nx-ink-2">Período:</span>
+                <span className="font-medium text-nx-ink">
                   {
                     getMembershipPeriodDates(
                       membershipToVoid,
@@ -2618,27 +2644,27 @@ export const BusinessDetailPage = () => {
                 </span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Monto:</span>
-                <span className="font-semibold text-gray-900">
+                <span className="text-nx-ink-2">Monto:</span>
+                <span className="font-semibold text-nx-ink">
                   ${Number(membershipToVoid.amount).toFixed(2)}{' '}
                   {membershipToVoid.currency}
                 </span>
               </div>
               {membershipToVoid.paidAt && (
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-500">Fecha de pago:</span>
-                  <span className="text-gray-700">
+                  <span className="text-nx-ink-2">Fecha de pago:</span>
+                  <span className="text-nx-ink-2">
                     {formatDateShort(membershipToVoid.paidAt)}
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2.5">
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
               <Warning
                 size={18}
                 weight="fill"
-                className="text-amber-600 shrink-0 mt-0.5"
+                className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
               />
               <p className="leading-relaxed">
                 Esta membresía dejará de contar para la vigencia. No se borra:
@@ -2647,27 +2673,27 @@ export const BusinessDetailPage = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                Motivo de anulación <span className="text-red-500">*</span>
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1.5">
+                Motivo de anulación <span className="text-red-500 dark:text-red-400">*</span>
               </label>
               <textarea
                 rows={3}
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
                 placeholder="Ej.: Pago duplicado al registrar transferencia…"
-                className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900 transition-colors resize-none"
+                className="w-full px-3 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink transition-colors resize-none"
               />
-              <span className="text-xs text-gray-400 mt-1 block">
+              <span className="text-xs text-nx-ink-3 mt-1 block">
                 Mínimo 5 caracteres ({voidReason.trim().length}/5)
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setMembershipToVoid(null)}
                 disabled={voidMembershipMutation.isPending}
-                className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -2702,7 +2728,7 @@ export const BusinessDetailPage = () => {
       >
         <form onSubmit={handleSaveModel} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-2">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
               Modelo de negocio *
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2710,30 +2736,30 @@ export const BusinessDetailPage = () => {
                 onClick={() => setModelBusinessType('NEGOCIO')}
                 className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                   modelBusinessType === 'NEGOCIO'
-                    ? 'border-gray-900 bg-gray-50/70'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                    ? 'border-nx-ink bg-nx-surface-2/70'
+                    : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-1.5">
                   <div
                     className={`p-2 rounded-lg ${
                       modelBusinessType === 'NEGOCIO'
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-100 text-gray-600'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                        : 'bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
                     <Storefront size={18} />
                   </div>
                   <div>
-                    <p className="font-semibold text-xs text-gray-900">
+                    <p className="font-semibold text-xs text-nx-ink">
                       Negocio común
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       Membresía o pago único
                     </p>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 leading-tight">
+                <p className="text-xs text-nx-ink-2 leading-tight">
                   Restaurantes, farmacias o comercios tradicionales.
                 </p>
               </div>
@@ -2742,30 +2768,30 @@ export const BusinessDetailPage = () => {
                 onClick={() => setModelBusinessType('EMPRESA_RIDERS')}
                 className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                   modelBusinessType === 'EMPRESA_RIDERS'
-                    ? 'border-gray-900 bg-gray-50/70'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                    ? 'border-nx-ink bg-nx-surface-2/70'
+                    : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                 }`}
               >
                 <div className="flex items-center gap-2.5 mb-1.5">
                   <div
                     className={`p-2 rounded-lg ${
                       modelBusinessType === 'EMPRESA_RIDERS'
-                        ? 'bg-gray-900 text-white'
-                        : 'bg-gray-100 text-gray-600'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                        : 'bg-nx-surface-2 text-nx-ink-2'
                     }`}
                   >
                     <Motorcycle size={18} />
                   </div>
                   <div>
-                    <p className="font-semibold text-xs text-gray-900">
+                    <p className="font-semibold text-xs text-nx-ink">
                       Empresa de riders
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       Liquidación por comisión
                     </p>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500 leading-tight">
+                <p className="text-xs text-nx-ink-2 leading-tight">
                   Agencia de delivery que liquida comisiones por envío.
                 </p>
               </div>
@@ -2773,15 +2799,15 @@ export const BusinessDetailPage = () => {
           </div>
 
           {modelBusinessType === 'EMPRESA_RIDERS' && (
-            <div className="border border-gray-200 rounded-xl p-3.5 space-y-3">
-              <p className="text-xs font-semibold text-gray-900 flex items-center gap-1.5">
-                <Coins size={15} className="text-amber-700" />
+            <div className="border border-nx-border-strong rounded-xl p-3.5 space-y-3">
+              <p className="text-xs font-semibold text-nx-ink flex items-center gap-1.5">
+                <Coins size={15} className="text-amber-700 dark:text-amber-300" />
                 <span>Configuración de comisiones y despacho</span>
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Comisión base (%)
                   </label>
                   <input
@@ -2792,12 +2818,12 @@ export const BusinessDetailPage = () => {
                     value={modelCommissionRate}
                     onChange={(e) => setModelCommissionRate(e.target.value)}
                     placeholder="15"
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Comisión distancia larga (%)
                   </label>
                   <input
@@ -2808,12 +2834,12 @@ export const BusinessDetailPage = () => {
                     value={modelAltCommissionRate}
                     onChange={(e) => setModelAltCommissionRate(e.target.value)}
                     placeholder="12"
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Umbral distancia (km)
                   </label>
                   <input
@@ -2825,12 +2851,12 @@ export const BusinessDetailPage = () => {
                       setModelAltCommissionDistanceKm(e.target.value)
                     }
                     placeholder="40"
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Tiempo de despacho (min)
                   </label>
                   <input
@@ -2840,25 +2866,25 @@ export const BusinessDetailPage = () => {
                     value={modelDispatchTimeoutMin}
                     onChange={(e) => setModelDispatchTimeoutMin(e.target.value)}
                     placeholder="3"
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsEditModelModalOpen(false)}
-              className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={updateMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
             >
               {updateMutation.isPending ? 'Guardando…' : 'Guardar cambios'}
             </button>
@@ -2978,15 +3004,15 @@ export const BusinessDetailPage = () => {
           maxWidth="max-w-md"
         >
           <div className="space-y-4">
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-nx-ink-2 leading-relaxed">
               Agrega número de lote y fecha de vencimiento a compras, ventas,
               alertas y a la plantilla Excel de este negocio, con rotación FEFO.
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setIsActivateBatchesModalOpen(false)}
-                className="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -2994,7 +3020,7 @@ export const BusinessDetailPage = () => {
                 type="button"
                 onClick={handleConfirmActivateBatches}
                 disabled={updateMutation.isPending}
-                className="px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {updateMutation.isPending ? 'Activando…' : 'Confirmar y activar'}
               </button>
@@ -3015,32 +3041,32 @@ export const BusinessDetailPage = () => {
           maxWidth="max-w-md"
         >
           <div className="space-y-4">
-            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-              <Warning size={20} className="text-amber-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200">
+              <Warning size={20} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
               <div className="text-xs space-y-1">
                 <p className="font-semibold">
                   {deactivateBatchesError ||
                     'El negocio tiene lotes con existencias activas.'}
                 </p>
-                <p className="text-amber-800">
+                <p className="text-amber-800 dark:text-amber-200">
                   Al desactivar el control de lotes, los productos dejarán de
                   descontar existencias por lote y los vencimientos no se
                   validarán en ventas ni compras.
                 </p>
               </div>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               ¿Confirmás desactivar el control de lotes y vencimientos para{' '}
               <strong>{business.name}</strong>?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => {
                   setIsDeactivateBatchesModalOpen(false);
                   setDeactivateBatchesError(null);
                 }}
-                className="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>

@@ -24,26 +24,26 @@ export const RiderCardMobile: React.FC<RiderCardMobileProps> = ({ rider, onToggl
   };
 
   return (
-    <div className="bg-white border border-gray-200/80 rounded-xl p-4 transition-all shadow-2xs space-y-3">
+    <div className="bg-nx-surface border border-nx-border rounded-xl p-4 transition-all shadow-2xs space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {rider.profilePhotoUrl ? (
             <img
               src={rider.profilePhotoUrl}
               alt={rider.name}
-              className="w-10 h-10 rounded-full object-cover border border-gray-100 shrink-0"
+              className="w-10 h-10 rounded-full object-cover border border-nx-border shrink-0"
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center font-bold text-xs text-gray-700 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-nx-surface-2 flex items-center justify-center font-bold text-xs text-nx-ink-2 shrink-0">
               {rider.name.charAt(0).toUpperCase()}
             </div>
           )}
           <div className="min-w-0">
-            <h4 className="font-semibold text-sm text-gray-900 truncate">{rider.name}</h4>
-            <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+            <h4 className="font-semibold text-sm text-nx-ink truncate">{rider.name}</h4>
+            <div className="flex items-center gap-2 text-xs text-nx-ink-2 mt-0.5">
               {rider.phone ? (
                 <span className="flex items-center gap-1">
-                  <Phone size={11} className="text-gray-400" />
+                  <Phone size={11} className="text-nx-ink-3" />
                   <span>{rider.phone}</span>
                 </span>
               ) : (
@@ -56,7 +56,7 @@ export const RiderCardMobile: React.FC<RiderCardMobileProps> = ({ rider, onToggl
         <button
           onClick={(e) => onToggle(e, rider.id)}
           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-            rider.isActive ? 'bg-brand-600' : 'bg-gray-200'
+            rider.isActive ? 'bg-nx-accent' : 'bg-nx-border-strong'
           }`}
           title={rider.isActive ? 'Desactivar repartidor' : 'Activar repartidor'}
         >
@@ -68,38 +68,38 @@ export const RiderCardMobile: React.FC<RiderCardMobileProps> = ({ rider, onToggl
         </button>
       </div>
 
-      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-gray-600 pt-1">
-        <div className="flex items-center gap-1.5 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100">
-          <span className="text-gray-500">{getVehicleIcon(rider.vehicleType)}</span>
-          <span className="font-medium text-gray-900">
+      <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-nx-ink-2 pt-1">
+        <div className="flex items-center gap-1.5 bg-nx-surface-2 px-2.5 py-1 rounded-lg border border-nx-border">
+          <span className="text-nx-ink-2">{getVehicleIcon(rider.vehicleType)}</span>
+          <span className="font-medium text-nx-ink">
             {rider.vehiclePlate || (rider.vehicleType ? rider.vehicleType.toLowerCase() : 'Moto')}
           </span>
           {rider.vehicleColor && (
-            <span className="text-gray-400">· {rider.vehicleColor}</span>
+            <span className="text-nx-ink-3">· {rider.vehicleColor}</span>
           )}
         </div>
 
         <div className="flex items-center gap-3">
           {rider.averageRating ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-gray-900">
+            <span className="inline-flex items-center gap-1 font-semibold text-nx-ink">
               <Star size={13} weight="fill" className="text-amber-500" />
               {Number(rider.averageRating).toFixed(1)}
             </span>
           ) : (
-            <span className="text-gray-400 text-[11px]">Sin rating</span>
+            <span className="text-nx-ink-3 text-xs">Sin rating</span>
           )}
 
-          <span className="text-gray-400">|</span>
+          <span className="text-nx-ink-3">|</span>
 
-          <span className="font-medium text-gray-700">
+          <span className="font-medium text-nx-ink-2">
             {rider.totalDeliveries} entregas
           </span>
         </div>
       </div>
 
-      <div className="flex items-center justify-between pt-2.5 border-t border-gray-100 text-xs">
-        <div className="text-gray-400 text-[11px]">
-          Hoy: <strong className="text-gray-800 font-semibold">{rider.deliveriesToday}</strong>
+      <div className="flex items-center justify-between pt-2.5 border-t border-nx-border text-xs">
+        <div className="text-nx-ink-3 text-xs">
+          Hoy: <strong className="text-nx-ink font-semibold">{rider.deliveriesToday}</strong>
         </div>
 
         <Badge

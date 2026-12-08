@@ -22,8 +22,8 @@ interface Props {
 }
 
 const inputCls =
-  'w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900';
-const labelCls = 'block text-xs font-medium text-gray-700 mb-1.5';
+  'w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink focus:ring-1 focus:ring-nx-ink';
+const labelCls = 'block text-xs font-medium text-nx-ink-2 mb-1.5';
 
 export const CommercialEquipmentModal: React.FC<Props> = ({ isOpen, onClose, businessId, agreementId, equipment }) => {
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -138,7 +138,7 @@ export const CommercialEquipmentModal: React.FC<Props> = ({ isOpen, onClose, bus
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className={labelCls}>
-              Número de serie {serialRequired ? <span className="text-red-600">(obligatorio al entregar)</span> : '(opcional)'}
+              Número de serie {serialRequired ? <span className="text-red-600 dark:text-red-400">(obligatorio al entregar)</span> : '(opcional)'}
             </label>
             <input type="text" value={serialNumber} onChange={(e) => setSerialNumber(e.target.value)} maxLength={100} className={`${inputCls} font-mono`} />
           </div>
@@ -162,19 +162,19 @@ export const CommercialEquipmentModal: React.FC<Props> = ({ isOpen, onClose, bus
           <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={255} className={inputCls} />
         </div>
         {equipment && (
-          <p className="text-xs text-gray-500">Los equipos no se borran: si se retiró, cambiá el estado a "Retirado".</p>
+          <p className="text-xs text-nx-ink-2">Los equipos no se borran: si se retiró, cambiá el estado a "Retirado".</p>
         )}
         {error && (
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200">
             <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
             <p>{error}</p>
           </div>
         )}
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" onClick={onClose} className="h-10 px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={onClose} className="h-10 px-4 rounded-xl border border-nx-border-strong text-sm font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer">
             Cancelar
           </button>
-          <button type="submit" disabled={mutation.isPending} className="h-10 px-4 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 disabled:opacity-50 cursor-pointer">
+          <button type="submit" disabled={mutation.isPending} className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-sm font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer">
             {mutation.isPending ? 'Guardando…' : equipment ? 'Guardar cambios' : 'Agregar equipo'}
           </button>
         </div>

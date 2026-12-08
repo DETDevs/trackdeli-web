@@ -58,8 +58,8 @@ interface Props {
 }
 
 const inputCls =
-  'w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed';
-const labelCls = 'block text-xs font-medium text-gray-700 mb-1.5';
+  'w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink focus:ring-1 focus:ring-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3 disabled:cursor-not-allowed';
+const labelCls = 'block text-xs font-medium text-nx-ink-2 mb-1.5';
 
 export const CommercialAgreementModal: React.FC<Props> = ({
   isOpen,
@@ -221,7 +221,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {hasValidPayments && (
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
             <LockSimple size={16} weight="bold" className="shrink-0 mt-0.5" />
             <p>
               Este acuerdo ya tiene pagos registrados, así que la modalidad, la forma de pago, el
@@ -289,8 +289,8 @@ export const CommercialAgreementModal: React.FC<Props> = ({
                   onClick={() => setPaymentType(t)}
                   className={`h-10 rounded-xl border text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                     paymentType === t
-                      ? 'border-gray-900 bg-gray-900 text-white'
-                      : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      ? 'border-nx-ink bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                      : 'border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2'
                   }`}
                 >
                   {t === 'CONTADO' ? 'Contado' : 'Crédito'}
@@ -301,7 +301,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
         </div>
 
         {isCredit && (
-          <div className="space-y-3 p-4 rounded-xl bg-gray-50 border border-gray-100">
+          <div className="space-y-3 p-4 rounded-xl bg-nx-surface-2 border border-nx-border">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className={labelCls}>Adelanto (US$)</label>
@@ -317,7 +317,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
                   disabled={hasValidPayments}
                   className={inputCls}
                 />
-                <p className="text-xs text-gray-500 mt-1">Sugerido: 50 % del total.</p>
+                <p className="text-xs text-nx-ink-2 mt-1">Sugerido: 50 % del total.</p>
               </div>
               <div>
                 <label className={labelCls}>Cantidad de cuotas</label>
@@ -347,27 +347,27 @@ export const CommercialAgreementModal: React.FC<Props> = ({
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-gray-700 mb-1.5">
+              <p className="text-xs font-semibold text-nx-ink-2 mb-1.5">
                 Vista previa: adelanto {formatCurrency(down)} y {formatCurrency(financed)} en cuotas
               </p>
               {preview.length === 0 ? (
-                <p className="text-xs text-gray-500">Completá el total y el adelanto para ver las cuotas.</p>
+                <p className="text-xs text-nx-ink-2">Completá el total y el adelanto para ver las cuotas.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left">
                     <thead>
-                      <tr className="text-gray-500 border-b border-gray-200">
+                      <tr className="text-nx-ink-2 border-b border-nx-border-strong">
                         <th className="py-1.5 pr-3 font-medium">Cuota</th>
                         <th className="py-1.5 pr-3 font-medium">Vence</th>
                         <th className="py-1.5 font-medium text-right">Monto</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {preview.map((p) => (
                         <tr key={p.number}>
-                          <td className="py-1.5 pr-3 text-gray-900">{p.number}</td>
-                          <td className="py-1.5 pr-3 text-gray-700 whitespace-nowrap">{formatDateShort(p.dueDate)}</td>
-                          <td className="py-1.5 text-right font-mono text-gray-900">{formatCurrency(p.amount)}</td>
+                          <td className="py-1.5 pr-3 text-nx-ink">{p.number}</td>
+                          <td className="py-1.5 pr-3 text-nx-ink-2 whitespace-nowrap">{formatDateShort(p.dueDate)}</td>
+                          <td className="py-1.5 text-right font-mono text-nx-ink">{formatCurrency(p.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -375,7 +375,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
                 </div>
               )}
               {hasValidPayments && (
-                <p className="text-xs text-gray-500 mt-1.5">Las cuotas guardadas no cambian mientras haya pagos.</p>
+                <p className="text-xs text-nx-ink-2 mt-1.5">Las cuotas guardadas no cambian mientras haya pagos.</p>
               )}
             </div>
           </div>
@@ -395,7 +395,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
               className={inputCls}
             />
             {isMonthly && (
-              <p className="text-xs text-gray-500 mt-1">La membresía mensual no incluye meses gratis.</p>
+              <p className="text-xs text-nx-ink-2 mt-1">La membresía mensual no incluye meses gratis.</p>
             )}
           </div>
           <div>
@@ -422,7 +422,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
           </div>
         </div>
         {maintenanceEndPreview && (
-          <p className="text-xs text-gray-600 -mt-2">
+          <p className="text-xs text-nx-ink-2 -mt-2">
             Mantenimiento incluido hasta el <strong>{formatDateShort(maintenanceEndPreview)}</strong>.
           </p>
         )}
@@ -455,12 +455,12 @@ export const CommercialAgreementModal: React.FC<Props> = ({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
-            className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink focus:ring-1 focus:ring-nx-ink"
           />
         </div>
 
         {confirmDateChange && (
-          <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-2">
+          <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-900 dark:text-blue-200 space-y-2">
             <p className="font-semibold">¿Confirmás el cambio de la fecha de activación?</p>
             <p>
               {maintenanceEndPreview
@@ -471,7 +471,7 @@ export const CommercialAgreementModal: React.FC<Props> = ({
         )}
 
         {error && (
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200">
             <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
             <p>{error}</p>
           </div>
@@ -481,14 +481,14 @@ export const CommercialAgreementModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+            className="h-10 px-4 rounded-xl border border-nx-border-strong text-sm font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={mutation.isPending}
-            className="h-10 px-4 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 disabled:opacity-50 cursor-pointer"
+            className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-sm font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             {mutation.isPending
               ? 'Guardando…'

@@ -224,24 +224,24 @@ export const BusinessProductFieldsSection = ({
   const visibleFields = showInactive ? allSorted : activeFields;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+    <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold text-gray-900">Campos del catálogo</h3>
-          <div className="mt-1 flex items-center flex-wrap gap-2 text-[13px] text-gray-500">
+          <h3 className="text-[15px] font-semibold text-nx-ink">Campos del catálogo</h3>
+          <div className="mt-1 flex items-center flex-wrap gap-2 text-[13px] text-nx-ink-2">
             {industryName ? (
               <span>
-                Rubro base: <strong className="font-medium text-gray-800">{industryName}</strong>
+                Rubro base: <strong className="font-medium text-nx-ink">{industryName}</strong>
                 {posVertical ? ` (${posVertical.toLowerCase()})` : ''}
               </span>
             ) : (
               <div className="flex items-center flex-wrap gap-2">
-                <span className="text-amber-800 font-medium">Sin rubro asignado</span>
+                <span className="text-amber-800 dark:text-amber-200 font-medium">Sin rubro asignado</span>
                 {!isAssigningIndustry ? (
                   <button
                     type="button"
                     onClick={() => setIsAssigningIndustry(true)}
-                    className="text-gray-800 hover:text-black font-semibold underline cursor-pointer text-xs"
+                    className="text-nx-ink hover:text-nx-ink font-semibold underline cursor-pointer text-xs"
                   >
                     Asignar ahora
                   </button>
@@ -250,7 +250,7 @@ export const BusinessProductFieldsSection = ({
                     <select
                       value={selectedIndustryId}
                       onChange={(e) => setSelectedIndustryId(e.target.value)}
-                      className="h-8 px-2 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:border-gray-900"
+                      className="h-8 px-2 border border-nx-border-strong rounded-lg text-xs bg-nx-surface focus:outline-none focus:border-nx-ink"
                     >
                       <option value="" disabled>
                         Seleccionar rubro...
@@ -267,14 +267,14 @@ export const BusinessProductFieldsSection = ({
                       type="button"
                       onClick={handleAssignIndustry}
                       disabled={!selectedIndustryId || updateBusinessMutation.isPending}
-                      className="px-2.5 h-8 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                      className="px-2.5 h-8 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
                     >
                       Asignar
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsAssigningIndustry(false)}
-                      className="text-gray-500 hover:text-gray-700 px-1.5 h-8 text-xs cursor-pointer"
+                      className="text-nx-ink-2 hover:text-nx-ink px-1.5 h-8 text-xs cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -283,7 +283,7 @@ export const BusinessProductFieldsSection = ({
               </div>
             )}
             <span>·</span>
-            <span className={activeFieldsCount >= 15 ? 'text-red-600 font-medium' : ''}>
+            <span className={activeFieldsCount >= 15 ? 'text-red-600 dark:text-red-400 font-medium' : ''}>
               {activeFieldsCount} de 15 activos
             </span>
           </div>
@@ -295,7 +295,7 @@ export const BusinessProductFieldsSection = ({
               type="button"
               onClick={handleApplyTemplate}
               disabled={applyTemplateMutation.isPending}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-800 text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink text-xs font-semibold hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               <ArrowsClockwise size={14} weight="bold" className={applyTemplateMutation.isPending ? 'animate-spin' : ''} />
               <span>{applyTemplateMutation.isPending ? 'Aplicando…' : 'Aplicar plantilla del rubro'}</span>
@@ -306,7 +306,7 @@ export const BusinessProductFieldsSection = ({
               type="button"
               onClick={handleMigrateTexts}
               disabled={migrateMutation.isPending}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-800 text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink text-xs font-semibold hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               <ListChecks size={14} weight="bold" />
               <span>{migrateMutation.isPending ? 'Convirtiendo…' : 'Convertir textos a listas'}</span>
@@ -316,7 +316,7 @@ export const BusinessProductFieldsSection = ({
             type="button"
             onClick={handleOpenCreate}
             disabled={activeFieldsCount >= 15}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white border border-gray-300 text-gray-900 text-xs font-semibold hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink text-xs font-semibold hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Plus size={14} weight="bold" />
             <span>Crear campo</span>
@@ -325,7 +325,7 @@ export const BusinessProductFieldsSection = ({
       </div>
 
       {resultMessage && (
-        <div className="relative border border-emerald-200 rounded-lg p-3 pr-9 text-xs text-emerald-900" role="status">
+        <div className="relative border border-emerald-200 dark:border-emerald-800/60 rounded-lg p-3 pr-9 text-xs text-emerald-900 dark:text-emerald-200" role="status">
           <p className="font-semibold">{resultMessage.title}</p>
           {resultMessage.lines.map((line, i) => (
             <p key={i} className="mt-0.5">
@@ -335,7 +335,7 @@ export const BusinessProductFieldsSection = ({
           <button
             type="button"
             onClick={() => setResultMessage(null)}
-            className="absolute top-2 right-2 text-emerald-700 hover:text-emerald-900 cursor-pointer"
+            className="absolute top-2 right-2 text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
             aria-label="Cerrar resultado"
           >
             <X size={14} />
@@ -344,15 +344,15 @@ export const BusinessProductFieldsSection = ({
       )}
 
       {isLoading ? (
-        <p className="text-xs text-gray-400 py-4">Cargando campos...</p>
+        <p className="text-xs text-nx-ink-3 py-4">Cargando campos...</p>
       ) : visibleFields.length === 0 ? (
-        <p className="text-xs text-gray-500 py-3 border-t border-gray-100">
+        <p className="text-xs text-nx-ink-2 py-3 border-t border-nx-border">
           {inactiveFields.length > 0
             ? 'No hay campos activos en este momento.'
             : 'No hay campos configurados para este negocio.'}
         </p>
       ) : (
-        <div className="divide-y divide-gray-100 border-t border-gray-100">
+        <div className="divide-y divide-nx-border border-t border-nx-border">
           {visibleFields.map((row) => {
             const typeLabel =
               row.dataType === 'LIST'
@@ -375,9 +375,9 @@ export const BusinessProductFieldsSection = ({
                 }`}
               >
                 <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 min-w-0">
-                  <span className="font-semibold text-gray-900 text-sm">{row.label}</span>
-                  <span className="font-mono text-gray-400">{row.key}</span>
-                  <span className="text-gray-500">· {typeLabel}</span>
+                  <span className="font-semibold text-nx-ink text-sm">{row.label}</span>
+                  <span className="font-mono text-nx-ink-3">{row.key}</span>
+                  <span className="text-nx-ink-2">· {typeLabel}</span>
                   {(row.required ?? row.isRequired) && (
                     <Badge variant="warning" size="sm">
                       Obligatorio
@@ -396,11 +396,11 @@ export const BusinessProductFieldsSection = ({
                 </div>
 
                 <div className="flex items-center justify-end gap-2 shrink-0">
-                  <div className="flex items-center gap-0.5 text-gray-500">
+                  <div className="flex items-center gap-0.5 text-nx-ink-2">
                     <button
                       type="button"
                       onClick={(e) => moveField(e, row.id, 'UP')}
-                      className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 cursor-pointer"
+                      className="w-7 h-7 flex items-center justify-center rounded hover:bg-nx-surface-2 cursor-pointer"
                       title="Subir orden"
                     >
                       ↑
@@ -409,7 +409,7 @@ export const BusinessProductFieldsSection = ({
                     <button
                       type="button"
                       onClick={(e) => moveField(e, row.id, 'DOWN')}
-                      className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 cursor-pointer"
+                      className="w-7 h-7 flex items-center justify-center rounded hover:bg-nx-surface-2 cursor-pointer"
                       title="Bajar orden"
                     >
                       ↓
@@ -431,7 +431,7 @@ export const BusinessProductFieldsSection = ({
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(row)}
-                    className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 font-medium cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 text-nx-ink-2 font-medium cursor-pointer"
                   >
                     Editar
                   </button>
@@ -447,7 +447,7 @@ export const BusinessProductFieldsSection = ({
           <button
             type="button"
             onClick={() => setShowInactive((v) => !v)}
-            className="text-xs font-medium text-gray-600 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+            className="text-xs font-medium text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
           >
             {showInactive
               ? `Ocultar inactivos (${inactiveFields.length})`

@@ -349,9 +349,9 @@ export const OrganizationDetailPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#fafafa]">
+      <div className="min-h-screen bg-nx-bg">
         <TopBar title="Detalle del grupo" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center text-xs text-gray-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center text-xs text-nx-ink-2">
           Cargando información del grupo...
         </div>
       </div>
@@ -360,16 +360,16 @@ export const OrganizationDetailPage = () => {
 
   if (isError || !org) {
     return (
-      <div className="min-h-screen bg-[#fafafa]">
+      <div className="min-h-screen bg-nx-bg">
         <TopBar title="Grupo no encontrado" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center space-y-3">
-          <p className="text-sm font-semibold text-gray-900">
+          <p className="text-sm font-semibold text-nx-ink">
             No pudimos cargar este grupo.
           </p>
           <button
             type="button"
             onClick={() => navigate('/organizations')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
           >
             <ArrowLeft size={14} />
             <span>Volver a Grupos</span>
@@ -388,7 +388,7 @@ export const OrganizationDetailPage = () => {
     : 0;
 
   return (
-    <div className="min-h-screen bg-[#fafafa] pb-14">
+    <div className="min-h-screen bg-nx-bg pb-14">
       <TopBar
         title={org.name}
         subtitle={
@@ -407,7 +407,7 @@ export const OrganizationDetailPage = () => {
                   setDeleteOrgError(null);
                   setIsDeleteOrgOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-xs font-semibold text-red-600 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-xs font-semibold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
               >
                 <Trash size={14} />
                 <span>Eliminar grupo</span>
@@ -416,7 +416,7 @@ export const OrganizationDetailPage = () => {
             <button
               type="button"
               onClick={() => navigate('/organizations')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>Volver a Grupos</span>
@@ -428,37 +428,37 @@ export const OrganizationDetailPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {/* Resumen superior */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center shrink-0">
               <Buildings size={20} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-gray-500">Rubro del grupo</p>
-              <p className="text-sm font-bold text-gray-900 truncate">
+              <p className="text-xs text-nx-ink-2">Rubro del grupo</p>
+              <p className="text-sm font-bold text-nx-ink truncate">
                 {org.industry?.name || 'Sin definir'}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center shrink-0">
               <Storefront size={20} />
             </div>
             <div>
-              <p className="text-xs text-gray-500">Sucursales vinculadas</p>
-              <p className="text-sm font-bold text-gray-900">
+              <p className="text-xs text-nx-ink-2">Sucursales vinculadas</p>
+              <p className="text-sm font-bold text-nx-ink">
                 {orgBusinesses.length}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
               <Crown size={20} weight="fill" />
             </div>
             <div>
-              <p className="text-xs text-gray-500">Dueños asignados</p>
-              <p className="text-sm font-bold text-gray-900">
+              <p className="text-xs text-nx-ink-2">Dueños asignados</p>
+              <p className="text-sm font-bold text-nx-ink">
                 {orgOwners.length}
               </p>
             </div>
@@ -466,14 +466,14 @@ export const OrganizationDetailPage = () => {
         </div>
 
         {/* 1. Sucursales */}
-        <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
+        <section className="bg-nx-surface rounded-2xl border border-nx-border p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <Storefront size={18} className="text-gray-700" />
+              <h2 className="text-sm font-bold text-nx-ink flex items-center gap-2">
+                <Storefront size={18} className="text-nx-ink-2" />
                 <span>Sucursales ({orgBusinesses.length})</span>
               </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Cada sucursal mantiene su propia membresía, stock y facturación. Solo se pueden vincular negocios del mismo rubro.
               </p>
             </div>
@@ -486,7 +486,7 @@ export const OrganizationDetailPage = () => {
                   setSelectedBranchToLink('');
                   setIsLinkModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
                 <span>Vincular sucursal existente</span>
@@ -494,7 +494,7 @@ export const OrganizationDetailPage = () => {
               <button
                 type="button"
                 onClick={() => setIsWizardOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
                 <span>Nueva sucursal</span>
@@ -503,13 +503,13 @@ export const OrganizationDetailPage = () => {
           </div>
 
           {orgBusinesses.length === 0 ? (
-            <div className="p-6 rounded-xl border border-dashed border-gray-200 text-center text-xs text-gray-500">
+            <div className="p-6 rounded-xl border border-dashed border-nx-border-strong text-center text-xs text-nx-ink-2">
               Todavía no hay sucursales en este grupo. Vinculá un negocio existente o creá una sucursal nueva.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-left text-xs text-gray-700 min-w-[760px]">
-                <thead className="bg-gray-50 text-xs font-semibold text-gray-500 border-b border-gray-200">
+            <div className="overflow-x-auto rounded-xl border border-nx-border-strong">
+              <table className="w-full text-left text-xs text-nx-ink-2 min-w-[760px]">
+                <thead className="bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 border-b border-nx-border-strong">
                   <tr>
                     <th className="px-4 py-3">Sucursal</th>
                     <th className="px-4 py-3">Plan y equipos</th>
@@ -518,7 +518,7 @@ export const OrganizationDetailPage = () => {
                     <th className="px-4 py-3 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {orgBusinesses.map((b) => {
                     const enriched = enrichedById.get(b.id);
                     const billing = b.billing;
@@ -556,17 +556,17 @@ export const OrganizationDetailPage = () => {
                           : null;
 
                     return (
-                      <tr key={b.id} className="hover:bg-gray-50/60 transition-colors">
+                      <tr key={b.id} className="hover:bg-nx-surface-2/60 transition-colors">
                         <td className="px-4 py-3">
                           <Link
                             to={`/businesses/${b.id}`}
-                            className="inline-flex items-center gap-1.5 font-semibold text-gray-900 hover:text-purple-700 transition-colors"
+                            className="inline-flex items-center gap-1.5 font-semibold text-nx-ink hover:text-purple-700 dark:hover:text-purple-200 transition-colors"
                           >
                             <span>{b.name}</span>
-                            <ArrowSquareOut size={13} className="text-gray-400" />
+                            <ArrowSquareOut size={13} className="text-nx-ink-3" />
                           </Link>
                           {b.industry?.name && (
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-nx-ink-2 mt-0.5">
                               {b.industry.name}
                             </p>
                           )}
@@ -575,7 +575,7 @@ export const OrganizationDetailPage = () => {
                               {activeProducts.map((p) => (
                                 <span
                                   key={p}
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-xs font-medium"
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-nx-surface-2 text-nx-ink-2 text-xs font-medium"
                                 >
                                   {PRODUCT_SHORT_LABEL[p] || p}
                                 </span>
@@ -586,7 +586,7 @@ export const OrganizationDetailPage = () => {
                         <td className="px-4 py-3">
                           {plan ? (
                             <div className="space-y-0.5">
-                              <p className="font-semibold text-gray-900">
+                              <p className="font-semibold text-nx-ink">
                                 {modalityLabel}
                                 {plan.paymentType === 'CREDITO'
                                   ? ' · Crédito'
@@ -594,7 +594,7 @@ export const OrganizationDetailPage = () => {
                                     ? ' · Contado'
                                     : ''}
                               </p>
-                              <p className="text-xs text-gray-600 font-mono">
+                              <p className="text-xs text-nx-ink-2 font-mono">
                                 {plan.totalAmount != null && plan.totalAmount > 0
                                   ? formatCurrency(
                                       plan.totalAmount,
@@ -605,7 +605,7 @@ export const OrganizationDetailPage = () => {
                                     : 'Sin monto definido'}
                               </p>
                               {maxDevLabel && (
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-nx-ink-2">
                                   {maxDevLabel}
                                   {plan.maxWebDevices != null
                                     ? ` · ${plan.maxWebDevices} web`
@@ -617,7 +617,7 @@ export const OrganizationDetailPage = () => {
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-400">Sin datos de plan</span>
+                            <span className="text-xs text-nx-ink-3">Sin datos de plan</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -639,11 +639,11 @@ export const OrganizationDetailPage = () => {
                                 )}
                               </div>
                               {dueText && (
-                                <p className="text-xs text-gray-500">{dueText}</p>
+                                <p className="text-xs text-nx-ink-2">{dueText}</p>
                               )}
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-400">Sin datos</span>
+                            <span className="text-xs text-nx-ink-3">Sin datos</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -661,7 +661,7 @@ export const OrganizationDetailPage = () => {
                             onClick={() =>
                               setBranchToUnlink({ id: b.id, name: b.name })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
                           >
                             <Trash size={14} />
                             <span>Quitar</span>
@@ -677,12 +677,12 @@ export const OrganizationDetailPage = () => {
         </section>
 
         {/* 2. Catálogo compartido */}
-        <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
+        <section className="bg-nx-surface rounded-2xl border border-nx-border p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                  <Stack size={18} className="text-gray-700" />
+                <h2 className="text-sm font-bold text-nx-ink flex items-center gap-2">
+                  <Stack size={18} className="text-nx-ink-2" />
                   <span>Catálogo compartido</span>
                 </h2>
                 <Badge
@@ -693,7 +693,7 @@ export const OrganizationDetailPage = () => {
                   {isSharedCatalogEnabled ? 'Activo' : 'Inactivo'}
                 </Badge>
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {isSharedCatalogEnabled
                   ? 'Las sucursales del grupo comparten nombres, categorías, códigos y formas de venta. Cada sucursal mantiene su propia existencia, costo y precios propios si los marca.'
                   : 'Vinculá los productos entre las sucursales del grupo para administrar un catálogo unificado sin alterar existencias, costos ni precios actuales.'}
@@ -708,7 +708,7 @@ export const OrganizationDetailPage = () => {
                   activateSharedCatalogMutation.isPending ||
                   orgBusinesses.length === 0
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer disabled:opacity-50"
               >
                 {activateSharedCatalogMutation.isPending &&
                 activateSharedCatalogMutation.variables?.dryRun ? (
@@ -731,7 +731,7 @@ export const OrganizationDetailPage = () => {
                     activateSharedCatalogMutation.isPending ||
                     orgBusinesses.length === 0
                   }
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <CheckCircle size={14} weight="bold" />
                   <span>Activar catálogo compartido</span>
@@ -741,14 +741,14 @@ export const OrganizationDetailPage = () => {
           </div>
 
           {sharedCatalogResult && (
-            <div className="space-y-4 pt-3 border-t border-gray-100">
+            <div className="space-y-4 pt-3 border-t border-nx-border">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-xs font-semibold text-gray-900">
+                <p className="text-xs font-semibold text-nx-ink">
                   {sharedCatalogResult.dryRun
                     ? 'Vista previa (no se aplicó ningún cambio)'
                     : 'Resumen de activación del catálogo compartido'}
                 </p>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-nx-ink-2">
                   {sharedCatalogResult.summary.matchedCategories}{' '}
                   {sharedCatalogResult.summary.matchedCategories === 1
                     ? 'categoría vinculada'
@@ -762,24 +762,24 @@ export const OrganizationDetailPage = () => {
 
               {/* Métricas principales */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70">
-                  <p className="text-xs text-gray-500">
+                <div className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/70">
+                  <p className="text-xs text-nx-ink-2">
                     {sharedCatalogResult.dryRun
                       ? 'Productos que se vinculan'
                       : 'Productos vinculados'}
                   </p>
-                  <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">
+                  <p className="text-base font-bold text-nx-ink mt-0.5 font-mono">
                     {sharedCatalogResult.summary.matchedProducts}
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70">
-                  <p className="text-xs text-gray-500">
+                <div className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/70">
+                  <p className="text-xs text-nx-ink-2">
                     {sharedCatalogResult.dryRun
                       ? 'Productos que se copian'
                       : 'Productos copiados'}
                   </p>
-                  <p className="text-base font-bold text-gray-900 mt-0.5 font-mono">
+                  <p className="text-base font-bold text-nx-ink mt-0.5 font-mono">
                     {sharedCatalogResult.dryRun
                       ? sharedCatalogResult.summary.productsToCopy
                       : sharedCatalogResult.summary.productsCopied}
@@ -789,11 +789,11 @@ export const OrganizationDetailPage = () => {
                 <div
                   className={`p-3.5 rounded-xl border ${
                     sharedCatalogResult.summary.conflictsCount > 0
-                      ? 'border-amber-200 bg-amber-50/70'
-                      : 'border-gray-200 bg-gray-50/70'
+                      ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/40'
+                      : 'border-nx-border-strong bg-nx-surface-2/70'
                   }`}
                 >
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-nx-ink-2">
                     {sharedCatalogResult.dryRun
                       ? 'Conflictos detectados'
                       : 'Conflictos pendientes'}
@@ -801,8 +801,8 @@ export const OrganizationDetailPage = () => {
                   <p
                     className={`text-base font-bold mt-0.5 font-mono ${
                       sharedCatalogResult.summary.conflictsCount > 0
-                        ? 'text-amber-800'
-                        : 'text-gray-900'
+                        ? 'text-amber-800 dark:text-amber-200'
+                        : 'text-nx-ink'
                     }`}
                   >
                     {sharedCatalogResult.summary.conflictsCount}
@@ -813,19 +813,19 @@ export const OrganizationDetailPage = () => {
               {/* Copias por sucursal (en vista previa) */}
               {sharedCatalogResult.dryRun && copiesByBranch.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-gray-800">
+                  <p className="text-xs font-semibold text-nx-ink">
                     Productos a copiar por sucursal (con existencia 0)
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     {copiesByBranch.map((entry) => (
                       <div
                         key={entry.businessId}
-                        className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs"
+                        className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs"
                       >
-                        <span className="font-medium text-gray-800 truncate">
+                        <span className="font-medium text-nx-ink truncate">
                           {entry.businessName}
                         </span>
-                        <span className="font-mono font-semibold text-gray-900 shrink-0">
+                        <span className="font-mono font-semibold text-nx-ink shrink-0">
                           +{entry.count}{' '}
                           {entry.count === 1 ? 'producto' : 'productos'}
                         </span>
@@ -838,17 +838,17 @@ export const OrganizationDetailPage = () => {
               {/* Lista de conflictos */}
               {sharedCatalogResult.conflicts.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
-                    <WarningCircle size={15} weight="fill" className="text-amber-600" />
+                  <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <WarningCircle size={15} weight="fill" className="text-amber-600 dark:text-amber-300" />
                     <span>
                       {sharedCatalogResult.dryRun
                         ? 'Conflictos encontrados (no se vincularán automáticamente)'
                         : 'Conflictos pendientes de revisión manual'}
                     </span>
                   </p>
-                  <div className="overflow-x-auto rounded-xl border border-amber-200">
-                    <table className="w-full text-left text-xs text-gray-700 min-w-[600px]">
-                      <thead className="bg-amber-50 text-xs font-semibold text-amber-900 border-b border-amber-200">
+                  <div className="overflow-x-auto rounded-xl border border-amber-200 dark:border-amber-800/60">
+                    <table className="w-full text-left text-xs text-nx-ink-2 min-w-[600px]">
+                      <thead className="bg-amber-50 dark:bg-amber-950/40 text-xs font-semibold text-amber-900 dark:text-amber-200 border-b border-amber-200 dark:border-amber-800/60">
                         <tr>
                           <th className="px-3.5 py-2.5">Producto</th>
                           <th className="px-3.5 py-2.5">Código</th>
@@ -856,7 +856,7 @@ export const OrganizationDetailPage = () => {
                           <th className="px-3.5 py-2.5">Motivo</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-amber-100 bg-white">
+                      <tbody className="divide-y divide-amber-100 dark:divide-amber-900/50 bg-nx-surface">
                         {sharedCatalogResult.conflicts.flatMap((conflict, cIdx) => {
                           const prods =
                             conflict.products && conflict.products.length > 0
@@ -875,21 +875,21 @@ export const OrganizationDetailPage = () => {
                           return prods.map((prod, pIdx) => (
                             <tr
                               key={`${cIdx}-${prod.productId}-${pIdx}`}
-                              className="hover:bg-amber-50/40"
+                              className="hover:bg-amber-50/40 dark:hover:bg-amber-950/60"
                             >
-                              <td className="px-3.5 py-2.5 font-semibold text-gray-900">
+                              <td className="px-3.5 py-2.5 font-semibold text-nx-ink">
                                 {prod.name}
                               </td>
-                              <td className="px-3.5 py-2.5 font-mono text-gray-700">
+                              <td className="px-3.5 py-2.5 font-mono text-nx-ink-2">
                                 {prod.barcode ||
                                   prod.sku ||
                                   conflict.matchKey ||
                                   'Sin código'}
                               </td>
-                              <td className="px-3.5 py-2.5 text-gray-800">
+                              <td className="px-3.5 py-2.5 text-nx-ink">
                                 {prod.businessName}
                               </td>
-                              <td className="px-3.5 py-2.5 text-amber-900">
+                              <td className="px-3.5 py-2.5 text-amber-900 dark:text-amber-200">
                                 {conflict.reason}
                               </td>
                             </tr>
@@ -900,8 +900,8 @@ export const OrganizationDetailPage = () => {
                   </div>
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
-                  <CheckCircle size={15} weight="fill" className="text-emerald-600 shrink-0" />
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
+                  <CheckCircle size={15} weight="fill" className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>
                     {sharedCatalogResult.dryRun
                       ? 'No se detectaron conflictos. Todo está listo para activar el catálogo compartido.'
@@ -914,14 +914,14 @@ export const OrganizationDetailPage = () => {
         </section>
 
         {/* 3. Dueños */}
-        <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
+        <section className="bg-nx-surface rounded-2xl border border-nx-border p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+              <h2 className="text-sm font-bold text-nx-ink flex items-center gap-2">
                 <Crown size={18} className="text-amber-500" weight="fill" />
                 <span>Dueños ({orgOwners.length})</span>
               </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Los dueños tienen acceso completo a todas las sucursales del grupo en NEXOL POS.
               </p>
             </div>
@@ -933,7 +933,7 @@ export const OrganizationDetailPage = () => {
                 setIsAddOwnerOpen(true);
               }}
               disabled={orgBusinesses.length === 0}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer disabled:opacity-50"
             >
               <Plus size={14} weight="bold" />
               <span>Agregar dueño</span>
@@ -941,13 +941,13 @@ export const OrganizationDetailPage = () => {
           </div>
 
           {orgOwners.length === 0 ? (
-            <div className="p-5 rounded-xl border border-dashed border-gray-200 text-center text-xs text-gray-500">
+            <div className="p-5 rounded-xl border border-dashed border-nx-border-strong text-center text-xs text-nx-ink-2">
               No hay dueños asignados todavía. Elegí un encargado de alguna sucursal del grupo para nombrarlo dueño.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-left text-xs text-gray-700 min-w-[520px]">
-                <thead className="bg-gray-50 text-xs font-semibold text-gray-500 border-b border-gray-200">
+            <div className="overflow-x-auto rounded-xl border border-nx-border-strong">
+              <table className="w-full text-left text-xs text-nx-ink-2 min-w-[520px]">
+                <thead className="bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 border-b border-nx-border-strong">
                   <tr>
                     <th className="px-4 py-3">Dueño</th>
                     <th className="px-4 py-3">Correo</th>
@@ -955,19 +955,19 @@ export const OrganizationDetailPage = () => {
                     <th className="px-4 py-3 text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {orgOwners.map((owner) => (
                     <tr
                       key={owner.id}
-                      className="hover:bg-gray-50/60 transition-colors"
+                      className="hover:bg-nx-surface-2/60 transition-colors"
                     >
-                      <td className="px-4 py-3 font-semibold text-gray-900">
+                      <td className="px-4 py-3 font-semibold text-nx-ink">
                         {owner.user?.name || owner.userId}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="px-4 py-3 text-nx-ink-2">
                         {owner.user?.email || '—'}
                       </td>
-                      <td className="px-4 py-3 text-gray-700">
+                      <td className="px-4 py-3 text-nx-ink-2">
                         {getBranchName(owner.user?.businessId)}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -979,7 +979,7 @@ export const OrganizationDetailPage = () => {
                               name: owner.user?.name || 'este dueño',
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
                         >
                           <Trash size={14} />
                           <span>Quitar</span>
@@ -994,14 +994,14 @@ export const OrganizationDetailPage = () => {
         </section>
 
         {/* 3. Accesos de encargados */}
-        <section className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-4">
+        <section className="bg-nx-surface rounded-2xl border border-nx-border p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <UserCheck size={18} className="text-gray-700" />
+              <h2 className="text-sm font-bold text-nx-ink flex items-center gap-2">
+                <UserCheck size={18} className="text-nx-ink-2" />
                 <span>Accesos de encargados ({orgAccesses.length})</span>
               </h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Autorizá a encargados de una sucursal para ingresar a otra sucursal del grupo con un rol puntual.
               </p>
             </div>
@@ -1015,7 +1015,7 @@ export const OrganizationDetailPage = () => {
                 setIsGrantAccessOpen(true);
               }}
               disabled={orgBusinesses.length < 2}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-900 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer disabled:opacity-50"
             >
               <Plus size={14} weight="bold" />
               <span>Agregar acceso</span>
@@ -1023,13 +1023,13 @@ export const OrganizationDetailPage = () => {
           </div>
 
           {orgAccesses.length === 0 ? (
-            <div className="p-5 rounded-xl border border-dashed border-gray-200 text-center text-xs text-gray-500">
+            <div className="p-5 rounded-xl border border-dashed border-nx-border-strong text-center text-xs text-nx-ink-2">
               No hay accesos adicionales configurados. Cada encargado solo ve su sucursal principal salvo que sea dueño.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
-              <table className="w-full text-left text-xs text-gray-700 min-w-[560px]">
-                <thead className="bg-gray-50 text-xs font-semibold text-gray-500 border-b border-gray-200">
+            <div className="overflow-x-auto rounded-xl border border-nx-border-strong">
+              <table className="w-full text-left text-xs text-nx-ink-2 min-w-[560px]">
+                <thead className="bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 border-b border-nx-border-strong">
                   <tr>
                     <th className="px-4 py-3">Usuario</th>
                     <th className="px-4 py-3">Sucursal</th>
@@ -1037,25 +1037,25 @@ export const OrganizationDetailPage = () => {
                     <th className="px-4 py-3 text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {orgAccesses.map((acc) => (
                     <tr
                       key={acc.id}
-                      className="hover:bg-gray-50/60 transition-colors"
+                      className="hover:bg-nx-surface-2/60 transition-colors"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-gray-900">
+                        <p className="font-semibold text-nx-ink">
                           {acc.user?.name || acc.userId}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-nx-ink-2">
                           {acc.user?.email || '—'}
                         </p>
                       </td>
-                      <td className="px-4 py-3 font-medium text-gray-800">
+                      <td className="px-4 py-3 font-medium text-nx-ink">
                         {acc.business?.name || getBranchName(acc.businessId)}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200/80">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink border border-nx-border">
                           {formatAccessRole(acc.role)}
                         </span>
                       </td>
@@ -1071,7 +1071,7 @@ export const OrganizationDetailPage = () => {
                                 getBranchName(acc.businessId),
                             })
                           }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-red-600 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer"
                         >
                           <Trash size={14} />
                           <span>Quitar</span>
@@ -1102,32 +1102,32 @@ export const OrganizationDetailPage = () => {
           <div className="relative">
             <MagnifyingGlass
               size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
               value={linkSearch}
               onChange={(e) => setLinkSearch(e.target.value)}
               placeholder="Buscar negocio por nombre..."
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              className="w-full h-9 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
             />
           </div>
 
           {eligibleBusinessesToLink.length === 0 ? (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900">
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
               {org.industry?.name
                 ? `No hay negocios sin grupo disponibles del rubro ${org.industry.name}.`
                 : 'No hay negocios sin grupo disponibles para vincular.'}
             </div>
           ) : (
-            <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 rounded-xl border border-gray-200">
+            <div className="max-h-64 overflow-y-auto divide-y divide-nx-border rounded-xl border border-nx-border-strong">
               {eligibleBusinessesToLink.map((b) => {
                 const isSelected = selectedBranchToLink === b.id;
                 return (
                   <label
                     key={b.id}
                     className={`flex items-center justify-between gap-3 p-3 cursor-pointer transition-colors ${
-                      isSelected ? 'bg-gray-50' : 'hover:bg-gray-50/70'
+                      isSelected ? 'bg-nx-surface-2' : 'hover:bg-nx-surface-2/70'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1137,13 +1137,13 @@ export const OrganizationDetailPage = () => {
                         value={b.id}
                         checked={isSelected}
                         onChange={() => setSelectedBranchToLink(b.id)}
-                        className="text-gray-900 focus:ring-gray-900"
+                        className="text-nx-ink focus:ring-nx-ink"
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-gray-900 truncate">
+                        <p className="text-xs font-semibold text-nx-ink truncate">
                           {b.name}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-nx-ink-2">
                           {b.industry?.name || 'Sin rubro'}
                         </p>
                       </div>
@@ -1157,18 +1157,18 @@ export const OrganizationDetailPage = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsLinkModalOpen(false)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!selectedBranchToLink || setBusinessOrgMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {setBusinessOrgMutation.isPending && (
                 <CircleNotch size={14} className="animate-spin" />
@@ -1188,16 +1188,16 @@ export const OrganizationDetailPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
               <WarningCircle size={20} weight="fill" />
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs text-gray-700">
-                ¿Querés quitar <strong className="text-gray-900">{branchToUnlink?.name}</strong> del grupo{' '}
-                <strong className="text-gray-900">{org.name}</strong>? El negocio seguirá operando de forma independiente.
+              <p className="text-xs text-nx-ink-2">
+                ¿Querés quitar <strong className="text-nx-ink">{branchToUnlink?.name}</strong> del grupo{' '}
+                <strong className="text-nx-ink">{org.name}</strong>? El negocio seguirá operando de forma independiente.
               </p>
               {affectedAccessesForUnlink > 0 && (
-                <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg p-2">
                   Se revocarán {affectedAccessesForUnlink}{' '}
                   {affectedAccessesForUnlink === 1
                     ? 'acceso adicional asociado'
@@ -1208,11 +1208,11 @@ export const OrganizationDetailPage = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setBranchToUnlink(null)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1241,19 +1241,19 @@ export const OrganizationDetailPage = () => {
       >
         <form onSubmit={handleAddOwnerSubmit} className="space-y-4 text-xs">
           {eligibleOwners.length === 0 ? (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
               No hay encargados activos disponibles para agregar como dueños en este grupo.
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                 Usuario encargado *
               </label>
               <select
                 value={ownerUserId}
                 onChange={(e) => setOwnerUserId(e.target.value)}
                 required
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
               >
                 <option value="">Seleccioná un encargado...</option>
                 {eligibleOwners.map((u) => (
@@ -1265,18 +1265,18 @@ export const OrganizationDetailPage = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsAddOwnerOpen(false)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!ownerUserId || addOwnerMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {addOwnerMutation.isPending && (
                 <CircleNotch size={14} className="animate-spin" />
@@ -1296,20 +1296,20 @@ export const OrganizationDetailPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
               <WarningCircle size={20} weight="fill" />
             </div>
-            <p className="text-xs text-gray-700">
-              ¿Querés quitar a <strong className="text-gray-900">{ownerToRemove?.name}</strong> como dueño de{' '}
-              <strong className="text-gray-900">{org.name}</strong>? Seguirá teniendo acceso solo a su sucursal principal o a las que tenga asignadas.
+            <p className="text-xs text-nx-ink-2">
+              ¿Querés quitar a <strong className="text-nx-ink">{ownerToRemove?.name}</strong> como dueño de{' '}
+              <strong className="text-nx-ink">{org.name}</strong>? Seguirá teniendo acceso solo a su sucursal principal o a las que tenga asignadas.
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setOwnerToRemove(null)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1338,11 +1338,11 @@ export const OrganizationDetailPage = () => {
       >
         <form onSubmit={handleGrantAccessSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Encargado del grupo *
             </label>
             {orgEncargados.length === 0 ? (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
                 No hay encargados activos en las sucursales de este grupo.
               </div>
             ) : (
@@ -1353,7 +1353,7 @@ export const OrganizationDetailPage = () => {
                   setGrantBusinessId('');
                 }}
                 required
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
               >
                 <option value="">Seleccioná un encargado...</option>
                 {orgEncargados.map((u) => (
@@ -1367,11 +1367,11 @@ export const OrganizationDetailPage = () => {
 
           {selectedEncargado && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                 Sucursal a autorizar *
               </label>
               {availableBranchesForGrant.length === 0 ? (
-                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                   Este encargado ya tiene acceso a todas las demás sucursales del grupo.
                 </div>
               ) : (
@@ -1379,7 +1379,7 @@ export const OrganizationDetailPage = () => {
                   value={grantBusinessId}
                   onChange={(e) => setGrantBusinessId(e.target.value)}
                   required
-                  className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
                 >
                   <option value="">Seleccioná una sucursal...</option>
                   {availableBranchesForGrant.map((b) => (
@@ -1394,13 +1394,13 @@ export const OrganizationDetailPage = () => {
 
           {selectedEncargado && availableBranchesForGrant.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                 Rol en esa sucursal (opcional)
               </label>
               <select
                 value={grantRole}
                 onChange={(e) => setGrantRole(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
               >
                 {ROLE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -1411,11 +1411,11 @@ export const OrganizationDetailPage = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsGrantAccessOpen(false)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1426,7 +1426,7 @@ export const OrganizationDetailPage = () => {
                 !grantBusinessId ||
                 grantAccessMutation.isPending
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {grantAccessMutation.isPending && (
                 <CircleNotch size={14} className="animate-spin" />
@@ -1446,20 +1446,20 @@ export const OrganizationDetailPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
               <WarningCircle size={20} weight="fill" />
             </div>
-            <p className="text-xs text-gray-700">
-              ¿Querés quitar el acceso de <strong className="text-gray-900">{accessToRevoke?.userName}</strong> a{' '}
-              <strong className="text-gray-900">{accessToRevoke?.branchName}</strong>? Ya no podrá cambiar a esa sucursal.
+            <p className="text-xs text-nx-ink-2">
+              ¿Querés quitar el acceso de <strong className="text-nx-ink">{accessToRevoke?.userName}</strong> a{' '}
+              <strong className="text-nx-ink">{accessToRevoke?.branchName}</strong>? Ya no podrá cambiar a esa sucursal.
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setAccessToRevoke(null)}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1490,20 +1490,20 @@ export const OrganizationDetailPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-surface-2 text-nx-ink flex items-center justify-center shrink-0">
               <Stack size={20} />
             </div>
-            <p className="text-xs text-gray-700 leading-relaxed">
+            <p className="text-xs text-nx-ink-2 leading-relaxed">
               Los productos se van a vincular entre sucursales. Ningún precio, costo ni existencia actual cambia. Los productos que solo existen en una sucursal se copian a las demás con existencia 0.
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsActivateConfirmOpen(false)}
               disabled={activateSharedCatalogMutation.isPending}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
@@ -1511,7 +1511,7 @@ export const OrganizationDetailPage = () => {
               type="button"
               onClick={handleConfirmActivateSharedCatalog}
               disabled={activateSharedCatalogMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {activateSharedCatalogMutation.isPending && (
                 <CircleNotch size={14} className="animate-spin" />
@@ -1531,26 +1531,26 @@ export const OrganizationDetailPage = () => {
       >
         <div className="space-y-4 text-xs">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
               <WarningCircle size={20} weight="fill" />
             </div>
-            <p className="text-xs text-gray-700">
-              ¿Querés eliminar el grupo <strong className="text-gray-900">{org.name}</strong>? Esta acción no se puede deshacer.
+            <p className="text-xs text-nx-ink-2">
+              ¿Querés eliminar el grupo <strong className="text-nx-ink">{org.name}</strong>? Esta acción no se puede deshacer.
             </p>
           </div>
 
           {deleteOrgError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-400">
               {deleteOrgError}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsDeleteOrgOpen(false)}
               disabled={deleteOrgMutation.isPending}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>

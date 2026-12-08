@@ -51,34 +51,34 @@ export const VoidCommercialPaymentModal: React.FC<Props> = ({ isOpen, onClose, b
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Anular pago" maxWidth="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs text-gray-700 space-y-1">
+        <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border text-xs text-nx-ink-2 space-y-1">
           <p>
-            <span className="text-gray-500">Pago:</span> {PAYMENT_KIND_LABELS[payment.kind]} de{' '}
+            <span className="text-nx-ink-2">Pago:</span> {PAYMENT_KIND_LABELS[payment.kind]} de{' '}
             <strong>{formatCurrency(payment.amount)}</strong> del {formatDateShort(payment.paidAt)}
           </p>
           <p>El pago queda tachado en el historial y las cuotas y el saldo se recalculan.</p>
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1.5">Motivo de la anulación</label>
+          <label className="block text-xs font-medium text-nx-ink-2 mb-1.5">Motivo de la anulación</label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             placeholder="Ej. Se registró dos veces la misma transferencia"
-            className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink focus:ring-1 focus:ring-nx-ink"
           />
-          <p className={`text-xs mt-1 ${trimmed.length < MIN_REASON ? 'text-gray-500' : 'text-emerald-700'}`}>
+          <p className={`text-xs mt-1 ${trimmed.length < MIN_REASON ? 'text-nx-ink-2' : 'text-emerald-700 dark:text-emerald-400'}`}>
             {trimmed.length}/{MIN_REASON} caracteres mínimos
           </p>
         </div>
         {error && (
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200">
             <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
             <p>{error}</p>
           </div>
         )}
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <button type="button" onClick={onClose} className="h-10 px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 cursor-pointer">
+          <button type="button" onClick={onClose} className="h-10 px-4 rounded-xl border border-nx-border-strong text-sm font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer">
             Cancelar
           </button>
           <button

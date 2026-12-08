@@ -141,47 +141,47 @@ export const DeleteBusinessModal: React.FC<DeleteBusinessModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {apiError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200/90 text-xs text-red-800 flex items-start gap-2.5">
-            <WarningCircle size={18} className="text-red-600 shrink-0 mt-0.5" weight="fill" />
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200/90 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-start gap-2.5">
+            <WarningCircle size={18} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" weight="fill" />
             <div className="space-y-0.5">
-              <p className="font-semibold text-red-900">No se pudo eliminar el negocio</p>
-              <p className="text-[11px] text-red-700 leading-relaxed">{apiError}</p>
+              <p className="font-semibold text-red-900 dark:text-red-200">No se pudo eliminar el negocio</p>
+              <p className="text-xs text-red-700 dark:text-red-400 leading-relaxed">{apiError}</p>
             </div>
           </div>
         )}
 
         {/* Advertencia fija irreversible */}
-        <div className="p-3.5 rounded-xl bg-red-50/80 border border-red-200/70 text-xs text-red-900 space-y-2">
-          <div className="flex items-center gap-2 font-semibold text-red-700">
+        <div className="p-3.5 rounded-xl bg-red-50/80 dark:bg-red-950/40 border border-red-200/70 dark:border-red-800/60 text-xs text-red-900 dark:text-red-200 space-y-2">
+          <div className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-400">
             <Warning size={18} weight="fill" />
             <span>Estás por eliminar definitivamente: &ldquo;{businessName}&rdquo;</span>
           </div>
-          <p className="text-[11px] font-medium text-red-800">
+          <p className="text-xs font-medium text-red-800 dark:text-red-200">
             Esta acción no se puede deshacer.
           </p>
         </div>
 
         {/* Advertencia si tiene membresía activa */}
         {preview?.hasActiveSubscription && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2 font-semibold">
-            <ShieldWarning size={18} className="text-amber-700 shrink-0" weight="fill" />
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2 font-semibold">
+            <ShieldWarning size={18} className="text-amber-700 dark:text-amber-300 shrink-0" weight="fill" />
             <span>Este negocio tiene membresía activa. Se eliminará igual.</span>
           </div>
         )}
 
         {/* Vista previa de lo que se borrará */}
-        <div className="rounded-xl border border-gray-100 bg-gray-50/50 p-3.5 space-y-2">
-          <p className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
+        <div className="rounded-xl border border-nx-border bg-nx-surface-2/50 p-3.5 space-y-2">
+          <p className="text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
             Registros que se borrarán
           </p>
 
           {isLoadingPreview ? (
-            <div className="flex items-center gap-2 py-3 text-xs text-gray-400">
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-brand-500 border-t-transparent" />
+            <div className="flex items-center gap-2 py-3 text-xs text-nx-ink-3">
+              <div className="animate-spin rounded-full h-4 w-4 border-2 border-nx-accent border-t-transparent" />
               <span>Calculando registros vinculados...</span>
             </div>
           ) : isPreviewError ? (
-            <p className="text-xs text-gray-500 py-1">
+            <p className="text-xs text-nx-ink-2 py-1">
               Todos los datos, ventas, usuarios y configuraciones vinculadas a este negocio.
             </p>
           ) : activeCounts.length > 0 ? (
@@ -189,14 +189,14 @@ export const DeleteBusinessModal: React.FC<DeleteBusinessModalProps> = ({
               {activeCounts.map((c) => (
                 <span
                   key={c.table}
-                  className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-white border border-gray-200/80 text-gray-800 shadow-2xs"
+                  className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface border border-nx-border text-nx-ink shadow-2xs"
                 >
                   {c.label}
                 </span>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-gray-500 py-1">
+            <p className="text-xs text-nx-ink-2 py-1">
               Este negocio no tiene registros vinculados aún. Se eliminará la ficha del negocio.
             </p>
           )}
@@ -204,9 +204,9 @@ export const DeleteBusinessModal: React.FC<DeleteBusinessModalProps> = ({
 
         {/* Confirmación con nombre exacto */}
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1 leading-normal">
+          <label className="block text-xs font-medium text-nx-ink-2 mb-1 leading-normal">
             Para confirmar, escribí el nombre del negocio:{' '}
-            <span className="font-semibold text-gray-900 select-all">
+            <span className="font-semibold text-nx-ink select-all">
               {businessName}
             </span>
           </label>
@@ -218,17 +218,17 @@ export const DeleteBusinessModal: React.FC<DeleteBusinessModalProps> = ({
             autoFocus
             required
             disabled={isDeleting}
-            className="w-full h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600 disabled:bg-gray-100 disabled:cursor-not-allowed"
+            className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600 disabled:bg-nx-surface-2 disabled:cursor-not-allowed"
           />
         </div>
 
         {/* Botones de acción */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors disabled:opacity-50 cursor-pointer"
           >
             Cancelar
           </button>

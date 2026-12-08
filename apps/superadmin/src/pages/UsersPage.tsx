@@ -125,49 +125,49 @@ export const UsersPage = () => {
     switch (role) {
       case 'SUPERADMIN':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200/70">
-            <ShieldCheck size={13} weight="fill" className="text-purple-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200/70 dark:border-purple-800/60">
+            <ShieldCheck size={13} weight="fill" className="text-purple-600 dark:text-purple-300" />
             SuperAdmin
           </span>
         );
       case 'ENCARGADO':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-50 text-green-700 border border-green-200/60">
-            <Storefront size={13} className="text-green-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-green-50 dark:bg-emerald-950/40 text-green-700 dark:text-emerald-400 border border-green-200/60 dark:border-emerald-800/60">
+            <Storefront size={13} className="text-green-600 dark:text-emerald-400" />
             Encargado
           </span>
         );
       case 'CAJERO':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/60">
-            <UserCheck size={13} className="text-blue-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60">
+            <UserCheck size={13} className="text-blue-600 dark:text-blue-400" />
             Cajero
           </span>
         );
       case 'VENDEDOR':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/60">
-            <Tag size={13} className="text-amber-700" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/60 dark:border-amber-800/60">
+            <Tag size={13} className="text-amber-700 dark:text-amber-300" />
             Vendedor de mostrador
           </span>
         );
       case 'PREVENTISTA':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200/60">
-            <Tag size={13} className="text-purple-700" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200/60 dark:border-purple-800/60">
+            <Tag size={13} className="text-purple-700 dark:text-purple-300" />
             Preventista
           </span>
         );
       case 'REPARTIDOR':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/60">
-            <Motorcycle size={13} className="text-amber-600" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/60 dark:border-amber-800/60">
+            <Motorcycle size={13} className="text-amber-600 dark:text-amber-300" />
             Repartidor
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-nx-surface-2 text-nx-ink-2">
             {role}
           </span>
         );
@@ -183,7 +183,7 @@ export const UsersPage = () => {
           <button
             id="btn-new-user"
             onClick={() => setIsCreateModalOpen(true)}
-            className="h-9 px-4 rounded-xl text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-4 rounded-xl text-xs font-medium text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={15} weight="bold" />
             <span>Nuevo Usuario</span>
@@ -193,11 +193,11 @@ export const UsersPage = () => {
 
       <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
         {isError && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl p-4 text-sm text-red-700 dark:text-red-400 flex flex-wrap items-center justify-between gap-2">
             <span>No se pudo cargar la lista de usuarios.</span>
             <button
               onClick={() => refetch()}
-              className="inline-flex items-center gap-1 px-3 py-1 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 bg-red-100 dark:bg-red-950/60 hover:bg-red-200 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 rounded-lg text-xs font-medium transition-colors cursor-pointer"
             >
               <ArrowClockwise size={13} />
               <span>Reintentar</span>
@@ -205,12 +205,12 @@ export const UsersPage = () => {
           </div>
         )}
 
-        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-xs space-y-3">
+        <div className="bg-nx-surface p-4 rounded-xl border border-nx-border shadow-xs space-y-3">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div className="relative flex-1">
               <MagnifyingGlass
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
               />
               <input
                 type="text"
@@ -220,7 +220,7 @@ export const UsersPage = () => {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:border-gray-900 transition-colors"
+                className="w-full pl-9 pr-3 py-2 text-xs border border-nx-border-strong rounded-lg focus:outline-none focus:border-nx-ink transition-colors"
               />
             </div>
 
@@ -231,7 +231,7 @@ export const UsersPage = () => {
                   setBusinessFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-gray-900 transition-colors bg-white cursor-pointer"
+                className="w-full border border-nx-border-strong rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-nx-ink transition-colors bg-nx-surface cursor-pointer"
               >
                 <option value="ALL">Todos los negocios</option>
                 <option value="NONE">Plataforma (Sin negocio)</option>
@@ -244,7 +244,7 @@ export const UsersPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-gray-50 text-xs">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-nx-border text-xs">
             <div className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5">
               {[
                 { id: 'ALL', label: 'Todos los roles' },
@@ -263,8 +263,8 @@ export const UsersPage = () => {
                   }}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap font-medium shrink-0 ${
                     roleFilter === r.id
-                      ? 'bg-gray-900 text-white shadow-xs'
-                      : 'bg-gray-50 hover:bg-gray-100 text-gray-600'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                      : 'bg-nx-surface-2 hover:bg-nx-surface-2 text-nx-ink-2'
                   }`}
                 >
                   {r.label}
@@ -272,7 +272,7 @@ export const UsersPage = () => {
               ))}
             </div>
 
-            <div className="flex items-center gap-1 bg-gray-50 p-0.5 rounded-lg border border-gray-100 overflow-x-auto max-w-full self-start lg:self-auto">
+            <div className="flex items-center gap-1 bg-nx-surface-2 p-0.5 rounded-lg border border-nx-border overflow-x-auto max-w-full self-start lg:self-auto">
               <button
                 onClick={() => {
                   setStatusFilter('ALL');
@@ -280,8 +280,8 @@ export const UsersPage = () => {
                 }}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${
                   statusFilter === 'ALL'
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-gray-500 hover:text-gray-800'
+                    ? 'bg-nx-surface text-nx-ink shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 Todos ({users.length})
@@ -293,8 +293,8 @@ export const UsersPage = () => {
                 }}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${
                   statusFilter === 'ACTIVE'
-                    ? 'bg-white text-green-700 shadow-xs'
-                    : 'text-gray-500 hover:text-gray-800'
+                    ? 'bg-nx-surface text-green-700 dark:text-emerald-400 shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 Activos ({users.filter((u) => u.isActive).length})
@@ -306,8 +306,8 @@ export const UsersPage = () => {
                 }}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer font-medium whitespace-nowrap shrink-0 ${
                   statusFilter === 'INACTIVE'
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-gray-500 hover:text-gray-800'
+                    ? 'bg-nx-surface text-nx-ink shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 Inactivos ({users.filter((u) => !u.isActive).length})
@@ -317,31 +317,31 @@ export const UsersPage = () => {
         </div>
 
         {isLoading && (
-          <div className="bg-white rounded-xl border border-gray-100 p-6 shadow-xs space-y-4">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-6 shadow-xs space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center justify-between gap-4 animate-pulse">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-gray-100" />
+                  <div className="w-9 h-9 rounded-full bg-nx-surface-2" />
                   <div className="space-y-1.5">
-                    <div className="h-4 bg-gray-100 rounded w-32" />
-                    <div className="h-3 bg-gray-100 rounded w-48" />
+                    <div className="h-4 bg-nx-surface-2 rounded w-32" />
+                    <div className="h-3 bg-nx-surface-2 rounded w-48" />
                   </div>
                 </div>
-                <div className="h-7 bg-gray-100 rounded w-24" />
+                <div className="h-7 bg-nx-surface-2 rounded w-24" />
               </div>
             ))}
           </div>
         )}
 
         {!isLoading && !isError && filteredUsers.length === 0 && (
-          <div className="bg-white rounded-xl border border-gray-100 p-12 text-center shadow-xs space-y-3">
-            <div className="w-12 h-12 rounded-xl bg-gray-50 text-gray-500 mx-auto flex items-center justify-center border border-gray-100">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-12 text-center shadow-xs space-y-3">
+            <div className="w-12 h-12 rounded-xl bg-nx-surface-2 text-nx-ink-2 mx-auto flex items-center justify-center border border-nx-border">
               <Users size={24} />
             </div>
-            <h3 className="text-sm font-semibold text-gray-900">
+            <h3 className="text-sm font-semibold text-nx-ink">
               No se encontraron usuarios
             </h3>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto">
+            <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
               Intenta cambiar los términos de búsqueda o los filtros aplicados.
             </p>
             <button
@@ -352,7 +352,7 @@ export const UsersPage = () => {
                 setStatusFilter('ALL');
                 setCurrentPage(1);
               }}
-              className="text-xs text-brand-600 hover:text-brand-700 font-medium cursor-pointer"
+              className="text-xs text-nx-accent hover:text-nx-accent-ink font-medium cursor-pointer"
             >
               Limpiar todos los filtros
             </button>
@@ -360,9 +360,9 @@ export const UsersPage = () => {
         )}
 
         {!isLoading && !isError && filteredUsers.length > 0 && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-xs overflow-hidden">
+          <div className="bg-nx-surface rounded-xl border border-nx-border shadow-xs overflow-hidden">
             {/* Vista móvil y tablet: tarjetas */}
-            <div className="lg:hidden divide-y divide-gray-100">
+            <div className="lg:hidden divide-y divide-nx-border">
               {paginatedUsers.map((u) => {
                 const bizName = u.businessId ? businessMap.get(u.businessId) : null;
 
@@ -370,17 +370,17 @@ export const UsersPage = () => {
                   <div key={u.id} className="p-4 space-y-2.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-gray-100 border border-gray-200/80 flex items-center justify-center text-xs font-semibold text-gray-700 shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-nx-surface-2 border border-nx-border flex items-center justify-center text-xs font-semibold text-nx-ink-2 shrink-0">
                           {initials(u.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-gray-900 truncate text-sm">{u.name}</p>
-                          <p className="text-[11px] text-gray-500 font-mono break-all flex items-center gap-1 mt-0.5">
-                            <EnvelopeSimple size={11} className="text-gray-400 shrink-0" />
+                          <p className="font-semibold text-nx-ink truncate text-sm">{u.name}</p>
+                          <p className="text-xs text-nx-ink-2 font-mono break-all flex items-center gap-1 mt-0.5">
+                            <EnvelopeSimple size={11} className="text-nx-ink-3 shrink-0" />
                             <span>{u.email}</span>
                           </p>
                           {u.phone && (
-                            <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-0.5">
+                            <p className="text-xs text-nx-ink-3 flex items-center gap-1 mt-0.5">
                               <Phone size={10} className="shrink-0" />
                               <span>{u.phone}</span>
                             </p>
@@ -389,16 +389,16 @@ export const UsersPage = () => {
                       </div>
 
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
                           u.isActive
-                            ? 'bg-green-50 text-green-700 border border-green-200/60'
-                            : 'bg-gray-100 text-gray-500 border border-gray-200'
+                            ? 'bg-green-50 dark:bg-emerald-950/40 text-green-700 dark:text-emerald-400 border border-green-200/60 dark:border-emerald-800/60'
+                            : 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong'
                         }`}
                       >
                         <Circle
                           size={6}
                           weight="fill"
-                          className={u.isActive ? 'text-green-500' : 'text-gray-400'}
+                          className={u.isActive ? 'text-green-500' : 'text-nx-ink-3'}
                         />
                         {u.isActive ? 'Activo' : 'Inactivo'}
                       </span>
@@ -409,25 +409,25 @@ export const UsersPage = () => {
                       {u.businessId ? (
                         <Link
                           to={`/businesses/${u.businessId}`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-50 border border-gray-200/70 text-gray-800 hover:text-brand-600 font-medium max-w-full"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-nx-surface-2 border border-nx-border text-nx-ink hover:text-nx-accent-ink font-medium max-w-full"
                         >
-                          <Storefront size={12} className="text-gray-400 shrink-0" />
+                          <Storefront size={12} className="text-nx-ink-3 shrink-0" />
                           <span className="truncate">{bizName || 'Ver negocio'}</span>
                         </Link>
                       ) : (
-                        <span className="text-gray-400 italic text-[11px]">Plataforma global</span>
+                        <span className="text-nx-ink-3 italic text-xs">Plataforma global</span>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-100">
-                      <span className="text-[11px] text-gray-400">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-nx-border">
+                      <span className="text-xs text-nx-ink-3">
                         Registro: {formatDateTime(u.createdAt)}
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
                           onClick={() => setPasswordTargetUser(u)}
                           title="Cambiar contraseña"
-                          className="p-1.5 text-gray-500 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 border border-gray-200/60 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-nx-ink-2 hover:text-nx-ink bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border rounded-lg transition-colors cursor-pointer"
                         >
                           <Key size={15} />
                         </button>
@@ -437,8 +437,8 @@ export const UsersPage = () => {
                           title={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
                           className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                             u.isActive
-                              ? 'text-gray-500 bg-gray-50 border-gray-200/60 hover:text-amber-700 hover:bg-amber-50'
-                              : 'text-gray-500 bg-gray-50 border-gray-200/60 hover:text-green-700 hover:bg-green-50'
+                              ? 'text-nx-ink-2 bg-nx-surface-2 border-nx-border hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60'
+                              : 'text-nx-ink-2 bg-nx-surface-2 border-nx-border hover:text-green-700 dark:hover:text-emerald-300 hover:bg-green-50 dark:hover:bg-emerald-950/60'
                           }`}
                         >
                           {u.isActive ? <Lock size={15} /> : <LockOpen size={15} />}
@@ -454,7 +454,7 @@ export const UsersPage = () => {
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[820px]">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/50 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+                  <tr className="border-b border-nx-border bg-nx-surface-2/50 text-xs font-medium text-nx-ink-3 uppercase tracking-wider">
                     <th className="py-3 px-4">Usuario</th>
                     <th className="py-3 px-4">Correo Electrónico</th>
                     <th className="py-3 px-4">Rol</th>
@@ -464,53 +464,53 @@ export const UsersPage = () => {
                     <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 text-xs">
+                <tbody className="divide-y divide-nx-border text-xs">
                   {paginatedUsers.map((u) => {
                     const bizName = u.businessId ? businessMap.get(u.businessId) : null;
 
                     return (
-                      <tr key={u.id} className="hover:bg-gray-50/40 transition-colors">
+                      <tr key={u.id} className="hover:bg-nx-surface-2/40 transition-colors">
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gray-100 border border-gray-200/80 flex items-center justify-center text-xs font-semibold text-gray-700 shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-nx-surface-2 border border-nx-border flex items-center justify-center text-xs font-semibold text-nx-ink-2 shrink-0">
                               {initials(u.name)}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-medium text-gray-900 truncate">{u.name}</p>
+                              <p className="font-medium text-nx-ink truncate">{u.name}</p>
                               {u.phone ? (
-                                <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-0.5">
+                                <p className="text-xs text-nx-ink-3 flex items-center gap-1 mt-0.5">
                                   <Phone size={10} />
                                   <span>{u.phone}</span>
                                 </p>
                               ) : (
-                                <p className="text-[11px] text-gray-400">Sin teléfono</p>
+                                <p className="text-xs text-nx-ink-3">Sin teléfono</p>
                               )}
                             </div>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-gray-600 font-mono text-[11px]">
+                        <td className="py-3.5 px-4 text-nx-ink-2 font-mono text-xs">
                           <div className="flex items-center gap-1.5">
-                            <EnvelopeSimple size={12} className="text-gray-400 shrink-0" />
+                            <EnvelopeSimple size={12} className="text-nx-ink-3 shrink-0" />
                             <span className="truncate">{u.email}</span>
                           </div>
                         </td>
 
                         <td className="py-3.5 px-4">{renderRoleBadge(u.role)}</td>
 
-                        <td className="py-3.5 px-4 text-gray-600">
+                        <td className="py-3.5 px-4 text-nx-ink-2">
                           {u.businessId ? (
                             <Link
                               to={`/businesses/${u.businessId}`}
-                              className="text-gray-900 hover:text-brand-600 font-medium inline-flex items-center gap-1 hover:underline"
+                              className="text-nx-ink hover:text-nx-accent-ink font-medium inline-flex items-center gap-1 hover:underline"
                             >
-                              <Storefront size={13} className="text-gray-400 shrink-0" />
+                              <Storefront size={13} className="text-nx-ink-3 shrink-0" />
                               <span className="truncate max-w-[160px]">
                                 {bizName || 'Ver negocio'}
                               </span>
                             </Link>
                           ) : (
-                            <span className="text-gray-400 italic">Plataforma global</span>
+                            <span className="text-nx-ink-3 italic">Plataforma global</span>
                           )}
                         </td>
 
@@ -518,20 +518,20 @@ export const UsersPage = () => {
                           <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                               u.isActive
-                                ? 'bg-green-50 text-green-700 border border-green-200/60'
-                                : 'bg-gray-100 text-gray-500 border border-gray-200'
+                                ? 'bg-green-50 dark:bg-emerald-950/40 text-green-700 dark:text-emerald-400 border border-green-200/60 dark:border-emerald-800/60'
+                                : 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong'
                             }`}
                           >
                             <Circle
                               size={6}
                               weight="fill"
-                              className={u.isActive ? 'text-green-500' : 'text-gray-400'}
+                              className={u.isActive ? 'text-green-500' : 'text-nx-ink-3'}
                             />
                             {u.isActive ? 'Activo' : 'Inactivo'}
                           </span>
                         </td>
 
-                        <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-nx-ink-2 whitespace-nowrap">
                           {formatDateTime(u.createdAt)}
                         </td>
 
@@ -540,7 +540,7 @@ export const UsersPage = () => {
                             <button
                               onClick={() => setPasswordTargetUser(u)}
                               title="Cambiar contraseña"
-                              className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
                             >
                               <Key size={15} />
                             </button>
@@ -550,8 +550,8 @@ export const UsersPage = () => {
                               title={u.isActive ? 'Desactivar usuario' : 'Activar usuario'}
                               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                 u.isActive
-                                  ? 'text-gray-400 hover:text-amber-700 hover:bg-amber-50'
-                                  : 'text-gray-400 hover:text-green-700 hover:bg-green-50'
+                                  ? 'text-nx-ink-3 hover:text-amber-700 dark:hover:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/60'
+                                  : 'text-nx-ink-3 hover:text-green-700 dark:hover:text-emerald-300 hover:bg-green-50 dark:hover:bg-emerald-950/60'
                               }`}
                             >
                               {u.isActive ? <Lock size={15} /> : <LockOpen size={15} />}
@@ -565,25 +565,25 @@ export const UsersPage = () => {
               </table>
             </div>
 
-            <div className="px-4 py-3.5 border-t border-gray-100 bg-gray-50/50 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="px-4 py-3.5 border-t border-nx-border bg-nx-surface-2/50 text-xs text-nx-ink-2 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex flex-wrap items-center justify-between w-full sm:w-auto gap-3">
                 <span>
                   Mostrando{' '}
-                  <strong className="font-semibold text-gray-900">
+                  <strong className="font-semibold text-nx-ink">
                     {filteredUsers.length > 0 ? startIndex + 1 : 0}
                   </strong>{' '}
                   a{' '}
-                  <strong className="font-semibold text-gray-900">
+                  <strong className="font-semibold text-nx-ink">
                     {endIndex}
                   </strong>{' '}
                   de{' '}
-                  <strong className="font-semibold text-gray-900">
+                  <strong className="font-semibold text-nx-ink">
                     {filteredUsers.length}
                   </strong>{' '}
                   usuarios
                 </span>
 
-                <div className="flex items-center gap-1.5 text-gray-400">
+                <div className="flex items-center gap-1.5 text-nx-ink-3">
                   <span className="hidden sm:inline">Mostrar:</span>
                   <select
                     value={pageSize}
@@ -591,7 +591,7 @@ export const UsersPage = () => {
                       setPageSize(Number(e.target.value));
                       setCurrentPage(1);
                     }}
-                    className="bg-white border border-gray-200 text-gray-700 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-gray-900 cursor-pointer shadow-2xs"
+                    className="bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-nx-ink cursor-pointer shadow-2xs"
                   >
                     <option value={10}>10 / pág</option>
                     <option value={20}>20 / pág</option>
@@ -605,7 +605,7 @@ export const UsersPage = () => {
                   <button
                     onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                     disabled={validCurrentPage === 1}
-                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
+                    className="p-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 disabled:opacity-40 disabled:hover:bg-nx-surface disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
                     title="Página anterior"
                   >
                     <CaretLeft size={14} weight="bold" />
@@ -614,7 +614,7 @@ export const UsersPage = () => {
                   <div className="flex items-center gap-1 mx-1">
                     {getPageNumbers(validCurrentPage, totalPages).map((p, idx) =>
                       p === '...' ? (
-                        <span key={`ellipsis-${idx}`} className="px-1 text-gray-400 select-none">
+                        <span key={`ellipsis-${idx}`} className="px-1 text-nx-ink-3 select-none">
                           ...
                         </span>
                       ) : (
@@ -623,8 +623,8 @@ export const UsersPage = () => {
                           onClick={() => setCurrentPage(Number(p))}
                           className={`min-w-[28px] h-7 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                             validCurrentPage === p
-                              ? 'bg-gray-900 text-white shadow-2xs font-semibold'
-                              : 'bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 shadow-2xs'
+                              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs font-semibold'
+                              : 'bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong shadow-2xs'
                           }`}
                         >
                           {p}
@@ -636,7 +636,7 @@ export const UsersPage = () => {
                   <button
                     onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                     disabled={validCurrentPage === totalPages}
-                    className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 disabled:opacity-40 disabled:hover:bg-white disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
+                    className="p-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 disabled:opacity-40 disabled:hover:bg-nx-surface disabled:cursor-not-allowed transition-colors shadow-2xs cursor-pointer"
                     title="Página siguiente"
                   >
                     <CaretRight size={14} weight="bold" />

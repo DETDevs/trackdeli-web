@@ -40,18 +40,18 @@ export const Modal: React.FC<ModalProps> = ({
       />
 
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-t-2xl sm:rounded-2xl border border-gray-100 shadow-2xl overflow-hidden z-10 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col`}
+        className={`relative w-full ${maxWidth} bg-nx-surface text-nx-ink rounded-t-2xl sm:rounded-2xl border border-nx-border shadow-2xl overflow-hidden z-10 max-h-[92dvh] sm:max-h-[90dvh] flex flex-col`}
       >
-        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 sm:py-4 border-b border-nx-border bg-nx-surface-2/60 shrink-0">
           <div className="min-w-0 pr-2">
-            <h3 className="text-sm sm:text-base font-semibold text-gray-900 leading-tight">{title}</h3>
+            <h3 className="text-sm sm:text-base font-semibold text-nx-ink leading-tight">{title}</h3>
             {subtitle && (
-              <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-nx-ink-2 mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer shrink-0"
             aria-label="Cerrar modal"
           >
             <X size={18} />
@@ -61,7 +61,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="px-5 sm:px-6 py-3 sm:py-3.5 bg-gray-50/90 border-t border-gray-100 shrink-0">
+          <div className="px-5 sm:px-6 py-3 sm:py-3.5 bg-nx-surface-2/80 border-t border-nx-border shrink-0">
             {footer}
           </div>
         )}

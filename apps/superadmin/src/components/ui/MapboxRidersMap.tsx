@@ -3,8 +3,14 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { createRiderMarker } from 'map';
 import { ActiveRiderItem } from '../../hooks/useRiders';
+import { useAppTheme } from '../../lib/theme';
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
+
+const getMapStyle = (resolvedTheme: 'light' | 'dark') =>
+  resolvedTheme === 'dark'
+    ? 'mapbox://styles/mapbox/dark-v11'
+    : 'mapbox://styles/mapbox/light-v11';
 
 interface MapboxRidersMapProps {
   riders: ActiveRiderItem[];
@@ -19,16 +25,21 @@ export const MapboxRidersMap = ({
   centerLng = -86.2504,
   height = 'h-80',
 }: MapboxRidersMapProps) => {
+  const { resolvedTheme } = useAppTheme();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const currentStyleRef = useRef<string>(getMapStyle(resolvedTheme));
 
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    const initialStyle = getMapStyle(resolvedTheme);
+    currentStyleRef.current = initialStyle;
+
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
+      style: initialStyle,
       center: [centerLng, centerLat],
       zoom: 12,
     });
@@ -42,6 +53,13 @@ export const MapboxRidersMap = ({
       map.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const nextStyle = getMapStyle(resolvedTheme);
+    if (!map.current || currentStyleRef.current === nextStyle) return;
+    currentStyleRef.current = nextStyle;
+    map.current.setStyle(nextStyle);
+  }, [resolvedTheme]);
 
   useEffect(() => {
     if (!map.current) return;
@@ -63,11 +81,11 @@ export const MapboxRidersMap = ({
       const el = createRiderMarker({ vehicleType: rider.vehicleType, isLive: true });
 
       const popupContent = `
-        <div style="font-family: Inter, sans-serif; padding: 4px;">
-          <p style="font-weight: 600; font-size: 13px; margin: 0 0 2px 0; color: #0F0F0F;">
+        <div style="font-family: Inter, sans-serif; padding: 2px;">
+          <p style="font-weight: 600; font-size: 13px; margin: 0 0 2px 0; color: rgb(var(--nx-ink));">
             ${rider.name}
           </p>
-          <p style="font-size: 11px; margin: 0; color: #5C5C5C;">
+          <p style="font-size: 12px; margin: 0; color: rgb(var(--nx-ink-2));">
             ${
               rider.currentOrder
                 ? `En entrega: ${rider.currentOrder.businessName} (${rider.currentOrder.status})`
@@ -103,7 +121,10 @@ export const MapboxRidersMap = ({
   }, [riders]);
 
   return (
-    <div className={`w-full ${height} rounded-xl overflow-hidden relative border border-gray-100`}>
+    <div
+      data-map-style={resolvedTheme === 'dark' ? 'dark-v11' : 'light-v11'}
+      className={`w-full ${height} rounded-xl overflow-hidden relative border border-nx-border bg-nx-surface-2`}
+    >
       <div ref={mapContainer} className="w-full h-full" />
     </div>
   );

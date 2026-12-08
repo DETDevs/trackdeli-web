@@ -104,7 +104,7 @@ export const OrganizationsPage = () => {
   const isSaving = createOrgMutation.isPending || setBusinessOrgMutation.isPending;
 
   return (
-    <div className="min-h-screen bg-[#fafafa] pb-12">
+    <div className="min-h-screen bg-nx-bg pb-12">
       <TopBar
         title="Grupos"
         subtitle="Administrá cadenas y negocios con múltiples sucursales del mismo rubro"
@@ -113,7 +113,7 @@ export const OrganizationsPage = () => {
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-semibold transition-colors cursor-pointer"
             >
               <Plus size={14} />
               <span>Crear grupo vacío</span>
@@ -121,7 +121,7 @@ export const OrganizationsPage = () => {
             <button
               type="button"
               onClick={() => navigate('/businesses')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer"
             >
               <span>Ir a Negocios</span>
               <ArrowRight size={14} />
@@ -131,9 +131,9 @@ export const OrganizationsPage = () => {
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
-        <div className="p-3.5 rounded-xl bg-white border border-gray-200/80 text-xs text-gray-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="p-3.5 rounded-xl bg-nx-surface border border-nx-border text-xs text-nx-ink-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>
-            Los grupos normalmente se crean desde <strong className="text-gray-900">Crear nuevo negocio</strong> (eligiendo «Varias, esta es la primera») o con <strong className="text-gray-900">Agregar sucursal</strong> en el detalle de un negocio existente.
+            Los grupos normalmente se crean desde <strong className="text-nx-ink">Crear nuevo negocio</strong> (eligiendo «Varias, esta es la primera») o con <strong className="text-nx-ink">Agregar sucursal</strong> en el detalle de un negocio existente.
           </span>
         </div>
 
@@ -142,17 +142,17 @@ export const OrganizationsPage = () => {
           <div className="relative w-full sm:max-w-sm">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre, rubro o dueño..."
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink"
             />
           </div>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-nx-ink-2">
             {filteredOrgs.length}{' '}
             {filteredOrgs.length === 1 ? 'grupo registrado' : 'grupos registrados'}
           </p>
@@ -160,21 +160,21 @@ export const OrganizationsPage = () => {
 
         {/* Estado de carga o vacío */}
         {isLoading ? (
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-10 text-center text-xs text-gray-400">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-10 text-center text-xs text-nx-ink-3">
             Cargando grupos...
           </div>
         ) : filteredOrgs.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-10 text-center space-y-3">
-            <div className="w-11 h-11 rounded-2xl bg-gray-100 text-gray-500 flex items-center justify-center mx-auto">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-10 text-center space-y-3">
+            <div className="w-11 h-11 rounded-2xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
               <Buildings size={22} />
             </div>
             <div>
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-nx-ink">
                 {search.trim()
                   ? 'No hay grupos que coincidan con tu búsqueda'
                   : 'Todavía no hay grupos creados'}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-nx-ink-2 mt-1">
                 {search.trim()
                   ? 'Probá con otro nombre o rubro.'
                   : 'Los grupos se crean desde «Crear nuevo negocio» (al elegir «Varias, esta es la primera») o con «Agregar sucursal» desde un negocio existente.'}
@@ -185,7 +185,7 @@ export const OrganizationsPage = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/businesses')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <span>Ir a Negocios</span>
                   <ArrowRight size={14} />
@@ -193,7 +193,7 @@ export const OrganizationsPage = () => {
                 <button
                   type="button"
                   onClick={openCreateModal}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <Plus size={14} />
                   <span>Crear grupo vacío</span>
@@ -204,9 +204,9 @@ export const OrganizationsPage = () => {
         ) : (
           <>
             {/* Vista tabla desktop */}
-            <div className="hidden md:block bg-white rounded-2xl border border-gray-200/80 overflow-hidden">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50/80 border-b border-gray-200/80 text-xs font-semibold text-gray-500">
+            <div className="hidden md:block bg-nx-surface rounded-2xl border border-nx-border overflow-hidden">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
                   <tr>
                     <th className="px-5 py-3.5">Nombre del grupo</th>
                     <th className="px-5 py-3.5">Rubro</th>
@@ -215,7 +215,7 @@ export const OrganizationsPage = () => {
                     <th className="px-5 py-3.5 text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {filteredOrgs.map((org) => {
                     const owners = org.owners || [];
                     const branchCount = org.businessCount ?? 0;
@@ -228,32 +228,32 @@ export const OrganizationsPage = () => {
                       <tr
                         key={org.id}
                         onClick={() => navigate(`/organizations/${org.id}`)}
-                        className="hover:bg-gray-50/80 transition-colors cursor-pointer"
+                        className="hover:bg-nx-surface-2/80 transition-colors cursor-pointer"
                       >
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center shrink-0">
                               <Buildings size={18} />
                             </div>
-                            <span className="text-sm font-semibold text-gray-900">
+                            <span className="text-sm font-semibold text-nx-ink">
                               {org.name}
                             </span>
                           </div>
                         </td>
                         <td className="px-5 py-3.5">
                           {org.industry?.name ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-gray-200/70">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink border border-nx-border">
                               {org.industry.name}
                             </span>
                           ) : (
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-nx-ink-3">
                               Sin sucursales todavía
                             </span>
                           )}
                         </td>
                         <td className="px-5 py-3.5">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-800">
-                            <Storefront size={14} className="text-gray-400" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-nx-ink">
+                            <Storefront size={14} className="text-nx-ink-3" />
                             <span>
                               {branchCount}{' '}
                               {branchCount === 1 ? 'sucursal' : 'sucursales'}
@@ -262,7 +262,7 @@ export const OrganizationsPage = () => {
                         </td>
                         <td className="px-5 py-3.5">
                           {owners.length === 0 ? (
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-nx-ink-3">
                               Sin dueños asignados
                             </span>
                           ) : (
@@ -272,10 +272,10 @@ export const OrganizationsPage = () => {
                                 className="text-amber-500 shrink-0"
                                 weight="fill"
                               />
-                              <span className="text-xs font-medium text-gray-800">
+                              <span className="text-xs font-medium text-nx-ink">
                                 {owners.length}
                               </span>
-                              <span className="text-xs text-gray-500 truncate max-w-[200px]">
+                              <span className="text-xs text-nx-ink-2 truncate max-w-[200px]">
                                 · {ownerNamesPreview}
                                 {owners.length > 2
                                   ? ` +${owners.length - 2}`
@@ -291,7 +291,7 @@ export const OrganizationsPage = () => {
                               e.stopPropagation();
                               navigate(`/organizations/${org.id}`);
                             }}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer"
                           >
                             <span>Ver detalle</span>
                             <ArrowRight size={13} />
@@ -315,27 +315,27 @@ export const OrganizationsPage = () => {
                     key={org.id}
                     type="button"
                     onClick={() => navigate(`/organizations/${org.id}`)}
-                    className="w-full text-left bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 hover:border-gray-300 transition-colors cursor-pointer"
+                    className="w-full text-left bg-nx-surface rounded-2xl border border-nx-border p-4 space-y-3 hover:border-nx-border-strong transition-colors cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-xl bg-gray-100 text-gray-700 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center shrink-0">
                           <Buildings size={18} />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-gray-900 truncate">
+                          <p className="text-sm font-semibold text-nx-ink truncate">
                             {org.name}
                           </p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-nx-ink-2">
                             {org.industry?.name || 'Rubro sin definir'}
                           </p>
                         </div>
                       </div>
-                      <ArrowRight size={16} className="text-gray-400 shrink-0 mt-1" />
+                      <ArrowRight size={16} className="text-nx-ink-3 shrink-0 mt-1" />
                     </div>
-                    <div className="flex items-center gap-4 pt-2 border-t border-gray-100 text-xs text-gray-600">
+                    <div className="flex items-center gap-4 pt-2 border-t border-nx-border text-xs text-nx-ink-2">
                       <span className="inline-flex items-center gap-1">
-                        <Storefront size={14} className="text-gray-400" />
+                        <Storefront size={14} className="text-nx-ink-3" />
                         {branchCount} {branchCount === 1 ? 'sucursal' : 'sucursales'}
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -361,13 +361,13 @@ export const OrganizationsPage = () => {
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4 text-xs">
           {createError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-400 text-xs">
               {createError}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Nombre del grupo *
             </label>
             <input
@@ -380,12 +380,12 @@ export const OrganizationsPage = () => {
                 if (createError) setCreateError(null);
               }}
               placeholder="Ej. Ferretería El Sol"
-              className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Rubro del grupo
             </label>
             <select
@@ -394,7 +394,7 @@ export const OrganizationsPage = () => {
                 setSelectedIndustryId(e.target.value);
                 setFirstBranchId('');
               }}
-              className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+              className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
             >
               <option value="">Definir al vincular la primera sucursal</option>
               {activeIndustries.map((ind) => (
@@ -403,25 +403,25 @@ export const OrganizationsPage = () => {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-nx-ink-2 mt-1">
               El rubro del grupo queda fijado por la primera sucursal vinculada. Solo se podrán sumar negocios de ese mismo rubro.
             </p>
           </div>
 
           {selectedIndustryId && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                 Primera sucursal (opcional)
               </label>
               {availableFirstBranches.length === 0 ? (
-                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                   No hay negocios disponibles sin grupo en ese rubro. Podés crear el grupo y sumar sucursales después.
                 </div>
               ) : (
                 <select
                   value={firstBranchId}
                   onChange={(e) => setFirstBranchId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-gray-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 cursor-pointer"
+                  className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink cursor-pointer"
                 >
                   <option value="">Vincular sucursales después...</option>
                   {availableFirstBranches.map((b) => (
@@ -434,19 +434,19 @@ export const OrganizationsPage = () => {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsCreateOpen(false)}
               disabled={isSaving}
-              className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSaving || !newName.trim()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold disabled:opacity-50 cursor-pointer"
             >
               {isSaving && <CircleNotch size={14} className="animate-spin" />}
               <span>Crear grupo</span>

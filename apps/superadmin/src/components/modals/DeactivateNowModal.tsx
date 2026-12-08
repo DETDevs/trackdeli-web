@@ -67,14 +67,14 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-2">
-          <div className="flex items-center gap-2 font-semibold text-red-800">
-            <WarningOctagon size={18} weight="fill" className="text-red-600 shrink-0" />
+        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-900 dark:text-red-200 space-y-2">
+          <div className="flex items-center gap-2 font-semibold text-red-800 dark:text-red-200">
+            <WarningOctagon size={18} weight="fill" className="text-red-600 dark:text-red-400 shrink-0" />
             <span>
               {isTrial ? 'Fin inmediato de la prueba gratis' : 'Interrupción inmediata de servicio'}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-red-900/90">
+          <p className="text-xs leading-relaxed text-red-900/90 dark:text-red-200">
             {isTrial ? (
               <>
                 Al confirmar, la prueba gratis de <strong>{label}</strong> termina hoy y el módulo
@@ -90,9 +90,9 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-gray-800 mb-1">
+          <label className="block text-xs font-semibold text-nx-ink mb-1">
             {isTrial ? 'Motivo (obligatorio)' : 'Motivo obligatorio del corte inmediato'}{' '}
-            <span className="text-red-500">*</span>
+            <span className="text-red-500 dark:text-red-400">*</span>
           </label>
           <textarea
             value={reason}
@@ -104,18 +104,18 @@ export const DeactivateNowModal: React.FC<DeactivateNowModalProps> = ({
                 ? 'Ej. El cliente decidió no continuar con la prueba'
                 : 'Escribí el motivo para auditoría...'
             }
-            className="w-full p-2.5 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
+            className="w-full p-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
           />
-          <span className="text-xs text-gray-500 mt-1 block">
+          <span className="text-xs text-nx-ink-2 mt-1 block">
             Este motivo quedará guardado en la auditoría del negocio.
           </span>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>

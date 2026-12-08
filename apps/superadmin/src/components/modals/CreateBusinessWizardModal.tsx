@@ -1160,7 +1160,7 @@ export const CreateBusinessWizardModal: React.FC<
               type="button"
               onClick={handleBack}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>Atrás</span>
@@ -1170,7 +1170,7 @@ export const CreateBusinessWizardModal: React.FC<
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -1214,7 +1214,7 @@ export const CreateBusinessWizardModal: React.FC<
     >
       <div className="space-y-6">
         {/* Stepper limpio en una sola línea */}
-        <div className="pb-3 border-b border-gray-100">
+        <div className="pb-3 border-b border-nx-border">
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             {stepsList.map((s, idx) => {
               const isCurrent = currentStep === s.num;
@@ -1227,8 +1227,8 @@ export const CreateBusinessWizardModal: React.FC<
                         isCurrent
                           ? "bg-purple-700 text-white"
                           : isPassed
-                            ? "bg-purple-100 text-purple-800"
-                            : "bg-gray-100 text-gray-500"
+                            ? "bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200"
+                            : "bg-nx-surface-2 text-nx-ink-2"
                       }`}
                     >
                       {isPassed ? <Check size={11} weight="bold" /> : s.num}
@@ -1236,17 +1236,17 @@ export const CreateBusinessWizardModal: React.FC<
                     <span
                       className={`text-xs ${
                         isCurrent
-                          ? "font-bold text-gray-900"
+                          ? "font-bold text-nx-ink"
                           : isPassed
-                            ? "text-gray-700"
-                            : "text-gray-400"
+                            ? "text-nx-ink-2"
+                            : "text-nx-ink-3"
                       }`}
                     >
                       {s.title}
                     </span>
                   </div>
                   {idx < stepsList.length - 1 && (
-                    <span className="text-gray-300 shrink-0">·</span>
+                    <span className="text-nx-ink-3 shrink-0">·</span>
                   )}
                 </React.Fragment>
               );
@@ -1262,7 +1262,7 @@ export const CreateBusinessWizardModal: React.FC<
           {currentStep === 1 && (
             <div className="space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Nombre del negocio *
                 </label>
                 <input
@@ -1274,27 +1274,27 @@ export const CreateBusinessWizardModal: React.FC<
                       setErrors((prev) => ({ ...prev, name: "" }));
                   }}
                   placeholder="Ej. Farmacia San Rafael, Taller Central, Café París"
-                  className={`w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
+                  className={`w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 ${
                     errors.name
                       ? "border-rose-400 ring-1 ring-rose-400"
-                      : "border-gray-300"
+                      : "border-nx-border-strong"
                   }`}
                   autoFocus
                 />
                 {errors.name ? (
-                  <p className="text-xs text-rose-600 mt-1">{errors.name}</p>
+                  <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors.name}</p>
                 ) : (
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-nx-ink-2 mt-1">
                     Nombre comercial con el que se identifica el local.
                   </p>
                 )}
               </div>
 
               {/* Pregunta de sucursales (345b) */}
-              <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 space-y-3">
+              <div className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/60 space-y-3">
                 <div className="flex items-center gap-1.5">
-                  <Buildings size={15} className="text-gray-700" />
-                  <span className="text-xs font-semibold text-gray-900">
+                  <Buildings size={15} className="text-nx-ink-2" />
+                  <span className="text-xs font-semibold text-nx-ink">
                     ¿Cuántas sucursales tiene este negocio?
                   </span>
                 </div>
@@ -1303,8 +1303,8 @@ export const CreateBusinessWizardModal: React.FC<
                   <label
                     className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                       branchMode === "SINGLE"
-                        ? "border-purple-600 bg-purple-50/50"
-                        : "border-gray-200 bg-white hover:bg-gray-50"
+                        ? "border-purple-600 bg-purple-50/50 dark:bg-purple-950/40"
+                        : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                     }`}
                   >
                     <input
@@ -1324,13 +1324,13 @@ export const CreateBusinessWizardModal: React.FC<
                           organizationId: "",
                         }));
                       }}
-                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                     />
                     <div className="min-w-0">
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Una sola
                       </span>
-                      <span className="text-xs text-gray-500 block mt-0.5">
+                      <span className="text-xs text-nx-ink-2 block mt-0.5">
                         Negocio independiente, sin grupo.
                       </span>
                     </div>
@@ -1339,8 +1339,8 @@ export const CreateBusinessWizardModal: React.FC<
                   <label
                     className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                       branchMode === "NEW_GROUP"
-                        ? "border-purple-600 bg-purple-50/50"
-                        : "border-gray-200 bg-white hover:bg-gray-50"
+                        ? "border-purple-600 bg-purple-50/50 dark:bg-purple-950/40"
+                        : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                     }`}
                   >
                     <input
@@ -1358,13 +1358,13 @@ export const CreateBusinessWizardModal: React.FC<
                           organizationId: "",
                         }));
                       }}
-                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                     />
                     <div className="min-w-0">
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Varias, esta es la primera
                       </span>
-                      <span className="text-xs text-gray-500 block mt-0.5">
+                      <span className="text-xs text-nx-ink-2 block mt-0.5">
                         Crea el grupo y hace dueño al encargado.
                       </span>
                     </div>
@@ -1373,8 +1373,8 @@ export const CreateBusinessWizardModal: React.FC<
                   <label
                     className={`flex items-start gap-2 p-2.5 rounded-lg border cursor-pointer transition-colors ${
                       branchMode === "EXISTING_GROUP"
-                        ? "border-purple-600 bg-purple-50/50"
-                        : "border-gray-200 bg-white hover:bg-gray-50"
+                        ? "border-purple-600 bg-purple-50/50 dark:bg-purple-950/40"
+                        : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                     }`}
                   >
                     <input
@@ -1390,13 +1390,13 @@ export const CreateBusinessWizardModal: React.FC<
                           organizationId: "",
                         }));
                       }}
-                      className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                      className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                     />
                     <div className="min-w-0">
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Es una sucursal de un negocio existente
                       </span>
-                      <span className="text-xs text-gray-500 block mt-0.5">
+                      <span className="text-xs text-nx-ink-2 block mt-0.5">
                         Se vincula a un grupo o negocio del mismo rubro.
                       </span>
                     </div>
@@ -1405,11 +1405,11 @@ export const CreateBusinessWizardModal: React.FC<
 
                 {/* Detalle cuando es primera sucursal de un grupo nuevo */}
                 {branchMode === "NEW_GROUP" && (
-                  <div className="p-3 rounded-lg bg-white border border-purple-200 space-y-2">
+                  <div className="p-3 rounded-lg bg-nx-surface border border-purple-200 dark:border-purple-800/60 space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <p className="text-xs text-gray-800">
+                      <p className="text-xs text-nx-ink">
                         Se creará el grupo{" "}
-                        <strong className="text-gray-900">
+                        <strong className="text-nx-ink">
                           «{groupName.trim() || name.trim() || "Nombre del negocio"}»
                         </strong>
                         .
@@ -1419,7 +1419,7 @@ export const CreateBusinessWizardModal: React.FC<
                         onClick={() =>
                           setShowCustomGroupName((prev) => !prev)
                         }
-                        className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 cursor-pointer"
+                        className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline underline-offset-2 cursor-pointer"
                       >
                         {showCustomGroupName
                           ? "Usar el nombre del negocio"
@@ -1428,7 +1428,7 @@ export const CreateBusinessWizardModal: React.FC<
                     </div>
                     {showCustomGroupName && (
                       <div>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                        <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                           Nombre del grupo (opcional)
                         </label>
                         <input
@@ -1440,7 +1440,7 @@ export const CreateBusinessWizardModal: React.FC<
                               ? `Ej. Grupo ${name.trim()}`
                               : "Ej. Grupo Farmacias San Rafael"
                           }
-                          className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                         />
                       </div>
                     )}
@@ -1453,11 +1453,11 @@ export const CreateBusinessWizardModal: React.FC<
                     {!selectedOrganization && !selectedStandaloneBusiness ? (
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <label className="block text-xs font-semibold text-gray-700">
+                          <label className="block text-xs font-semibold text-nx-ink-2">
                             Buscá el negocio o grupo *
                           </label>
                           {selectedIndustry && (
-                            <span className="text-xs text-purple-700 font-medium">
+                            <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">
                               Solo rubro {selectedIndustry.name}
                             </span>
                           )}
@@ -1465,7 +1465,7 @@ export const CreateBusinessWizardModal: React.FC<
                         <div className="relative">
                           <MagnifyingGlass
                             size={16}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                           />
                           <input
                             type="text"
@@ -1476,24 +1476,24 @@ export const CreateBusinessWizardModal: React.FC<
                             }}
                             onFocus={() => setIsParentDropdownOpen(true)}
                             placeholder="Escribí el nombre de un negocio o grupo del mismo rubro..."
-                            className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
+                            className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 ${
                               errors.organizationId
                                 ? "border-rose-400 ring-1 ring-rose-400"
-                                : "border-gray-300"
+                                : "border-nx-border-strong"
                             }`}
                           />
                         </div>
 
                         {errors.organizationId && (
-                          <p className="text-xs text-rose-600 mt-1">
+                          <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                             {errors.organizationId}
                           </p>
                         )}
 
                         {(isParentDropdownOpen || parentSearch.trim().length > 0) && (
-                          <div className="mt-1.5 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-sm divide-y divide-gray-100">
+                          <div className="mt-1.5 max-h-56 overflow-y-auto bg-nx-surface border border-nx-border-strong rounded-lg shadow-sm divide-y divide-nx-border">
                             {filteredParentTargets.length === 0 ? (
-                              <div className="p-3 text-xs text-gray-500 text-center">
+                              <div className="p-3 text-xs text-nx-ink-2 text-center">
                                 {selectedIndustry
                                   ? `No hay grupos ni negocios del rubro ${selectedIndustry.name} con esa búsqueda.`
                                   : "No se encontraron negocios ni grupos con esa búsqueda."}
@@ -1520,18 +1520,18 @@ export const CreateBusinessWizardModal: React.FC<
                                       industryId: "",
                                     }));
                                   }}
-                                  className="w-full text-left p-2.5 hover:bg-gray-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                  className="w-full text-left p-2.5 hover:bg-nx-surface-2 transition-colors flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="text-xs font-semibold text-gray-900">
+                                      <span className="text-xs font-semibold text-nx-ink">
                                         {item.name}
                                       </span>
                                       <span
                                         className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${
                                           item.kind === "ORG"
-                                            ? "bg-purple-50 text-purple-700"
-                                            : "bg-gray-100 text-gray-700"
+                                            ? "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300"
+                                            : "bg-nx-surface-2 text-nx-ink-2"
                                         }`}
                                       >
                                         {item.kind === "ORG"
@@ -1539,11 +1539,11 @@ export const CreateBusinessWizardModal: React.FC<
                                           : "Negocio único"}
                                       </span>
                                     </div>
-                                    <span className="text-xs text-gray-500 block mt-0.5">
+                                    <span className="text-xs text-nx-ink-2 block mt-0.5">
                                       {item.industryName || "Sin rubro definido"}
                                     </span>
                                   </div>
-                                  <span className="text-xs text-purple-700 font-semibold shrink-0">
+                                  <span className="text-xs text-purple-700 dark:text-purple-300 font-semibold shrink-0">
                                     Elegir
                                   </span>
                                 </button>
@@ -1553,15 +1553,15 @@ export const CreateBusinessWizardModal: React.FC<
                         )}
                       </div>
                     ) : (
-                      <div className="p-3 rounded-lg bg-white border border-purple-200 space-y-2.5">
+                      <div className="p-3 rounded-lg bg-nx-surface border border-purple-200 dark:border-purple-800/60 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="text-xs font-bold text-gray-900 block">
+                            <span className="text-xs font-bold text-nx-ink block">
                               {selectedOrganization
                                 ? selectedOrganization.name
                                 : selectedStandaloneBusiness?.name}
                             </span>
-                            <span className="text-xs text-gray-500 block mt-0.5">
+                            <span className="text-xs text-nx-ink-2 block mt-0.5">
                               {selectedOrganization
                                 ? `Grupo existente · ${selectedOrganization.businessCount ?? selectedOrgDetail?.businesses?.length ?? 0} sucursales · Membresía y cobros independientes.`
                                 : "Negocio independiente que pasará a ser grupo."}
@@ -1576,18 +1576,18 @@ export const CreateBusinessWizardModal: React.FC<
                               setOwnerUserId("");
                               setIsParentDropdownOpen(true);
                             }}
-                            className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 shrink-0 cursor-pointer"
+                            className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline underline-offset-2 shrink-0 cursor-pointer"
                           >
                             Cambiar
                           </button>
                         </div>
 
                         {selectedStandaloneBusiness && (
-                          <div className="pt-2.5 border-t border-gray-100 space-y-2.5">
+                          <div className="pt-2.5 border-t border-nx-border space-y-2.5">
                             <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <p className="text-xs text-gray-800">
+                              <p className="text-xs text-nx-ink">
                                 Se creará el grupo{" "}
-                                <strong className="text-gray-900">
+                                <strong className="text-nx-ink">
                                   «{groupName.trim() || selectedStandaloneBusiness.name}»
                                 </strong>
                                 .
@@ -1597,7 +1597,7 @@ export const CreateBusinessWizardModal: React.FC<
                                 onClick={() =>
                                   setShowCustomGroupName((prev) => !prev)
                                 }
-                                className="text-xs font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2 cursor-pointer"
+                                className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline underline-offset-2 cursor-pointer"
                               >
                                 {showCustomGroupName
                                   ? "Usar nombre del negocio"
@@ -1611,19 +1611,19 @@ export const CreateBusinessWizardModal: React.FC<
                                 value={groupName}
                                 onChange={(e) => setGroupName(e.target.value)}
                                 placeholder={`Ej. Grupo ${selectedStandaloneBusiness.name}`}
-                                className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                                className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                               />
                             )}
 
                             <div>
-                              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                                 Dueño del grupo
                               </label>
                               {eligibleSingleBusinessOwners.length > 0 ? (
                                 <select
                                   value={ownerUserId}
                                   onChange={(e) => setOwnerUserId(e.target.value)}
-                                  className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer"
+                                  className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer"
                                 >
                                   {eligibleSingleBusinessOwners.map((u) => (
                                     <option key={u.id} value={u.id}>
@@ -1632,7 +1632,7 @@ export const CreateBusinessWizardModal: React.FC<
                                   ))}
                                 </select>
                               ) : (
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-nx-ink-2">
                                   Se asignará automáticamente al encargado principal de{" "}
                                   {selectedStandaloneBusiness.name}.
                                 </p>
@@ -1648,7 +1648,7 @@ export const CreateBusinessWizardModal: React.FC<
 
               {/* Selector de rubro / tipo */}
               <div className="relative">
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Tipo o rubro de negocio *
                 </label>
 
@@ -1657,7 +1657,7 @@ export const CreateBusinessWizardModal: React.FC<
                     <div className="relative">
                       <MagnifyingGlass
                         size={16}
-                        className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                       />
                       <input
                         type="text"
@@ -1668,23 +1668,23 @@ export const CreateBusinessWizardModal: React.FC<
                         }}
                         onFocus={() => setIsIndustryDropdownOpen(true)}
                         placeholder="Buscá un rubro: Farmacia, Taller, Restaurante, Ferretería..."
-                        className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 ${
+                        className={`w-full h-10 pl-9 pr-3 rounded-lg border text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 ${
                           errors.industryId
                             ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
+                            : "border-nx-border-strong"
                         }`}
                       />
                     </div>
                     {errors.industryId && (
-                      <p className="text-xs text-rose-600 mt-1">
+                      <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                         {errors.industryId}
                       </p>
                     )}
 
                     {isIndustryDropdownOpen && (
-                      <div className="mt-1.5 max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-lg shadow-sm divide-y divide-gray-100">
+                      <div className="mt-1.5 max-h-56 overflow-y-auto bg-nx-surface border border-nx-border-strong rounded-lg shadow-sm divide-y divide-nx-border">
                         {filteredIndustries.length === 0 ? (
-                          <div className="p-3 text-xs text-gray-500 text-center">
+                          <div className="p-3 text-xs text-nx-ink-2 text-center">
                             No se encontraron rubros con esa búsqueda.
                           </div>
                         ) : (
@@ -1703,19 +1703,19 @@ export const CreateBusinessWizardModal: React.FC<
                                   }));
                                 }
                               }}
-                              className="w-full text-left p-2.5 hover:bg-gray-50 transition-colors flex items-center justify-between cursor-pointer"
+                              className="w-full text-left p-2.5 hover:bg-nx-surface-2 transition-colors flex items-center justify-between cursor-pointer"
                             >
                               <div>
-                                <span className="text-xs font-semibold text-gray-900 block">
+                                <span className="text-xs font-semibold text-nx-ink block">
                                   {ind.name}
                                 </span>
-                                <span className="text-xs text-gray-500 block">
+                                <span className="text-xs text-nx-ink-2 block">
                                   {ind.posVertical === "RESTAURANTE"
                                     ? "Restaurante / mesas"
                                     : "Retail / mostrador"}
                                 </span>
                               </div>
-                              <span className="text-xs text-purple-700 font-medium">
+                              <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">
                                 Elegir
                               </span>
                             </button>
@@ -1729,30 +1729,30 @@ export const CreateBusinessWizardModal: React.FC<
                     <div
                       className={`flex items-center justify-between p-3 rounded-lg border ${
                         errors.industryId
-                          ? "border-rose-400 ring-1 ring-rose-400 bg-rose-50/30"
+                          ? "border-rose-400 ring-1 ring-rose-400 bg-rose-50/30 dark:bg-rose-950/40"
                           : isIndustryLockedByOrg
-                            ? "border-gray-200 bg-gray-50"
-                            : "border-gray-200 bg-white"
+                            ? "border-nx-border-strong bg-nx-surface-2"
+                            : "border-nx-border-strong bg-nx-surface"
                       }`}
                     >
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-bold text-gray-900">
+                          <span className="text-xs font-bold text-nx-ink">
                             {selectedIndustry.name}
                           </span>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-nx-ink-2">
                             ·{" "}
                             {selectedIndustry.posVertical === "RESTAURANTE"
                               ? "Mesas y comandas"
                               : "Punto de venta mostrador (Retail)"}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-1">
+                        <p className="text-xs text-nx-ink-2 mt-0.5 flex items-center gap-1">
                           {isIndustryLockedByOrg ? (
                             <>
                               <LockSimple
                                 size={12}
-                                className="text-gray-500 shrink-0"
+                                className="text-nx-ink-2 shrink-0"
                               />
                               <span>
                                 {selectedOrganization
@@ -1778,14 +1778,14 @@ export const CreateBusinessWizardModal: React.FC<
                               }));
                             }
                           }}
-                          className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2"
+                          className="text-xs text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 font-semibold cursor-pointer underline underline-offset-2"
                         >
                           Cambiar
                         </button>
                       )}
                     </div>
                     {errors.industryId && (
-                      <p className="text-xs text-rose-600 mt-1">
+                      <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                         {errors.industryId}
                       </p>
                     )}
@@ -1794,11 +1794,11 @@ export const CreateBusinessWizardModal: React.FC<
               </div>
 
               {/* Ajuste de perfil de salón (discreto) */}
-              <div className="pt-2 border-t border-gray-100">
+              <div className="pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => setShowAdvancedProfile(!showAdvancedProfile)}
-                  className="text-xs text-gray-500 hover:text-gray-700 font-medium cursor-pointer"
+                  className="text-xs text-nx-ink-2 hover:text-nx-ink font-medium cursor-pointer"
                 >
                   {showAdvancedProfile
                     ? "Ocultar ajuste de perfil"
@@ -1807,27 +1807,27 @@ export const CreateBusinessWizardModal: React.FC<
 
                 {showAdvancedProfile && (
                   <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-gray-200 cursor-pointer">
+                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
                       <input
                         type="radio"
                         name="salonProfileRadio"
                         checked={salonProfile === "RESTAURANTE"}
                         onChange={() => setSalonProfile("RESTAURANTE")}
-                        className="text-purple-700 focus:ring-purple-600"
+                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
-                      <span className="text-xs font-semibold text-gray-900">
+                      <span className="text-xs font-semibold text-nx-ink">
                         Restaurante / mesas
                       </span>
                     </label>
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-gray-200 cursor-pointer">
+                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
                       <input
                         type="radio"
                         name="salonProfileRadio"
                         checked={salonProfile === "TALLER"}
                         onChange={() => setSalonProfile("TALLER")}
-                        className="text-purple-700 focus:ring-purple-600"
+                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
-                      <span className="text-xs font-semibold text-gray-900">
+                      <span className="text-xs font-semibold text-nx-ink">
                         Taller / órdenes de trabajo
                       </span>
                     </label>
@@ -1843,12 +1843,12 @@ export const CreateBusinessWizardModal: React.FC<
           {currentStep === 2 && (
             <div className="space-y-5">
               {isExistingGroupMode && (
-                <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/30 space-y-3">
+                <div className="p-4 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/30 dark:bg-purple-950/40 space-y-3">
                   <div>
-                    <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                    <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                       Catálogo de productos de la sucursal
                     </h3>
-                    <p className="text-xs text-gray-600 mt-0.5">
+                    <p className="text-xs text-nx-ink-2 mt-0.5">
                       Elegí cómo va a arrancar el catálogo en esta sucursal. Los
                       productos que se copien llegan con stock en 0.
                     </p>
@@ -1858,8 +1858,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                         productsMode === "SHARED"
-                          ? "border-purple-600 bg-white"
-                          : "border-gray-200 bg-white/80 hover:bg-white"
+                          ? "border-purple-600 bg-nx-surface"
+                          : "border-nx-border-strong bg-nx-surface/80 hover:bg-nx-surface"
                       }`}
                     >
                       <input
@@ -1867,19 +1867,19 @@ export const CreateBusinessWizardModal: React.FC<
                         name="productsMode"
                         checked={productsMode === "SHARED"}
                         onChange={() => setProductsMode("SHARED")}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div className="min-w-0 flex-1">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Usar catálogo compartido del grupo
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           Los cambios en productos del catálogo se mantienen
                           sincronizados entre las sucursales del grupo.
                         </span>
 
                         {productsMode === "SHARED" && !targetSharedCatalogEnabled && (
-                          <div className="mt-2.5 pt-2.5 border-t border-gray-100">
+                          <div className="mt-2.5 pt-2.5 border-t border-nx-border">
                             <label className="flex items-start gap-2 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -1887,10 +1887,10 @@ export const CreateBusinessWizardModal: React.FC<
                                 onChange={(e) =>
                                   setEnableSharedCatalog(e.target.checked)
                                 }
-                                className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600"
+                                className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                               />
-                              <span className="text-xs text-gray-700">
-                                <strong className="text-gray-900">
+                              <span className="text-xs text-nx-ink-2">
+                                <strong className="text-nx-ink">
                                   Activar el catálogo compartido del grupo
                                 </strong>{" "}
                                 al crear esta sucursal para vincular y copiar
@@ -1905,8 +1905,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                         productsMode === "COPY_ONCE"
-                          ? "border-purple-600 bg-white"
-                          : "border-gray-200 bg-white/80 hover:bg-white"
+                          ? "border-purple-600 bg-nx-surface"
+                          : "border-nx-border-strong bg-nx-surface/80 hover:bg-nx-surface"
                       }`}
                     >
                       <input
@@ -1914,20 +1914,20 @@ export const CreateBusinessWizardModal: React.FC<
                         name="productsMode"
                         checked={productsMode === "COPY_ONCE"}
                         onChange={() => setProductsMode("COPY_ONCE")}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div className="min-w-0 flex-1">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Copiar productos una sola vez
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           Copia el catálogo actual con stock en 0 y después cada
                           sucursal edita sus productos por aparte.
                         </span>
 
                         {productsMode === "COPY_ONCE" && (
-                          <div className="mt-2.5 pt-2.5 border-t border-gray-100">
-                            <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <div className="mt-2.5 pt-2.5 border-t border-nx-border">
+                            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                               Sucursal de origen *
                             </label>
                             {copySourceBranches.length > 0 ? (
@@ -1942,7 +1942,7 @@ export const CreateBusinessWizardModal: React.FC<
                                     }));
                                   }
                                 }}
-                                className="w-full h-9 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer"
+                                className="w-full h-9 px-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer"
                               >
                                 {copySourceBranches.map((b) => (
                                   <option key={b.id} value={b.id}>
@@ -1951,13 +1951,13 @@ export const CreateBusinessWizardModal: React.FC<
                                 ))}
                               </select>
                             ) : (
-                              <p className="text-xs text-amber-800">
+                              <p className="text-xs text-amber-800 dark:text-amber-200">
                                 Este grupo todavía no tiene sucursales con
                                 productos para copiar.
                               </p>
                             )}
                             {errors.copySourceBusinessId && (
-                              <p className="text-xs text-rose-600 mt-1">
+                              <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                                 {errors.copySourceBusinessId}
                               </p>
                             )}
@@ -1969,8 +1969,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
                         productsMode === "EMPTY"
-                          ? "border-purple-600 bg-white"
-                          : "border-gray-200 bg-white/80 hover:bg-white"
+                          ? "border-purple-600 bg-nx-surface"
+                          : "border-nx-border-strong bg-nx-surface/80 hover:bg-nx-surface"
                       }`}
                     >
                       <input
@@ -1978,13 +1978,13 @@ export const CreateBusinessWizardModal: React.FC<
                         name="productsMode"
                         checked={productsMode === "EMPTY"}
                         onChange={() => setProductsMode("EMPTY")}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div className="min-w-0">
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Empezar sin productos
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           La sucursal arranca con el catálogo vacío para cargar
                           su inventario desde cero.
                         </span>
@@ -1995,16 +1995,16 @@ export const CreateBusinessWizardModal: React.FC<
               )}
 
               <div>
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+                <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider mb-2">
                   Productos a contratar
                 </h3>
                 {errors.products && (
-                  <p className="text-xs text-rose-600 mb-2">
+                  <p className="text-xs text-rose-600 dark:text-rose-400 mb-2">
                     {errors.products}
                   </p>
                 )}
 
-                <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
+                <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg bg-nx-surface">
                   {/* Fila POS */}
                   <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <label className="flex items-start gap-2.5 cursor-pointer">
@@ -2018,13 +2018,13 @@ export const CreateBusinessWizardModal: React.FC<
                           if (errors.products)
                             setErrors((prev) => ({ ...prev, products: "" }));
                         }}
-                        className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                        className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                       />
                       <div>
-                        <span className="text-xs font-bold text-gray-900 block">
+                        <span className="text-xs font-bold text-nx-ink block">
                           Sistema POS
                         </span>
-                        <span className="text-xs text-gray-500 block">
+                        <span className="text-xs text-nx-ink-2 block">
                           Punto de venta para computadoras, navegadores y app
                           móvil
                         </span>
@@ -2033,7 +2033,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                     {hasPOS && (
                       <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                        <span className="text-xs text-gray-600 whitespace-nowrap">
+                        <span className="text-xs text-nx-ink-2 whitespace-nowrap">
                           Tarifa mensual: US$
                         </span>
                         <input
@@ -2042,7 +2042,7 @@ export const CreateBusinessWizardModal: React.FC<
                           min="0"
                           value={posMonthlyFee}
                           onChange={(e) => setPosMonthlyFee(e.target.value)}
-                          className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                          className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                         />
                       </div>
                     )}
@@ -2064,13 +2064,13 @@ export const CreateBusinessWizardModal: React.FC<
                             if (errors.products)
                               setErrors((prev) => ({ ...prev, products: "" }));
                           }}
-                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                          className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                         />
                         <div>
-                          <span className="text-xs font-bold text-gray-900 block">
+                          <span className="text-xs font-bold text-nx-ink block">
                             Finanzas
                           </span>
-                          <span className="text-xs text-gray-500 block">
+                          <span className="text-xs text-nx-ink-2 block">
                             Cuentas por pagar, compras, gastos y cartera de
                             crédito
                           </span>
@@ -2079,7 +2079,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                       {hasCarteraCobro && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                          <span className="text-xs text-nx-ink-2 whitespace-nowrap">
                             Tarifa mensual: US$
                           </span>
                           <input
@@ -2090,20 +2090,20 @@ export const CreateBusinessWizardModal: React.FC<
                             onChange={(e) =>
                               setCarteraMonthlyFee(e.target.value)
                             }
-                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                           />
                         </div>
                       )}
                     </div>
 
                     {hasCarteraCobro && (
-                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-2">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <span className="text-xs font-semibold text-gray-800 block">
+                            <span className="text-xs font-semibold text-nx-ink block">
                               Empezar con prueba gratis
                             </span>
-                            <span className="text-xs text-gray-500 block">
+                            <span className="text-xs text-nx-ink-2 block">
                               No se cobra. Al terminar, si no paga, el producto
                               se desactiva solo.
                             </span>
@@ -2119,11 +2119,11 @@ export const CreateBusinessWizardModal: React.FC<
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                               carteraTrialEnabled
                                 ? "bg-purple-700"
-                                : "bg-gray-200"
+                                : "bg-nx-border-strong"
                             }`}
                           >
                             <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                                 carteraTrialEnabled
                                   ? "translate-x-6"
                                   : "translate-x-1"
@@ -2134,7 +2134,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                         {carteraTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">
+                            <span className="text-nx-ink-2 font-medium">
                               Días de prueba (1 a 30):
                             </span>
                             <input
@@ -2145,16 +2145,16 @@ export const CreateBusinessWizardModal: React.FC<
                               onChange={(e) =>
                                 setCarteraTrialDays(e.target.value)
                               }
-                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(carteraTrialDays) && (
-                              <span className="text-amber-800 font-medium">
+                              <span className="text-amber-800 dark:text-amber-200 font-medium">
                                 Prueba gratis hasta{" "}
                                 {formatTrialEnd(carteraTrialDays)}
                               </span>
                             )}
                             {errors.carteraTrialDays && (
-                              <p className="w-full text-xs text-rose-600">
+                              <p className="w-full text-xs text-rose-600 dark:text-rose-400">
                                 {errors.carteraTrialDays}
                               </p>
                             )}
@@ -2180,13 +2180,13 @@ export const CreateBusinessWizardModal: React.FC<
                             if (errors.products)
                               setErrors((prev) => ({ ...prev, products: "" }));
                           }}
-                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                          className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                         />
                         <div>
-                          <span className="text-xs font-bold text-gray-900 block">
+                          <span className="text-xs font-bold text-nx-ink block">
                             Delivery
                           </span>
-                          <span className="text-xs text-gray-500 block">
+                          <span className="text-xs text-nx-ink-2 block">
                             Despacho de pedidos con motorizados propios o
                             TrackDeli
                           </span>
@@ -2195,7 +2195,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                       {hasDelivery && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                          <span className="text-xs text-nx-ink-2 whitespace-nowrap">
                             Tarifa mensual: US$
                           </span>
                           <input
@@ -2206,20 +2206,20 @@ export const CreateBusinessWizardModal: React.FC<
                             onChange={(e) =>
                               setDeliveryMonthlyFee(e.target.value)
                             }
-                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                           />
                         </div>
                       )}
                     </div>
 
                     {hasDelivery && (
-                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-2">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <span className="text-xs font-semibold text-gray-800 block">
+                            <span className="text-xs font-semibold text-nx-ink block">
                               Empezar con prueba gratis
                             </span>
-                            <span className="text-xs text-gray-500 block">
+                            <span className="text-xs text-nx-ink-2 block">
                               No se cobra. Al terminar, si no paga, el producto
                               se desactiva solo.
                             </span>
@@ -2235,11 +2235,11 @@ export const CreateBusinessWizardModal: React.FC<
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                               deliveryTrialEnabled
                                 ? "bg-purple-700"
-                                : "bg-gray-200"
+                                : "bg-nx-border-strong"
                             }`}
                           >
                             <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                                 deliveryTrialEnabled
                                   ? "translate-x-6"
                                   : "translate-x-1"
@@ -2250,7 +2250,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                         {deliveryTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">
+                            <span className="text-nx-ink-2 font-medium">
                               Días de prueba (1 a 30):
                             </span>
                             <input
@@ -2261,16 +2261,16 @@ export const CreateBusinessWizardModal: React.FC<
                               onChange={(e) =>
                                 setDeliveryTrialDays(e.target.value)
                               }
-                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(deliveryTrialDays) && (
-                              <span className="text-amber-800 font-medium">
+                              <span className="text-amber-800 dark:text-amber-200 font-medium">
                                 Prueba gratis hasta{" "}
                                 {formatTrialEnd(deliveryTrialDays)}
                               </span>
                             )}
                             {errors.deliveryTrialDays && (
-                              <p className="w-full text-xs text-rose-600">
+                              <p className="w-full text-xs text-rose-600 dark:text-rose-400">
                                 {errors.deliveryTrialDays}
                               </p>
                             )}
@@ -2296,13 +2296,13 @@ export const CreateBusinessWizardModal: React.FC<
                             if (errors.products)
                               setErrors((prev) => ({ ...prev, products: "" }));
                           }}
-                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                          className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                         />
                         <div>
-                          <span className="text-xs font-bold text-gray-900 block">
+                          <span className="text-xs font-bold text-nx-ink block">
                             Citas y reservas
                           </span>
-                          <span className="text-xs text-gray-500 block">
+                          <span className="text-xs text-nx-ink-2 block">
                             Agenda de turnos y calendario de atención
                           </span>
                         </div>
@@ -2310,7 +2310,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                       {hasCitas && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                          <span className="text-xs text-nx-ink-2 whitespace-nowrap">
                             Tarifa mensual: US$
                           </span>
                           <input
@@ -2319,20 +2319,20 @@ export const CreateBusinessWizardModal: React.FC<
                             min="0"
                             value={citasMonthlyFee}
                             onChange={(e) => setCitasMonthlyFee(e.target.value)}
-                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                           />
                         </div>
                       )}
                     </div>
 
                     {hasCitas && (
-                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-2">
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-2">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <span className="text-xs font-semibold text-gray-800 block">
+                            <span className="text-xs font-semibold text-nx-ink block">
                               Empezar con prueba gratis
                             </span>
-                            <span className="text-xs text-gray-500 block">
+                            <span className="text-xs text-nx-ink-2 block">
                               No se cobra. Al terminar, si no paga, el producto
                               se desactiva solo.
                             </span>
@@ -2348,11 +2348,11 @@ export const CreateBusinessWizardModal: React.FC<
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                               citasTrialEnabled
                                 ? "bg-purple-700"
-                                : "bg-gray-200"
+                                : "bg-nx-border-strong"
                             }`}
                           >
                             <span
-                              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                                 citasTrialEnabled
                                   ? "translate-x-6"
                                   : "translate-x-1"
@@ -2363,7 +2363,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                         {citasTrialEnabled && (
                           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                            <span className="text-gray-700 font-medium">
+                            <span className="text-nx-ink-2 font-medium">
                               Días de prueba (1 a 30):
                             </span>
                             <input
@@ -2374,16 +2374,16 @@ export const CreateBusinessWizardModal: React.FC<
                               onChange={(e) =>
                                 setCitasTrialDays(e.target.value)
                               }
-                              className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                             {formatTrialEnd(citasTrialDays) && (
-                              <span className="text-amber-800 font-medium">
+                              <span className="text-amber-800 dark:text-amber-200 font-medium">
                                 Prueba gratis hasta{" "}
                                 {formatTrialEnd(citasTrialDays)}
                               </span>
                             )}
                             {errors.citasTrialDays && (
-                              <p className="w-full text-xs text-rose-600">
+                              <p className="w-full text-xs text-rose-600 dark:text-rose-400">
                                 {errors.citasTrialDays}
                               </p>
                             )}
@@ -2409,13 +2409,13 @@ export const CreateBusinessWizardModal: React.FC<
                             if (errors.products)
                               setErrors((prev) => ({ ...prev, products: "" }));
                           }}
-                          className="mt-0.5 rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                          className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                         />
                         <div>
-                          <span className="text-xs font-bold text-gray-900 block">
+                          <span className="text-xs font-bold text-nx-ink block">
                             Preventa
                           </span>
-                          <span className="text-xs text-gray-500 block">
+                          <span className="text-xs text-nx-ink-2 block">
                             Vendedores de ruta que levantan pedidos desde el
                             teléfono
                           </span>
@@ -2424,7 +2424,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                       {hasPreventa && (
                         <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
-                          <span className="text-xs text-gray-600 whitespace-nowrap">
+                          <span className="text-xs text-nx-ink-2 whitespace-nowrap">
                             Tarifa mensual: US$
                           </span>
                           <input
@@ -2435,17 +2435,17 @@ export const CreateBusinessWizardModal: React.FC<
                             onChange={(e) =>
                               setPreventaMonthlyFee(e.target.value)
                             }
-                            className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                            className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                           />
                         </div>
                       )}
                     </div>
 
                     {hasPreventa && (
-                      <div className="pl-6 pt-2 border-t border-gray-100 space-y-3">
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                               Cupo de vendedores (1 a 4)
                             </label>
                             <input
@@ -2456,17 +2456,17 @@ export const CreateBusinessWizardModal: React.FC<
                               onChange={(e) =>
                                 setMaxRouteSellers(e.target.value)
                               }
-                              className="w-24 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                              className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                             />
                             {errors.maxRouteSellers && (
-                              <p className="text-xs text-rose-600 mt-1">
+                              <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                                 {errors.maxRouteSellers}
                               </p>
                             )}
                           </div>
 
                           <div>
-                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                               Cómo se cobra
                             </label>
                             <div className="flex flex-wrap gap-1.5">
@@ -2477,8 +2477,8 @@ export const CreateBusinessWizardModal: React.FC<
                                 }
                                 className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                                   preventaBillingMode === "OWN_PERIOD"
-                                    ? "border-purple-700 bg-purple-50 text-purple-900"
-                                    : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                                    ? "border-purple-700 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200"
+                                    : "border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2"
                                 }`}
                               >
                                 Con su propia fecha
@@ -2490,8 +2490,8 @@ export const CreateBusinessWizardModal: React.FC<
                                 }
                                 className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                                   preventaBillingMode === "WITH_MEMBERSHIP"
-                                    ? "border-purple-700 bg-purple-50 text-purple-900"
-                                    : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+                                    ? "border-purple-700 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200"
+                                    : "border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2"
                                 }`}
                               >
                                 Junto con la membresía
@@ -2500,13 +2500,13 @@ export const CreateBusinessWizardModal: React.FC<
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-gray-100 space-y-2">
+                        <div className="pt-2 border-t border-nx-border space-y-2">
                           <div className="flex items-center justify-between gap-3">
                             <div>
-                              <span className="text-xs font-semibold text-gray-800 block">
+                              <span className="text-xs font-semibold text-nx-ink block">
                                 Empezar con prueba gratis
                               </span>
-                              <span className="text-xs text-gray-500 block">
+                              <span className="text-xs text-nx-ink-2 block">
                                 No se cobra. Al terminar, si no paga, el
                                 producto se desactiva solo.
                               </span>
@@ -2522,11 +2522,11 @@ export const CreateBusinessWizardModal: React.FC<
                               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                                 preventaTrialEnabled
                                   ? "bg-purple-700"
-                                  : "bg-gray-200"
+                                  : "bg-nx-border-strong"
                               }`}
                             >
                               <span
-                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                                   preventaTrialEnabled
                                     ? "translate-x-6"
                                     : "translate-x-1"
@@ -2537,7 +2537,7 @@ export const CreateBusinessWizardModal: React.FC<
 
                           {preventaTrialEnabled && (
                             <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                              <span className="text-gray-700 font-medium">
+                              <span className="text-nx-ink-2 font-medium">
                                 Días de prueba (1 a 30):
                               </span>
                               <input
@@ -2548,16 +2548,16 @@ export const CreateBusinessWizardModal: React.FC<
                                 onChange={(e) =>
                                   setPreventaTrialDays(e.target.value)
                                 }
-                                className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs font-semibold bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                                className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                               />
                               {formatTrialEnd(preventaTrialDays) && (
-                                <span className="text-amber-800 font-medium">
+                                <span className="text-amber-800 dark:text-amber-200 font-medium">
                                   Prueba gratis hasta{" "}
                                   {formatTrialEnd(preventaTrialDays)}
                                 </span>
                               )}
                               {errors.preventaTrialDays && (
-                                <p className="w-full text-xs text-rose-600">
+                                <p className="w-full text-xs text-rose-600 dark:text-rose-400">
                                   {errors.preventaTrialDays}
                                 </p>
                               )}
@@ -2572,16 +2572,16 @@ export const CreateBusinessWizardModal: React.FC<
 
               {/* Opciones adicionales */}
               <div className="pt-2">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+                <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider mb-2">
                   Opciones de catálogo
                 </h3>
-                <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
+                <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg bg-nx-surface">
                   <div className="p-3.5 flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Control de lotes y vencimientos
                       </span>
-                      <span className="text-xs text-gray-500 block">
+                      <span className="text-xs text-nx-ink-2 block">
                         Seguimiento de números de lote y fecha de vencimiento en
                         inventario
                       </span>
@@ -2592,11 +2592,11 @@ export const CreateBusinessWizardModal: React.FC<
                       aria-checked={tracksBatches}
                       onClick={() => setTracksBatches(!tracksBatches)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        tracksBatches ? "bg-purple-700" : "bg-gray-200"
+                        tracksBatches ? "bg-purple-700" : "bg-nx-border-strong"
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                           tracksBatches ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
@@ -2605,10 +2605,10 @@ export const CreateBusinessWizardModal: React.FC<
 
                   <div className="p-3.5 flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Precio de etiqueta
                       </span>
-                      <span className="text-xs text-gray-500 block">
+                      <span className="text-xs text-nx-ink-2 block">
                         Mostrar precio tachado y porcentaje de descuento en
                         tickets
                       </span>
@@ -2619,11 +2619,11 @@ export const CreateBusinessWizardModal: React.FC<
                       aria-checked={useListPrice}
                       onClick={() => setUseListPrice(!useListPrice)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                        useListPrice ? "bg-purple-700" : "bg-gray-200"
+                        useListPrice ? "bg-purple-700" : "bg-nx-border-strong"
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                           useListPrice ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
@@ -2641,7 +2641,7 @@ export const CreateBusinessWizardModal: React.FC<
             <div className="space-y-6">
               {/* Radios de modalidad de venta */}
               <div>
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+                <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider mb-2">
                   ¿Cómo se vendió este cliente?
                 </h3>
                 <div className="space-y-2">
@@ -2673,8 +2673,8 @@ export const CreateBusinessWizardModal: React.FC<
                       key={opt.key}
                       className={`flex items-start gap-3 p-3 rounded-lg border transition-all cursor-pointer ${
                         saleModality === opt.key
-                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
-                          : "border-gray-200 hover:border-gray-300 bg-white"
+                          ? "border-purple-700 bg-purple-50/20 dark:bg-purple-950/40 ring-1 ring-purple-700"
+                          : "border-nx-border-strong hover:border-nx-border-strong bg-nx-surface"
                       }`}
                     >
                       <input
@@ -2682,13 +2682,13 @@ export const CreateBusinessWizardModal: React.FC<
                         name="saleModalityRadio"
                         checked={saleModality === opt.key}
                         onChange={() => setSaleModality(opt.key)}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div className="flex-1">
-                        <span className="text-xs font-bold text-gray-900 block">
+                        <span className="text-xs font-bold text-nx-ink block">
                           {opt.title}
                         </span>
-                        <span className="text-xs text-gray-500 block">
+                        <span className="text-xs text-nx-ink-2 block">
                           {opt.desc}
                         </span>
                       </div>
@@ -2699,16 +2699,16 @@ export const CreateBusinessWizardModal: React.FC<
 
               {/* OPCIÓN A: MEMBRESÍA MENSUAL */}
               {saleModality === "MEMBRESIA_MENSUAL" && (
-                <div className="space-y-4 pt-4 border-t border-gray-100">
-                  <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                <div className="space-y-4 pt-4 border-t border-nx-border">
+                  <h4 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                     Inicio de la membresía
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label
                       className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
                         startType === "TRIAL"
-                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
-                          : "border-gray-200 bg-white"
+                          ? "border-purple-700 bg-purple-50/20 dark:bg-purple-950/40 ring-1 ring-purple-700"
+                          : "border-nx-border-strong bg-nx-surface"
                       }`}
                     >
                       <input
@@ -2716,9 +2716,9 @@ export const CreateBusinessWizardModal: React.FC<
                         name="startTypeRadio"
                         checked={startType === "TRIAL"}
                         onChange={() => setStartType("TRIAL")}
-                        className="text-purple-700 focus:ring-purple-600"
+                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
-                      <span className="text-xs font-semibold text-gray-900">
+                      <span className="text-xs font-semibold text-nx-ink">
                         Prueba gratis
                       </span>
                     </label>
@@ -2726,8 +2726,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer ${
                         startType === "PAID"
-                          ? "border-purple-700 bg-purple-50/20 ring-1 ring-purple-700"
-                          : "border-gray-200 bg-white"
+                          ? "border-purple-700 bg-purple-50/20 dark:bg-purple-950/40 ring-1 ring-purple-700"
+                          : "border-nx-border-strong bg-nx-surface"
                       }`}
                     >
                       <input
@@ -2739,16 +2739,16 @@ export const CreateBusinessWizardModal: React.FC<
                           if (totalMonthlyFee > 0)
                             setInitialPaidAmount(totalMonthlyFee.toFixed(2));
                         }}
-                        className="text-purple-700 focus:ring-purple-600"
+                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
-                      <span className="text-xs font-semibold text-gray-900">
+                      <span className="text-xs font-semibold text-nx-ink">
                         Ya pagó el primer mes
                       </span>
                     </label>
                   </div>
 
                   {startType === "TRIAL" ? (
-                    <div className="space-y-2 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="space-y-2 p-3 bg-nx-surface-2 rounded-lg border border-nx-border-strong">
                       <div className="flex items-center gap-4 text-xs">
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
@@ -2756,7 +2756,7 @@ export const CreateBusinessWizardModal: React.FC<
                             name="trialUnitRadio"
                             checked={trialUnit === "HOURS"}
                             onChange={() => setTrialUnit("HOURS")}
-                            className="text-purple-700"
+                            className="text-purple-700 dark:text-purple-300"
                           />
                           <span>En horas</span>
                         </label>
@@ -2766,7 +2766,7 @@ export const CreateBusinessWizardModal: React.FC<
                             name="trialUnitRadio"
                             checked={trialUnit === "DAYS"}
                             onChange={() => setTrialUnit("DAYS")}
-                            className="text-purple-700"
+                            className="text-purple-700 dark:text-purple-300"
                           />
                           <span>En días</span>
                         </label>
@@ -2786,9 +2786,9 @@ export const CreateBusinessWizardModal: React.FC<
                             setCustomTrialDuration(e.target.value)
                           }
                           placeholder={trialUnit === "HOURS" ? "24" : "15"}
-                          className="w-24 h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 font-semibold"
+                          className="w-24 h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink font-semibold"
                         />
-                        <span className="text-xs text-gray-600">
+                        <span className="text-xs text-nx-ink-2">
                           {trialUnit === "HOURS"
                             ? "horas de prueba para POS"
                             : "días de prueba"}
@@ -2796,10 +2796,10 @@ export const CreateBusinessWizardModal: React.FC<
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-3 p-3.5 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="space-y-3 p-3.5 bg-nx-surface-2 rounded-lg border border-nx-border-strong">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Monto recibido (USD) *
                           </label>
                           <input
@@ -2816,21 +2816,21 @@ export const CreateBusinessWizardModal: React.FC<
                                 }));
                               }
                             }}
-                            className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-white font-semibold text-gray-900 ${
+                            className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-nx-surface font-semibold text-nx-ink ${
                               errors.initialPaidAmount
                                 ? "border-rose-400"
-                                : "border-gray-300"
+                                : "border-nx-border-strong"
                             }`}
                           />
                           {errors.initialPaidAmount && (
-                            <p className="text-xs text-rose-600 mt-1">
+                            <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                               {errors.initialPaidAmount}
                             </p>
                           )}
                         </div>
 
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Método de pago
                           </label>
                           <select
@@ -2838,7 +2838,7 @@ export const CreateBusinessWizardModal: React.FC<
                             onChange={(e) =>
                               setInitialPaymentMethod(e.target.value)
                             }
-                            className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                            className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                           >
                             {PAYMENT_METHODS.map((m) => (
                               <option key={m.value} value={m.value}>
@@ -2849,19 +2849,19 @@ export const CreateBusinessWizardModal: React.FC<
                         </div>
 
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Fecha de cobro *
                           </label>
                           <input
                             type="date"
                             value={initialPaidAt}
                             onChange={(e) => setInitialPaidAt(e.target.value)}
-                            className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                            className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                           />
                         </div>
 
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Comprobante (opcional)
                           </label>
                           <input
@@ -2870,7 +2870,7 @@ export const CreateBusinessWizardModal: React.FC<
                             onChange={(e) =>
                               setInitialProofFile(e.target.files?.[0] || null)
                             }
-                            className="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300"
+                            className="w-full text-xs text-nx-ink-2 file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-nx-surface-2 file:text-nx-ink hover:file:bg-nx-border"
                           />
                         </div>
                       </div>
@@ -2881,11 +2881,11 @@ export const CreateBusinessWizardModal: React.FC<
 
               {/* OPCIÓN B, C, D: PAGO ÚNICO / COMBOS */}
               {saleModality !== "MEMBRESIA_MENSUAL" && (
-                <div className="space-y-5 pt-4 border-t border-gray-100">
+                <div className="space-y-5 pt-4 border-t border-nx-border">
                   {/* Precio y forma de pago */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Precio total de la venta *
                       </label>
                       <div className="flex items-center gap-2">
@@ -2896,7 +2896,7 @@ export const CreateBusinessWizardModal: React.FC<
                               e.target.value as "USD" | "NIO",
                             )
                           }
-                          className="w-20 h-9 px-2 rounded-lg border border-gray-300 text-xs bg-white font-bold text-gray-900"
+                          className="w-20 h-9 px-2 rounded-lg border border-nx-border-strong text-xs bg-nx-surface font-bold text-nx-ink"
                         >
                           <option value="USD">USD</option>
                           <option value="NIO">NIO</option>
@@ -2916,38 +2916,38 @@ export const CreateBusinessWizardModal: React.FC<
                               }));
                             }
                           }}
-                          className={`flex-1 h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 font-semibold ${
+                          className={`flex-1 h-9 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink font-semibold ${
                             errors.commercialTotalPrice
                               ? "border-rose-400"
-                              : "border-gray-300"
+                              : "border-nx-border-strong"
                           }`}
                         />
                       </div>
                       {errors.commercialTotalPrice ? (
-                        <p className="text-xs text-rose-600 mt-1">
+                        <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                           {errors.commercialTotalPrice}
                         </p>
                       ) : saleModality === "COMBO_PARCIAL" ? (
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-nx-ink-2 mt-1">
                           Suma de las piezas seleccionadas abajo.
                         </p>
                       ) : (
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-nx-ink-2 mt-1">
                           Precio sugerido, editable.
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Forma de pago
                       </label>
                       <div className="grid grid-cols-2 gap-2 h-9">
                         <label
                           className={`flex items-center justify-center gap-1.5 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
                             commercialPaymentType === "CONTADO"
-                              ? "border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700"
-                              : "border-gray-200 text-gray-600 bg-white"
+                              ? "border-purple-700 bg-purple-50/30 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 ring-1 ring-purple-700"
+                              : "border-nx-border-strong text-nx-ink-2 bg-nx-surface"
                           }`}
                         >
                           <input
@@ -2963,8 +2963,8 @@ export const CreateBusinessWizardModal: React.FC<
                         <label
                           className={`flex items-center justify-center gap-1.5 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
                             commercialPaymentType === "CREDITO"
-                              ? "border-purple-700 bg-purple-50/30 text-purple-900 ring-1 ring-purple-700"
-                              : "border-gray-200 text-gray-600 bg-white"
+                              ? "border-purple-700 bg-purple-50/30 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 ring-1 ring-purple-700"
+                              : "border-nx-border-strong text-nx-ink-2 bg-nx-surface"
                           }`}
                         >
                           <input
@@ -2982,14 +2982,14 @@ export const CreateBusinessWizardModal: React.FC<
 
                   {/* Si es crédito: prima y cuotas */}
                   {commercialPaymentType === "CREDITO" && (
-                    <div className="p-3.5 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
+                    <div className="p-3.5 bg-nx-surface-2 rounded-lg border border-nx-border-strong space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Prima (adelanto) *
                           </label>
                           <div className="relative">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-nx-ink-3 font-bold">
                               {commercialCurrency === "USD" ? "$" : "C$"}
                             </span>
                             <input
@@ -3007,22 +3007,22 @@ export const CreateBusinessWizardModal: React.FC<
                                   }));
                                 }
                               }}
-                              className="w-full h-9 pl-7 pr-3 rounded-lg border border-gray-300 text-xs bg-white font-semibold text-gray-900"
+                              className="w-full h-9 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface font-semibold text-nx-ink"
                             />
                           </div>
                           {errors.commercialDownPayment ? (
-                            <p className="text-xs text-rose-600 mt-1">
+                            <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                               {errors.commercialDownPayment}
                             </p>
                           ) : (
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-nx-ink-2 mt-0.5">
                               Sugerido 50 %, editable.
                             </p>
                           )}
                         </div>
 
                         <div>
-                          <label className="block font-semibold text-gray-700 mb-1">
+                          <label className="block font-semibold text-nx-ink-2 mb-1">
                             Número de cuotas
                           </label>
                           <select
@@ -3032,7 +3032,7 @@ export const CreateBusinessWizardModal: React.FC<
                                 Number(e.target.value),
                               )
                             }
-                            className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 font-semibold"
+                            className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink font-semibold"
                           >
                             <option value={1}>1 cuota mensual</option>
                             <option value={2}>2 cuotas mensuales</option>
@@ -3044,13 +3044,13 @@ export const CreateBusinessWizardModal: React.FC<
 
                       {/* Calendario de cuotas simple */}
                       {installmentSchedule.length > 0 && (
-                        <div className="pt-2 border-t border-gray-200">
-                          <span className="text-xs font-semibold text-gray-700 block mb-1.5">
+                        <div className="pt-2 border-t border-nx-border-strong">
+                          <span className="text-xs font-semibold text-nx-ink-2 block mb-1.5">
                             Calendario de cuotas estimado
                           </span>
-                          <div className="overflow-x-auto border border-gray-200 rounded-md bg-white">
+                          <div className="overflow-x-auto border border-nx-border-strong rounded-md bg-nx-surface">
                             <table className="w-full text-xs text-left">
-                              <thead className="bg-gray-50 text-gray-500 border-b border-gray-200">
+                              <thead className="bg-nx-surface-2 text-nx-ink-2 border-b border-nx-border-strong">
                                 <tr>
                                   <th className="py-1.5 px-3 font-semibold">
                                     Cuota
@@ -3063,16 +3063,16 @@ export const CreateBusinessWizardModal: React.FC<
                                   </th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-gray-100">
+                              <tbody className="divide-y divide-nx-border">
                                 {installmentSchedule.map((inst) => (
                                   <tr key={inst.number}>
-                                    <td className="py-1.5 px-3 font-medium text-gray-900">
+                                    <td className="py-1.5 px-3 font-medium text-nx-ink">
                                       Cuota #{inst.number}
                                     </td>
-                                    <td className="py-1.5 px-3 text-gray-600">
+                                    <td className="py-1.5 px-3 text-nx-ink-2">
                                       {inst.dueDateStr}
                                     </td>
-                                    <td className="py-1.5 px-3 text-right font-mono font-semibold text-gray-900">
+                                    <td className="py-1.5 px-3 text-right font-mono font-semibold text-nx-ink">
                                       {commercialCurrency === "USD"
                                         ? "$"
                                         : "C$"}{" "}
@@ -3089,13 +3089,13 @@ export const CreateBusinessWizardModal: React.FC<
                   )}
 
                   {/* Pago recibido hoy */}
-                  <div className="p-3.5 bg-gray-50 rounded-lg border border-gray-200 space-y-3">
-                    <span className="text-xs font-bold text-gray-900 uppercase tracking-wider block">
+                  <div className="p-3.5 bg-nx-surface-2 rounded-lg border border-nx-border-strong space-y-3">
+                    <span className="text-xs font-bold text-nx-ink uppercase tracking-wider block">
                       Pago recibido hoy
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="block font-semibold text-gray-700 mb-1">
+                        <label className="block font-semibold text-nx-ink-2 mb-1">
                           Monto recibido ({commercialCurrency}) *
                         </label>
                         <input
@@ -3112,21 +3112,21 @@ export const CreateBusinessWizardModal: React.FC<
                               }));
                             }
                           }}
-                          className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-white font-semibold text-gray-900 ${
+                          className={`w-full h-9 px-2.5 rounded-lg border text-xs bg-nx-surface font-semibold text-nx-ink ${
                             errors.commercialPaidTodayAmount
                               ? "border-rose-400"
-                              : "border-gray-300"
+                              : "border-nx-border-strong"
                           }`}
                         />
                         {errors.commercialPaidTodayAmount && (
-                          <p className="text-xs text-rose-600 mt-1">
+                          <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                             {errors.commercialPaidTodayAmount}
                           </p>
                         )}
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-gray-700 mb-1">
+                        <label className="block font-semibold text-nx-ink-2 mb-1">
                           Método de pago
                         </label>
                         <select
@@ -3134,7 +3134,7 @@ export const CreateBusinessWizardModal: React.FC<
                           onChange={(e) =>
                             setCommercialPaymentMethod(e.target.value)
                           }
-                          className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                          className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                         >
                           {PAYMENT_METHODS.map((m) => (
                             <option key={m.value} value={m.value}>
@@ -3145,19 +3145,19 @@ export const CreateBusinessWizardModal: React.FC<
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-gray-700 mb-1">
+                        <label className="block font-semibold text-nx-ink-2 mb-1">
                           Fecha de cobro *
                         </label>
                         <input
                           type="date"
                           value={commercialPaidAt}
                           onChange={(e) => setCommercialPaidAt(e.target.value)}
-                          className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                          className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                         />
                       </div>
 
                       <div>
-                        <label className="block font-semibold text-gray-700 mb-1">
+                        <label className="block font-semibold text-nx-ink-2 mb-1">
                           Número de comprobante / ref.
                         </label>
                         <input
@@ -3167,7 +3167,7 @@ export const CreateBusinessWizardModal: React.FC<
                             setCommercialReferenceNumber(e.target.value)
                           }
                           placeholder="Ej. Depósito #10492"
-                          className="w-full h-9 px-2.5 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                          className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                         />
                       </div>
                     </div>
@@ -3178,7 +3178,7 @@ export const CreateBusinessWizardModal: React.FC<
                     saleModality === "COMBO_PARCIAL") && (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-gray-900 uppercase tracking-wider block">
+                        <span className="text-xs font-bold text-nx-ink uppercase tracking-wider block">
                           Equipo entregado
                         </span>
                         {saleModality === "COMBO_PARCIAL" && (
@@ -3198,7 +3198,7 @@ export const CreateBusinessWizardModal: React.FC<
                                 },
                               ]);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 hover:text-purple-900 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 cursor-pointer"
                           >
                             <Plus size={13} weight="bold" />
                             <span>Agregar pieza</span>
@@ -3207,7 +3207,7 @@ export const CreateBusinessWizardModal: React.FC<
                       </div>
 
                       {saleModality === "COMBO_COMPLETO" ? (
-                        <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
+                        <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg bg-nx-surface">
                           {comboPieces.map((p, idx) => (
                             <div
                               key={p.id}
@@ -3222,10 +3222,10 @@ export const CreateBusinessWizardModal: React.FC<
                                     next[idx].selected = e.target.checked;
                                     setComboPieces(next);
                                   }}
-                                  className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                                  className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                                 />
                                 <span
-                                  className={`text-xs ${p.selected ? "font-semibold text-gray-900" : "text-gray-400"}`}
+                                  className={`text-xs ${p.selected ? "font-semibold text-nx-ink" : "text-nx-ink-3"}`}
                                 >
                                   {p.name}
                                 </span>
@@ -3241,14 +3241,14 @@ export const CreateBusinessWizardModal: React.FC<
                                     setComboPieces(next);
                                   }}
                                   placeholder="N.º de serie (opcional)"
-                                  className="w-full sm:w-44 h-7 px-2 rounded border border-gray-200 text-xs text-gray-700 placeholder-gray-400"
+                                  className="w-full sm:w-44 h-7 px-2 rounded border border-nx-border-strong text-xs text-nx-ink-2 placeholder:text-nx-ink-3"
                                 />
                               )}
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
+                        <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg bg-nx-surface">
                           {partialPieces.map((p, idx) => (
                             <div
                               key={p.id}
@@ -3263,7 +3263,7 @@ export const CreateBusinessWizardModal: React.FC<
                                     next[idx].selected = e.target.checked;
                                     setPartialPieces(next);
                                   }}
-                                  className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-4 h-4"
+                                  className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
                                 />
                                 <input
                                   type="text"
@@ -3273,13 +3273,13 @@ export const CreateBusinessWizardModal: React.FC<
                                     next[idx].name = e.target.value;
                                     setPartialPieces(next);
                                   }}
-                                  className="text-xs font-semibold text-gray-900 border-0 p-0 focus:ring-0 bg-transparent"
+                                  className="text-xs font-semibold text-nx-ink border-0 p-0 focus:ring-0 bg-transparent"
                                 />
                               </div>
 
                               <div className="flex items-center gap-2">
                                 <div className="flex items-center gap-1">
-                                  <span className="text-xs text-gray-400">
+                                  <span className="text-xs text-nx-ink-3">
                                     $
                                   </span>
                                   <input
@@ -3292,7 +3292,7 @@ export const CreateBusinessWizardModal: React.FC<
                                         Number(e.target.value) || 0;
                                       setPartialPieces(next);
                                     }}
-                                    className="w-20 h-7 px-1.5 rounded border border-gray-200 text-xs font-mono text-gray-900"
+                                    className="w-20 h-7 px-1.5 rounded border border-nx-border-strong text-xs font-mono text-nx-ink"
                                   />
                                 </div>
                                 <input
@@ -3304,7 +3304,7 @@ export const CreateBusinessWizardModal: React.FC<
                                     setPartialPieces(next);
                                   }}
                                   placeholder="Serie (opcional)"
-                                  className="w-32 h-7 px-1.5 rounded border border-gray-200 text-xs text-gray-700 placeholder-gray-400"
+                                  className="w-32 h-7 px-1.5 rounded border border-nx-border-strong text-xs text-nx-ink-2 placeholder:text-nx-ink-3"
                                 />
                                 {partialPieces.length > 1 && (
                                   <button
@@ -3316,7 +3316,7 @@ export const CreateBusinessWizardModal: React.FC<
                                         ),
                                       );
                                     }}
-                                    className="text-gray-400 hover:text-rose-600 p-1 cursor-pointer"
+                                    className="text-nx-ink-3 hover:text-rose-600 dark:hover:text-rose-300 p-1 cursor-pointer"
                                   >
                                     <Trash size={14} />
                                   </button>
@@ -3330,9 +3330,9 @@ export const CreateBusinessWizardModal: React.FC<
                   )}
 
                   {/* Mantenimiento */}
-                  <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
+                  <div className="p-3 bg-nx-surface-2 rounded-lg border border-nx-border-strong space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <p className="text-gray-700">
+                      <p className="text-nx-ink-2">
                         Incluye <strong>{maintenanceFreeMonths} meses</strong>{" "}
                         de mantenimiento. Desde el mes{" "}
                         {maintenanceFreeMonths + 1} se cobran{" "}
@@ -3344,16 +3344,16 @@ export const CreateBusinessWizardModal: React.FC<
                         onClick={() =>
                           setShowEditMaintenance(!showEditMaintenance)
                         }
-                        className="text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer underline underline-offset-2 shrink-0 ml-2"
+                        className="text-xs text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 font-semibold cursor-pointer underline underline-offset-2 shrink-0 ml-2"
                       >
                         {showEditMaintenance ? "Cerrar" : "Cambiar monto"}
                       </button>
                     </div>
 
                     {showEditMaintenance && (
-                      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-200 text-xs">
+                      <div className="grid grid-cols-2 gap-3 pt-2 border-t border-nx-border-strong text-xs">
                         <div>
-                          <label className="block text-gray-600 mb-1">
+                          <label className="block text-nx-ink-2 mb-1">
                             Meses de mantenimiento incluidos
                           </label>
                           <input
@@ -3365,11 +3365,11 @@ export const CreateBusinessWizardModal: React.FC<
                                 Number(e.target.value) || 0,
                               )
                             }
-                            className="w-full h-8 px-2 rounded border border-gray-300 text-xs bg-white text-gray-900"
+                            className="w-full h-8 px-2 rounded border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                           />
                         </div>
                         <div>
-                          <label className="block text-gray-600 mb-1">
+                          <label className="block text-nx-ink-2 mb-1">
                             Cuota mensual en córdobas (NIO)
                           </label>
                           <input
@@ -3381,7 +3381,7 @@ export const CreateBusinessWizardModal: React.FC<
                                 Number(e.target.value) || 0,
                               )
                             }
-                            className="w-full h-8 px-2 rounded border border-gray-300 text-xs bg-white text-gray-900"
+                            className="w-full h-8 px-2 rounded border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                           />
                         </div>
                       </div>
@@ -3397,30 +3397,30 @@ export const CreateBusinessWizardModal: React.FC<
           {/* ═══════════════════════════════════════════════ */}
           {currentStep === 4 && (
             <div className="space-y-5">
-              <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider mb-2">
+              <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider mb-2">
                 Cupos de dispositivos y accesos
               </h3>
 
-              <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
+              <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg bg-nx-surface">
                 {/* Computadoras permitidas */}
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-semibold text-gray-900 block">
+                    <span className="text-xs font-semibold text-nx-ink block">
                       Cupo de computadoras (POS desktop)
                     </span>
-                    <span className="text-xs text-gray-500 block">
+                    <span className="text-xs text-nx-ink-2 block">
                       Número máximo de computadoras autorizadas simultáneamente.
                     </span>
                   </div>
                   <div className="flex items-center gap-3 self-end sm:self-auto">
-                    <label className="flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-nx-ink-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isUnlimitedDevices}
                         onChange={(e) =>
                           setIsUnlimitedDevices(e.target.checked)
                         }
-                        className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-3.5 h-3.5"
+                        className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-3.5 h-3.5"
                       />
                       <span>Ilimitado</span>
                     </label>
@@ -3431,10 +3431,10 @@ export const CreateBusinessWizardModal: React.FC<
                       value={isUnlimitedDevices ? "" : maxDevices}
                       onChange={(e) => setMaxDevices(e.target.value)}
                       placeholder={isUnlimitedDevices ? "Sin límite" : "1"}
-                      className={`w-20 h-8 px-2 rounded-lg border text-xs text-gray-900 font-semibold ${
+                      className={`w-20 h-8 px-2 rounded-lg border text-xs text-nx-ink font-semibold ${
                         isUnlimitedDevices
-                          ? "bg-gray-100 text-gray-400 border-gray-200"
-                          : "bg-white border-gray-300"
+                          ? "bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong"
+                          : "bg-nx-surface border-nx-border-strong"
                       }`}
                     />
                   </div>
@@ -3443,23 +3443,23 @@ export const CreateBusinessWizardModal: React.FC<
                 {/* Navegadores web autorizados */}
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-semibold text-gray-900 block">
+                    <span className="text-xs font-semibold text-nx-ink block">
                       Cupo de navegadores (web)
                     </span>
-                    <span className="text-xs text-gray-500 block">
+                    <span className="text-xs text-nx-ink-2 block">
                       Número máximo de navegadores web autorizados para este
                       negocio.
                     </span>
                   </div>
                   <div className="flex items-center gap-3 self-end sm:self-auto">
-                    <label className="flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-nx-ink-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isUnlimitedWebDevices}
                         onChange={(e) =>
                           setIsUnlimitedWebDevices(e.target.checked)
                         }
-                        className="rounded border-gray-300 text-purple-700 focus:ring-purple-600 w-3.5 h-3.5"
+                        className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-3.5 h-3.5"
                       />
                       <span>Ilimitado</span>
                     </label>
@@ -3470,10 +3470,10 @@ export const CreateBusinessWizardModal: React.FC<
                       value={isUnlimitedWebDevices ? "" : maxWebDevices}
                       onChange={(e) => setMaxWebDevices(e.target.value)}
                       placeholder={isUnlimitedWebDevices ? "Sin límite" : "2"}
-                      className={`w-20 h-8 px-2 rounded-lg border text-xs text-gray-900 font-semibold ${
+                      className={`w-20 h-8 px-2 rounded-lg border text-xs text-nx-ink font-semibold ${
                         isUnlimitedWebDevices
-                          ? "bg-gray-100 text-gray-400 border-gray-200"
-                          : "bg-white border-gray-300"
+                          ? "bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong"
+                          : "bg-nx-surface border-nx-border-strong"
                       }`}
                     />
                   </div>
@@ -3482,10 +3482,10 @@ export const CreateBusinessWizardModal: React.FC<
                 {/* Teléfonos (app móvil) */}
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-semibold text-gray-900 block">
+                    <span className="text-xs font-semibold text-nx-ink block">
                       Cupo de teléfonos (app móvil)
                     </span>
-                    <span className="text-xs text-gray-500 block">
+                    <span className="text-xs text-nx-ink-2 block">
                       Con 0 la app móvil queda desactivada para este negocio.
                     </span>
                   </div>
@@ -3496,7 +3496,7 @@ export const CreateBusinessWizardModal: React.FC<
                       max="50"
                       value={maxMobileDevices}
                       onChange={(e) => setMaxMobileDevices(e.target.value)}
-                      className="w-20 h-8 px-2 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 font-semibold"
+                      className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink font-semibold"
                     />
                   </div>
                 </div>
@@ -3504,10 +3504,10 @@ export const CreateBusinessWizardModal: React.FC<
                 {/* Web admin básico */}
                 <div className="p-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-semibold text-gray-900 block">
+                    <span className="text-xs font-semibold text-nx-ink block">
                       Acceso web admin básico
                     </span>
-                    <span className="text-xs text-gray-500 block">
+                    <span className="text-xs text-nx-ink-2 block">
                       Panel web para que el encargado gestione catálogo y
                       reportes.
                     </span>
@@ -3522,11 +3522,11 @@ export const CreateBusinessWizardModal: React.FC<
                       if (!next) setWebBillingEnabled(false);
                     }}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                      webAdminEnabled ? "bg-purple-700" : "bg-gray-200"
+                      webAdminEnabled ? "bg-purple-700" : "bg-nx-border-strong"
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                         webAdminEnabled ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
@@ -3537,10 +3537,10 @@ export const CreateBusinessWizardModal: React.FC<
                 <div className="p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-semibold text-gray-900 block">
+                      <span className="text-xs font-semibold text-nx-ink block">
                         Facturación desde navegador web
                       </span>
-                      <span className="text-xs text-gray-500 block">
+                      <span className="text-xs text-nx-ink-2 block">
                         Permite cobrar y emitir comprobantes directamente desde
                         la web.
                       </span>
@@ -3552,11 +3552,11 @@ export const CreateBusinessWizardModal: React.FC<
                       disabled={!webAdminEnabled}
                       onClick={() => setWebBillingEnabled(!webBillingEnabled)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-40 ${
-                        webBillingEnabled ? "bg-purple-700" : "bg-gray-200"
+                        webBillingEnabled ? "bg-purple-700" : "bg-nx-border-strong"
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                           webBillingEnabled ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
@@ -3564,8 +3564,8 @@ export const CreateBusinessWizardModal: React.FC<
                   </div>
 
                   {webBillingEnabled && (
-                    <div className="pt-2 border-t border-gray-100 max-w-xs text-xs">
-                      <label className="block font-semibold text-gray-700 mb-1">
+                    <div className="pt-2 border-t border-nx-border max-w-xs text-xs">
+                      <label className="block font-semibold text-nx-ink-2 mb-1">
                         Tarifa mensual facturación web (USD opcional)
                       </label>
                       <input
@@ -3577,7 +3577,7 @@ export const CreateBusinessWizardModal: React.FC<
                           setWebBillingMonthlyUsd(e.target.value)
                         }
                         placeholder="Ej. 15.00"
-                        className="w-full h-8 px-2 rounded-lg border border-gray-300 text-xs bg-white text-gray-900"
+                        className="w-full h-8 px-2 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink"
                       />
                     </div>
                   )}
@@ -3593,7 +3593,7 @@ export const CreateBusinessWizardModal: React.FC<
             <div className="space-y-6">
               {/* Datos del primer encargado */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                   {isExistingGroupMode
                     ? "Acceso inicial a la sucursal"
                     : "Primer encargado del negocio"}
@@ -3604,8 +3604,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         encargadoMode === "NEW"
-                          ? "border-purple-600 bg-purple-50/40"
-                          : "border-gray-200 bg-white hover:bg-gray-50"
+                          ? "border-purple-600 bg-purple-50/40 dark:bg-purple-950/40"
+                          : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                       }`}
                     >
                       <input
@@ -3619,13 +3619,13 @@ export const CreateBusinessWizardModal: React.FC<
                             managerUserId: "",
                           }));
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Crear encargado nuevo
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           Tendrá su propio usuario y contraseña para esta
                           sucursal.
                         </span>
@@ -3635,8 +3635,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         encargadoMode === "EXISTING"
-                          ? "border-purple-600 bg-purple-50/40"
-                          : "border-gray-200 bg-white hover:bg-gray-50"
+                          ? "border-purple-600 bg-purple-50/40 dark:bg-purple-950/40"
+                          : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                       }`}
                     >
                       <input
@@ -3652,13 +3652,13 @@ export const CreateBusinessWizardModal: React.FC<
                             encargadoPassword: "",
                           }));
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Dar acceso a un encargado del grupo
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           Reutiliza un encargado activo del grupo en esta
                           sucursal.
                         </span>
@@ -3668,8 +3668,8 @@ export const CreateBusinessWizardModal: React.FC<
                     <label
                       className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors ${
                         encargadoMode === "OWNERS_ONLY"
-                          ? "border-purple-600 bg-purple-50/40"
-                          : "border-gray-200 bg-white hover:bg-gray-50"
+                          ? "border-purple-600 bg-purple-50/40 dark:bg-purple-950/40"
+                          : "border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2"
                       }`}
                     >
                       <input
@@ -3686,13 +3686,13 @@ export const CreateBusinessWizardModal: React.FC<
                             managerUserId: "",
                           }));
                         }}
-                        className="mt-0.5 text-purple-700 focus:ring-purple-600"
+                        className="mt-0.5 text-purple-700 dark:text-purple-300 focus:ring-purple-600"
                       />
                       <div>
-                        <span className="text-xs font-semibold text-gray-900 block">
+                        <span className="text-xs font-semibold text-nx-ink block">
                           Solo los dueños del grupo
                         </span>
-                        <span className="text-xs text-gray-500 block mt-0.5">
+                        <span className="text-xs text-nx-ink-2 block mt-0.5">
                           Los dueños de{" "}
                           {selectedOrganization?.name ||
                             groupName.trim() ||
@@ -3708,7 +3708,7 @@ export const CreateBusinessWizardModal: React.FC<
                 {!isExistingGroupMode || encargadoMode === "NEW" ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Nombre completo *
                       </label>
                       <input
@@ -3724,21 +3724,21 @@ export const CreateBusinessWizardModal: React.FC<
                           }
                         }}
                         placeholder="Ej. Carlos Mendoza"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink ${
                           errors.encargadoName
                             ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
+                            : "border-nx-border-strong"
                         }`}
                       />
                       {errors.encargadoName && (
-                        <p className="text-xs text-rose-600 mt-1">
+                        <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                           {errors.encargadoName}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Correo electrónico *
                       </label>
                       <input
@@ -3754,21 +3754,21 @@ export const CreateBusinessWizardModal: React.FC<
                           }
                         }}
                         placeholder="carlos@demo.com"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink ${
                           errors.encargadoEmail
                             ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
+                            : "border-nx-border-strong"
                         }`}
                       />
                       {errors.encargadoEmail && (
-                        <p className="text-xs text-rose-600 mt-1">
+                        <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                           {errors.encargadoEmail}
                         </p>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Contraseña temporal *
                       </label>
                       <input
@@ -3784,26 +3784,26 @@ export const CreateBusinessWizardModal: React.FC<
                           }
                         }}
                         placeholder="Mínimo 6 caracteres"
-                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink ${
                           errors.encargadoPassword
                             ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
+                            : "border-nx-border-strong"
                         }`}
                       />
                       {errors.encargadoPassword && (
-                        <p className="text-xs text-rose-600 mt-1">
+                        <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
                           {errors.encargadoPassword}
                         </p>
                       )}
                     </div>
                   </div>
                 ) : encargadoMode === "EXISTING" ? (
-                  <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-2">
-                    <label className="block text-xs font-semibold text-gray-700">
+                  <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-2">
+                    <label className="block text-xs font-semibold text-nx-ink-2">
                       Encargado del grupo *
                     </label>
                     {eligibleGroupManagers.length === 0 ? (
-                      <p className="text-xs text-amber-800">
+                      <p className="text-xs text-amber-800 dark:text-amber-200">
                         No hay encargados activos disponibles en las sucursales
                         de este grupo. Elegí crear un encargado nuevo o dejar
                         solo a los dueños.
@@ -3820,10 +3820,10 @@ export const CreateBusinessWizardModal: React.FC<
                             }));
                           }
                         }}
-                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600 cursor-pointer ${
+                        className={`w-full h-9 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer ${
                           errors.managerUserId
                             ? "border-rose-400 ring-1 ring-rose-400"
-                            : "border-gray-300"
+                            : "border-nx-border-strong"
                         }`}
                       >
                         <option value="">Seleccioná un encargado...</option>
@@ -3841,15 +3841,15 @@ export const CreateBusinessWizardModal: React.FC<
                       </select>
                     )}
                     {errors.managerUserId && (
-                      <p className="text-xs text-rose-600">
+                      <p className="text-xs text-rose-600 dark:text-rose-400">
                         {errors.managerUserId}
                       </p>
                     )}
                   </div>
                 ) : (
-                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                     No se creará un usuario encargado nuevo. El dueño del grupo{" "}
-                    <strong className="text-gray-900">
+                    <strong className="text-nx-ink">
                       {selectedOrganization?.name ||
                         groupName.trim() ||
                         selectedStandaloneBusiness?.name}
@@ -3860,24 +3860,24 @@ export const CreateBusinessWizardModal: React.FC<
               </div>
 
               {/* Resumen en líneas simples (sin cajas anidadas ni paneles de color) */}
-              <div className="pt-4 border-t border-gray-100 space-y-3">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+              <div className="pt-4 border-t border-nx-border space-y-3">
+                <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
                   Resumen de la contratación
                 </h3>
 
-                <div className="divide-y divide-gray-100 border border-gray-200 rounded-lg p-3.5 bg-white text-xs space-y-2">
+                <div className="divide-y divide-nx-border border border-nx-border-strong rounded-lg p-3.5 bg-nx-surface text-xs space-y-2">
                   {/* Línea 1: Negocio y tipo */}
                   <div className="flex items-center justify-between pb-2">
-                    <span className="text-gray-500">Negocio y rubro</span>
-                    <span className="font-semibold text-gray-900">
+                    <span className="text-nx-ink-2">Negocio y rubro</span>
+                    <span className="font-semibold text-nx-ink">
                       {name || "—"} · {selectedIndustry?.name || "General"}
                     </span>
                   </div>
 
                   {branchMode === "NEW_GROUP" && (
                     <div className="flex items-center justify-between py-2 gap-2">
-                      <span className="text-gray-500">Grupo</span>
-                      <span className="font-semibold text-gray-900 text-right">
+                      <span className="text-nx-ink-2">Grupo</span>
+                      <span className="font-semibold text-nx-ink text-right">
                         Se creará el grupo «{groupName.trim() || name.trim()}» ·
                         El encargado será dueño
                       </span>
@@ -3887,20 +3887,20 @@ export const CreateBusinessWizardModal: React.FC<
                   {isExistingGroupMode && (
                     <>
                       <div className="flex items-center justify-between py-2 gap-2">
-                        <span className="text-gray-500">Grupo</span>
-                        <span className="font-semibold text-gray-900 text-right">
+                        <span className="text-nx-ink-2">Grupo</span>
+                        <span className="font-semibold text-nx-ink text-right">
                           {selectedOrganization
                             ? `${selectedOrganization.name} (membresía independiente)`
                             : `Se creará el grupo «${groupName.trim() || selectedStandaloneBusiness?.name || "—"}»`}
-                          <span className="block text-xs font-normal text-gray-500">
+                          <span className="block text-xs font-normal text-nx-ink-2">
                             El dueño del grupo verá esta sucursal
                           </span>
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between py-2 gap-2">
-                        <span className="text-gray-500">Catálogo</span>
-                        <span className="font-semibold text-gray-900 text-right">
+                        <span className="text-nx-ink-2">Catálogo</span>
+                        <span className="font-semibold text-nx-ink text-right">
                           {productsMode === "SHARED"
                             ? "Usar catálogo compartido del grupo"
                             : productsMode === "COPY_ONCE"
@@ -3915,7 +3915,7 @@ export const CreateBusinessWizardModal: React.FC<
                           {productsMode === "SHARED" &&
                             !targetSharedCatalogEnabled &&
                             enableSharedCatalog && (
-                              <span className="block text-xs font-medium text-purple-700">
+                              <span className="block text-xs font-medium text-purple-700 dark:text-purple-300">
                                 Se activará el catálogo compartido del grupo
                               </span>
                             )}
@@ -3926,16 +3926,16 @@ export const CreateBusinessWizardModal: React.FC<
 
                   {/* Línea 2: Productos detallados (tarifa, cómo se cobra, prueba si aplica) */}
                   <div className="py-2 space-y-1.5">
-                    <span className="text-gray-500 block">
+                    <span className="text-nx-ink-2 block">
                       Productos seleccionados
                     </span>
                     <div className="space-y-1.5">
                       {hasPOS && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-nx-ink">
                             Sistema POS
                           </span>
-                          <span className="text-gray-700 text-right">
+                          <span className="text-nx-ink-2 text-right">
                             <span className="font-mono font-semibold">
                               ${Number(posMonthlyFee || 0).toFixed(2)}/mes
                             </span>
@@ -3945,17 +3945,17 @@ export const CreateBusinessWizardModal: React.FC<
                       )}
                       {hasCarteraCobro && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-nx-ink">
                             Finanzas
                           </span>
-                          <span className="text-gray-700 text-right">
+                          <span className="text-nx-ink-2 text-right">
                             <span className="font-mono font-semibold">
                               ${Number(carteraMonthlyFee || 0).toFixed(2)}/mes
                             </span>
                             {" · "}Junto con la membresía
                             {carteraTrialEnabled &&
                               formatTrialEnd(carteraTrialDays) && (
-                                <span className="text-amber-800 font-semibold">
+                                <span className="text-amber-800 dark:text-amber-200 font-semibold">
                                   {" · "}Prueba gratis hasta{" "}
                                   {formatTrialEnd(carteraTrialDays)}
                                 </span>
@@ -3965,17 +3965,17 @@ export const CreateBusinessWizardModal: React.FC<
                       )}
                       {hasDelivery && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-nx-ink">
                             Delivery
                           </span>
-                          <span className="text-gray-700 text-right">
+                          <span className="text-nx-ink-2 text-right">
                             <span className="font-mono font-semibold">
                               ${Number(deliveryMonthlyFee || 0).toFixed(2)}/mes
                             </span>
                             {" · "}Junto con la membresía
                             {deliveryTrialEnabled &&
                               formatTrialEnd(deliveryTrialDays) && (
-                                <span className="text-amber-800 font-semibold">
+                                <span className="text-amber-800 dark:text-amber-200 font-semibold">
                                   {" · "}Prueba gratis hasta{" "}
                                   {formatTrialEnd(deliveryTrialDays)}
                                 </span>
@@ -3985,17 +3985,17 @@ export const CreateBusinessWizardModal: React.FC<
                       )}
                       {hasCitas && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-nx-ink">
                             Citas
                           </span>
-                          <span className="text-gray-700 text-right">
+                          <span className="text-nx-ink-2 text-right">
                             <span className="font-mono font-semibold">
                               ${Number(citasMonthlyFee || 0).toFixed(2)}/mes
                             </span>
                             {" · "}Junto con la membresía
                             {citasTrialEnabled &&
                               formatTrialEnd(citasTrialDays) && (
-                                <span className="text-amber-800 font-semibold">
+                                <span className="text-amber-800 dark:text-amber-200 font-semibold">
                                   {" · "}Prueba gratis hasta{" "}
                                   {formatTrialEnd(citasTrialDays)}
                                 </span>
@@ -4005,11 +4005,11 @@ export const CreateBusinessWizardModal: React.FC<
                       )}
                       {hasPreventa && (
                         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-gray-900">
+                          <span className="font-semibold text-nx-ink">
                             Preventa ({parseInt(maxRouteSellers, 10) || 4}{" "}
                             vendedores)
                           </span>
-                          <span className="text-gray-700 text-right">
+                          <span className="text-nx-ink-2 text-right">
                             <span className="font-mono font-semibold">
                               ${Number(preventaMonthlyFee || 0).toFixed(2)}/mes
                             </span>
@@ -4019,7 +4019,7 @@ export const CreateBusinessWizardModal: React.FC<
                               : "Junto con la membresía"}
                             {preventaTrialEnabled &&
                               formatTrialEnd(preventaTrialDays) && (
-                                <span className="text-amber-800 font-semibold">
+                                <span className="text-amber-800 dark:text-amber-200 font-semibold">
                                   {" · "}Prueba gratis hasta{" "}
                                   {formatTrialEnd(preventaTrialDays)}
                                 </span>
@@ -4032,8 +4032,8 @@ export const CreateBusinessWizardModal: React.FC<
 
                   {/* Línea 3: Forma de venta y pago */}
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-gray-500">Forma de venta</span>
-                    <span className="font-semibold text-gray-900 text-right">
+                    <span className="text-nx-ink-2">Forma de venta</span>
+                    <span className="font-semibold text-nx-ink text-right">
                       {saleModality === "MEMBRESIA_MENSUAL"
                         ? startType === "TRIAL"
                           ? `Membresía mensual · Prueba gratis (${effectiveTrialHours}h)`
@@ -4050,8 +4050,8 @@ export const CreateBusinessWizardModal: React.FC<
                   {(saleModality === "COMBO_COMPLETO" ||
                     saleModality === "COMBO_PARCIAL") && (
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-gray-500">Equipo entregado</span>
-                      <span className="font-semibold text-gray-900">
+                      <span className="text-nx-ink-2">Equipo entregado</span>
+                      <span className="font-semibold text-nx-ink">
                         {saleModality === "COMBO_COMPLETO"
                           ? `${comboPieces.filter((p) => p.selected).length} piezas de combo`
                           : `${partialPieces.filter((p) => p.selected).length} piezas seleccionadas`}
@@ -4062,8 +4062,8 @@ export const CreateBusinessWizardModal: React.FC<
                   {/* Línea 5: Mantenimiento */}
                   {saleModality !== "MEMBRESIA_MENSUAL" && (
                     <div className="flex items-center justify-between py-2">
-                      <span className="text-gray-500">Mantenimiento</span>
-                      <span className="font-semibold text-gray-900">
+                      <span className="text-nx-ink-2">Mantenimiento</span>
+                      <span className="font-semibold text-nx-ink">
                         {maintenanceFreeMonths} meses incluidos (luego C${" "}
                         {maintenanceMonthlyNio}/mes)
                       </span>
@@ -4072,8 +4072,8 @@ export const CreateBusinessWizardModal: React.FC<
 
                   {/* Línea 6: Primer encargado */}
                   <div className="flex items-center justify-between py-2 gap-2">
-                    <span className="text-gray-500">Acceso inicial</span>
-                    <span className="font-semibold text-gray-900 text-right">
+                    <span className="text-nx-ink-2">Acceso inicial</span>
+                    <span className="font-semibold text-nx-ink text-right">
                       {isExistingGroupMode && encargadoMode === "OWNERS_ONLY"
                         ? "Solo dueños del grupo"
                         : isExistingGroupMode && encargadoMode === "EXISTING"
@@ -4090,13 +4090,13 @@ export const CreateBusinessWizardModal: React.FC<
                   </div>
 
                   {/* Línea 7: Total */}
-                  <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                    <span className="text-xs font-bold text-gray-900">
+                  <div className="flex items-center justify-between pt-2 border-t border-nx-border">
+                    <span className="text-xs font-bold text-nx-ink">
                       {saleModality === "MEMBRESIA_MENSUAL"
                         ? "Total mensual estimado"
                         : "Total acordado de la venta"}
                     </span>
-                    <span className="text-sm font-black text-purple-900 font-mono">
+                    <span className="text-sm font-black text-purple-900 dark:text-purple-200 font-mono">
                       {saleModality === "MEMBRESIA_MENSUAL"
                         ? `$${totalMonthlyFee.toFixed(2)} USD / mes`
                         : `${commercialCurrency === "USD" ? "$" : "C$"} ${Number(commercialTotalPrice).toFixed(2)}`}
