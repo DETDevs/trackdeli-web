@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { createBusinessMarker } from 'map';
@@ -26,6 +26,7 @@ import {
   List,
   ArrowRight,
   Buildings,
+  Crown,
 } from '@phosphor-icons/react';
 import { useSuperadminSidebar } from '../components/layout/Layout';
 import { Badge } from '../components/ui/Badge';
@@ -71,6 +72,7 @@ import {
   type BusinessProductType,
 } from '../hooks/useBusinessProducts';
 import { useSuperAdminUsers } from '../hooks/useSuperAdminUsers';
+import { useOrganization } from '../hooks/useOrganizations';
 import { type AdminUser } from 'api-client';
 import { CreateSuperAdminUserModal } from '../components/modals/users/CreateSuperAdminUserModal';
 import { UserPasswordModal } from '../components/modals/users/UserPasswordModal';
@@ -162,7 +164,29 @@ export const BusinessDetailPage = () => {
   };
 
   const { data: business, isLoading, isError } = useBusinessDetail(id!);
+  const { data: businessOrg } = useOrganization(business?.organizationId || null);
   const { data: memberships = [] } = useBusinessMemberships(id!);
+
+  const groupOwnerUserIds = useMemo(
+    () => new Set((businessOrg?.owners || []).map((o) => o.userId)),
+    [businessOrg?.owners]
+  );
+
+  const orgBranchNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const branch of businessOrg?.businesses || []) {
+      map.set(branch.id, branch.name);
+    }
+    return map;
+  }, [businessOrg?.businesses]);
+
+  const externalGroupOwners = useMemo(() => {
+    if (!business?.organizationId || !businessOrg?.owners) return [];
+    return businessOrg.owners.filter((owner) => {
+      const primaryBranchId = owner.user?.businessId || null;
+      return primaryBranchId !== business.id;
+    });
+  }, [business?.organizationId, business?.id, businessOrg?.owners]);
   const { data: productsData } = useBusinessProducts(id!);
   const { data: accountStatement } = useAccountStatement(id!);
   const { data: unifiedPaymentsData } = useBusinessUnifiedPayments(id!);
@@ -1934,6 +1958,75 @@ export const BusinessDetailPage = () => {
               </div>
             )}
 
+            {business.organizationId && externalGroupOwners.length > 0 && (
+              <div className="pt-4 border-t border-gray-100 space-y-3">
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+                    <Crown size={15} weight="fill" className="text-amber-500 shrink-0" />
+                    <span>Dueños del grupo</span>
+                  </h4>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Ven todas las sucursales del grupo y no cuentan en el cupo de esta sucursal.
+                  </p>
+                </div>
+
+                <div className="divide-y divide-amber-100/80 rounded-xl border border-amber-200/80 bg-amber-50/30 px-4">
+                  {externalGroupOwners.map((owner) => {
+                    const ownerName = owner.user?.name || 'Dueño';
+                    const ownerEmail = owner.user?.email || '—';
+                    const primaryBranchId = owner.user?.businessId || null;
+                    const primaryBranchName =
+                      (primaryBranchId && orgBranchNameById.get(primaryBranchId)) ||
+                      null;
+
+                    return (
+                      <div
+                        key={owner.id || owner.userId}
+                        className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between text-xs gap-3"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <p className="font-semibold text-sm text-gray-900 truncate">
+                              {ownerName}
+                            </p>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200">
+                              <Crown size={12} weight="fill" className="text-amber-600 shrink-0" />
+                              <span>Dueño del grupo</span>
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-x-4 gap-y-1 text-gray-600 flex-wrap text-xs">
+                            <span className="flex items-center gap-1 font-mono break-all sm:break-normal">
+                              <EnvelopeSimple size={13} className="shrink-0 text-gray-400" />
+                              {ownerEmail}
+                            </span>
+                            {primaryBranchId && primaryBranchName ? (
+                              <span className="text-gray-600">
+                                Sucursal principal:{' '}
+                                <Link
+                                  to={`/businesses/${primaryBranchId}?tab=usuarios`}
+                                  className="font-semibold text-purple-700 hover:text-purple-900 underline underline-offset-2"
+                                >
+                                  {primaryBranchName}
+                                </Link>
+                              </span>
+                            ) : primaryBranchName ? (
+                              <span className="text-gray-600">
+                                Sucursal principal: {primaryBranchName}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-gray-500 shrink-0">
+                          Se administra desde su sucursal principal.
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="divide-y divide-gray-100 border-t border-gray-100">
               {businessUsers.map((u) => {
                 const roleLabel =
@@ -1944,6 +2037,9 @@ export const BusinessDetailPage = () => {
                     : u.role === 'VENDEDOR'
                     ? 'Vendedor'
                     : u.role;
+                const isGroupOwner = Boolean(
+                  business.organizationId && groupOwnerUserIds.has(u.id)
+                );
 
                 return (
                   <div
@@ -1955,6 +2051,12 @@ export const BusinessDetailPage = () => {
                         <p className="font-semibold text-sm text-gray-900 truncate">
                           {u.name}
                         </p>
+                        {isGroupOwner && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-amber-100/80 text-amber-900 border border-amber-200">
+                            <Crown size={12} weight="fill" className="text-amber-600 shrink-0" />
+                            <span>Dueño</span>
+                          </span>
+                        )}
                         <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/80">
                           {roleLabel}
                         </span>
