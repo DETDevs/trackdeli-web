@@ -1,75 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import {
+  THEME_STORAGE_KEY,
+  applyThemePreference as applySharedThemePreference,
+  readStoredTheme as readSharedStoredTheme,
+  useTheme as useSharedTheme,
+  type ResolvedTheme,
+  type ThemePreference as SharedThemePreference,
+} from '../../../../packages/ui/src/theme/useTheme';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
-export type ResolvedTheme = 'light' | 'dark';
+export type { ResolvedTheme };
 
-const STORAGE_KEY = 'nexol-theme';
+const toShared = (pref: ThemePreference): SharedThemePreference =>
+  pref === 'auto' ? 'system' : pref;
 
-const getSystemDark = (): boolean => {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
-};
+const fromShared = (pref: SharedThemePreference): ThemePreference =>
+  pref === 'system' ? 'auto' : pref;
 
-export const readStoredTheme = (): ThemePreference => {
-  if (typeof window === 'undefined') return 'auto';
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // ignore storage errors
-  }
-  return 'auto';
-};
+export const readStoredTheme = (): ThemePreference =>
+  fromShared(readSharedStoredTheme('system'));
 
-export const applyThemePreference = (pref: ThemePreference): ResolvedTheme => {
-  const isDark = pref === 'dark' || (pref === 'auto' && getSystemDark());
-  if (typeof document !== 'undefined') {
-    const html = document.documentElement;
-    if (pref === 'dark' || pref === 'light') {
-      html.setAttribute('data-theme', pref);
-    } else {
-      html.removeAttribute('data-theme');
-    }
-    html.classList.toggle('dark', isDark);
-  }
-  return isDark ? 'dark' : 'light';
-};
+export const applyThemePreference = (pref: ThemePreference): ResolvedTheme =>
+  applySharedThemePreference(toShared(pref));
 
 export const useTheme = () => {
-  const [theme, setThemeState] = useState<ThemePreference>(readStoredTheme);
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
-    applyThemePreference(readStoredTheme())
+  const { theme: sharedTheme, setTheme: setSharedTheme, resolvedTheme } = useSharedTheme({
+    defaultPreference: 'system',
+  });
+
+  const setTheme = useCallback(
+    (next: ThemePreference) => {
+      if (next === 'auto') {
+        try {
+          window.localStorage.removeItem(THEME_STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        setSharedTheme('system');
+        try {
+          window.localStorage.removeItem(THEME_STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+        return;
+      }
+      setSharedTheme(next);
+    },
+    [setSharedTheme],
   );
 
-  const setTheme = (next: ThemePreference) => {
-    setThemeState(next);
-    try {
-      if (next === 'auto') {
-        window.localStorage.removeItem(STORAGE_KEY);
-      } else {
-        window.localStorage.setItem(STORAGE_KEY, next);
-      }
-    } catch {
-      // ignore storage errors
-    }
-    setResolvedTheme(applyThemePreference(next));
+  return {
+    theme: fromShared(sharedTheme),
+    setTheme,
+    resolvedTheme,
   };
-
-  useEffect(() => {
-    setResolvedTheme(applyThemePreference(theme));
-
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleMediaChange = () => {
-      if (theme === 'auto') {
-        setResolvedTheme(applyThemePreference('auto'));
-      }
-    };
-    mq.addEventListener('change', handleMediaChange);
-    return () => {
-      mq.removeEventListener('change', handleMediaChange);
-    };
-  }, [theme]);
-
-  return { theme, setTheme, resolvedTheme };
 };

@@ -225,8 +225,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
   if (isLoadingReceipt) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-64 bg-gray-100 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-64 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -235,8 +235,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Diseño del ticket térmico</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h2 className="text-base font-semibold text-nx-ink">Diseño del ticket térmico</h2>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Personalizá el logotipo, encabezados, pie de página y datos visibles en los comprobantes.
           </p>
         </div>
@@ -246,7 +246,7 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 cursor-pointer"
           >
             {saveMutation.isPending ? (
               <CircleNotch size={14} className="animate-spin" />
@@ -262,18 +262,18 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
         {/* Columna Izquierda: Opciones de configuración */}
         <div className="lg:col-span-7 space-y-5">
           {/* 1. Ancho de simulación */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <label className="block text-xs font-semibold text-gray-800 uppercase tracking-wider flex items-center gap-1.5">
-                  <Desktop size={15} className="text-gray-500" />
+                <label className="block text-xs font-semibold text-nx-ink uppercase tracking-wider flex items-center gap-1.5">
+                  <Desktop size={15} className="text-nx-ink-2" />
                   Formato de papel para vista previa
                 </label>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Visualizá el ticket en formato de 80 mm (estándar) o 58 mm (compacto).
                 </p>
               </div>
-              <span className="text-[11px] font-mono px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md font-semibold">
+              <span className="text-xs font-mono px-2 py-0.5 bg-nx-surface-2 text-nx-ink-2 rounded-md font-semibold">
                 {previewPaperWidth} mm
               </span>
             </div>
@@ -284,8 +284,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                 onClick={() => setPreviewPaperWidth(80)}
                 className={`flex items-center justify-center py-2 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                   previewPaperWidth === 80
-                    ? 'border-gray-900 bg-gray-900 text-white shadow-xs'
-                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    ? 'border-nx-ink bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                    : 'border-nx-border-strong bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2'
                 }`}
               >
                 <span>80 mm (Estándar · 48 car.)</span>
@@ -295,8 +295,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                 onClick={() => setPreviewPaperWidth(58)}
                 className={`flex items-center justify-center py-2 px-3 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
                   previewPaperWidth === 58
-                    ? 'border-gray-900 bg-gray-900 text-white shadow-xs'
-                    : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    ? 'border-nx-ink bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                    : 'border-nx-border-strong bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2'
                 }`}
               >
                 <span>58 mm (Compacto · 32 car.)</span>
@@ -305,14 +305,14 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
           </div>
 
           {/* 2. Datos Oficiales del Negocio */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <Storefront size={20} className="text-gray-700" />
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+              <Storefront size={20} className="text-nx-ink-2" />
               <div>
-                <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                   Datos del Negocio en el Comprobante
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Información oficial impresa en los comprobantes y tickets.
                 </p>
               </div>
@@ -320,7 +320,7 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">
+                <label className="text-xs font-medium text-nx-ink-2 block mb-1">
                   Nombre comercial del negocio
                 </label>
                 <input
@@ -330,12 +330,12 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   value={bizName}
                   onChange={(e) => setBizName(e.target.value)}
                   placeholder="Ej. FARMACIA SAN JOSÉ"
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">
+                <label className="text-xs font-medium text-nx-ink-2 block mb-1">
                   RUC / NIT del negocio
                 </label>
                 <input
@@ -345,12 +345,12 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   value={bizTaxId}
                   onChange={(e) => setBizTaxId(e.target.value)}
                   placeholder="Ej. J0310000000000"
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl font-mono focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl font-mono focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">
+                <label className="text-xs font-medium text-nx-ink-2 block mb-1">
                   Teléfono del negocio
                 </label>
                 <input
@@ -360,12 +360,12 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   value={bizPhone}
                   onChange={(e) => setBizPhone(e.target.value)}
                   placeholder="Ej. 2222-3333 / 8888-9999"
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-gray-700 block mb-1">
+                <label className="text-xs font-medium text-nx-ink-2 block mb-1">
                   Dirección física
                 </label>
                 <input
@@ -375,20 +375,20 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   value={bizAddress}
                   onChange={(e) => setBizAddress(e.target.value)}
                   placeholder="Ej. De la rotonda 2c al norte"
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
             </div>
           </div>
 
           {/* 3. Logotipo del Ticket */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-nx-border">
               <div>
-                <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider block">
+                <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider block">
                   Logotipo del comprobante
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Impreso en la parte superior del comprobante.
                 </p>
               </div>
@@ -401,13 +401,13 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   onChange={(e) => setShowLogo(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             {logoImage ? (
-              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-gray-50 border border-gray-200 rounded-xl">
-                <div className="p-2 bg-white border border-gray-300 rounded-lg shadow-inner max-w-[160px] flex items-center justify-center">
+              <div className="flex flex-col sm:flex-row items-center gap-4 p-4 bg-nx-surface-2 border border-nx-border-strong rounded-xl">
+                <div className="p-2 bg-nx-surface border border-nx-border-strong rounded-lg shadow-inner max-w-[160px] flex items-center justify-center">
                   <img
                     src={logoImage}
                     alt="Logo del ticket"
@@ -415,8 +415,8 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                   />
                 </div>
                 <div className="flex-1 space-y-1 text-center sm:text-left">
-                  <p className="text-xs font-medium text-gray-800">Logotipo listo</p>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-xs font-medium text-nx-ink">Logotipo listo</p>
+                  <p className="text-xs text-nx-ink-3">
                     Se imprimirá centrado al inicio del comprobante.
                   </p>
                   {!isReadOnly && (
@@ -424,14 +424,14 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="px-3 py-1.5 text-xs text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 shadow-2xs"
+                        className="px-3 py-1.5 text-xs text-nx-ink-2 bg-nx-surface border border-nx-border-strong rounded-lg hover:bg-nx-surface-2 shadow-2xs"
                       >
                         Cambiar imagen
                       </button>
                       <button
                         type="button"
                         onClick={handleRemoveLogo}
-                        className="px-3 py-1.5 text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 flex items-center gap-1"
+                        className="px-3 py-1.5 text-xs text-rose-600 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950/60 flex items-center gap-1"
                       >
                         <Trash size={14} />
                         <span>Quitar logo</span>
@@ -443,17 +443,17 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
             ) : (
               <div
                 onClick={() => !isReadOnly && fileInputRef.current?.click()}
-                className={`border-2 border-dashed border-gray-200 hover:border-gray-400 bg-gray-50/50 rounded-xl p-6 text-center transition-all flex flex-col items-center justify-center ${
+                className={`border-2 border-dashed border-nx-border-strong hover:border-nx-border-strong bg-nx-surface-2/50 rounded-xl p-6 text-center transition-all flex flex-col items-center justify-center ${
                   !isReadOnly ? 'cursor-pointer' : ''
                 }`}
               >
-                <div className="w-10 h-10 rounded-full bg-white text-gray-500 flex items-center justify-center mb-2 shadow-2xs">
+                <div className="w-10 h-10 rounded-full bg-nx-surface text-nx-ink-2 flex items-center justify-center mb-2 shadow-2xs">
                   <ImageIcon size={20} />
                 </div>
-                <p className="text-xs font-medium text-gray-700">
+                <p className="text-xs font-medium text-nx-ink-2">
                   Hacé clic para subir tu logotipo
                 </p>
-                <p className="text-[11px] text-gray-400 mt-0.5">
+                <p className="text-xs text-nx-ink-3 mt-0.5">
                   Formatos permitidos: PNG o JPEG (máx. 2 MB).
                 </p>
               </div>
@@ -469,12 +469,12 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
           </div>
 
           {/* 4. Encabezado Personalizado */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
             <div>
-              <label className="text-xs font-semibold text-gray-800 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-nx-ink uppercase tracking-wider block">
                 Encabezado (hasta 4 líneas)
               </label>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Texto centrado en la parte superior (eslogan, redes, sucursal). Máximo 48 caracteres por línea.
               </p>
             </div>
@@ -491,11 +491,11 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                     placeholder={`Línea ${idx + 1} (ej. ${
                       idx === 0 ? '¡La mejor atención!' : idx === 1 ? 'Instagram: @minegocio' : ''
                     })`}
-                    className="w-full text-xs py-2 px-3 pr-14 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900 bg-gray-50/50 focus:bg-white"
+                    className="w-full text-xs py-2 px-3 pr-14 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink bg-nx-surface-2/50 focus:bg-nx-surface"
                   />
                   <span
-                    className={`absolute right-3 top-2.5 text-[10px] tabular-nums font-mono ${
-                      val.length >= 44 ? 'text-amber-600 font-semibold' : 'text-gray-400'
+                    className={`absolute right-3 top-2.5 text-xs tabular-nums font-mono ${
+                      val.length >= 44 ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-nx-ink-3'
                     }`}
                   >
                     {val.length}/48
@@ -506,12 +506,12 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
           </div>
 
           {/* 5. Pie de Página Personalizado */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
             <div>
-              <label className="text-xs font-semibold text-gray-800 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-nx-ink uppercase tracking-wider block">
                 Pie de página (hasta 4 líneas)
               </label>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Texto centrado al final del comprobante (agradecimiento, política de cambios). Máximo 48 caracteres.
               </p>
             </div>
@@ -528,11 +528,11 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                     placeholder={`Línea ${idx + 1} (ej. ${
                       idx === 0 ? '¡Gracias por su compra!' : idx === 1 ? 'Conserve este comprobante para cambios' : ''
                     })`}
-                    className="w-full text-xs py-2 px-3 pr-14 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900 bg-gray-50/50 focus:bg-white"
+                    className="w-full text-xs py-2 px-3 pr-14 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink bg-nx-surface-2/50 focus:bg-nx-surface"
                   />
                   <span
-                    className={`absolute right-3 top-2.5 text-[10px] tabular-nums font-mono ${
-                      val.length >= 44 ? 'text-amber-600 font-semibold' : 'text-gray-400'
+                    className={`absolute right-3 top-2.5 text-xs tabular-nums font-mono ${
+                      val.length >= 44 ? 'text-amber-600 dark:text-amber-300 font-semibold' : 'text-nx-ink-3'
                     }`}
                   >
                     {val.length}/48
@@ -543,17 +543,17 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
           </div>
 
           {/* 6. Visibilidad de Datos en el Ticket */}
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
             <div>
-              <label className="text-xs font-semibold text-gray-800 uppercase tracking-wider block">
+              <label className="text-xs font-semibold text-nx-ink uppercase tracking-wider block">
                 Datos visibles en el comprobante
               </label>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Activa o desactiva qué elementos se imprimen en el ticket.
               </p>
             </div>
 
-            <div className="divide-y divide-gray-100 pt-1">
+            <div className="divide-y divide-nx-border pt-1">
               {(
                 [
                   { label: 'Nombre comercial del negocio', checked: showBusinessName, set: setShowBusinessName },
@@ -579,9 +579,9 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
               ).map((opt, i) => (
                 <div key={i} className="py-2.5 flex items-center justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <span className="text-xs font-medium text-gray-800 block">{opt.label}</span>
+                    <span className="text-xs font-medium text-nx-ink block">{opt.label}</span>
                     {opt.description && (
-                      <span className="text-xs text-gray-500 block mt-0.5 leading-snug">{opt.description}</span>
+                      <span className="text-xs text-nx-ink-2 block mt-0.5 leading-snug">{opt.description}</span>
                     )}
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -592,7 +592,7 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
                       onChange={(e) => opt.set(e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    <div className="w-9 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
               ))}
@@ -602,20 +602,21 @@ export const ReceiptDesignSettingsTab: React.FC<ReceiptDesignSettingsTabProps> =
 
         {/* Columna Derecha: Previsualización en Vivo Fiel */}
         <div className="lg:col-span-5 sticky top-6">
-          <div className="bg-gray-100 p-4 rounded-2xl border border-gray-200 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between pb-3 text-xs text-gray-600 font-medium">
+          <div className="bg-nx-surface-2 p-4 rounded-2xl border border-nx-border-strong flex flex-col items-center">
+            <div className="w-full flex items-center justify-between pb-3 text-xs text-nx-ink-2 font-medium">
               <span className="flex items-center gap-1.5">
-                <FileText size={16} className="text-gray-700" />
+                <FileText size={16} className="text-nx-ink-2" />
                 <span>Simulador de ticket</span>
               </span>
-              <span className="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-gray-200">
+              <span className="font-mono text-xs bg-nx-surface px-2 py-0.5 rounded border border-nx-border-strong">
                 {previewPaperWidth} mm
               </span>
             </div>
 
             {/* Hoja de ticket térmico */}
             <div
-              className={`bg-white shadow-md p-4 transition-all duration-300 rounded border border-gray-300 font-mono text-[11px] leading-tight text-gray-900 select-text ${
+              data-print-light="true"
+              className={`paper-surface bg-white shadow-md p-4 transition-all duration-300 rounded border border-gray-300 font-mono text-[11px] leading-tight text-gray-900 select-text ${
                 previewPaperWidth === 58 ? 'w-[250px]' : 'w-[320px]'
               }`}
             >

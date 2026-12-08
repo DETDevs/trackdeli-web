@@ -254,9 +254,9 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
   if (isLoading || !draft) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-44 bg-gray-100 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -283,8 +283,8 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Políticas del negocio</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h2 className="text-base font-semibold text-nx-ink">Políticas del negocio</h2>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Reglas operativas de venta, turnos de caja, métodos de pago, devoluciones e inventario.
           </p>
         </div>
@@ -294,7 +294,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             type="button"
             onClick={handleSavePolicies}
             disabled={!hasUnsavedChanges || saveMutation.isPending}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-all shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             {saveMutation.isPending ? (
               <CircleNotch size={14} className="animate-spin" />
@@ -308,22 +308,22 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
 
       <form onSubmit={handleSavePolicies} className="space-y-6">
         {/* 1. Ventas y Cobro */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Receipt size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Receipt size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Ventas y Cobro
             </h3>
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             {/* Exigir turno de caja para vender */}
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Exigir turno de caja abierto para vender
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Bloquea las ventas si no hay un turno de caja iniciado en la sucursal.
                 </p>
               </div>
@@ -335,7 +335,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('requireOpenShiftToSell', 'Exigir turno')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
@@ -343,16 +343,16 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Permitir modificar precios al cobrar
                   </span>
                   {draft.priceOverrideEnabled && (
-                    <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/60">
                       Sensible
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Permite editar el precio unitario del producto en la pantalla de cobro.
                 </p>
               </div>
@@ -364,17 +364,17 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('priceOverrideEnabled', 'Modificar precios')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             {/* Permitir descuentos en caja */}
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Permitir descuentos en el cobro
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Habilita el botón de descuento general o por producto al registrar ventas.
                 </p>
               </div>
@@ -386,7 +386,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('discountsEnabled', 'Descuentos')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
@@ -394,10 +394,10 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             {draft.discountsEnabled && (
               <div className="py-3 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Límite máximo de descuento para cajeros (%)
                   </span>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Descuentos superiores requieren autorización de encargado con PIN.
                   </p>
                 </div>
@@ -414,7 +414,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                         cashierMaxDiscountPercent: Number(e.target.value) || 0,
                       })
                     }
-                    className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                    className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                   />
                 </div>
               </div>
@@ -423,22 +423,22 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         </div>
 
         {/* 2. Devoluciones y Anulaciones */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <ArrowCounterClockwise size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <ArrowCounterClockwise size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Devoluciones y Anulaciones
             </h3>
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             {/* Permitir devoluciones */}
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Permitir devoluciones de ventas
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Habilita el registro de devoluciones parciales o totales de comprobantes.
                 </p>
               </div>
@@ -450,7 +450,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('returnsEnabled', 'Devoluciones')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
@@ -459,10 +459,10 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
               <>
                 <div className="py-3 flex items-center justify-between gap-4">
                   <div className="space-y-0.5">
-                    <span className="text-xs font-medium text-gray-800 block">
+                    <span className="text-xs font-medium text-nx-ink block">
                       Devoluciones requieren aprobación de encargado
                     </span>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       El cajero deberá ingresar credenciales de encargado para procesar la devolución.
                     </p>
                   </div>
@@ -474,16 +474,16 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                       onChange={() => handleToggle('returnsRequireApproval', 'Aprobación devolución')}
                       className="sr-only peer"
                     />
-                    <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
 
                 <div className="py-3 flex items-center justify-between gap-4">
                   <div className="space-y-0.5">
-                    <span className="text-xs font-medium text-gray-800 block">
+                    <span className="text-xs font-medium text-nx-ink block">
                       Días máximos permitidos para devoluciones
                     </span>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       Plazo máximo tras la venta para aceptar devolución de mercadería.
                     </p>
                   </div>
@@ -500,7 +500,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                           returnsMaxDays: Number(e.target.value) || 30,
                         })
                       }
-                      className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                      className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                     />
                   </div>
                 </div>
@@ -510,10 +510,10 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             {/* Anulación de ventas completadas */}
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Permitir anular ventas completadas
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Permite anular una venta ya cobrada para reintegrar dinero y revertir inventario.
                 </p>
               </div>
@@ -525,17 +525,17 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('voidsCompletedEnabled', 'Anulaciones')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             {draft.voidsCompletedEnabled && (
               <div className="py-3 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Anulaciones requieren aprobación de encargado
                   </span>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Se exige PIN o contraseña de encargado antes de anular un comprobante.
                   </p>
                 </div>
@@ -547,7 +547,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                     onChange={() => handleToggle('voidsRequireApproval', 'Aprobación anulación')}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                  <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                 </label>
               </div>
             )}
@@ -555,16 +555,16 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         </div>
 
         {/* 3. Métodos de Pago y Cuentas Bancarias */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Buildings size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Buildings size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Métodos de Pago y Bancos
             </h3>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-2">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-2">
               Métodos de pago aceptados en caja
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -577,20 +577,20 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                     onClick={() => !isMandatory && handlePaymentMethodToggle(pm.id)}
                     className={`p-3 rounded-xl border flex items-start justify-between gap-3 transition-all ${
                       isChecked
-                        ? 'border-gray-900 bg-gray-50/50'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
+                        ? 'border-nx-ink bg-nx-surface-2/50'
+                        : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                     } ${isMandatory ? 'opacity-90' : 'cursor-pointer'}`}
                   >
                     <div>
-                      <p className="text-xs font-semibold text-gray-900">{pm.label}</p>
-                      <p className="text-[11px] text-gray-500 mt-0.5">{pm.description}</p>
+                      <p className="text-xs font-semibold text-nx-ink">{pm.label}</p>
+                      <p className="text-xs text-nx-ink-2 mt-0.5">{pm.description}</p>
                     </div>
                     <input
                       type="checkbox"
                       disabled={isReadOnly || isMandatory}
                       checked={isChecked}
                       onChange={() => handlePaymentMethodToggle(pm.id)}
-                      className="rounded border-gray-300 text-gray-900 focus:ring-gray-900 mt-0.5"
+                      className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink mt-0.5"
                     />
                   </div>
                 );
@@ -598,9 +598,9 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             </div>
           </div>
 
-          <div className="divide-y divide-gray-100 pt-2 border-t border-gray-100">
+          <div className="divide-y divide-nx-border pt-2 border-t border-nx-border">
             <div className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-xs font-medium text-gray-800">
+              <span className="text-xs font-medium text-nx-ink">
                 Exigir número de referencia en pagos con tarjeta
               </span>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -611,12 +611,12 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('requireReferenceCard', 'Referencia tarjeta')}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-9 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             <div className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-xs font-medium text-gray-800">
+              <span className="text-xs font-medium text-nx-ink">
                 Exigir comprobante / referencia en transferencias
               </span>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -627,12 +627,12 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('requireReferenceTransfer', 'Referencia transferencia')}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-9 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             <div className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-xs font-medium text-gray-800">
+              <span className="text-xs font-medium text-nx-ink">
                 Exigir banco emisor / receptor en transferencias y tarjetas
               </span>
               <label className="relative inline-flex items-center cursor-pointer shrink-0">
@@ -643,19 +643,19 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('requireBankCardTransfer', 'Exigir banco')}
                   className="sr-only peer"
                 />
-                <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-9 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
           </div>
 
           {/* Subsección: Cuentas Bancarias */}
-          <div className="pt-4 border-t border-gray-100 space-y-3">
+          <div className="pt-4 border-t border-nx-border space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-semibold text-gray-800">
+                <h4 className="text-xs font-semibold text-nx-ink">
                   Cuentas bancarias del negocio
                 </h4>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Bancos disponibles para transferencias y pagos con tarjeta.
                 </p>
               </div>
@@ -664,7 +664,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 <button
                   type="button"
                   onClick={openCreateBank}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-nx-surface-2 hover:bg-nx-border text-nx-ink rounded-lg text-xs font-medium transition-colors"
                 >
                   <Plus size={13} />
                   <span>Nuevo banco</span>
@@ -673,7 +673,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
             </div>
 
             {banks.length === 0 ? (
-              <p className="text-xs text-gray-400 italic py-2">
+              <p className="text-xs text-nx-ink-3 italic py-2">
                 No hay bancos registrados. Registrá los bancos donde recibís pagos.
               </p>
             ) : (
@@ -681,12 +681,12 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 {banks.map((bank) => (
                   <div
                     key={bank.id}
-                    className="p-2.5 bg-gray-50 rounded-xl border border-gray-200/70 flex items-center justify-between text-xs"
+                    className="p-2.5 bg-nx-surface-2 rounded-xl border border-nx-border flex items-center justify-between text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-gray-900">{bank.name}</span>
+                      <span className="font-semibold text-nx-ink">{bank.name}</span>
                       {bank.code && (
-                        <span className="ml-2 font-mono text-[11px] text-gray-500 bg-white px-1.5 py-0.5 rounded border border-gray-200">
+                        <span className="ml-2 font-mono text-xs text-nx-ink-2 bg-nx-surface px-1.5 py-0.5 rounded border border-nx-border-strong">
                           {bank.code}
                         </span>
                       )}
@@ -696,14 +696,14 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                         <button
                           type="button"
                           onClick={() => openEditBank(bank)}
-                          className="p-1.5 text-gray-500 hover:text-gray-900 rounded-md hover:bg-white"
+                          className="p-1.5 text-nx-ink-2 hover:text-nx-ink rounded-md hover:bg-nx-surface"
                         >
                           <PencilSimple size={14} />
                         </button>
                         <button
                           type="button"
                           onClick={() => deleteBankMutation.mutate(bank.id)}
-                          className="p-1.5 text-rose-500 hover:text-rose-700 rounded-md hover:bg-rose-50"
+                          className="p-1.5 text-rose-500 hover:text-rose-700 dark:hover:text-rose-200 rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/60"
                         >
                           <Trash size={14} />
                         </button>
@@ -717,21 +717,21 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         </div>
 
         {/* 4. Cierre de Caja */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Vault size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Vault size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Cierre de Caja y Arqueo
             </h3>
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Cierre de caja ciego
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   El cajero no ve el saldo esperado por el sistema al realizar el arqueo.
                 </p>
               </div>
@@ -743,16 +743,16 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('blindCashClose', 'Cierre ciego')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Política ante discrepancia de efectivo
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Acción a seguir si el conteo difiere del saldo esperado.
                 </p>
               </div>
@@ -765,7 +765,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                     cashCloseDiscrepancyPolicy: e.target.value as any,
                   })
                 }
-                className="text-xs py-1.5 px-3 border border-gray-200 rounded-xl bg-white"
+                className="text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl bg-nx-surface"
               >
                 <option value="AUTORIZACION">Exigir autorización de encargado</option>
                 <option value="LIBRE">Permitir cierre con justificación</option>
@@ -774,10 +774,10 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
 
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Tolerancia de diferencia de efectivo (C$)
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Diferencias menores a este monto no activan la política de discrepancia.
                 </p>
               </div>
@@ -795,17 +795,17 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                       cashDifferenceTolerance: Number(e.target.value) || 0,
                     })
                   }
-                  className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                  className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                 />
               </div>
             </div>
 
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Intentos máximos de reconteo
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Límite de veces que el cajero puede reintentar el conteo de caja (1 a 5).
                 </p>
               </div>
@@ -822,7 +822,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                       cashCloseMaxRecounts: Math.min(5, Math.max(1, Number(e.target.value) || 1)),
                     })
                   }
-                  className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                  className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                 />
               </div>
             </div>
@@ -830,28 +830,28 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         </div>
 
         {/* 5. Inventario */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <Package size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <Package size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Control de Inventario
             </h3>
           </div>
 
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Permitir ventas con stock en negativo
                   </span>
                   {draft.allowNegativeStock && (
-                    <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
+                    <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60">
                       Riesgo
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Permite vender productos aunque no tengan existencias registradas.
                 </p>
               </div>
@@ -863,16 +863,16 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('allowNegativeStock', 'Stock negativo')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
 
             <div className="py-3 flex items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="text-xs font-medium text-gray-800 block">
+                <span className="text-xs font-medium text-nx-ink block">
                   Ajustes manuales de inventario requieren aprobación
                 </span>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Entradas o salidas manuales de stock deben ser autorizadas por encargado.
                 </p>
               </div>
@@ -884,7 +884,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   onChange={() => handleToggle('inventoryAdjustRequireApproval', 'Ajustes inventario')}
                   className="sr-only peer"
                 />
-                <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
               </label>
             </div>
           </div>
@@ -892,21 +892,21 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
 
         {/* 6. Cartera / Crédito (Si el negocio maneja Cartera o crédito) */}
         {hasCarteraCobro && (
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <HandCoins size={20} className="text-gray-700" />
-              <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+              <HandCoins size={20} className="text-nx-ink-2" />
+              <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                 Ventas al Crédito y Cartera de Cobro
               </h3>
             </div>
 
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-nx-border">
               <div className="py-3 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Cobro de intereses en ventas al crédito
                   </span>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Aplica recargo o tasa de financiamiento sobre ventas a plazos.
                   </p>
                 </div>
@@ -918,14 +918,14 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                     onChange={() => handleToggle('creditInterestEnabled', 'Intereses crédito')}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                  <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                 </label>
               </div>
 
               {draft.creditInterestEnabled && (
                 <>
                   <div className="py-3 flex items-center justify-between gap-4">
-                    <span className="text-xs font-medium text-gray-800">
+                    <span className="text-xs font-medium text-nx-ink">
                       Tasa de interés / recargo (%)
                     </span>
                     <div className="w-24">
@@ -941,13 +941,13 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                             creditInterestRate: Number(e.target.value) || 0,
                           })
                         }
-                        className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                        className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                       />
                     </div>
                   </div>
 
                   <div className="py-3 flex items-center justify-between gap-4">
-                    <span className="text-xs font-medium text-gray-800">
+                    <span className="text-xs font-medium text-nx-ink">
                       Número máximo de cuotas permitidas
                     </span>
                     <div className="w-24">
@@ -963,7 +963,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                             creditMaxInstallments: Number(e.target.value) || 12,
                           })
                         }
-                        className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono"
+                        className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono"
                       />
                     </div>
                   </div>
@@ -974,20 +974,20 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         )}
 
         {/* 7. Cobro Multimoneda (USD / NIO) */}
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <CurrencyCircleDollar size={20} className="text-gray-700" />
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <CurrencyCircleDollar size={20} className="text-nx-ink-2" />
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Cobro Multimoneda (USD / NIO)
             </h3>
           </div>
 
           <div className="py-3 flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <span className="text-xs font-medium text-gray-800 block">
+              <span className="text-xs font-medium text-nx-ink block">
                 Habilitar cobro multimoneda (Dólares USD)
               </span>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Permite cobrar en dólares estadounidenses y registrar cambio en córdobas o viceversa.
               </p>
             </div>
@@ -999,28 +999,28 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 onChange={() => handleToggle('multiCurrencyEnabled', 'Multimoneda')}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+              <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
             </label>
           </div>
         </div>
 
         {/* 8. Propina voluntaria (Restaurante o bar) */}
         {showTipsCard && (
-          <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <HandCoins size={20} className="text-gray-700" />
-              <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+          <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+              <HandCoins size={20} className="text-nx-ink-2" />
+              <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                 Propina voluntaria
               </h3>
             </div>
 
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-nx-border">
               <div className="py-3 flex items-center justify-between gap-4">
                 <div className="space-y-0.5">
-                  <span className="text-xs font-medium text-gray-800 block">
+                  <span className="text-xs font-medium text-nx-ink block">
                     Ofrecer propina en el cobro
                   </span>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Permite registrar propinas voluntarias en mostrador separadas de ventas, IVA y ganancias.
                   </p>
                 </div>
@@ -1041,7 +1041,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                     }
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                  <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                 </label>
               </div>
 
@@ -1050,11 +1050,11 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   <div className="space-y-0.5">
                     <label
                       htmlFor="tip-default-percent-input"
-                      className="text-xs font-medium text-gray-800 block"
+                      className="text-xs font-medium text-nx-ink block"
                     >
                       Porcentaje sugerido (%)
                     </label>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-nx-ink-2">
                       Porcentaje rápido ofrecido al cajero al cobrar (entre 1 % y 30 %).
                     </p>
                   </div>
@@ -1077,7 +1077,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                           tipDefaultPercent: clamped,
                         });
                       }}
-                      className="w-full text-xs py-1.5 px-3 border border-gray-200 rounded-xl text-right font-mono min-h-[40px]"
+                      className="w-full text-xs py-1.5 px-3 border border-nx-border-strong rounded-xl text-right font-mono min-h-[40px]"
                     />
                   </div>
                 </div>
@@ -1090,21 +1090,21 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
       {/* Modal: Advertencia de política sensible */}
       {pendingSensitiveChange && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-scaleUp">
-            <div className="flex items-center gap-3 text-amber-600">
+          <div className="bg-nx-surface rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+            <div className="flex items-center gap-3 text-amber-600 dark:text-amber-300">
               <Warning size={28} weight="fill" />
-              <h3 className="text-sm font-semibold text-gray-900">
+              <h3 className="text-sm font-semibold text-nx-ink">
                 {pendingSensitiveChange.title}
               </h3>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-nx-ink-2 leading-relaxed">
               {pendingSensitiveChange.warning}
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setPendingSensitiveChange(null)}
-                className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl"
+                className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl"
               >
                 Cancelar
               </button>
@@ -1123,14 +1123,14 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
       {/* Modal: Crear / Editar Banco */}
       {isBankModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
-            <h3 className="text-sm font-semibold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+            <h3 className="text-sm font-semibold text-nx-ink">
               {editingBank ? 'Editar banco' : 'Registrar nuevo banco'}
             </h3>
 
             <form onSubmit={handleSaveBank} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre del banco *
                 </label>
                 <input
@@ -1139,12 +1139,12 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   placeholder="Ej. BAC Credomatic, BANPRO, LAFISE"
                   value={bankName}
                   onChange={(e) => setBankName(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Código o sigla (opcional)
                 </label>
                 <input
@@ -1152,7 +1152,7 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                   placeholder="Ej. BAC, BP, LAF"
                   value={bankCode}
                   onChange={(e) => setBankCode(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl uppercase font-mono"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl uppercase font-mono"
                 />
               </div>
 
@@ -1160,14 +1160,14 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 <button
                   type="button"
                   onClick={() => setIsBankModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl"
+                  className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={bankMutation.isPending}
-                  className="px-4 py-2 text-xs font-medium bg-gray-900 hover:bg-black text-white rounded-xl"
+                  className="px-4 py-2 text-xs font-medium bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl"
                 >
                   {bankMutation.isPending ? 'Guardando...' : 'Guardar'}
                 </button>

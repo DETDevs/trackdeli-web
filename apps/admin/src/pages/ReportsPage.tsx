@@ -570,14 +570,14 @@ export const ReportsPage: React.FC = () => {
   // Validación de permiso de usuario
   if (!isAllowedRole) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
           <ShieldCheck size={26} weight="duotone" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">
+        <h3 className="text-base font-bold text-nx-ink">
           Acceso restringido
         </h3>
-        <p className="text-xs text-gray-500 leading-relaxed">
+        <p className="text-xs text-nx-ink-2 leading-relaxed">
           No tienes permisos para consultar los reportes del negocio. Esta
           sección es exclusiva para el Encargado o Administrador.
         </p>
@@ -607,12 +607,12 @@ export const ReportsPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-12 max-w-7xl mx-auto">
       {/* Header y Controladores Globales: Selector de Período y Refrescar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-nx-surface p-4 sm:p-5 rounded-2xl border border-nx-border shadow-2xs">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">
+          <h1 className="text-lg sm:text-xl font-bold text-nx-ink tracking-tight">
             Reportes y Analítica
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             {activeTab === "sales"
               ? "Rendimiento de ventas, cobros, horas pico, categorías y cajeros"
               : activeTab === "channels"
@@ -638,8 +638,8 @@ export const ReportsPage: React.FC = () => {
           {/* Filtro de Canal (solo visible si el negocio tiene canales activos o con ventas en el período y está en Ventas o Vendedores) */}
           {channelsVisibility.hasAnyNonMostradorChannel &&
             (activeTab === "sales" || activeTab === "sellers") && (
-              <div className="flex items-center gap-1 bg-gray-50 p-1 rounded-xl border border-gray-200">
-                <span className="text-xs font-semibold text-gray-600 pl-2 pr-1">
+              <div className="flex items-center gap-1 bg-nx-surface-2 p-1 rounded-xl border border-nx-border-strong">
+                <span className="text-xs font-semibold text-nx-ink-2 pl-2 pr-1">
                   Canal:
                 </span>
                 <button
@@ -647,8 +647,8 @@ export const ReportsPage: React.FC = () => {
                   onClick={() => setSelectedChannel("")}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     selectedChannel === ""
-                      ? "bg-white text-gray-900 shadow-2xs"
-                      : "text-gray-500 hover:text-gray-900"
+                      ? "bg-nx-surface text-nx-ink shadow-2xs"
+                      : "text-nx-ink-2 hover:text-nx-ink"
                   }`}
                 >
                   Todos
@@ -658,8 +658,8 @@ export const ReportsPage: React.FC = () => {
                   onClick={() => setSelectedChannel("MOSTRADOR")}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                     selectedChannel === "MOSTRADOR"
-                      ? "bg-white text-gray-900 shadow-2xs"
-                      : "text-gray-500 hover:text-gray-900"
+                      ? "bg-nx-surface text-nx-ink shadow-2xs"
+                      : "text-nx-ink-2 hover:text-nx-ink"
                   }`}
                 >
                   Mostrador
@@ -670,8 +670,8 @@ export const ReportsPage: React.FC = () => {
                     onClick={() => setSelectedChannel("DOMICILIO")}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       selectedChannel === "DOMICILIO"
-                        ? "bg-white text-blue-600 shadow-2xs"
-                        : "text-gray-500 hover:text-blue-600"
+                        ? "bg-nx-surface text-blue-600 dark:text-blue-300 shadow-2xs"
+                        : "text-nx-ink-2 hover:text-blue-600"
                     }`}
                   >
                     Domicilio
@@ -683,8 +683,8 @@ export const ReportsPage: React.FC = () => {
                     onClick={() => setSelectedChannel("PEDIDOSYA")}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       selectedChannel === "PEDIDOSYA"
-                        ? "bg-white text-red-600 shadow-2xs"
-                        : "text-gray-500 hover:text-red-600"
+                        ? "bg-nx-surface text-red-600 dark:text-red-300 shadow-2xs"
+                        : "text-nx-ink-2 hover:text-red-600"
                     }`}
                   >
                     PedidosYa
@@ -712,7 +712,7 @@ export const ReportsPage: React.FC = () => {
               type="button"
               onClick={handleTriggerPrint}
               disabled={isPreparingReport}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold rounded-xl border border-gray-200 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold rounded-xl border border-nx-border-strong shadow-2xs transition-colors cursor-pointer disabled:opacity-50 shrink-0"
               title="Imprimir reporte con el período y filtros activos"
             >
               <Printer size={15} weight="bold" />
@@ -724,16 +724,16 @@ export const ReportsPage: React.FC = () => {
       </div>
 
       {/* Pestañas de Navegación */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-2">
-        <div className="flex flex-wrap items-center gap-1 border-b border-gray-100 pb-1.5">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-2">
+        <div className="flex flex-wrap items-center gap-1 border-b border-nx-border pb-1.5">
           {/* Pestaña 1: Ventas y Operaciones */}
           <button
             type="button"
             onClick={() => setActiveTab("sales")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "sales"
-                ? "bg-gray-900 text-white shadow-2xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
             }`}
           >
             <ChartBar
@@ -750,8 +750,8 @@ export const ReportsPage: React.FC = () => {
               onClick={() => setActiveTab("channels")}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "channels"
-                  ? "bg-gray-900 text-white shadow-2xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
               }`}
             >
               <Motorcycle
@@ -768,8 +768,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setActiveTab("profit")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "profit"
-                ? "bg-gray-900 text-white shadow-2xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
             }`}
           >
             <TrendUp
@@ -785,8 +785,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setActiveTab("inventory_value")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "inventory_value"
-                ? "bg-gray-900 text-white shadow-2xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
             }`}
           >
             <Package
@@ -802,8 +802,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setActiveTab("control")}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               activeTab === "control"
-                ? "bg-gray-900 text-white shadow-2xs"
-                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
             }`}
           >
             <ShieldCheck
@@ -820,8 +820,8 @@ export const ReportsPage: React.FC = () => {
               onClick={() => setActiveTab("batches")}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "batches"
-                  ? "bg-gray-900 text-white shadow-2xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
               }`}
             >
               <HourglassMedium
@@ -839,8 +839,8 @@ export const ReportsPage: React.FC = () => {
               onClick={() => setActiveTab("workshop")}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "workshop"
-                  ? "bg-gray-900 text-white shadow-2xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
               }`}
             >
               <Wrench
@@ -858,8 +858,8 @@ export const ReportsPage: React.FC = () => {
               onClick={() => setActiveTab("sellers")}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "sellers"
-                  ? "bg-gray-900 text-white shadow-2xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
               }`}
             >
               <Users
@@ -877,8 +877,8 @@ export const ReportsPage: React.FC = () => {
               onClick={() => setActiveTab("tips")}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === "tips"
-                  ? "bg-gray-900 text-white shadow-2xs"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
               }`}
             >
               <HandCoins
@@ -893,21 +893,21 @@ export const ReportsPage: React.FC = () => {
 
       {/* Manejo de Error Global con botón de reintentar */}
       {currentError ? (
-        <div className="bg-white rounded-2xl border border-red-200 p-8 shadow-2xs text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+        <div className="bg-nx-surface rounded-2xl border border-red-200 dark:border-red-800/60 p-8 shadow-2xs text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center mx-auto">
             <WarningCircle size={26} weight="fill" />
           </div>
-          <h3 className="text-base font-bold text-gray-900">
+          <h3 className="text-base font-bold text-nx-ink">
             No se pudieron cargar los datos
           </h3>
-          <p className="text-xs text-red-600 max-w-md mx-auto">
+          <p className="text-xs text-red-600 dark:text-red-300 max-w-md mx-auto">
             {getErrorMessage(currentError)}
           </p>
           <div className="pt-2">
             <button
               type="button"
               onClick={handleRefresh}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors shadow-2xs cursor-pointer"
             >
               <ArrowsClockwise size={14} weight="bold" />
               <span>Reintentar</span>

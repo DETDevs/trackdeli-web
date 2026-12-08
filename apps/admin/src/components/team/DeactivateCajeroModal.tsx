@@ -19,7 +19,14 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
   if (!isOpen || !user) return null;
 
   const willDeactivate = user.isActive;
-  const roleName = user.role === 'VENDEDOR' ? 'Vendedor' : user.role === 'CAJERO' ? 'Cajero' : 'Usuario';
+  const roleName =
+    user.role === 'ENCARGADO'
+      ? 'Encargado'
+      : user.role === 'VENDEDOR'
+        ? 'Vendedor'
+        : user.role === 'CAJERO'
+          ? 'Cajero'
+          : 'Usuario';
 
   const handleConfirm = async () => {
     try {
@@ -34,14 +41,14 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+      <div className="bg-nx-surface rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between border-b border-nx-border pb-3">
           <div className="flex items-center gap-2">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center ${
                 willDeactivate
-                  ? 'bg-amber-50 text-amber-600'
-                  : 'bg-green-50 text-green-600'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300'
+                  : 'bg-green-50 dark:bg-emerald-950/40 text-green-600 dark:text-emerald-300'
               }`}
             >
               {willDeactivate ? (
@@ -51,16 +58,16 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
               )}
             </div>
             <div>
-              <h3 className="text-base font-semibold text-gray-900">
+              <h3 className="text-base font-semibold text-nx-ink">
                 {willDeactivate ? `¿Desactivar ${roleName}?` : `¿Activar ${roleName}?`}
               </h3>
-              <p className="text-xs text-gray-500">{user.name}</p>
+              <p className="text-xs text-nx-ink-2">{user.name}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={statusMutation.isPending}
-            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={18} />
@@ -68,22 +75,22 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
             {willDeactivate ? (
               <>
                 ¿Estás seguro de que deseas desactivar a{' '}
-                <span className="font-semibold text-gray-900">{user.name}</span> (
-                <span className="font-mono text-gray-700">{user.email}</span>)?
+                <span className="font-semibold text-nx-ink">{user.name}</span> (
+                <span className="font-mono text-nx-ink-2">{user.email}</span>)?
                 <br />
                 <br />
-                <span className="text-amber-700 font-medium">
+                <span className="text-amber-700 dark:text-amber-300 font-medium">
                   El usuario no podrá iniciar sesión en el punto de venta (POS) mientras permanezca inactivo.
                 </span>
               </>
             ) : (
               <>
                 ¿Deseas reactivar a{' '}
-                <span className="font-semibold text-gray-900">{user.name}</span>?
+                <span className="font-semibold text-nx-ink">{user.name}</span>?
                 <br />
                 Podrá volver a iniciar sesión y operar en el punto de venta (POS).
               </>
@@ -91,12 +98,12 @@ export const DeactivateCajeroModal: React.FC<DeactivateCajeroModalProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={statusMutation.isPending}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-2 border border-nx-border-strong rounded-lg text-sm text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>

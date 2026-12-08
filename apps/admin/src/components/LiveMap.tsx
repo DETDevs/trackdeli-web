@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
+import { useAppTheme } from 'ui';
 import {
   createRiderMarker,
   createBusinessMarker,
@@ -9,6 +10,11 @@ import {
 } from '../lib/mapMarkers';
 
 mapboxgl.accessToken = (import.meta as any).env.VITE_MAPBOX_TOKEN;
+
+const getLiveMapStyle = (resolvedTheme: 'light' | 'dark') =>
+  resolvedTheme === 'dark'
+    ? 'mapbox://styles/mapbox/dark-v11'
+    : 'mapbox://styles/mapbox/light-v11';
 
 interface Repartidor {
   userId: string;
@@ -52,27 +58,36 @@ export default function LiveMap({
   focusedOrderId,
   onMarkerClick,
 }: LiveMapProps) {
+  const { resolvedTheme } = useAppTheme();
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const driverMarkers = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const destMarkers = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const businessMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const routesCache = useRef<Map<string, GeoJSON.Feature<GeoJSON.LineString>>>(new Map());
+  const currentStyleRef = useRef<string>(getLiveMapStyle(resolvedTheme));
   const [mapLoaded, setMapLoaded] = useState(false);
   const [routesVersion, setRoutesVersion] = useState(0);
 
   useEffect(() => {
     if (!mapContainer.current) return;
 
+    const initialStyle = getLiveMapStyle(resolvedTheme);
+    currentStyleRef.current = initialStyle;
+
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
+      style: initialStyle,
       center: [centerLng, centerLat],
       zoom: 12,
     });
 
     map.current.on('load', () => {
       setMapLoaded(true);
+    });
+
+    map.current.on('style.load', () => {
+      setRoutesVersion((v) => v + 1);
     });
 
     map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');
@@ -87,6 +102,13 @@ export default function LiveMap({
       businessMarkerRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const nextStyle = getLiveMapStyle(resolvedTheme);
+    if (!map.current || currentStyleRef.current === nextStyle) return;
+    currentStyleRef.current = nextStyle;
+    map.current.setStyle(nextStyle);
+  }, [resolvedTheme]);
 
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
@@ -119,19 +141,19 @@ export default function LiveMap({
       const badgeText = isToBusiness ? 'Al negocio' : (rep.customerName ? rep.customerName.split(' ')[0] : 'Al cliente');
 
       const popupHtml = `
-        <div style="font-family: Inter, system-ui, sans-serif; padding: 6px 8px; min-width: 150px;">
+        <div style="font-family: Inter, system-ui, sans-serif; padding: 4px 6px; min-width: 150px;">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
-            <span style="font-weight: 700; font-size: 13px; color: #0F0F0F;">${rep.name}</span>
-            <span style="font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 9999px; ${
+            <span style="font-weight: 700; font-size: 13px; color: rgb(var(--nx-ink));">${rep.name}</span>
+            <span style="font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 9999px; ${
               isToBusiness
-                ? 'background: #E0F2FE; color: #0369A1;'
-                : 'background: #DCFCE7; color: #15803D;'
+                ? 'background: rgba(2, 132, 199, 0.16); color: #0284C7;'
+                : 'background: rgb(var(--nx-accent-soft)); color: rgb(var(--nx-accent-ink));'
             }">
               ${isToBusiness ? 'Hacia negocio' : 'Hacia cliente'}
             </span>
           </div>
-          <p style="color: #64748B; margin: 0; font-size: 11px;">
-            ${isToBusiness ? 'Recogiendo para:' : 'Entregando a:'} <b style="color: #1E293B;">${rep.customerName || 'Cliente'}</b>
+          <p style="color: rgb(var(--nx-ink-2)); margin: 0; font-size: 12px;">
+            ${isToBusiness ? 'Recogiendo para:' : 'Entregando a:'} <b style="color: rgb(var(--nx-ink));">${rep.customerName || 'Cliente'}</b>
           </p>
         </div>
       `;
@@ -397,33 +419,36 @@ export default function LiveMap({
     : null;
 
   return (
-    <div className="relative w-full h-[250px] sm:h-[350px] lg:h-[420px]">
+    <div
+      data-map-style={resolvedTheme === 'dark' ? 'dark-v11' : 'light-v11'}
+      className="relative w-full h-[250px] sm:h-[350px] lg:h-[420px]"
+    >
       <div
         ref={mapContainer}
         style={{ width: '100%', height: '100%', borderRadius: '12px' }}
-        className="border border-gray-100"
+        className="border border-nx-border bg-nx-surface-2"
       />
 
-      <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-gray-100/80 shadow-xs flex items-center gap-3 text-[11px] font-medium text-gray-600 z-10 pointer-events-none">
+      <div className="absolute top-3 left-3 bg-nx-surface/90 backdrop-blur-xs px-2.5 py-1.5 rounded-lg border border-nx-border shadow-xs flex items-center gap-3 text-xs font-medium text-nx-ink-2 z-10 pointer-events-none">
         <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#0284C7]"></span>
+          <span className="w-2 h-2 rounded-full bg-sky-600"></span>
           <span>Hacia negocio</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#16A34A]"></span>
+          <span className="w-2 h-2 rounded-full bg-nx-accent"></span>
           <span>Hacia cliente</span>
         </div>
       </div>
       
       {focusedRoute && focusedRoute.properties?.duration && focusedRoute.properties?.distance && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-white px-4 py-2.5 rounded-xl shadow-lg border border-gray-100/70 flex items-center gap-2 pointer-events-none z-10 animate-fade-in-up">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-nx-surface px-4 py-2.5 rounded-xl shadow-lg border border-nx-border flex items-center gap-2 pointer-events-none z-10 animate-fade-in-up">
           <div className={`w-2.5 h-2.5 rounded-full ${
-            focusedRoute.properties?.isToBusiness ? 'bg-[#0284C7]' : 'bg-[#16A34A]'
+            focusedRoute.properties?.isToBusiness ? 'bg-sky-600' : 'bg-nx-accent'
           }`} />
-          <p className="text-xs font-semibold text-gray-900 tracking-tight">
+          <p className="text-xs font-semibold text-nx-ink tracking-tight">
             {focusedRoute.properties?.isToBusiness ? 'Llegada al negocio: ' : 'Llegada al cliente: '}
-            <span className="text-gray-900">{Math.round(focusedRoute.properties.duration / 60)} min</span>{' '}
-            <span className="text-gray-400 font-normal">
+            <span className="text-nx-ink">{Math.round(focusedRoute.properties.duration / 60)} min</span>{' '}
+            <span className="text-nx-ink-3 font-normal">
               ({(focusedRoute.properties.distance / 1000).toFixed(1)} km)
             </span>
           </p>

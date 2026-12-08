@@ -183,8 +183,8 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
   if (isLoading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-44 bg-gray-100 rounded-2xl" />
-        <div className="h-44 bg-gray-100 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-44 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -193,8 +193,8 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Campos del catálogo</h2>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h2 className="text-base font-semibold text-nx-ink">Campos del catálogo</h2>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Personalizá los atributos y listas desplegables que aparecen al crear y editar productos.
           </p>
         </div>
@@ -203,7 +203,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
           <button
             type="button"
             onClick={handleOpenNewField}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-colors cursor-pointer"
           >
             <Plus size={14} />
             <span>Nuevo campo</span>
@@ -211,9 +211,9 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-sm divide-y divide-gray-100 overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-sm divide-y divide-nx-border overflow-hidden">
         {activeFields.length === 0 ? (
-          <div className="p-8 text-center text-xs text-gray-400">
+          <div className="p-8 text-center text-xs text-nx-ink-3">
             No hay campos configurados para este rubro.
           </div>
         ) : (
@@ -226,23 +226,23 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                 <div className="p-4 flex items-center justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-gray-900 truncate">
+                      <span className="text-xs font-semibold text-nx-ink truncate">
                         {field.label}
                       </span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-gray-100 text-gray-600">
+                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-nx-surface-2 text-nx-ink-2">
                         {field.dataType}
                       </span>
                       {field.required && (
-                        <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                        <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800/60">
                           Requerido
                         </span>
                       )}
                       {field.isSystem && (
-                        <span className="text-[10px] text-gray-400 font-medium">Sistema</span>
+                        <span className="text-xs text-nx-ink-3 font-medium">Sistema</span>
                       )}
                     </div>
                     {field.description && (
-                      <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                      <p className="text-xs text-nx-ink-2 mt-0.5 truncate">
                         {field.description}
                       </p>
                     )}
@@ -253,7 +253,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                       <button
                         type="button"
                         onClick={() => setExpandedFieldId(isExpanded ? null : field.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 rounded-lg border border-nx-border-strong"
                       >
                         <ListDashes size={14} />
                         <span>Opciones</span>
@@ -265,7 +265,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                       <button
                         type="button"
                         onClick={() => handleOpenEditField(field)}
-                        className="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100"
+                        className="p-1.5 text-nx-ink-2 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2"
                       >
                         <PencilSimple size={15} />
                       </button>
@@ -279,8 +279,8 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                         }
                         className={`p-1.5 rounded-lg transition-colors ${
                           field.isActive
-                            ? 'text-emerald-600 hover:bg-emerald-50'
-                            : 'text-gray-400 hover:bg-gray-100'
+                            ? 'text-emerald-600 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
+                            : 'text-nx-ink-3 hover:bg-nx-surface-2'
                         }`}
                         title={field.isActive ? 'Desactivar campo' : 'Activar campo'}
                       >
@@ -292,16 +292,16 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
 
                 {/* Sub-panel de opciones para listas */}
                 {isExpanded && isListType && (
-                  <div className="bg-gray-50/70 p-4 border-t border-gray-100 space-y-3">
+                  <div className="bg-nx-surface-2/70 p-4 border-t border-nx-border space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-gray-700">
+                      <span className="text-xs font-semibold text-nx-ink-2">
                         Opciones del catálogo ({options.length})
                       </span>
                       {!isReadOnly && (
                         <button
                           type="button"
                           onClick={() => handleOpenAddOption(field.id)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-800"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-200"
                         >
                           <Plus size={13} />
                           <span>Agregar opción</span>
@@ -310,7 +310,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                     </div>
 
                     {options.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic">
+                      <p className="text-xs text-nx-ink-3 italic">
                         No hay opciones registradas. Los usuarios podrán crearlas al guardar productos.
                       </p>
                     ) : (
@@ -318,9 +318,9 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                         {options.map((opt: any) => (
                           <div
                             key={opt.id}
-                            className="bg-white p-2 rounded-lg border border-gray-200/80 flex items-center justify-between text-xs"
+                            className="bg-nx-surface p-2 rounded-lg border border-nx-border flex items-center justify-between text-xs"
                           >
-                            <span className="text-gray-800 font-medium truncate pr-2">
+                            <span className="text-nx-ink font-medium truncate pr-2">
                               {opt.label}
                             </span>
                             {!isReadOnly && (
@@ -332,7 +332,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                                     optionId: opt.id,
                                   })
                                 }
-                                className="p-1 text-gray-400 hover:text-rose-600 rounded hover:bg-rose-50"
+                                className="p-1 text-nx-ink-3 hover:text-rose-600 rounded hover:bg-rose-50 dark:hover:bg-rose-950/60"
                               >
                                 <Trash size={13} />
                               </button>
@@ -352,14 +352,14 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
       {/* Modal: Crear / Editar Campo */}
       {isFieldModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
-            <h3 className="text-sm font-semibold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+            <h3 className="text-sm font-semibold text-nx-ink">
               {editingField ? 'Editar campo del catálogo' : 'Nuevo campo del catálogo'}
             </h3>
 
             <form onSubmit={handleSaveField} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre de la etiqueta *
                 </label>
                 <input
@@ -368,19 +368,19 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                   placeholder="Ej. Laboratorio, Talla, Modelo"
                   value={fieldLabel}
                   onChange={(e) => setFieldLabel(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
               {!editingField && (
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Tipo de dato
                   </label>
                   <select
                     value={fieldDataType}
                     onChange={(e) => setFieldDataType(e.target.value)}
-                    className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl bg-white"
+                    className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl bg-nx-surface"
                   >
                     <option value="TEXT">Texto libre</option>
                     <option value="LIST">Lista con buscador y catálogo</option>
@@ -398,9 +398,9 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                     type="checkbox"
                     checked={fieldRequired}
                     onChange={(e) => setFieldRequired(e.target.checked)}
-                    className="rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink"
                   />
-                  <span className="text-xs text-gray-700 font-medium">
+                  <span className="text-xs text-nx-ink-2 font-medium">
                     Campo obligatorio al guardar producto
                   </span>
                 </label>
@@ -410,9 +410,9 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                     type="checkbox"
                     checked={fieldSearchable}
                     onChange={(e) => setFieldSearchable(e.target.checked)}
-                    className="rounded border-gray-300 text-gray-900 focus:ring-gray-900"
+                    className="rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink"
                   />
-                  <span className="text-xs text-gray-700 font-medium">
+                  <span className="text-xs text-nx-ink-2 font-medium">
                     Permitir buscar productos por este campo
                   </span>
                 </label>
@@ -422,14 +422,14 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                 <button
                   type="button"
                   onClick={() => setIsFieldModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl"
+                  className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={saveFieldMutation.isPending}
-                  className="px-4 py-2 text-xs font-medium bg-gray-900 hover:bg-black text-white rounded-xl"
+                  className="px-4 py-2 text-xs font-medium bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl"
                 >
                   {saveFieldMutation.isPending ? 'Guardando...' : 'Guardar'}
                 </button>
@@ -442,14 +442,14 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
       {/* Modal: Agregar Opción a Lista */}
       {isOptionModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
-            <h3 className="text-sm font-semibold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-scaleUp">
+            <h3 className="text-sm font-semibold text-nx-ink">
               Agregar opción al catálogo
             </h3>
 
             <form onSubmit={handleSaveOption} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Nombre de la opción *
                 </label>
                 <input
@@ -458,7 +458,7 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                   placeholder="Ej. Pfizer, Bayer, Caja x 30"
                   value={optionLabel}
                   onChange={(e) => setOptionLabel(e.target.value)}
-                  className="w-full text-xs py-2 px-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-gray-900"
+                  className="w-full text-xs py-2 px-3 border border-nx-border-strong rounded-xl focus:outline-none focus:ring-1 focus:ring-nx-ink"
                 />
               </div>
 
@@ -466,14 +466,14 @@ export const CatalogSettingsTab: React.FC<CatalogSettingsTabProps> = ({ isReadOn
                 <button
                   type="button"
                   onClick={() => setIsOptionModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl"
+                  className="px-3.5 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-xl"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={createOptionMutation.isPending}
-                  className="px-4 py-2 text-xs font-medium bg-gray-900 hover:bg-black text-white rounded-xl"
+                  className="px-4 py-2 text-xs font-medium bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl"
                 >
                   {createOptionMutation.isPending ? 'Agregando...' : 'Agregar'}
                 </button>

@@ -77,12 +77,12 @@ export const FinancesPage: React.FC = () => {
   // Validación de permiso de usuario por rol (Ticket 166 / Fase 1)
   if (!isAllowedRole) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
           <ShieldCheck size={26} weight="duotone" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">Acceso restringido</h3>
-        <p className="text-xs text-gray-500 leading-relaxed">
+        <h3 className="text-base font-bold text-nx-ink">Acceso restringido</h3>
+        <p className="text-xs text-nx-ink-2 leading-relaxed">
           No tienes permisos para acceder al módulo de Finanzas. Esta sección es exclusiva
           para el Encargado o Administrador del negocio.
         </p>
@@ -93,12 +93,12 @@ export const FinancesPage: React.FC = () => {
   // Validación de acceso web básico (Ticket 166)
   if (!isSuperAdmin && !webAdminEnabled) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
           <Lock size={26} weight="duotone" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">Acceso Web deshabilitado</h3>
-        <p className="text-xs text-gray-500 leading-relaxed">
+        <h3 className="text-base font-bold text-nx-ink">Acceso Web deshabilitado</h3>
+        <p className="text-xs text-nx-ink-2 leading-relaxed">
           El acceso administrativo web está inactivo para este negocio. Consulta con el soporte para habilitarlo.
         </p>
       </div>
@@ -108,12 +108,12 @@ export const FinancesPage: React.FC = () => {
   // Validación de contratación del add-on Finanzas (CARTERA_COBRO)
   if (!isLoadingProducts && !hasCarteraCobro) {
     return (
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center mx-auto">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 max-w-lg mx-auto text-center space-y-3 mt-12 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center mx-auto">
           <Lock size={26} weight="duotone" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">Módulo Finanzas no contratado</h3>
-        <p className="text-xs text-gray-500 leading-relaxed">
+        <h3 className="text-base font-bold text-nx-ink">Módulo Finanzas no contratado</h3>
+        <p className="text-xs text-nx-ink-2 leading-relaxed">
           Tu negocio no tiene activo el módulo de Finanzas (Cuentas por pagar, Gastos, Estado de resultados y Cartera). Contacta a soporte para activarlo.
         </p>
       </div>
@@ -125,15 +125,15 @@ export const FinancesPage: React.FC = () => {
       {/* Header de la página */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Finanzas</h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h1 className="text-lg sm:text-xl font-bold text-nx-ink tracking-tight">Finanzas</h1>
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Cuentas por pagar a proveedores, registro de gastos y estado de resultados
           </p>
         </div>
       </div>
 
       {/* Navegación por pestañas */}
-      <div className="border-b border-gray-200">
+      <div className="border-b border-nx-border-strong">
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1">
           {[
             {
@@ -164,8 +164,8 @@ export const FinancesPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'border-gray-900 text-gray-900'
-                    : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+                    ? 'border-nx-ink text-nx-ink'
+                    : 'border-transparent text-nx-ink-2 hover:text-nx-ink hover:border-nx-border-strong'
                 }`}
               >
                 {tab.icon}

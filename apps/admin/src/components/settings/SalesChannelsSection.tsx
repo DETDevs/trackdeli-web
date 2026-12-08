@@ -173,16 +173,16 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
   }
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
-      <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+    <div className="bg-nx-surface p-6 rounded-2xl shadow-sm border border-nx-border space-y-6">
+      <div className="flex items-center justify-between pb-3 border-b border-nx-border">
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-nx-ink uppercase tracking-wider flex items-center gap-2">
             <span>Canales de Venta</span>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
               Activo
             </span>
           </h3>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-nx-ink-2 mt-0.5">
             Configura tarifas de envío, comisiones e integración de precios para los canales habilitados por Superadmin.
           </p>
         </div>
@@ -191,9 +191,9 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* CANAL 1: A DOMICILIO */}
         {isDeliveryEnabled && (
-          <div className="p-4 rounded-xl bg-indigo-50/40 border border-indigo-200/60 space-y-4">
-            <div className="flex items-center gap-2 text-indigo-900">
-              <Motorcycle size={20} weight="duotone" className="text-indigo-600" />
+          <div className="p-4 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/60 space-y-4">
+            <div className="flex items-center gap-2 text-indigo-900 dark:text-indigo-200">
+              <Motorcycle size={20} weight="duotone" className="text-indigo-600 dark:text-indigo-300" />
               <h4 className="text-xs font-bold uppercase tracking-wider">
                 Venta a Domicilio (Entregas Propias)
               </h4>
@@ -202,11 +202,11 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Tarifa de envío por defecto */}
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Tarifa de envío por defecto
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-nx-ink-3">
                     C$
                   </span>
                   <input
@@ -216,10 +216,10 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     value={deliveryDefaultFee}
                     onChange={(e) => setDeliveryDefaultFee(e.target.value)}
                     placeholder="0.00"
-                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 font-mono font-medium focus:outline-none focus:border-indigo-600"
+                    className="w-full h-9 pl-9 pr-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink font-mono font-medium focus:outline-none focus:border-indigo-600"
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 mt-1">
+                <p className="text-xs text-nx-ink-3 mt-1">
                   Se sugiere al crear un comprobante a domicilio.
                 </p>
               </div>
@@ -231,13 +231,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     type="checkbox"
                     checked={deliveryTaxable}
                     onChange={(e) => setDeliveryTaxable(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 cursor-pointer"
+                    className="w-4 h-4 rounded text-indigo-600 dark:text-indigo-300 focus:ring-indigo-500 border-nx-border-strong cursor-pointer"
                   />
-                  <span className="text-xs font-medium text-gray-800">
+                  <span className="text-xs font-medium text-nx-ink">
                     Aplicar IVA al envío
                   </span>
                 </label>
-                <p className="text-[10px] text-gray-400 ml-6 mt-0.5">
+                <p className="text-xs text-nx-ink-3 ml-6 mt-0.5">
                   Si se activa, el envío causa el IVA general configurado en el negocio.
                 </p>
               </div>
@@ -249,13 +249,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     type="checkbox"
                     checked={deliveryRequireDriver}
                     onChange={(e) => setDeliveryRequireDriver(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300 cursor-pointer"
+                    className="w-4 h-4 rounded text-indigo-600 dark:text-indigo-300 focus:ring-indigo-500 border-nx-border-strong cursor-pointer"
                   />
-                  <span className="text-xs font-medium text-gray-800">
+                  <span className="text-xs font-medium text-nx-ink">
                     Exigir repartidor
                   </span>
                 </label>
-                <p className="text-[10px] text-gray-400 ml-6 mt-0.5">
+                <p className="text-xs text-nx-ink-3 ml-6 mt-0.5">
                   Obliga a seleccionar un repartidor antes de despachar o cobrar la orden.
                 </p>
               </div>
@@ -265,15 +265,15 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
 
         {/* CANAL 2: PEDIDOSYA */}
         {isPedidosYaEnabled && (
-          <div className="p-4 rounded-xl bg-rose-50/40 border border-rose-200/60 space-y-4">
+          <div className="p-4 rounded-xl bg-rose-50/40 dark:bg-rose-950/40 border border-rose-200/60 dark:border-rose-800/60 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-rose-900">
-                <DeviceMobile size={20} weight="duotone" className="text-rose-600" />
+              <div className="flex items-center gap-2 text-rose-900 dark:text-rose-200">
+                <DeviceMobile size={20} weight="duotone" className="text-rose-600 dark:text-rose-300" />
                 <h4 className="text-xs font-bold uppercase tracking-wider">
                   Canal de Venta PedidosYa
                 </h4>
               </div>
-              <span className="text-[11px] font-semibold text-rose-700 bg-rose-100/70 px-2 py-0.5 rounded-full border border-rose-200">
+              <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100/70 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-800/60">
                 Retención total: {totalRetentionPct}%
               </span>
             </div>
@@ -284,7 +284,7 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                 {/* Comisiones e Impuestos */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Comisión PedidosYa (%)
                     </label>
                     <div className="relative">
@@ -295,17 +295,17 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         step="0.1"
                         value={pedidosYaCommissionPct}
                         onChange={(e) => setPedidosYaCommissionPct(e.target.value)}
-                        className="w-full h-9 pl-3 pr-7 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 font-mono font-medium focus:outline-none focus:border-rose-600"
+                        className="w-full h-9 pl-3 pr-7 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink font-mono font-medium focus:outline-none focus:border-rose-600"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-nx-ink-3">
                         %
                       </span>
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-0.5">Porcentaje acordado en contrato (def: 27%).</p>
+                    <p className="text-xs text-nx-ink-3 mt-0.5">Porcentaje acordado en contrato (def: 27%).</p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Impuesto (%)
                     </label>
                     <div className="relative">
@@ -316,13 +316,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         step="0.1"
                         value={pedidosYaTaxPct}
                         onChange={(e) => setPedidosYaTaxPct(e.target.value)}
-                        className="w-full h-9 pl-3 pr-7 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 font-mono font-medium focus:outline-none focus:border-rose-600"
+                        className="w-full h-9 pl-3 pr-7 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink font-mono font-medium focus:outline-none focus:border-rose-600"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-nx-ink-3">
                         %
                       </span>
                     </div>
-                    <p className="text-[10px] text-gray-400 mt-0.5">
+                    <p className="text-xs text-nx-ink-3 mt-0.5">
                       Se calcula sobre el total de la venta, igual que la comisión.
                     </p>
                   </div>
@@ -330,15 +330,15 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
 
                 {/* Modo de Precio */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-gray-800">
+                  <label className="block text-xs font-semibold text-nx-ink">
                     Modo de cálculo de precio en PedidosYa
                   </label>
                   <div className="space-y-2">
                     <label
                       className={`flex items-start gap-3 p-2.5 rounded-lg border transition-all cursor-pointer ${
                         pedidosYaPriceMode === 'MANTENER_GANANCIA'
-                          ? 'bg-rose-50/70 border-rose-300 ring-1 ring-rose-400/30'
-                          : 'bg-white border-gray-200 hover:bg-gray-50'
+                          ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-1 ring-rose-400/30'
+                          : 'bg-nx-surface border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -347,18 +347,18 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         value="MANTENER_GANANCIA"
                         checked={pedidosYaPriceMode === 'MANTENER_GANANCIA'}
                         onChange={() => setPedidosYaPriceMode('MANTENER_GANANCIA')}
-                        className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                        className="mt-0.5 text-rose-600 dark:text-rose-300 focus:ring-rose-500"
                       />
                       <div>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-gray-900">
+                          <span className="text-xs font-bold text-nx-ink">
                             Mantener ganancia (Recomendado)
                           </span>
-                          <span className="text-[10px] bg-rose-100 text-rose-800 font-bold px-1.5 py-0.2 rounded">
+                          <span className="text-xs bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 font-bold px-1.5 py-0.2 rounded">
                             Por defecto
                           </span>
                         </div>
-                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                        <p className="text-xs text-nx-ink-2 mt-0.5 leading-snug">
                           El precio en la app cubre la comisión y su impuesto para que te quede íntegro el precio base de mostrador. Fórmula: <code>precio ÷ (1 − tasa)</code>.
                         </p>
                       </div>
@@ -367,8 +367,8 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     <label
                       className={`flex items-start gap-3 p-2.5 rounded-lg border transition-all cursor-pointer ${
                         pedidosYaPriceMode === 'RECARGO'
-                          ? 'bg-rose-50/70 border-rose-300 ring-1 ring-rose-400/30'
-                          : 'bg-white border-gray-200 hover:bg-gray-50'
+                          ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-1 ring-rose-400/30'
+                          : 'bg-nx-surface border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -377,13 +377,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         value="RECARGO"
                         checked={pedidosYaPriceMode === 'RECARGO'}
                         onChange={() => setPedidosYaPriceMode('RECARGO')}
-                        className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                        className="mt-0.5 text-rose-600 dark:text-rose-300 focus:ring-rose-500"
                       />
                       <div>
-                        <span className="text-xs font-bold text-gray-900">
+                        <span className="text-xs font-bold text-nx-ink">
                           Recargo directo
                         </span>
-                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                        <p className="text-xs text-nx-ink-2 mt-0.5 leading-snug">
                           Aplica un recargo simple equivalente a la suma de la comisión e impuesto. Fórmula: <code>precio × (1 + tasa)</code>.
                         </p>
                       </div>
@@ -392,8 +392,8 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     <label
                       className={`flex items-start gap-3 p-2.5 rounded-lg border transition-all cursor-pointer ${
                         pedidosYaPriceMode === 'MISMO_PRECIO'
-                          ? 'bg-rose-50/70 border-rose-300 ring-1 ring-rose-400/30'
-                          : 'bg-white border-gray-200 hover:bg-gray-50'
+                          ? 'bg-rose-50/70 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-1 ring-rose-400/30'
+                          : 'bg-nx-surface border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <input
@@ -402,13 +402,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         value="MISMO_PRECIO"
                         checked={pedidosYaPriceMode === 'MISMO_PRECIO'}
                         onChange={() => setPedidosYaPriceMode('MISMO_PRECIO')}
-                        className="mt-0.5 text-rose-600 focus:ring-rose-500"
+                        className="mt-0.5 text-rose-600 dark:text-rose-300 focus:ring-rose-500"
                       />
                       <div>
-                        <span className="text-xs font-bold text-gray-900">
+                        <span className="text-xs font-bold text-nx-ink">
                           Mismo precio de mostrador
                         </span>
-                        <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                        <p className="text-xs text-nx-ink-2 mt-0.5 leading-snug">
                           El producto se vende en la app al mismo precio que en caja; el negocio absorbe la comisión.
                         </p>
                       </div>
@@ -418,13 +418,13 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
 
                 {/* Redondeo de Precios */}
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Regla de redondeo de precios en app
                   </label>
                   <select
                     value={pedidosYaRounding}
                     onChange={(e: any) => setPedidosYaRounding(e.target.value)}
-                    className="w-full h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 font-medium focus:outline-none focus:border-rose-600"
+                    className="w-full h-9 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink font-medium focus:outline-none focus:border-rose-600"
                   >
                     <option value="REDONDEO_1">Redondear al córdoba superior (C$ 1.00) — Por defecto</option>
                     <option value="REDONDEO_0_50">Redondear a 50 centavos (C$ 0.50)</option>
@@ -434,15 +434,15 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                 </div>
 
                 {/* Checks adicionales */}
-                <div className="space-y-2 pt-1 border-t border-rose-200/50">
+                <div className="space-y-2 pt-1 border-t border-rose-200/50 dark:border-rose-800/60">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={pedidosYaCapAtListPrice}
                       onChange={(e) => setPedidosYaCapAtListPrice(e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-gray-300 cursor-pointer"
+                      className="w-4 h-4 rounded text-rose-600 dark:text-rose-300 focus:ring-rose-500 border-nx-border-strong cursor-pointer"
                     />
-                    <span className="text-xs font-medium text-gray-800">
+                    <span className="text-xs font-medium text-nx-ink">
                       No superar precio de etiqueta o lista
                     </span>
                   </label>
@@ -452,9 +452,9 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                       type="checkbox"
                       checked={pedidosYaRequireOrderNumber}
                       onChange={(e) => setPedidosYaRequireOrderNumber(e.target.checked)}
-                      className="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-gray-300 cursor-pointer"
+                      className="w-4 h-4 rounded text-rose-600 dark:text-rose-300 focus:ring-rose-500 border-nx-border-strong cursor-pointer"
                     />
-                    <span className="text-xs font-medium text-gray-800">
+                    <span className="text-xs font-medium text-nx-ink">
                       N.º de pedido de PedidosYa obligatorio
                     </span>
                   </label>
@@ -462,24 +462,24 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
               </div>
 
               {/* Columna Derecha: Ejemplo en Vivo */}
-              <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-2xs space-y-3.5 flex flex-col justify-between">
+              <div className="bg-nx-surface p-4 rounded-xl border border-rose-200 dark:border-rose-800/60 shadow-2xs space-y-3.5 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-                    <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
-                      <Calculator size={16} className="text-rose-600" weight="bold" />
+                  <div className="flex items-center justify-between pb-2 border-b border-nx-border">
+                    <span className="text-xs font-bold text-nx-ink flex items-center gap-1.5">
+                      <Calculator size={16} className="text-rose-600 dark:text-rose-300" weight="bold" />
                       <span>Simulador y Ejemplo en Vivo</span>
                     </span>
-                    <span className="text-[10px] text-gray-400 font-mono">
+                    <span className="text-xs text-nx-ink-3 font-mono">
                       {commNum}% + {taxNum}% = {totalRetentionPct}%
                     </span>
                   </div>
 
                   <div className="pt-2">
-                    <label className="block text-[11px] font-medium text-gray-600 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Precio base de prueba (mostrador):
                     </label>
                     <div className="relative max-w-xs">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-nx-ink-3">
                         C$
                       </span>
                       <input
@@ -488,7 +488,7 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                         step="1"
                         value={sampleBasePrice}
                         onChange={(e) => setSampleBasePrice(Math.max(0, parseFloat(e.target.value) || 0))}
-                        className="w-full h-8 pl-8 pr-3 rounded-lg border border-gray-200 text-xs font-mono font-bold text-gray-900 focus:outline-none focus:border-rose-600"
+                        className="w-full h-8 pl-8 pr-3 rounded-lg border border-nx-border-strong text-xs font-mono font-bold text-nx-ink focus:outline-none focus:border-rose-600"
                       />
                     </div>
                   </div>
@@ -498,22 +498,22 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     <div
                       className={`p-2 rounded-lg border transition-all ${
                         pedidosYaPriceMode === 'MANTENER_GANANCIA'
-                          ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-500/20 shadow-xs'
-                          : 'bg-gray-50 border-gray-100'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-2 ring-rose-500/20 shadow-xs'
+                          : 'bg-nx-surface-2 border-nx-border'
                       }`}
                     >
-                      <span className="text-[10px] font-semibold text-gray-500 block leading-tight">
+                      <span className="text-xs font-semibold text-nx-ink-2 block leading-tight">
                         Mantener ganancia
                       </span>
-                      <strong className="text-xs sm:text-sm font-bold text-gray-900 mt-1 block font-mono">
+                      <strong className="text-xs sm:text-sm font-bold text-nx-ink mt-1 block font-mono">
                         C${calculationExamples.mantener.rawPrice.toFixed(2)}
                       </strong>
                       {pedidosYaRounding !== 'SIN_REDONDEO' && (
-                        <span className="text-[9px] text-rose-700 font-bold block mt-0.5 font-mono">
+                        <span className="text-[9px] text-rose-700 dark:text-rose-300 font-bold block mt-0.5 font-mono">
                           → C${calculationExamples.mantener.roundedPrice.toFixed(2)}
                         </span>
                       )}
-                      <span className="text-[10px] text-emerald-700 font-bold block mt-1 font-mono">
+                      <span className="text-xs text-emerald-700 dark:text-emerald-300 font-bold block mt-1 font-mono">
                         Recibe: C${(calculationExamples.mantener.rawPrice * (1 - (commNum + taxNum) / 100)).toFixed(2)}
                       </span>
                     </div>
@@ -521,22 +521,22 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     <div
                       className={`p-2 rounded-lg border transition-all ${
                         pedidosYaPriceMode === 'RECARGO'
-                          ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-500/20 shadow-xs'
-                          : 'bg-gray-50 border-gray-100'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-2 ring-rose-500/20 shadow-xs'
+                          : 'bg-nx-surface-2 border-nx-border'
                       }`}
                     >
-                      <span className="text-[10px] font-semibold text-gray-500 block leading-tight">
+                      <span className="text-xs font-semibold text-nx-ink-2 block leading-tight">
                         Recargo directo
                       </span>
-                      <strong className="text-xs sm:text-sm font-bold text-gray-900 mt-1 block font-mono">
+                      <strong className="text-xs sm:text-sm font-bold text-nx-ink mt-1 block font-mono">
                         C${calculationExamples.recargo.rawPrice.toFixed(2)}
                       </strong>
                       {pedidosYaRounding !== 'SIN_REDONDEO' && (
-                        <span className="text-[9px] text-rose-700 font-bold block mt-0.5 font-mono">
+                        <span className="text-[9px] text-rose-700 dark:text-rose-300 font-bold block mt-0.5 font-mono">
                           → C${calculationExamples.recargo.roundedPrice.toFixed(2)}
                         </span>
                       )}
-                      <span className="text-[10px] text-emerald-700 font-bold block mt-1 font-mono">
+                      <span className="text-xs text-emerald-700 dark:text-emerald-300 font-bold block mt-1 font-mono">
                         Recibe: C${(calculationExamples.recargo.rawPrice * (1 - (commNum + taxNum) / 100)).toFixed(2)}
                       </span>
                     </div>
@@ -544,17 +544,17 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     <div
                       className={`p-2 rounded-lg border transition-all ${
                         pedidosYaPriceMode === 'MISMO_PRECIO'
-                          ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-500/20 shadow-xs'
-                          : 'bg-gray-50 border-gray-100'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800/60 ring-2 ring-rose-500/20 shadow-xs'
+                          : 'bg-nx-surface-2 border-nx-border'
                       }`}
                     >
-                      <span className="text-[10px] font-semibold text-gray-500 block leading-tight">
+                      <span className="text-xs font-semibold text-nx-ink-2 block leading-tight">
                         Mismo precio
                       </span>
-                      <strong className="text-xs sm:text-sm font-bold text-gray-900 mt-1 block font-mono">
+                      <strong className="text-xs sm:text-sm font-bold text-nx-ink mt-1 block font-mono">
                         C${calculationExamples.mismo.rawPrice.toFixed(2)}
                       </strong>
-                      <span className="text-[10px] text-emerald-700 font-bold block mt-1 font-mono">
+                      <span className="text-xs text-emerald-700 dark:text-emerald-300 font-bold block mt-1 font-mono">
                         Recibe: C${(calculationExamples.mismo.rawPrice * (1 - (commNum + taxNum) / 100)).toFixed(2)}
                       </span>
                     </div>
@@ -573,9 +573,9 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                     const netReceived = activeRawPrice - commAmount - taxAmount;
 
                     return (
-                      <div className="mt-3 p-3 rounded-xl bg-gray-50 border border-gray-100 text-[11px] space-y-2 text-gray-600">
-                        <div className="font-semibold text-gray-800 flex items-center gap-1">
-                          <Sparkle size={13} className="text-rose-600" />
+                      <div className="mt-3 p-3 rounded-xl bg-nx-surface-2 border border-nx-border text-xs space-y-2 text-nx-ink-2">
+                        <div className="font-semibold text-nx-ink flex items-center gap-1">
+                          <Sparkle size={13} className="text-rose-600 dark:text-rose-300" />
                           <span>
                             Cálculo activo:{' '}
                             {pedidosYaPriceMode === 'MANTENER_GANANCIA'
@@ -609,14 +609,14 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                           </p>
                         )}
 
-                        <div className="pt-2 border-t border-gray-200/80 flex items-center justify-between text-xs bg-emerald-50/70 p-2 rounded-lg border border-emerald-100">
-                          <div className="text-emerald-900 font-semibold">
+                        <div className="pt-2 border-t border-nx-border flex items-center justify-between text-xs bg-emerald-50/70 dark:bg-emerald-950/40 p-2 rounded-lg border border-emerald-100 dark:border-emerald-800/60">
+                          <div className="text-emerald-900 dark:text-emerald-200 font-semibold">
                             <span>El negocio recibe:</span>
-                            <span className="text-[10px] text-emerald-700 font-normal block">
+                            <span className="text-xs text-emerald-700 dark:text-emerald-300 font-normal block">
                               (C${activeRawPrice.toFixed(2)} − comisión {commNum}% [C${commAmount.toFixed(2)}] − impuesto {taxNum}% [C${taxAmount.toFixed(2)}])
                             </span>
                           </div>
-                          <span className="font-mono text-base font-bold text-emerald-800">
+                          <span className="font-mono text-base font-bold text-emerald-800 dark:text-emerald-200">
                             C$ {netReceived.toFixed(2)}
                           </span>
                         </div>
@@ -625,7 +625,7 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
                   })()}
                 </div>
 
-                <div className="text-[10px] text-gray-400 italic">
+                <div className="text-xs text-nx-ink-3 italic">
                   * Este precio sugerido se asigna automáticamente al atributo <code>pedidosYaPrice</code> de tus productos.
                 </div>
               </div>
@@ -633,11 +633,11 @@ export const SalesChannelsSection: React.FC<SalesChannelsSectionProps> = ({
           </div>
         )}
 
-        <div className="pt-3 border-t border-gray-100 flex justify-end">
+        <div className="pt-3 border-t border-nx-border flex justify-end">
           <button
             type="submit"
             disabled={updateMutation.isPending}
-            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             {updateMutation.isPending ? (
               <>

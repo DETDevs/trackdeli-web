@@ -155,14 +155,21 @@ apiClient.interceptors.response.use(
         { refreshToken }
       );
 
-      const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data;
+      const {
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
+        user: refreshedUser,
+        branches: refreshedBranches,
+      } = response.data;
 
       localStorage.setItem('trackdeli_access_token', newAccessToken);
       localStorage.setItem('trackdeli_refresh_token', newRefreshToken);
 
       try {
         const { useAuthStore } = await import('../../../apps/admin/src/store/auth.store');
-        useAuthStore.getState().setTokens(newAccessToken, newRefreshToken);
+        useAuthStore
+          .getState()
+          .setTokens(newAccessToken, newRefreshToken, refreshedUser, refreshedBranches);
 
         const { useSocketStore } = await import('../../../apps/admin/src/store/socket.store');
         const socket = useSocketStore.getState().socket;

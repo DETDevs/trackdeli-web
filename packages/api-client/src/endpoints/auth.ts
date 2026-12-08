@@ -3,21 +3,50 @@ import { apiClient } from '../client';
 export interface Branch {
   id: string;
   name: string;
-  slug?: string;
+  slug?: string | null;
+  role?: string;
+  isOwner?: boolean;
   isPrimary?: boolean;
+  organizationId?: string | null;
+  organizationName?: string | null;
+}
+
+export interface AuthUserBusiness {
+  id?: string;
+  name?: string;
+  posVertical?: string;
+  tracksBatches?: boolean;
+  sharedCatalogEnabled?: boolean;
+  useListPrice?: boolean;
+  defaultMarkupPct?: number | null;
+  autoUpdatePriceOnPurchase?: boolean;
+  twoStepSaleEnabled?: boolean;
+  twoStepTicketTtlHours?: number;
+  salonProfile?: string | null;
+  salonLabels?: Record<string, any> | null;
+  [key: string]: any;
+}
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  businessId: string;
+  isOrgOwner?: boolean;
+  organizationId?: string | null;
+  business?: AuthUserBusiness | null;
 }
 
 export interface AuthLoginResponse {
   accessToken: string;
   refreshToken: string;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-    businessId: string;
-  };
+  user: AuthUser;
   branches?: Branch[];
+}
+
+export interface AuthMeResponse extends AuthUser {
+  business?: AuthUserBusiness | null;
 }
 
 export const login = async (email: string, password: string): Promise<AuthLoginResponse> => {
@@ -35,10 +64,12 @@ export const getBranches = async (): Promise<Branch[]> => {
   return res.data;
 };
 
-export const refresh = async (refreshToken: string) => {
+export const getAuthMe = async (): Promise<AuthMeResponse> => {
+  const res = await apiClient.get('/auth/me');
+  return res.data;
+};
+
+export const refresh = async (refreshToken: string): Promise<AuthLoginResponse> => {
   const res = await apiClient.post('/auth/refresh', { refreshToken });
-  return res.data as {
-    accessToken: string;
-    refreshToken: string;
-  };
+  return res.data as AuthLoginResponse;
 };

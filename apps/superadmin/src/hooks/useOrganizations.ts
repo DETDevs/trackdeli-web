@@ -3,17 +3,23 @@ import {
   getOrganizations,
   getOrganization,
   createOrganization,
+  deleteOrganization,
   setBusinessOrganization,
   grantOrganizationAccess,
   revokeOrganizationAccess,
+  addOrganizationOwner,
+  removeOrganizationOwner,
+  activateOrganizationSharedCatalog,
   type Organization,
+  type OrganizationListItem,
+  type SharedCatalogActivationResult,
 } from 'api-client';
 import toast from 'react-hot-toast';
 
 export const ORGANIZATIONS_KEY = ['superadmin', 'organizations'];
 
 export const useOrganizations = () => {
-  return useQuery<Organization[]>({
+  return useQuery<OrganizationListItem[]>({
     queryKey: ORGANIZATIONS_KEY,
     queryFn: getOrganizations,
     staleTime: 30000,
@@ -29,49 +35,31 @@ export const useOrganization = (id?: string | null) => {
   });
 };
 
-export const useBusinessOrganization = (businessId?: string | null, directOrgId?: string | null) => {
-  const { data: organizations = [], isLoading: isLoadingOrgs } = useOrganizations();
-
-  return useQuery<Organization | null>({
-    queryKey: ['superadmin', 'business-organization', businessId, directOrgId],
-    queryFn: async () => {
-      if (!businessId) return null;
-
-      // 1. Si viene un organizationId directo, buscarlo directamente
-      if (directOrgId) {
-        return getOrganization(directOrgId);
-      }
-
-      // 2. Si no viene directo (debido a que GET /superadmin/businesses/:id no lo incluye en el payload del API),
-      // buscar cuál de las empresas registradas contiene este negocio entre sus sucursales
-      const candidateOrgs = organizations.filter((o) => (o.businessCount ?? 0) > 0);
-      for (const candidate of candidateOrgs) {
-        try {
-          const detail = await getOrganization(candidate.id);
-          if ((detail.businesses || []).some((b) => b.id === businessId)) {
-            return detail;
-          }
-        } catch {}
-      }
-
-      return null;
-    },
-    enabled: Boolean(businessId) && !isLoadingOrgs,
-    staleTime: 30000,
-  });
-};
-
 export const useCreateOrganization = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (name: string) => createOrganization(name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
-      queryClient.invalidateQueries({ queryKey: ['superadmin', 'business-organization'] });
-      toast.success('Empresa creada correctamente');
+      toast.success('Grupo creado correctamente.');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Error al crear la empresa');
+      toast.error(err?.response?.data?.message || 'No se pudo crear el grupo.');
+    },
+  });
+};
+
+export const useDeleteOrganization = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteOrganization(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+      queryClient.removeQueries({ queryKey: [...ORGANIZATIONS_KEY, id] });
+      toast.success('Grupo eliminado correctamente.');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'No se pudo eliminar el grupo.');
     },
   });
 };
@@ -79,17 +67,60 @@ export const useCreateOrganization = () => {
 export const useSetBusinessOrganization = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ businessId, organizationId }: { businessId: string; organizationId: string | null }) =>
-      setBusinessOrganization(businessId, organizationId),
+    mutationFn: ({
+      businessId,
+      organizationId,
+    }: {
+      businessId: string;
+      organizationId: string | null;
+    }) => setBusinessOrganization(businessId, organizationId),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
       queryClient.invalidateQueries({ queryKey: ['superadmin-business', vars.businessId] });
       queryClient.invalidateQueries({ queryKey: ['superadmin-businesses'] });
-      queryClient.invalidateQueries({ queryKey: ['superadmin', 'business-organization'] });
-      toast.success(vars.organizationId ? 'Negocio asignado a la empresa' : 'Negocio quitado de la empresa');
+      queryClient.invalidateQueries({ queryKey: ['superadmin-businesses-enriched'] });
+      toast.success(
+        vars.organizationId
+          ? 'Sucursal vinculada al grupo.'
+          : 'Sucursal quitada del grupo.',
+      );
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Error al actualizar la empresa del negocio');
+      toast.error(
+        err?.response?.data?.message || 'No se pudo actualizar el grupo de la sucursal.',
+      );
+    },
+  });
+};
+
+export const useAddOrganizationOwner = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ organizationId, userId }: { organizationId: string; userId: string }) =>
+      addOrganizationOwner(organizationId, userId),
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+      queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
+      toast.success('Dueño asignado al grupo.');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'No se pudo asignar el dueño.');
+    },
+  });
+};
+
+export const useRemoveOrganizationOwner = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ organizationId, userId }: { organizationId: string; userId: string }) =>
+      removeOrganizationOwner(organizationId, userId),
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+      queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
+      toast.success('Dueño quitado del grupo.');
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || 'No se pudo quitar al dueño.');
     },
   });
 };
@@ -101,19 +132,20 @@ export const useGrantOrganizationAccess = () => {
       organizationId,
       userId,
       businessId,
+      role,
     }: {
       organizationId: string;
       userId: string;
       businessId: string;
-    }) => grantOrganizationAccess(organizationId, { userId, businessId }),
+      role?: string;
+    }) => grantOrganizationAccess(organizationId, { userId, businessId, ...(role ? { role } : {}) }),
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
       queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
-      queryClient.invalidateQueries({ queryKey: ['superadmin', 'business-organization'] });
-      toast.success('Acceso multi-sucursal otorgado exitosamente');
+      toast.success('Acceso otorgado a la sucursal.');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Error al otorgar acceso a la sucursal');
+      toast.error(err?.response?.data?.message || 'No se pudo otorgar acceso a la sucursal.');
     },
   });
 };
@@ -126,11 +158,41 @@ export const useRevokeOrganizationAccess = () => {
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
       queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
-      queryClient.invalidateQueries({ queryKey: ['superadmin', 'business-organization'] });
-      toast.success('Acceso revocado correctamente');
+      toast.success('Acceso revocado correctamente.');
     },
     onError: (err: any) => {
-      toast.error(err?.response?.data?.message || 'Error al revocar acceso a la sucursal');
+      toast.error(err?.response?.data?.message || 'No se pudo revocar el acceso.');
+    },
+  });
+};
+
+export const useActivateSharedCatalog = () => {
+  const queryClient = useQueryClient();
+  return useMutation<
+    SharedCatalogActivationResult,
+    any,
+    { organizationId: string; dryRun: boolean }
+  >({
+    mutationFn: ({ organizationId, dryRun }) =>
+      activateOrganizationSharedCatalog(organizationId, dryRun),
+    onSuccess: (data, vars) => {
+      if (!vars.dryRun) {
+        queryClient.invalidateQueries({ queryKey: ORGANIZATIONS_KEY });
+        queryClient.invalidateQueries({ queryKey: [...ORGANIZATIONS_KEY, vars.organizationId] });
+        toast.success(
+          data.summary.conflictsCount > 0
+            ? `Catálogo compartido activado con ${data.summary.conflictsCount} conflicto(s) por revisar.`
+            : 'Catálogo compartido activado correctamente.',
+        );
+      }
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message;
+      toast.error(
+        Array.isArray(msg)
+          ? msg.join(', ')
+          : msg || 'No se pudo procesar el catálogo compartido.',
+      );
     },
   });
 };

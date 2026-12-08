@@ -16,6 +16,12 @@ export interface PinPickerProps {
   className?: string;
 }
 
+const getIsDark = () =>
+  typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+
+const getMapboxStyle = (isDark: boolean) =>
+  isDark ? 'mapbox://styles/mapbox/dark-v11' : 'mapbox://styles/mapbox/light-v11';
+
 export const PinPicker: React.FC<PinPickerProps> = ({
   initialLat = 12.1328,
   initialLng = -86.2504,
@@ -30,6 +36,8 @@ export const PinPicker: React.FC<PinPickerProps> = ({
 }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
+  const [isDark, setIsDark] = useState<boolean>(getIsDark);
+  const currentStyleRef = useRef<string>(getMapboxStyle(getIsDark()));
   
   const [currentLat, setCurrentLat] = useState(initialLat);
   const [currentLng, setCurrentLng] = useState(initialLng);
@@ -46,12 +54,24 @@ export const PinPicker: React.FC<PinPickerProps> = ({
     '';
 
   useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const html = document.documentElement;
+    const sync = () => setIsDark(html.classList.contains('dark'));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(html, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (!mapContainer.current || !effectiveToken) return;
 
     mapboxgl.accessToken = effectiveToken;
+    const initialStyle = getMapboxStyle(getIsDark());
+    currentStyleRef.current = initialStyle;
     const map = new mapboxgl.Map({
       container: mapContainer.current,
-      style: 'mapbox://styles/mapbox/light-v11',
+      style: initialStyle,
       center: [initialLng, initialLat],
       zoom: 15,
       attributionControl: false,
@@ -100,6 +120,13 @@ export const PinPicker: React.FC<PinPickerProps> = ({
       mapRef.current = null;
     };
   }, [effectiveToken]);
+
+  useEffect(() => {
+    const nextStyle = getMapboxStyle(isDark);
+    if (!mapRef.current || currentStyleRef.current === nextStyle) return;
+    currentStyleRef.current = nextStyle;
+    mapRef.current.setStyle(nextStyle);
+  }, [isDark]);
 
   useEffect(() => {
     if (!mapRef.current || !flyToCoords) return;
@@ -174,8 +201,14 @@ export const PinPicker: React.FC<PinPickerProps> = ({
 
   return (
     <div
-      className={`relative w-full rounded-2xl overflow-hidden border border-gray-200 bg-gray-100 shadow-xs flex flex-col ${className}`}
-      style={{ height, position: 'relative' }}
+      data-map-style={isDark ? 'dark-v11' : 'light-v11'}
+      className={`relative w-full rounded-2xl overflow-hidden border shadow-xs flex flex-col ${className}`}
+      style={{
+        height,
+        position: 'relative',
+        borderColor: 'rgb(var(--nx-border-strong, 214 214 214))',
+        backgroundColor: 'rgb(var(--nx-surface-2, 245 245 245))',
+      }}
     >
       <div
         ref={mapContainer}
@@ -200,15 +233,22 @@ export const PinPicker: React.FC<PinPickerProps> = ({
           zIndex: 40,
         }}
       >
-        <div className="relative shadow-md rounded-xl bg-white border border-gray-200/90 flex items-center">
+        <div
+          className="relative shadow-md rounded-xl border flex items-center"
+          style={{
+            backgroundColor: 'rgb(var(--nx-surface, 255 255 255))',
+            borderColor: 'rgb(var(--nx-border-strong, 214 214 214))',
+          }}
+        >
           <MagnifyingGlass
             size={16}
-            className="text-gray-400 pointer-events-none shrink-0"
-            style={{ position: 'absolute', left: '12px' }}
+            className="pointer-events-none shrink-0"
+            style={{ position: 'absolute', left: '12px', color: 'rgb(var(--nx-ink-3, 115 115 115))' }}
           />
           <input
             type="text"
-            className="w-full bg-transparent rounded-xl pl-9 pr-8 py-2.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/15 transition-all"
+            className="w-full bg-transparent rounded-xl pl-9 pr-8 py-2.5 text-xs focus:outline-none transition-all"
+            style={{ color: 'rgb(var(--nx-ink, 15 15 15))' }}
             placeholder="Buscar calle, barrio o lugar..."
             value={searchQuery}
             onChange={(e) => handleSearch(e.target.value)}
@@ -216,28 +256,43 @@ export const PinPicker: React.FC<PinPickerProps> = ({
           {isSearching && (
             <CircleNotch
               size={14}
-              className="animate-spin text-gray-400 shrink-0"
-              style={{ position: 'absolute', right: '12px' }}
+              className="animate-spin shrink-0"
+              style={{ position: 'absolute', right: '12px', color: 'rgb(var(--nx-ink-3, 115 115 115))' }}
             />
           )}
         </div>
 
         {searchResults.length > 0 && (
           <div
-            className="mt-1.5 bg-white border border-gray-100 rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-gray-50"
-            style={{ position: 'relative', zIndex: 50 }}
+            className="mt-1.5 border rounded-xl shadow-xl max-h-48 overflow-y-auto"
+            style={{
+              position: 'relative',
+              zIndex: 50,
+              backgroundColor: 'rgb(var(--nx-surface, 255 255 255))',
+              borderColor: 'rgb(var(--nx-border, 235 235 235))',
+            }}
           >
             {searchResults.map((res) => (
               <button
                 key={res.id}
                 type="button"
-                className="w-full text-left px-3.5 py-2.5 hover:bg-gray-50 flex items-start gap-2.5 transition-colors cursor-pointer"
+                className="w-full text-left px-3.5 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer border-b last:border-b-0"
+                style={{ borderColor: 'rgb(var(--nx-border, 235 235 235))' }}
                 onClick={() => selectResult(res)}
               >
-                <MapPin size={15} className="text-gray-400 shrink-0 mt-0.5" weight="fill" />
+                <MapPin
+                  size={15}
+                  className="shrink-0 mt-0.5"
+                  weight="fill"
+                  style={{ color: 'rgb(var(--nx-ink-3, 115 115 115))' }}
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-xs text-gray-900">{res.text}</p>
-                  <p className="text-xs text-gray-600 leading-snug break-words">{res.place_name}</p>
+                  <p className="font-semibold text-xs" style={{ color: 'rgb(var(--nx-ink, 15 15 15))' }}>
+                    {res.text}
+                  </p>
+                  <p className="text-xs leading-snug break-words" style={{ color: 'rgb(var(--nx-ink-2, 92 92 92))' }}>
+                    {res.place_name}
+                  </p>
                 </div>
               </button>
             ))}
@@ -289,9 +344,18 @@ export const PinPicker: React.FC<PinPickerProps> = ({
           zIndex: 30,
         }}
       >
-        <div className="bg-white/95 backdrop-blur-xs border border-gray-200/90 rounded-xl px-3.5 py-2 shadow-md flex items-center gap-2.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 ring-2 ring-emerald-100" />
-          <p className="text-xs text-gray-800 font-semibold flex-1 leading-snug break-words">
+        <div
+          className="backdrop-blur-xs border rounded-xl px-3.5 py-2 shadow-md flex items-center gap-2.5"
+          style={{
+            backgroundColor: 'rgb(var(--nx-surface, 255 255 255) / 0.95)',
+            borderColor: 'rgb(var(--nx-border-strong, 214 214 214))',
+          }}
+        >
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+          <p
+            className="text-xs font-semibold flex-1 leading-snug break-words"
+            style={{ color: 'rgb(var(--nx-ink, 15 15 15))' }}
+          >
             {isGeocoding ? 'Obteniendo dirección del mapa...' : currentAddress}
           </p>
         </div>
@@ -299,13 +363,22 @@ export const PinPicker: React.FC<PinPickerProps> = ({
 
       {!hideConfirmButton && (
         <div
-          className="bg-white border-t border-gray-100 p-3.5 shrink-0"
-          style={{ position: 'relative', zIndex: 30 }}
+          className="border-t p-3.5 shrink-0"
+          style={{
+            position: 'relative',
+            zIndex: 30,
+            backgroundColor: 'rgb(var(--nx-surface, 255 255 255))',
+            borderColor: 'rgb(var(--nx-border, 235 235 235))',
+          }}
         >
           <button
             type="button"
             onClick={() => onConfirm?.(currentLat, currentLng, currentAddress)}
-            className="w-full bg-gray-900 hover:bg-gray-800 active:scale-[0.99] text-white rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+            className="w-full active:scale-[0.99] rounded-xl py-2.5 text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer hover:opacity-90"
+            style={{
+              backgroundColor: 'rgb(var(--nx-btn-primary-bg, 15 15 15))',
+              color: 'rgb(var(--nx-btn-primary-ink, 255 255 255))',
+            }}
           >
             <Check size={16} weight="bold" />
             Confirmar ubicación

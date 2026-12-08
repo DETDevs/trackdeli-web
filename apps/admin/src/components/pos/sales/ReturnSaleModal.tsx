@@ -259,24 +259,24 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 select-none animate-in fade-in duration-200">
-        <div className="bg-white rounded-t-3xl sm:rounded-3xl border border-gray-200 w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+        <div className="bg-nx-surface rounded-t-3xl sm:rounded-3xl border border-nx-border-strong w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
           {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between bg-amber-50/60">
+          <div className="p-4 sm:p-5 border-b border-nx-border flex items-center justify-between bg-amber-50/60 dark:bg-amber-950/40">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-2xs">
                 <ArrowUUpLeft size={22} weight="bold" />
               </div>
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-gray-900">
+                <h3 className="text-sm sm:text-base font-bold text-nx-ink">
                   Devolución de Venta #{sale.invoiceNumber}
                 </h3>
-                <p className="text-xs text-amber-800">Seleccioná los artículos a reembolsar</p>
+                <p className="text-xs text-amber-800 dark:text-amber-200">Seleccioná los artículos a reembolsar</p>
               </div>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-11 h-11 rounded-xl hover:bg-amber-100 text-gray-500 hover:text-gray-900 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-xl hover:bg-amber-100 dark:hover:bg-amber-950/60 text-nx-ink-2 hover:text-nx-ink flex items-center justify-center transition-colors cursor-pointer"
             >
               <X size={20} weight="bold" />
             </button>
@@ -285,26 +285,26 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
           {/* Form */}
           <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
             {errorMsg && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2.5 text-xs text-rose-800">
-                <WarningCircle size={18} weight="fill" className="text-rose-600 shrink-0 mt-0.5" />
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
+                <WarningCircle size={18} weight="fill" className="text-rose-600 dark:text-rose-300 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             {isExpiredWindow && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-800 dark:text-amber-200">
                 ⚠️ El plazo estándar de devoluciones ({returnsMaxDays} días) ha sido superado. Se requerirá autorización del encargado para proceder.
               </div>
             )}
 
             {/* Acciones rápidas de selección */}
             <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-gray-800">Productos vendidos</span>
+              <span className="font-bold text-xs text-nx-ink">Productos vendidos</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleReturnAll}
-                  className="px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100 border border-gray-200 rounded-lg cursor-pointer transition-colors"
+                  className="px-2.5 py-1 text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong rounded-lg cursor-pointer transition-colors"
                 >
                   Devolver todo
                 </button>
@@ -312,7 +312,7 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
                   <button
                     type="button"
                     onClick={handleClearSelection}
-                    className="px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer transition-colors"
+                    className="px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 rounded-lg cursor-pointer transition-colors"
                   >
                     Limpiar
                   </button>
@@ -329,32 +329,32 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
                     key={it.itemId}
                     className={`p-3 rounded-2xl border transition-all ${
                       isSelected
-                        ? 'border-amber-400 bg-amber-50/30 shadow-2xs'
-                        : 'border-gray-200 bg-white'
+                        ? 'border-amber-400 bg-amber-50/30 dark:bg-amber-950/40 shadow-2xs'
+                        : 'border-nx-border-strong bg-nx-surface'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-bold text-xs text-gray-900 truncate">{it.productName}</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">
+                        <p className="font-bold text-xs text-nx-ink truncate">{it.productName}</p>
+                        <p className="text-xs text-nx-ink-3 mt-0.5">
                           {formatCurrency(it.unitPrice, currency)} c/u • Comprados: {formatQuantity(it.quantity)}
                           {it.returned > 0 && ` (Ya devueltos: ${formatQuantity(it.returned)})`}
                         </p>
                       </div>
-                      <span className="font-mono font-bold text-xs text-gray-900 shrink-0">
+                      <span className="font-mono font-bold text-xs text-nx-ink shrink-0">
                         {it.returnable > 0 ? `Max: ${formatQuantity(it.returnable)}` : 'Sin saldo'}
                       </span>
                     </div>
 
                     {it.returnable > 0 ? (
-                      <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between">
-                        <span className="text-[11px] text-gray-500 font-medium">Cantidad a devolver:</span>
+                      <div className="mt-2.5 pt-2 border-t border-nx-border flex items-center justify-between">
+                        <span className="text-xs text-nx-ink-2 font-medium">Cantidad a devolver:</span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => handleQtyChange(it.itemId, it.returnable, it.currentQty - 1)}
                             disabled={it.currentQty <= 0}
-                            className="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-700 disabled:opacity-30 cursor-pointer"
+                            className="w-9 h-9 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 disabled:opacity-30 cursor-pointer"
                           >
                             <Minus size={14} weight="bold" />
                           </button>
@@ -366,20 +366,20 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
                             value={it.currentQty || ''}
                             onChange={(e) => handleQtyChange(it.itemId, it.returnable, parseFloat(e.target.value) || 0)}
                             placeholder="0"
-                            className="w-16 h-9 text-center font-bold text-xs rounded-lg border border-gray-200 bg-white focus:outline-none focus:border-gray-900"
+                            className="w-16 h-9 text-center font-bold text-xs rounded-lg border border-nx-border-strong bg-nx-surface focus:outline-none focus:border-nx-ink"
                           />
                           <button
                             type="button"
                             onClick={() => handleQtyChange(it.itemId, it.returnable, it.currentQty + 1)}
                             disabled={it.currentQty >= it.returnable}
-                            className="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-700 disabled:opacity-30 cursor-pointer"
+                            className="w-9 h-9 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 disabled:opacity-30 cursor-pointer"
                           >
                             <Plus size={14} weight="bold" />
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-[11px] text-gray-400 italic mt-1">
+                      <p className="text-xs text-nx-ink-3 italic mt-1">
                         Todos los artículos de esta línea ya fueron reembolsados.
                       </p>
                     )}
@@ -389,16 +389,16 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
             </div>
 
             {/* Resumen del reembolso */}
-            <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-200/80 flex items-center justify-between">
+            <div className="p-3.5 rounded-2xl bg-nx-surface-2 border border-nx-border flex items-center justify-between">
               <div>
-                <span className="text-[11px] text-gray-500 block">Artículos a devolver</span>
-                <span className="font-bold text-xs text-gray-900">
+                <span className="text-xs text-nx-ink-2 block">Artículos a devolver</span>
+                <span className="font-bold text-xs text-nx-ink">
                   {totalItemsToReturn} {totalItemsToReturn === 1 ? 'unidad' : 'unidades'}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-[11px] text-gray-500 block">Monto a reembolsar</span>
-                <span className="text-base font-bold text-gray-900 font-mono">
+                <span className="text-xs text-nx-ink-2 block">Monto a reembolsar</span>
+                <span className="text-base font-bold text-nx-ink font-mono">
                   {formatCurrency(totalEstimatedRefund, currency)}
                 </span>
               </div>
@@ -406,13 +406,13 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
 
             {/* Motivo */}
             <div className="space-y-1.5">
-              <label className="font-bold text-xs text-gray-800 block">
-                Motivo de la devolución <span className="text-rose-600">*</span>
+              <label className="font-bold text-xs text-nx-ink block">
+                Motivo de la devolución <span className="text-rose-600 dark:text-rose-300">*</span>
               </label>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 <option value="Producto defectuoso / Dañado">Producto defectuoso / Dañado</option>
                 <option value="Inconformidad con el producto">Inconformidad con el producto</option>
@@ -423,7 +423,7 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
 
             {/* Detalle adicional si es otro motivo */}
             <div className="space-y-1.5">
-              <label className="font-bold text-xs text-gray-800 block">
+              <label className="font-bold text-xs text-nx-ink block">
                 Observaciones adicionales (opcional)
               </label>
               <input
@@ -431,19 +431,19 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
                 value={customReason}
                 onChange={(e) => setCustomReason(e.target.value)}
                 placeholder="Escribí notas de la devolución..."
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-800 focus:outline-none focus:border-gray-900"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
               />
             </div>
 
             {/* Método de Reembolso */}
             <div className="space-y-2">
-              <label className="font-bold text-xs text-gray-800 block">
+              <label className="font-bold text-xs text-nx-ink block">
                 Método de reembolso
               </label>
               <select
                 value={refundMethod}
                 onChange={(e) => setRefundMethod(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 <option value="EFECTIVO">Efectivo</option>
                 <option value="TARJETA">Tarjeta</option>
@@ -451,20 +451,20 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
               </select>
 
               {refundMethod === 'EFECTIVO' && (
-                <div className="p-3 rounded-xl border border-gray-200 bg-gray-50/90 space-y-1.5">
-                  <label className="flex items-start gap-2.5 text-xs font-semibold text-gray-900 cursor-pointer select-none">
+                <div className="p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/90 space-y-1.5">
+                  <label className="flex items-start gap-2.5 text-xs font-semibold text-nx-ink cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={affectCashRegister}
                       onChange={(e) => setAffectCashRegister(e.target.checked)}
                       disabled={!returnsEnabled || isSubmitting}
-                      className="mt-0.5 w-4 h-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900 cursor-pointer shrink-0"
+                      className="mt-0.5 w-4 h-4 rounded border-nx-border-strong text-nx-ink focus:ring-nx-ink cursor-pointer shrink-0"
                     />
                     <span>
                       Descontar reembolso del efectivo de la caja actual
                     </span>
                   </label>
-                  <p className="text-xs text-gray-600 leading-relaxed pl-6">
+                  <p className="text-xs text-nx-ink-2 leading-relaxed pl-6">
                     {affectCashRegister
                       ? 'Se registrará una salida de efectivo en el turno de caja abierto actualmente.'
                       : isPreviousDaySale
@@ -476,7 +476,7 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
             </div>
 
             {needsManagerApproval && (
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-800 dark:text-amber-200">
                 🔒 Tu rol de <strong>Cajero</strong> requiere autorización del encargado para completar esta devolución.
               </div>
             )}
@@ -487,7 +487,7 @@ export const ReturnSaleModal: React.FC<ReturnSaleModalProps> = ({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto h-11 px-5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-100 font-semibold text-xs transition-colors cursor-pointer"
+                className="w-full sm:w-auto h-11 px-5 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 font-semibold text-xs transition-colors cursor-pointer"
               >
                 Cancelar
               </button>

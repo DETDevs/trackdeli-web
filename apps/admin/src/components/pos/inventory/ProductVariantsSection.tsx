@@ -251,39 +251,39 @@ export const VariantsHelpModal: React.FC<{ isOpen: boolean; onClose: () => void 
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-gray-100 p-5 space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-gray-100">
-          <h3 className="text-sm font-bold text-gray-900">¿Cómo funcionan las variantes?</h3>
+      <div className="bg-nx-surface rounded-2xl shadow-2xl max-w-md w-full border border-nx-border p-5 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-nx-border">
+          <h3 className="text-sm font-bold text-nx-ink">¿Cómo funcionan las variantes?</h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
           >
             <X size={18} weight="bold" />
           </button>
         </div>
 
-        <div className="text-xs text-gray-700 space-y-3 leading-relaxed">
+        <div className="text-xs text-nx-ink-2 space-y-3 leading-relaxed">
           <p>
-            <strong className="text-gray-900 font-bold">Opción</strong> es lo que cambia entre una variante y otra, por ejemplo Talla o Color.
+            <strong className="text-nx-ink font-bold">Opción</strong> es lo que cambia entre una variante y otra, por ejemplo Talla o Color.
           </p>
           <p>
-            <strong className="text-gray-900 font-bold">Valores</strong> son las alternativas de cada opción, por ejemplo S, M, L o Rojo, Verde.
+            <strong className="text-nx-ink font-bold">Valores</strong> son las alternativas de cada opción, por ejemplo S, M, L o Rojo, Verde.
           </p>
           <p>
             El sistema combina un valor de cada opción. Cada combinación es una variante con su propio stock y código de barras.
           </p>
 
-          <div className="p-3 bg-purple-50/60 rounded-xl border border-purple-100 space-y-2">
-            <span className="text-xs font-bold text-purple-950 block">Ejemplo</span>
-            <p className="text-xs text-purple-900">
+          <div className="p-3 bg-purple-50/60 dark:bg-purple-950/40 rounded-xl border border-purple-100 dark:border-purple-800/60 space-y-2">
+            <span className="text-xs font-bold text-purple-950 dark:text-purple-200 block">Ejemplo</span>
+            <p className="text-xs text-purple-900 dark:text-purple-200">
               Talla (S, M) × Color (Rojo, Verde) = 4 variantes:
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {['Rojo / S', 'Rojo / M', 'Verde / S', 'Verde / M'].map((ex) => (
                 <span
                   key={ex}
-                  className="px-2 py-0.5 rounded-md bg-white border border-purple-200 text-purple-950 text-xs font-medium"
+                  className="px-2 py-0.5 rounded-md bg-nx-surface border border-purple-200 dark:border-purple-800/60 text-purple-950 dark:text-purple-200 text-xs font-medium"
                 >
                   {ex}
                 </span>
@@ -575,22 +575,22 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
   const isLockedExistingNonVariant = !canToggleVariants && !isEditingExistingParent;
 
   return (
-    <div className="pt-3 border-t border-gray-100 space-y-3.5">
+    <div className="pt-3 border-t border-nx-border space-y-3.5">
       {/* Toggle principal */}
-      <div className="flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-gray-50/50">
+      <div className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50">
         <div className="pr-3">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-gray-900">Este producto tiene variantes</span>
+            <span className="text-xs font-bold text-nx-ink">Este producto tiene variantes</span>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="text-gray-400 hover:text-purple-700 transition-colors cursor-pointer"
+              className="text-nx-ink-3 hover:text-purple-700 dark:hover:text-purple-200 transition-colors cursor-pointer"
               title="¿Cómo funcionan las variantes?"
             >
               <Question size={15} weight="bold" />
             </button>
           </div>
-          <span className="text-xs text-gray-500 block mt-0.5">
+          <span className="text-xs text-nx-ink-2 block mt-0.5">
             {isLockedExistingNonVariant
               ? 'No podés agregar variantes a un producto con stock. Ajustá el stock a 0 primero.'
               : 'Por ejemplo: colores, tallas o capacidades, cada una con su propio stock y código.'}
@@ -601,7 +601,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
           disabled={!canToggleVariants || isEditingExistingParent}
           checked={state.enabled}
           onChange={(e) => handleToggleEnabled(e.target.checked)}
-          className="w-5 h-5 text-purple-600 rounded border-gray-300 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+          className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0 cursor-pointer disabled:cursor-not-allowed"
         />
       </div>
 
@@ -610,14 +610,14 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
           {/* Selector de opciones (ejes) */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-gray-800">
+              <label className="text-xs font-bold text-nx-ink">
                 Opciones (¿en qué varía este producto?)
               </label>
               {onRequestCreateField && !isEditingExistingParent && (
                 <button
                   type="button"
                   onClick={onRequestCreateField}
-                  className="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline flex items-center gap-0.5 cursor-pointer"
                 >
                   <Plus size={12} weight="bold" />
                   <span>Nuevo atributo</span>
@@ -637,7 +637,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                       isSelected
                         ? 'bg-purple-700 text-white shadow-2xs'
-                        : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                        : 'bg-nx-surface border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
                     }`}
                   >
                     {isSelected && <Check size={13} weight="bold" />}
@@ -647,7 +647,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
               })}
             </div>
             {state.selectedAxisKeys.length === 0 && (
-              <p className="text-xs text-amber-800 bg-amber-50 px-3 py-1.5 rounded-lg border border-amber-200 font-medium">
+              <p className="text-xs text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800/60 font-medium">
                 Seleccioná al menos una opción (ej. Talla o Color) para configurar sus variantes.
               </p>
             )}
@@ -663,12 +663,12 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
             return (
               <div
                 key={axisKey}
-                className="p-3.5 rounded-xl border border-gray-200 bg-white space-y-3 shadow-2xs"
+                className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface space-y-3 shadow-2xs"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-900">{label}</span>
-                    <span className="text-xs text-gray-400 font-normal">
+                    <span className="text-xs font-bold text-nx-ink">{label}</span>
+                    <span className="text-xs text-nx-ink-3 font-normal">
                       ({chosen.length} {chosen.length === 1 ? 'valor' : 'valores'})
                     </span>
                   </div>
@@ -676,7 +676,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => toggleAxis(axisKey)}
-                      className="text-xs text-gray-400 hover:text-red-600 transition-colors cursor-pointer"
+                      className="text-xs text-nx-ink-3 hover:text-red-600 transition-colors cursor-pointer"
                       title="Quitar opción"
                     >
                       <X size={14} weight="bold" />
@@ -687,7 +687,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                 {/* Sugerencias de valores */}
                 {suggestions.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="text-xs text-gray-500 font-medium block">
+                    <span className="text-xs text-nx-ink-2 font-medium block">
                       Valores sugeridos:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -705,11 +705,11 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                               onClick={() => toggleAxisValue(axisKey, sug)}
                               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 ${
                                 isPicked
-                                  ? 'bg-purple-100 text-purple-900 border border-purple-300'
-                                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                                  ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-800/60'
+                                  : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
                               }`}
                             >
-                              {isPicked && <Check size={12} weight="bold" className="text-purple-700" />}
+                              {isPicked && <Check size={12} weight="bold" className="text-purple-700 dark:text-purple-300" />}
                               <span>{sug}</span>
                             </button>
 
@@ -721,7 +721,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                                   setDeltaTarget({ axisKey, value: sug });
                                   setDeltaText(deltaVal != null ? String(deltaVal) : '');
                                 }}
-                                className="px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 cursor-pointer transition-colors"
+                                className="px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 cursor-pointer transition-colors"
                                 title="Ajustar precio para este valor"
                               >
                                 {deltaVal != null && deltaVal !== 0
@@ -739,7 +739,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                 {/* Valores seleccionados si no estaban en sugerencias */}
                 {chosen.filter((c) => !suggestions.some((s) => normalizeVariantKeyText(s) === normalizeVariantKeyText(c))).length > 0 && (
                   <div className="space-y-1">
-                    <span className="text-xs text-gray-500 font-medium block">
+                    <span className="text-xs text-nx-ink-2 font-medium block">
                       Valores personalizados:
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -751,12 +751,12 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
 
                           return (
                             <div key={val} className="inline-flex items-center gap-1">
-                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-100 text-purple-900 border border-purple-300">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-800/60">
                                 <span>{val}</span>
                                 <button
                                   type="button"
                                   onClick={() => toggleAxisValue(axisKey, val)}
-                                  className="text-purple-700 hover:text-red-700 ml-0.5 cursor-pointer"
+                                  className="text-purple-700 dark:text-purple-300 hover:text-red-700 dark:hover:text-red-200 ml-0.5 cursor-pointer"
                                   title="Quitar valor"
                                 >
                                   <X size={12} weight="bold" />
@@ -771,7 +771,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                                     setDeltaTarget({ axisKey, value: val });
                                     setDeltaText(deltaVal != null ? String(deltaVal) : '');
                                   }}
-                                  className="px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 cursor-pointer transition-colors"
+                                  className="px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 cursor-pointer transition-colors"
                                   title="Ajustar precio para este valor"
                                 >
                                   {deltaVal != null && deltaVal !== 0
@@ -801,20 +801,20 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                       }
                     }}
                     placeholder={`Otro valor de ${label.toLowerCase()} (ej. XXXL)...`}
-                    className="flex-1 h-9 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-purple-600 bg-white"
+                    className="flex-1 h-9 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600 bg-nx-surface"
                   />
                   <button
                     type="button"
                     disabled={!(newValInputs[axisKey] || '').trim()}
                     onClick={() => addCustomValue(axisKey)}
-                    className="px-3 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-800 font-semibold text-xs transition-colors cursor-pointer"
+                    className="px-3 h-9 rounded-xl bg-nx-surface-2 hover:bg-nx-border disabled:opacity-50 text-nx-ink font-semibold text-xs transition-colors cursor-pointer"
                   >
                     Agregar
                   </button>
                 </div>
 
                 {chosen.length === 0 && (
-                  <p className="text-xs text-red-600 font-medium">
+                  <p className="text-xs text-red-600 dark:text-red-300 font-medium">
                     Agregá al menos un valor de {label.toLowerCase()} para generar las variantes.
                   </p>
                 )}
@@ -824,11 +824,11 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
 
           {/* Selector de combinaciones: Cuadrícula (2 ejes), Chips (1 eje), Lista (3+ ejes) */}
           {activeAxesSummary.total > 0 && activeAxesSummary.total <= MAX_VARIANTS && (
-            <div className="p-4 rounded-xl border border-gray-200 bg-white space-y-3 shadow-2xs">
+            <div className="p-4 rounded-xl border border-nx-border-strong bg-nx-surface space-y-3 shadow-2xs">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold text-gray-900">¿Qué combinaciones vendés?</h4>
-                  <p className="text-xs text-gray-500">
+                  <h4 className="text-xs font-bold text-nx-ink">¿Qué combinaciones vendés?</h4>
+                  <p className="text-xs text-nx-ink-2">
                     Desmarcá las combinaciones que no comercializás.
                   </p>
                 </div>
@@ -847,7 +847,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                           checked
                             ? 'bg-purple-700 text-white shadow-2xs'
-                            : 'bg-gray-50 border border-gray-200 text-gray-400 line-through'
+                            : 'bg-nx-surface-2 border border-nx-border-strong text-nx-ink-3 line-through'
                         }`}
                       >
                         <Check
@@ -893,11 +893,11 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                     .filter(Boolean) as typeof combinations;
 
                 return (
-                  <div className="overflow-x-auto rounded-xl border border-gray-200">
+                  <div className="overflow-x-auto rounded-xl border border-nx-border-strong">
                     <table className="w-full text-center border-collapse">
                       <thead>
-                        <tr className="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-700">
-                          <th className="p-2.5 text-left text-gray-500 font-semibold bg-gray-100/70 whitespace-nowrap">
+                        <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-xs font-bold text-nx-ink-2">
+                          <th className="p-2.5 text-left text-nx-ink-2 font-semibold bg-nx-surface-2/70 whitespace-nowrap">
                             {rowAxis.label} \ {colAxis.label}
                           </th>
                           {colAxis.values.map((colVal) => {
@@ -912,8 +912,8 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                                   onClick={() => applyCombosChecked(colCombos, !allColChecked)}
                                   className={`px-2 py-1 rounded text-xs font-bold transition-colors cursor-pointer ${
                                     allColChecked
-                                      ? 'bg-purple-100 text-purple-900 border border-purple-200'
-                                      : 'text-gray-500 hover:bg-gray-200'
+                                      ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60'
+                                      : 'text-nx-ink-2 hover:bg-nx-border'
                                   }`}
                                   title={`${allColChecked ? 'Desmarcar' : 'Marcar'} toda la columna ${colVal}`}
                                 >
@@ -924,7 +924,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                           })}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100 text-xs">
+                      <tbody className="divide-y divide-nx-border text-xs">
                         {rowAxis.values.map((rowVal) => {
                           const rowCombos = getRowCombos(rowVal);
                           const allRowChecked =
@@ -932,15 +932,15 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                             rowCombos.every((c) => isComboChecked(state, c.comboKey));
 
                           return (
-                            <tr key={rowVal} className="hover:bg-gray-50/50 transition-colors">
-                              <td className="p-2.5 text-left font-bold text-gray-800 bg-gray-50/40 whitespace-nowrap">
+                            <tr key={rowVal} className="hover:bg-nx-surface-2/50 transition-colors">
+                              <td className="p-2.5 text-left font-bold text-nx-ink bg-nx-surface-2/40 whitespace-nowrap">
                                 <button
                                   type="button"
                                   onClick={() => applyCombosChecked(rowCombos, !allRowChecked)}
                                   className={`px-2 py-1 rounded text-xs font-bold transition-colors cursor-pointer ${
                                     allRowChecked
-                                      ? 'bg-purple-100 text-purple-900 border border-purple-200'
-                                      : 'text-gray-500 hover:bg-gray-200'
+                                      ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60'
+                                      : 'text-nx-ink-2 hover:bg-nx-border'
                                   }`}
                                   title={`${allRowChecked ? 'Desmarcar' : 'Marcar'} toda la fila ${rowVal}`}
                                 >
@@ -964,7 +964,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                                       type="checkbox"
                                       checked={checked}
                                       onChange={() => applyCombosChecked([combo], !checked)}
-                                      className="w-4 h-4 text-purple-600 rounded border-gray-300 cursor-pointer"
+                                      className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong cursor-pointer"
                                       aria-label={combo.label}
                                     />
                                   </td>
@@ -986,33 +986,33 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => applyCombosChecked(combinations, true)}
-                      className="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-800 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-xs font-semibold text-nx-ink cursor-pointer"
                     >
                       Marcar todas
                     </button>
                     <button
                       type="button"
                       onClick={() => applyCombosChecked(combinations, false)}
-                      className="px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                     >
                       Desmarcar todas
                     </button>
                   </div>
-                  <div className="max-h-48 overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-xl p-2 bg-gray-50/30">
+                  <div className="max-h-48 overflow-y-auto divide-y divide-nx-border border border-nx-border-strong rounded-xl p-2 bg-nx-surface-2/30">
                     {combinations.map((c) => {
                       const checked = isComboChecked(state, c.comboKey);
                       return (
                         <label
                           key={c.comboKey}
-                          className="flex items-center gap-2 p-1.5 text-xs font-medium text-gray-800 cursor-pointer hover:bg-gray-100/60 rounded"
+                          className="flex items-center gap-2 p-1.5 text-xs font-medium text-nx-ink cursor-pointer hover:bg-nx-surface-2/60 rounded"
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() => applyCombosChecked([c], !checked)}
-                            className="w-4 h-4 text-purple-600 rounded border-gray-300"
+                            className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
                           />
-                          <span className={checked ? 'text-gray-900' : 'text-gray-400 line-through'}>
+                          <span className={checked ? 'text-nx-ink' : 'text-nx-ink-3 line-through'}>
                             {c.label}
                           </span>
                         </label>
@@ -1026,7 +1026,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
 
           {/* Contador en vivo */}
           {activeAxesSummary.total > MAX_VARIANTS ? (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold flex items-center gap-2">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
               <WarningCircle size={16} className="shrink-0" />
               <span>
                 Son demasiadas combinaciones ({activeAxesSummary.total}). El máximo es {MAX_VARIANTS}.
@@ -1034,12 +1034,12 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
             </div>
           ) : activeAxesSummary.total > 0 ? (
             activeAxesSummary.checkedCount === 0 ? (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold flex items-center gap-2">
+              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
                 <WarningCircle size={16} className="shrink-0" />
                 <span>Marcá al menos una combinación.</span>
               </div>
             ) : (
-              <div className="p-3 bg-purple-50/70 border border-purple-200 rounded-xl text-xs text-purple-900 font-semibold flex items-center justify-between">
+              <div className="p-3 bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs text-purple-900 dark:text-purple-200 font-semibold flex items-center justify-between">
                 <span>
                   {isEditingExistingParent
                     ? activeAxesSummary.checkedCount === 1
@@ -1057,27 +1057,27 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                           : ` (de ${activeAxesSummary.total})`
                       }`}
                 </span>
-                <span className="text-purple-700 text-xs font-normal">Máximo 100</span>
+                <span className="text-purple-700 dark:text-purple-300 text-xs font-normal">Máximo 100</span>
               </div>
             )
           ) : null}
 
           {/* Modal / Dialog inline para + precio */}
           {deltaTarget && (
-            <div className="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2">
+            <div className="p-3 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-950">
+                <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                   Ajuste para «{deltaTarget.value}» sobre el precio base
                 </span>
                 <button
                   type="button"
                   onClick={() => setDeltaTarget(null)}
-                  className="text-emerald-700 hover:text-emerald-950"
+                  className="text-emerald-700 dark:text-emerald-300 hover:text-emerald-950"
                 >
                   <X size={14} weight="bold" />
                 </button>
               </div>
-              <p className="text-xs text-emerald-800">
+              <p className="text-xs text-emerald-800 dark:text-emerald-200">
                 Sumará o restará este monto a todas las variantes con {deltaTarget.value}.
               </p>
               <div className="flex items-center gap-2">
@@ -1087,7 +1087,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                   value={deltaText}
                   onChange={(e) => setDeltaText(e.target.value)}
                   placeholder="Ej. 20"
-                  className="w-32 h-9 px-3 rounded-xl border border-emerald-300 bg-white text-xs font-mono text-gray-900 focus:outline-none"
+                  className="w-32 h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none"
                 />
                 <button
                   type="button"
@@ -1099,7 +1099,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setDeltaTarget(null)}
-                  className="px-3 h-9 rounded-xl border border-emerald-300 text-emerald-900 text-xs font-medium hover:bg-emerald-100/50 cursor-pointer"
+                  className="px-3 h-9 rounded-xl border border-emerald-300 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-xs font-medium hover:bg-emerald-100/50 dark:hover:bg-emerald-950/60 cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1115,16 +1115,16 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
       {/* Modal confirmación quitar variantes */}
       {confirmRemoveOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-gray-100">
-            <h3 className="text-sm font-bold text-gray-900">¿Quitar las variantes?</h3>
-            <p className="text-xs text-gray-600">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-nx-border">
+            <h3 className="text-sm font-bold text-nx-ink">¿Quitar las variantes?</h3>
+            <p className="text-xs text-nx-ink-2">
               Se perderán las opciones y combinaciones que cargaste para este producto.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmRemoveOpen(false)}
-                className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1143,11 +1143,11 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
       {/* Modal confirmación desmarcar con stock */}
       {confirmUncheckStock && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-gray-100">
-            <h3 className="text-sm font-bold text-gray-900">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-nx-border">
+            <h3 className="text-sm font-bold text-nx-ink">
               {confirmUncheckStock.count === 1 ? 'Desactivar variante' : 'Desactivar variantes'}
             </h3>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               {confirmUncheckStock.count === 1
                 ? `Esta variante tiene ${confirmUncheckStock.stock} en stock. ¿Desactivarla igual?`
                 : `${confirmUncheckStock.count} variantes tienen stock (${confirmUncheckStock.stock} en total). ¿Desactivarlas igual?`}
@@ -1156,7 +1156,7 @@ export const VariantsOptionsSection: React.FC<VariantsOptionsSectionProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmUncheckStock(null)}
-                className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1343,19 +1343,19 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
   if (!state.enabled || visibleRows.length === 0) return null;
 
   return (
-    <div className="pt-3 border-t border-gray-100 space-y-3.5">
+    <div className="pt-3 border-t border-nx-border space-y-3.5">
       {/* Encabezado y switches Mismo precio / Mismo costo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h4 className="text-xs font-bold text-gray-900 flex items-center gap-2">
+          <h4 className="text-xs font-bold text-nx-ink flex items-center gap-2">
             <span>Combinaciones de variantes</span>
-            <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 text-xs font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 text-xs font-bold">
               {activeCount} {activeCount === 1 ? 'activa' : 'activas'}
             </span>
           </h4>
           {isEditingExistingParent && (
-            <p className="text-xs text-gray-500 mt-0.5">
-              Stock total actual: <strong className="text-gray-900 font-bold">{totalExistingStock} {unit}</strong>
+            <p className="text-xs text-nx-ink-2 mt-0.5">
+              Stock total actual: <strong className="text-nx-ink font-bold">{totalExistingStock} {unit}</strong>
             </p>
           )}
         </div>
@@ -1368,9 +1368,9 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
               disabled={isReadOnly}
               checked={state.samePrice}
               onChange={(e) => onChange({ ...state, samePrice: e.target.checked })}
-              className="w-4 h-4 text-purple-600 rounded border-gray-300 cursor-pointer"
+              className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong cursor-pointer"
             />
-            <span className="text-xs font-semibold text-gray-800">Mismo precio</span>
+            <span className="text-xs font-semibold text-nx-ink">Mismo precio</span>
           </label>
 
           {canManageCost && (
@@ -1380,9 +1380,9 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                 disabled={isReadOnly}
                 checked={state.sameCost}
                 onChange={(e) => onChange({ ...state, sameCost: e.target.checked })}
-                className="w-4 h-4 text-purple-600 rounded border-gray-300 cursor-pointer"
+                className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong cursor-pointer"
               />
-              <span className="text-xs font-semibold text-gray-800">Mismo costo</span>
+              <span className="text-xs font-semibold text-nx-ink">Mismo costo</span>
             </label>
           )}
         </div>
@@ -1390,8 +1390,8 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
 
       {/* Aplicar stock inicial a todas (solo si hay nuevas) */}
       {visibleRows.some((r) => !r.existingId) && !isReadOnly && (
-        <div className="flex items-center gap-2 p-2.5 bg-gray-50 rounded-xl border border-gray-200">
-          <span className="text-xs font-semibold text-gray-700 whitespace-nowrap">
+        <div className="flex items-center gap-2 p-2.5 bg-nx-surface-2 rounded-xl border border-nx-border-strong">
+          <span className="text-xs font-semibold text-nx-ink-2 whitespace-nowrap">
             Stock inicial:
           </span>
           <input
@@ -1401,7 +1401,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
             value={bulkStockText}
             onChange={(e) => setBulkStockText(e.target.value)}
             placeholder="Cantidad para todas (ej. 5)"
-            className="w-48 h-8 px-2.5 rounded-lg border border-gray-200 bg-white text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600"
+            className="w-48 h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
           />
           <button
             type="button"
@@ -1415,10 +1415,10 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
       )}
 
       {/* Tabla de combinaciones */}
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-nx-border-strong bg-nx-surface">
         <table className="w-full text-left border-collapse min-w-[680px]">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-700">
+            <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-xs font-bold text-nx-ink-2">
               <th className="py-2.5 px-3">Combinación</th>
               <th className="py-2.5 px-3 text-right">Precio ({currency})</th>
               {canManageCost && <th className="py-2.5 px-3 text-right">Costo ({currency})</th>}
@@ -1430,7 +1430,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
               <th className="py-2.5 px-3 text-center">Activa</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-xs">
+          <tbody className="divide-y divide-nx-border text-xs">
             {visibleRows.map((row) => {
               const rowPriceVal = state.samePrice ? String(parentPriceNum) : row.priceText;
               const rowCostVal = state.sameCost
@@ -1442,18 +1442,18 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
               return (
                 <tr
                   key={row.comboKey}
-                  className={`hover:bg-gray-50/60 transition-colors ${
-                    !row.isActive ? 'opacity-60 bg-gray-50/40' : ''
+                  className={`hover:bg-nx-surface-2/60 transition-colors ${
+                    !row.isActive ? 'opacity-60 bg-nx-surface-2/40' : ''
                   }`}
                 >
                   {/* Nombre de combinación */}
                   <td className="py-2.5 px-3">
-                    <span className="font-bold text-gray-900 block">{row.label}</span>
+                    <span className="font-bold text-nx-ink block">{row.label}</span>
                     {row.error && (
-                      <p className="text-xs text-red-600 font-medium mt-0.5">{row.error}</p>
+                      <p className="text-xs text-red-600 dark:text-red-300 font-medium mt-0.5">{row.error}</p>
                     )}
                     {row.savedOk && (
-                      <span className="inline-flex items-center gap-1 text-emerald-700 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                         <Check size={12} weight="bold" />
                         <span>Guardada</span>
                       </span>
@@ -1470,10 +1470,10 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                       value={rowPriceVal}
                       onChange={(e) => updateRow(row.comboKey, { priceText: e.target.value })}
                       placeholder="0.00"
-                      className={`w-24 h-8 px-2 rounded-lg border text-xs font-mono text-right text-gray-900 focus:outline-none ${
+                      className={`w-24 h-8 px-2 rounded-lg border text-xs font-mono text-right text-nx-ink focus:outline-none ${
                         state.samePrice
-                          ? 'bg-gray-50 border-gray-200 text-gray-500'
-                          : 'border-gray-200 focus:border-purple-600 bg-white'
+                          ? 'bg-nx-surface-2 border-nx-border-strong text-nx-ink-2'
+                          : 'border-nx-border-strong focus:border-purple-600 bg-nx-surface'
                       }`}
                     />
                   </td>
@@ -1489,10 +1489,10 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                         value={rowCostVal}
                         onChange={(e) => updateRow(row.comboKey, { costText: e.target.value })}
                         placeholder="0.00"
-                        className={`w-24 h-8 px-2 rounded-lg border text-xs font-mono text-right text-gray-900 focus:outline-none ${
+                        className={`w-24 h-8 px-2 rounded-lg border text-xs font-mono text-right text-nx-ink focus:outline-none ${
                           state.sameCost
-                            ? 'bg-gray-50 border-gray-200 text-gray-500'
-                            : 'border-gray-200 focus:border-purple-600 bg-white'
+                            ? 'bg-nx-surface-2 border-nx-border-strong text-nx-ink-2'
+                            : 'border-nx-border-strong focus:border-purple-600 bg-nx-surface'
                         }`}
                       />
                     </td>
@@ -1513,7 +1513,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                           }
                         }}
                         placeholder="Escanear / escribir..."
-                        className="w-32 h-8 px-2 rounded-lg border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 bg-white"
+                        className="w-32 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 bg-nx-surface"
                       />
                       {!isReadOnly && (
                         <button
@@ -1521,7 +1521,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                           disabled={generatingComboKey === row.comboKey}
                           onClick={() => handleGenerateVariantBarcode(row)}
                           title="Generar código de barras"
-                          className="h-8 px-2 rounded-lg border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
+                          className="h-8 px-2 rounded-lg border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 disabled:opacity-50"
                         >
                           {generatingComboKey === row.comboKey ? (
                             <CircleNotch size={13} className="animate-spin" />
@@ -1542,14 +1542,14 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                       value={row.sku}
                       onChange={(e) => updateRow(row.comboKey, { sku: e.target.value })}
                       placeholder="SKU..."
-                      className="w-24 h-8 px-2 rounded-lg border border-gray-200 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 bg-white"
+                      className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 bg-nx-surface"
                     />
                   </td>
 
                   {/* Stock inicial o actual */}
                   <td className="py-2.5 px-3 text-right">
                     {row.existingId ? (
-                      <span className="font-bold text-gray-800 text-xs font-mono">
+                      <span className="font-bold text-nx-ink text-xs font-mono">
                         {row.existingStock ?? 0} {unit}
                       </span>
                     ) : (
@@ -1563,7 +1563,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                           updateRow(row.comboKey, { initialStockText: e.target.value })
                         }
                         placeholder="0"
-                        className="w-20 h-8 px-2 rounded-lg border border-gray-200 text-xs font-mono text-right text-gray-900 focus:outline-none focus:border-purple-600 bg-white"
+                        className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-mono text-right text-nx-ink focus:outline-none focus:border-purple-600 bg-nx-surface"
                       />
                     )}
                   </td>
@@ -1575,7 +1575,7 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                       disabled={isReadOnly}
                       checked={row.isActive}
                       onChange={() => handleToggleRowActive(row)}
-                      className="w-4 h-4 text-purple-600 rounded border-gray-300 cursor-pointer"
+                      className="w-4 h-4 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong cursor-pointer"
                       title={row.isActive ? 'Variante activa' : 'Variante inactiva'}
                     />
                   </td>
@@ -1589,17 +1589,17 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
       {/* Modal confirmación desactivar variante con stock */}
       {confirmDeactivateRow && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-gray-100">
-            <h3 className="text-sm font-bold text-gray-900">Desactivar variante</h3>
-            <p className="text-xs text-gray-600">
-              La variante <strong className="text-gray-900">{confirmDeactivateRow.label}</strong> tiene{' '}
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-nx-border">
+            <h3 className="text-sm font-bold text-nx-ink">Desactivar variante</h3>
+            <p className="text-xs text-nx-ink-2">
+              La variante <strong className="text-nx-ink">{confirmDeactivateRow.label}</strong> tiene{' '}
               {confirmDeactivateRow.existingStock} en stock. ¿Desactivarla igual?
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeactivateRow(null)}
-                className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
               >
                 Cancelar
               </button>

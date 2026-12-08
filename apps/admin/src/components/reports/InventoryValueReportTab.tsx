@@ -288,19 +288,19 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
       (error as any)?.message ||
       'No se pudo cargar el reporte de valor del inventario.';
     return (
-      <div className="bg-white rounded-2xl border border-red-200 p-8 text-center space-y-3 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+      <div className="bg-nx-surface rounded-2xl border border-red-200 dark:border-red-800/60 p-8 text-center space-y-3 shadow-2xs">
+        <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center mx-auto">
           <WarningCircle size={26} weight="fill" />
         </div>
-        <h3 className="text-base font-bold text-gray-900">
+        <h3 className="text-base font-bold text-nx-ink">
           No se pudo cargar el valor del inventario
         </h3>
-        <p className="text-xs text-red-600 max-w-md mx-auto">{errMsg}</p>
+        <p className="text-xs text-red-600 dark:text-red-300 max-w-md mx-auto">{errMsg}</p>
         <div className="pt-1">
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-gray-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors cursor-pointer"
           >
             <ArrowsClockwise size={15} weight="bold" />
             <span>Reintentar</span>
@@ -313,10 +313,10 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
   return (
     <div className="space-y-4">
       {/* Barra superior: ayuda de una línea + acciones Excel e Imprimir / PDF */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
-          <Info size={18} className="text-purple-600 shrink-0 mt-0.5" weight="duotone" />
-          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+          <Info size={18} className="text-purple-600 dark:text-purple-300 shrink-0 mt-0.5" weight="duotone" />
+          <p className="text-xs sm:text-sm text-nx-ink-2 leading-relaxed">
             Es el valor de lo que tenés en bodega hoy. Se calcula con la existencia y el costo o
             precio de cada producto.
           </p>
@@ -327,7 +327,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors cursor-pointer disabled:opacity-50"
             title="Actualizar datos del inventario"
           >
             <ArrowsClockwise size={15} className={isFetching ? 'animate-spin' : ''} />
@@ -338,7 +338,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
             type="button"
             onClick={handleTriggerPrint}
             disabled={isLoading || !report || isPreparingPrint}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer disabled:opacity-50"
           >
             <Printer size={16} weight="bold" />
             <span>{isPreparingPrint ? 'Preparando...' : 'Imprimir / PDF'}</span>
@@ -348,7 +348,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
             type="button"
             onClick={handleDownloadExcel}
             disabled={isLoading || !report || isDownloadingExcel}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-gray-900 hover:bg-black text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
             <FileXls size={16} weight="bold" />
             <span>{isDownloadingExcel ? 'Descargando...' : 'Descargar Excel'}</span>
@@ -362,31 +362,31 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="bg-white rounded-2xl border border-gray-200/80 p-5 space-y-2.5"
+              className="bg-nx-surface rounded-2xl border border-nx-border p-5 space-y-2.5"
             >
-              <div className="h-3.5 bg-gray-200 rounded w-1/2" />
-              <div className="h-7 bg-gray-200 rounded w-3/4" />
-              <div className="h-3 bg-gray-100 rounded w-2/3" />
+              <div className="h-3.5 bg-nx-border-strong rounded w-1/2" />
+              <div className="h-7 bg-nx-border-strong rounded w-3/4" />
+              <div className="h-3 bg-nx-surface-2 rounded w-2/3" />
             </div>
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {/* Tarjeta 1: Valor a costo */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5 flex flex-col justify-between gap-2">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-gray-500">Valor a costo</span>
-              <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-nx-ink-2">Valor a costo</span>
+              <span className="w-8 h-8 rounded-lg bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center shrink-0">
                 <Coins size={18} weight="duotone" />
               </span>
             </div>
             <p
               data-testid="kpi-cost-value"
-              className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight font-mono"
+              className="text-xl sm:text-2xl font-bold text-nx-ink tracking-tight font-mono"
             >
               {formatCurrency(report.totals.costValue, currency)}
             </p>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               {report.totals.costedProductCount}{' '}
               {report.totals.costedProductCount === 1 ? 'producto' : 'productos'} con costo
               {report.totals.withoutCostCount > 0
@@ -396,82 +396,82 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
           </div>
 
           {/* Tarjeta 2: Valor a precio de venta (+ Valor a precio de mayor si aplica) */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5 flex flex-col justify-between gap-2">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-gray-500">Valor a precio de venta</span>
-              <span className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-nx-ink-2">Valor a precio de venta</span>
+              <span className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                 <Tag size={18} weight="duotone" />
               </span>
             </div>
             <p
               data-testid="kpi-sale-value"
-              className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight font-mono"
+              className="text-xl sm:text-2xl font-bold text-nx-ink tracking-tight font-mono"
             >
               {formatCurrency(report.totals.saleValue, currency)}
             </p>
             {hasWholesale ? (
-              <p data-testid="kpi-wholesale-line" className="text-xs font-medium text-purple-700">
+              <p data-testid="kpi-wholesale-line" className="text-xs font-medium text-purple-700 dark:text-purple-300">
                 Valor a precio de mayor:{' '}
                 <span className="font-mono font-semibold">
                   {formatCurrency(report.totals.wholesaleValue, currency)}
                 </span>
               </p>
             ) : (
-              <p className="text-xs text-gray-500">Precio de venta vigente en catálogo</p>
+              <p className="text-xs text-nx-ink-2">Precio de venta vigente en catálogo</p>
             )}
           </div>
 
           {/* Tarjeta 3: Ganancia posible (con margen %) */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5 flex flex-col justify-between gap-2">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-gray-500">Ganancia posible</span>
-              <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <span className="text-xs font-semibold text-nx-ink-2">Ganancia posible</span>
+              <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <TrendUp size={18} weight="duotone" />
               </span>
             </div>
             <p
               data-testid="kpi-potential-profit"
               className={`text-xl sm:text-2xl font-bold tracking-tight font-mono ${
-                report.totals.potentialProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                report.totals.potentialProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'
               }`}
             >
               {formatCurrency(report.totals.potentialProfit, currency)}
             </p>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               Margen:{' '}
-              <span data-testid="kpi-margin-pct" className="font-mono font-semibold text-gray-900">
+              <span data-testid="kpi-margin-pct" className="font-mono font-semibold text-nx-ink">
                 {Number(report.totals.marginPct || 0).toFixed(2)}%
               </span>{' '}
-              <span className="text-gray-500">(productos con costo)</span>
+              <span className="text-nx-ink-2">(productos con costo)</span>
             </p>
           </div>
 
           {/* Tarjeta 4: Productos y unidades */}
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5 flex flex-col justify-between gap-2">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 min-w-0">
-                <span className="text-xs font-semibold text-gray-500">Productos y unidades</span>
+                <span className="text-xs font-semibold text-nx-ink-2">Productos y unidades</span>
                 <TooltipInfo
                   text="Solo se cuentan los productos activos que tienen existencia en bodega. Los que tienen existencia 0, los inactivos y los servicios no se suman, por eso este número puede ser menor que el total del Catálogo."
                   align="right"
                   iconSize={15}
                 />
               </div>
-              <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
                 <Package size={18} weight="duotone" />
               </span>
             </div>
             <p
               data-testid="kpi-products-count"
-              className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight"
+              className="text-xl sm:text-2xl font-bold text-nx-ink tracking-tight"
             >
               {report.totals.productCount}{' '}
-              <span className="text-sm font-semibold text-gray-500">
+              <span className="text-sm font-semibold text-nx-ink-2">
                 {report.totals.productCount === 1 ? 'producto' : 'productos'}
               </span>
             </p>
-            <p data-testid="kpi-units-count" className="text-xs text-gray-600 font-medium">
-              <span className="font-mono font-semibold text-gray-900">
+            <p data-testid="kpi-units-count" className="text-xs text-nx-ink-2 font-medium">
+              <span className="font-mono font-semibold text-nx-ink">
                 {formatUnitsNumber(report.totals.totalUnits)}
               </span>{' '}
               unidades en bodega
@@ -484,13 +484,13 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
       {report && hasAnyWarning && (
         <div
           data-testid="inventory-warnings-section"
-          className="bg-white rounded-2xl border border-amber-200/90 shadow-2xs p-4 space-y-2.5"
+          className="bg-nx-surface rounded-2xl border border-amber-200/90 dark:border-amber-800/60 shadow-2xs p-4 space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-amber-950 dark:text-amber-200 uppercase tracking-wider">
               Avisos del inventario
             </h3>
-            <span className="text-xs text-gray-500">Tocá un aviso para filtrar el detalle</span>
+            <span className="text-xs text-nx-ink-2">Tocá un aviso para filtrar el detalle</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -501,18 +501,18 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 onClick={() => handleToggleWarningFilter('withoutCost')}
                 className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
                   warningFilter === 'withoutCost'
-                    ? 'bg-amber-100/80 border-amber-500 ring-1 ring-amber-500'
-                    : 'bg-amber-50/70 border-amber-200 hover:bg-amber-50'
+                    ? 'bg-amber-100/80 dark:bg-amber-950/60 border-amber-500 ring-1 ring-amber-500'
+                    : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                 }`}
               >
-                <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-xs font-semibold text-amber-950 leading-snug">
+                  <p className="text-xs font-semibold text-amber-950 dark:text-amber-200 leading-snug">
                     {report.warnings.withoutCost.count}{' '}
                     {report.warnings.withoutCost.count === 1 ? 'producto' : 'productos'} sin costo
                     (no se suman al valor a costo)
                   </p>
-                  <span className="inline-block text-xs font-semibold text-amber-800 underline underline-offset-2">
+                  <span className="inline-block text-xs font-semibold text-amber-800 dark:text-amber-200 underline underline-offset-2">
                     {warningFilter === 'withoutCost' ? 'Mostrando en tabla' : 'Ver productos'}
                   </span>
                 </div>
@@ -526,18 +526,18 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 onClick={() => handleToggleWarningFilter('negativeStock')}
                 className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
                   warningFilter === 'negativeStock'
-                    ? 'bg-red-100/80 border-red-500 ring-1 ring-red-500'
-                    : 'bg-red-50/70 border-red-200 hover:bg-red-50'
+                    ? 'bg-red-100/80 dark:bg-red-950/60 border-red-500 ring-1 ring-red-500'
+                    : 'bg-red-50/70 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/60'
                 }`}
               >
-                <WarningCircle size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+                <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-xs font-semibold text-red-950 leading-snug">
+                  <p className="text-xs font-semibold text-red-950 dark:text-red-200 leading-snug">
                     {report.warnings.negativeStock.count}{' '}
                     {report.warnings.negativeStock.count === 1 ? 'producto' : 'productos'} con
                     existencia negativa
                   </p>
-                  <span className="inline-block text-xs font-semibold text-red-800 underline underline-offset-2">
+                  <span className="inline-block text-xs font-semibold text-red-800 dark:text-red-200 underline underline-offset-2">
                     {warningFilter === 'negativeStock' ? 'Mostrando en tabla' : 'Ver productos'}
                   </span>
                 </div>
@@ -551,18 +551,18 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 onClick={() => handleToggleWarningFilter('costAbovePrice')}
                 className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
                   warningFilter === 'costAbovePrice'
-                    ? 'bg-amber-100/80 border-amber-500 ring-1 ring-amber-500'
-                    : 'bg-amber-50/70 border-amber-200 hover:bg-amber-50'
+                    ? 'bg-amber-100/80 dark:bg-amber-950/60 border-amber-500 ring-1 ring-amber-500'
+                    : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                 }`}
               >
-                <WarningCircle size={18} weight="fill" className="text-amber-700 shrink-0 mt-0.5" />
+                <WarningCircle size={18} weight="fill" className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-xs font-semibold text-amber-950 leading-snug">
+                  <p className="text-xs font-semibold text-amber-950 dark:text-amber-200 leading-snug">
                     {report.warnings.costAbovePrice.count}{' '}
                     {report.warnings.costAbovePrice.count === 1 ? 'producto' : 'productos'} con
                     costo mayor que el precio
                   </p>
-                  <span className="inline-block text-xs font-semibold text-amber-800 underline underline-offset-2">
+                  <span className="inline-block text-xs font-semibold text-amber-800 dark:text-amber-200 underline underline-offset-2">
                     {warningFilter === 'costAbovePrice' ? 'Mostrando en tabla' : 'Ver productos'}
                   </span>
                 </div>
@@ -575,17 +575,17 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
       {/* Por categoría */}
       <div
         data-testid="inventory-by-category-section"
-        className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden"
+        className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-gray-900">Por categoría</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="text-sm sm:text-base font-bold text-nx-ink">Por categoría</h2>
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Totales agrupados por categoría del catálogo
             </p>
           </div>
           {report && (
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-xs font-medium text-nx-ink-2">
               {report.byCategory.length}{' '}
               {report.byCategory.length === 1 ? 'categoría' : 'categorías'}
             </span>
@@ -595,7 +595,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-600">
+              <tr className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
                 <th className="py-3 px-4">Categoría</th>
                 <th className="py-3 px-4 text-right">Productos</th>
                 <th className="py-3 px-4 text-right">Unidades</th>
@@ -606,16 +606,16 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 <th className="py-3 px-4 text-right">Margen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-xs">
+            <tbody className="divide-y divide-nx-border text-xs">
               {isLoading || !report ? (
                 <tr>
-                  <td colSpan={hasWholesale ? 8 : 7} className="py-8 text-center text-gray-400">
+                  <td colSpan={hasWholesale ? 8 : 7} className="py-8 text-center text-nx-ink-3">
                     Cargando totales por categoría...
                   </td>
                 </tr>
               ) : report.byCategory.length === 0 ? (
                 <tr>
-                  <td colSpan={hasWholesale ? 8 : 7} className="py-8 text-center text-gray-500">
+                  <td colSpan={hasWholesale ? 8 : 7} className="py-8 text-center text-nx-ink-2">
                     No hay productos con existencia para los filtros seleccionados.
                   </td>
                 </tr>
@@ -624,40 +624,40 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                   {report.byCategory.map((cat) => {
                     const key = cat.categoryId ?? 'UNCATEGORIZED';
                     return (
-                      <tr key={key} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-gray-900">
+                      <tr key={key} className="hover:bg-nx-surface-2/70 transition-colors">
+                        <td className="py-3 px-4 font-semibold text-nx-ink">
                           <span>{cat.categoryName}</span>
                           {cat.withoutCostCount > 0 && (
-                            <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                            <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                               {cat.withoutCostCount} sin costo
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-gray-700">
+                        <td className="py-3 px-4 text-right font-mono text-nx-ink-2">
                           {cat.productCount}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-gray-700">
+                        <td className="py-3 px-4 text-right font-mono text-nx-ink-2">
                           {formatUnitsNumber(cat.totalUnits)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-medium text-gray-900">
+                        <td className="py-3 px-4 text-right font-mono font-medium text-nx-ink">
                           {formatCurrency(cat.costValue, currency)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-semibold text-gray-900">
+                        <td className="py-3 px-4 text-right font-mono font-semibold text-nx-ink">
                           {formatCurrency(cat.saleValue, currency)}
                         </td>
                         {hasWholesale && (
-                          <td className="py-3 px-4 text-right font-mono text-gray-700">
+                          <td className="py-3 px-4 text-right font-mono text-nx-ink-2">
                             {formatCurrency(cat.wholesaleValue, currency)}
                           </td>
                         )}
                         <td
                           className={`py-3 px-4 text-right font-mono font-medium ${
-                            cat.potentialProfit >= 0 ? 'text-emerald-700' : 'text-red-600'
+                            cat.potentialProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'
                           }`}
                         >
                           {formatCurrency(cat.potentialProfit, currency)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-gray-700">
+                        <td className="py-3 px-4 text-right font-mono text-nx-ink-2">
                           {Number(cat.marginPct || 0).toFixed(1)}%
                         </td>
                       </tr>
@@ -665,7 +665,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                   })}
 
                   {/* Fila de totales del API */}
-                  <tr className="bg-gray-50 font-bold text-gray-900 border-t border-gray-200">
+                  <tr className="bg-nx-surface-2 font-bold text-nx-ink border-t border-nx-border-strong">
                     <td className="py-3 px-4">Total</td>
                     <td className="py-3 px-4 text-right font-mono">
                       {report.totals.productCount}
@@ -684,7 +684,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                         {formatCurrency(report.totals.wholesaleValue, currency)}
                       </td>
                     )}
-                    <td className="py-3 px-4 text-right font-mono text-emerald-700">
+                    <td className="py-3 px-4 text-right font-mono text-emerald-700 dark:text-emerald-300">
                       {formatCurrency(report.totals.potentialProfit, currency)}
                     </td>
                     <td className="py-3 px-4 text-right font-mono">
@@ -702,25 +702,25 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
       <div
         ref={detailSectionRef}
         data-testid="inventory-detail-section"
-        className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden"
+        className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-gray-100 space-y-3">
+        <div className="px-5 py-4 border-b border-nx-border space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-gray-900">Detalle</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h2 className="text-sm sm:text-base font-bold text-nx-ink">Detalle</h2>
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 {sortedRows.length}{' '}
                 {sortedRows.length === 1 ? 'producto mostrado' : 'productos mostrados'}
               </p>
             </div>
 
             {warningFilter !== 'all' && (
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-950">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-xs font-semibold text-amber-950 dark:text-amber-200">
                 <span>Filtro: {warningFilterLabel[warningFilter]}</span>
                 <button
                   type="button"
                   onClick={() => setWarningFilter('all')}
-                  className="inline-flex items-center gap-1 text-amber-900 hover:text-black underline underline-offset-2 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-amber-900 dark:text-amber-200 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
                 >
                   <X size={13} weight="bold" />
                   <span>Quitar</span>
@@ -734,7 +734,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
             <div className="relative md:col-span-5">
               <MagnifyingGlass
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
               />
               <input
                 type="text"
@@ -742,14 +742,14 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Buscar por producto, código o SKU..."
-                className="w-full h-11 pl-9 pr-8 rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-purple-600"
+                className="w-full h-11 pl-9 pr-8 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 focus:bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600"
               />
               {searchInput && (
                 <button
                   type="button"
                   onClick={() => setSearchInput('')}
                   aria-label="Limpiar búsqueda"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-nx-ink-3 hover:text-nx-ink cursor-pointer"
                 >
                   <X size={14} weight="bold" />
                 </button>
@@ -762,7 +762,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 aria-label="Filtrar por categoría"
                 value={selectedCategoryId}
                 onChange={(e) => setSelectedCategoryId(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-800 focus:outline-none focus:border-purple-600 cursor-pointer"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer"
               >
                 <option value="">Todas las categorías</option>
                 {categories.map((cat) => (
@@ -782,7 +782,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 aria-label="Ordenar detalle"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as DetailSortKey)}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-800 focus:outline-none focus:border-purple-600 cursor-pointer"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:border-purple-600 cursor-pointer"
               >
                 <option value="saleValue_desc">Valor a precio (mayor a menor)</option>
                 <option value="saleValue_asc">Valor a precio (menor a mayor)</option>
@@ -797,7 +797,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-600">
+              <tr className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
                 <th className="py-3 px-4">Producto</th>
                 <th className="py-3 px-4">Código</th>
                 <th className="py-3 px-4 text-right">Existencia</th>
@@ -807,15 +807,15 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                   <button
                     type="button"
                     onClick={() => handleToggleSortColumn('costValue')}
-                    className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-nx-ink cursor-pointer"
                   >
                     <span>Valor a costo</span>
                     {sortBy === 'costValue_desc' ? (
-                      <CaretDown size={12} weight="bold" className="text-gray-900" />
+                      <CaretDown size={12} weight="bold" className="text-nx-ink" />
                     ) : sortBy === 'costValue_asc' ? (
-                      <CaretUp size={12} weight="bold" className="text-gray-900" />
+                      <CaretUp size={12} weight="bold" className="text-nx-ink" />
                     ) : (
-                      <ArrowsDownUp size={12} className="text-gray-400" />
+                      <ArrowsDownUp size={12} className="text-nx-ink-3" />
                     )}
                   </button>
                 </th>
@@ -823,30 +823,30 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                   <button
                     type="button"
                     onClick={() => handleToggleSortColumn('saleValue')}
-                    className="inline-flex items-center gap-1 hover:text-gray-900 cursor-pointer"
+                    className="inline-flex items-center gap-1 hover:text-nx-ink cursor-pointer"
                   >
                     <span>Valor a precio</span>
                     {sortBy === 'saleValue_desc' ? (
-                      <CaretDown size={12} weight="bold" className="text-gray-900" />
+                      <CaretDown size={12} weight="bold" className="text-nx-ink" />
                     ) : sortBy === 'saleValue_asc' ? (
-                      <CaretUp size={12} weight="bold" className="text-gray-900" />
+                      <CaretUp size={12} weight="bold" className="text-nx-ink" />
                     ) : (
-                      <ArrowsDownUp size={12} className="text-gray-400" />
+                      <ArrowsDownUp size={12} className="text-nx-ink-3" />
                     )}
                   </button>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-xs">
+            <tbody className="divide-y divide-nx-border text-xs">
               {isLoading || !report ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-gray-400">
+                  <td colSpan={7} className="py-10 text-center text-nx-ink-3">
                     Cargando detalle de productos...
                   </td>
                 </tr>
               ) : paginatedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-gray-500">
+                  <td colSpan={7} className="py-10 text-center text-nx-ink-2">
                     No se encontraron productos para los filtros aplicados.
                   </td>
                 </tr>
@@ -854,53 +854,53 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 paginatedRows.map((row) => (
                   <tr
                     key={`${row.id}-${row.isNegativeStock ? 'neg' : 'pos'}`}
-                    className="hover:bg-gray-50/70 transition-colors"
+                    className="hover:bg-nx-surface-2/70 transition-colors"
                   >
                     <td className="py-3 px-4 min-w-[200px]">
-                      <div className="font-semibold text-gray-900">{row.name}</div>
+                      <div className="font-semibold text-nx-ink">{row.name}</div>
                       <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                        <span className="text-xs text-gray-500">{row.categoryName}</span>
+                        <span className="text-xs text-nx-ink-2">{row.categoryName}</span>
                         {!row.hasCost && !row.isNegativeStock && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                             Sin costo
                           </span>
                         )}
                         {row.isNegativeStock && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-50 text-red-700 border border-red-200">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                             Existencia negativa
                           </span>
                         )}
                         {row.costAbovePrice && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-900 border border-amber-300">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800/60">
                             Costo mayor que precio
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono text-gray-600 whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-nx-ink-2 whitespace-nowrap">
                       {row.code || '—'}
                     </td>
                     <td
                       className={`py-3 px-4 text-right font-mono whitespace-nowrap ${
-                        row.isNegativeStock ? 'font-bold text-red-600' : 'text-gray-800'
+                        row.isNegativeStock ? 'font-bold text-red-600 dark:text-red-300' : 'text-nx-ink'
                       }`}
                     >
                       {formatQuantity(row.stock, row.unit)}
                     </td>
                     <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
                       {row.cost !== null ? (
-                        <span className="text-gray-800">{formatCurrency(row.cost, currency)}</span>
+                        <span className="text-nx-ink">{formatCurrency(row.cost, currency)}</span>
                       ) : (
-                        <span className="text-amber-700 font-sans font-medium">Sin costo</span>
+                        <span className="text-amber-700 dark:text-amber-300 font-sans font-medium">Sin costo</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-gray-800 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono text-nx-ink whitespace-nowrap">
                       {formatCurrency(row.salePrice, currency)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-medium text-gray-900 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono font-medium text-nx-ink whitespace-nowrap">
                       {row.costValue !== null ? formatCurrency(row.costValue, currency) : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-semibold text-gray-900 whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono font-semibold text-nx-ink whitespace-nowrap">
                       {formatCurrency(row.saleValue, currency)}
                     </td>
                   </tr>
@@ -912,7 +912,7 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
 
         {/* Paginación */}
         {sortedRows.length > pageSize && (
-          <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600">
+          <div className="px-5 py-3 border-t border-nx-border flex items-center justify-between gap-3 text-xs text-nx-ink-2">
             <span>
               Mostrando {(currentPage - 1) * pageSize + 1}–
               {Math.min(currentPage * pageSize, sortedRows.length)} de {sortedRows.length}
@@ -922,19 +922,19 @@ export const InventoryValueReportTab: React.FC<InventoryValueReportTabProps> = (
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage <= 1}
-                className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 cursor-pointer"
               >
                 <CaretLeft size={14} weight="bold" />
                 <span>Anterior</span>
               </button>
-              <span className="px-2 font-mono font-semibold text-gray-800">
+              <span className="px-2 font-mono font-semibold text-nx-ink">
                 {currentPage} / {totalPages}
               </span>
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage >= totalPages}
-                className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 cursor-pointer"
               >
                 <span>Siguiente</span>
                 <CaretRight size={14} weight="bold" />

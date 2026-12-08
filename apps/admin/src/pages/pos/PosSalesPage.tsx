@@ -354,24 +354,24 @@ export const PosSalesPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-nx-surface p-4 sm:p-5 rounded-2xl border border-nx-border shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-base shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-base shadow-2xs">
             <Receipt size={22} weight="duotone" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
+              <h2 className="text-base sm:text-lg font-bold text-nx-ink tracking-tight">
                 Ventas del Punto de Venta
               </h2>
               {isTallerProfile && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                   <Wrench size={11} />
                   Perfil Taller
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Consulta de comprobantes emitidos, devoluciones y detalle de órdenes
             </p>
           </div>
@@ -383,7 +383,7 @@ export const PosSalesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenPrintModal('routeSheet')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-800 transition-colors shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink transition-colors shadow-2xs cursor-pointer"
               title="Imprimir listado compacto de clientes y montos en hoja carta"
             >
               <FileText size={14} weight="bold" />
@@ -395,7 +395,7 @@ export const PosSalesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => handleOpenPrintModal('detailed')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 transition-colors shadow-2xs cursor-pointer"
             title="Imprimir reporte en hoja carta o guardar PDF"
           >
             <Printer size={14} weight="bold" />
@@ -412,7 +412,7 @@ export const PosSalesPage: React.FC = () => {
                 refetch();
               }
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 transition-colors shadow-2xs cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 transition-colors shadow-2xs cursor-pointer"
           >
             <ArrowsClockwise
               size={13}
@@ -425,7 +425,7 @@ export const PosSalesPage: React.FC = () => {
 
       {/* Selector de Pestañas: Ventas vs Devoluciones (solo encargado/admin) */}
       {isAllowedRole && (
-        <div className="flex items-center gap-2 border-b border-gray-200 pb-1">
+        <div className="flex items-center gap-2 border-b border-nx-border-strong pb-1">
           <button
             type="button"
             onClick={() => {
@@ -434,8 +434,8 @@ export const PosSalesPage: React.FC = () => {
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               activeTab === 'SALES'
-                ? 'bg-gray-900 text-white shadow-xs'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                : 'text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2'
             }`}
           >
             <Receipt size={14} weight="bold" />
@@ -450,14 +450,14 @@ export const PosSalesPage: React.FC = () => {
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
               activeTab === 'RETURNS'
-                ? 'bg-gray-900 text-white shadow-xs'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                : 'text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2'
             }`}
           >
             <ArrowUUpLeft size={14} weight="bold" />
             <span>Devoluciones</span>
             {returnsList.length > 0 && (
-              <span className="text-xs bg-purple-100 text-purple-800 px-1.5 py-0.2 rounded-full font-bold">
+              <span className="text-xs bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 px-1.5 py-0.2 rounded-full font-bold">
                 {returnsList.length}
               </span>
             )}
@@ -466,7 +466,7 @@ export const PosSalesPage: React.FC = () => {
       )}
 
       {/* Barra de Filtros (Fechas + Vendedor + Método de pago + Excluir anuladas) */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs space-y-3">
+      <div className="bg-nx-surface p-4 rounded-2xl border border-nx-border shadow-2xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Selector de Fechas Rápido */}
           <PosDateFilterPills
@@ -497,7 +497,7 @@ export const PosSalesPage: React.FC = () => {
                     setPage(1);
                   }}
                   aria-label="Filtrar por vendedor o ruta"
-                  className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900 shadow-2xs"
+                  className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink shadow-2xs"
                 >
                   <option value="ALL">Todos los vendedores / cajeros</option>
                   {staffOptions.map((st) => (
@@ -515,7 +515,7 @@ export const PosSalesPage: React.FC = () => {
                   setPaymentMethod(e.target.value);
                   setPage(1);
                 }}
-                className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900 shadow-2xs"
+                className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink shadow-2xs"
               >
                 <option value="ALL">Todos los métodos</option>
                 <option value="EFECTIVO">Efectivo</option>
@@ -535,7 +535,7 @@ export const PosSalesPage: React.FC = () => {
                     setChannelFilter(e.target.value as 'ALL' | 'MOSTRADOR' | 'DOMICILIO');
                     setPage(1);
                   }}
-                  className="h-8 px-2.5 rounded-lg border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900 shadow-2xs"
+                  className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink shadow-2xs"
                 >
                   <option value="ALL">Todos los canales</option>
                   <option value="MOSTRADOR">Mostrador</option>
@@ -544,7 +544,7 @@ export const PosSalesPage: React.FC = () => {
               )}
 
               {/* Checkbox Excluir Anuladas */}
-              <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none px-2 py-1 rounded-lg border border-gray-100 hover:bg-gray-50">
+              <label className="flex items-center gap-1.5 text-xs text-nx-ink-2 cursor-pointer select-none px-2 py-1 rounded-lg border border-nx-border hover:bg-nx-surface-2">
                 <input
                   type="checkbox"
                   checked={excludeVoided}
@@ -552,9 +552,9 @@ export const PosSalesPage: React.FC = () => {
                     setExcludeVoided(e.target.checked);
                     setPage(1);
                   }}
-                  className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-3.5 h-3.5"
+                  className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-3.5 h-3.5"
                 />
-                <span className="text-xs font-medium text-gray-700">Sin anuladas</span>
+                <span className="text-xs font-medium text-nx-ink-2">Sin anuladas</span>
               </label>
             </div>
           )}
@@ -564,26 +564,26 @@ export const PosSalesPage: React.FC = () => {
       {/* Contenido: Si está en Pestaña Devoluciones */}
       {activeTab === 'RETURNS' ? (
         isLoadingReturns ? (
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-8 text-center space-y-3 shadow-2xs">
-            <div className="w-7 h-7 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-gray-400 text-xs">Cargando devoluciones...</p>
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 text-center space-y-3 shadow-2xs">
+            <div className="w-7 h-7 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-nx-ink-3 text-xs">Cargando devoluciones...</p>
           </div>
         ) : returnsList.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center shadow-2xs space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 mx-auto">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-12 text-center shadow-2xs space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-nx-surface-2 border border-nx-border flex items-center justify-center text-nx-ink-3 mx-auto">
               <ArrowUUpLeft size={24} weight="duotone" />
             </div>
-            <h4 className="font-semibold text-sm text-gray-900">Sin devoluciones en este período</h4>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto">
+            <h4 className="font-semibold text-sm text-nx-ink">Sin devoluciones en este período</h4>
+            <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
               No se registraron devoluciones ni reembolsos entre el {formatManaguaDate(from)} y el{' '}
               {formatManaguaDate(to)}.
             </p>
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Comp. original</th>
                     <th className="px-4 py-3">Fecha y Hora</th>
@@ -593,7 +593,7 @@ export const PosSalesPage: React.FC = () => {
                     <th className="px-4 py-3 text-right">Monto</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {returnsList.map((ret: any) => {
                     const origInvoice = ret.sale?.invoiceNumber ? `#${ret.sale.invoiceNumber}` : '—';
                     const itemsDesc = Array.isArray(ret.items) && ret.items.length > 0
@@ -603,21 +603,21 @@ export const PosSalesPage: React.FC = () => {
                       : 'Productos varios';
 
                     return (
-                      <tr key={ret.id} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-gray-900">{origInvoice}</td>
-                        <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                      <tr key={ret.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-nx-ink">{origInvoice}</td>
+                        <td className="px-4 py-3 text-nx-ink-2 whitespace-nowrap">
                           {formatDateTime(ret.createdAt)}
                         </td>
-                        <td className="px-4 py-3 text-gray-700 max-w-[220px] truncate" title={itemsDesc}>
+                        <td className="px-4 py-3 text-nx-ink-2 max-w-[220px] truncate" title={itemsDesc}>
                           {itemsDesc}
                         </td>
-                        <td className="px-4 py-3 text-gray-600">{ret.reason || 'Sin motivo'}</td>
+                        <td className="px-4 py-3 text-nx-ink-2">{ret.reason || 'Sin motivo'}</td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-50 text-gray-700 border border-gray-200/60">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
                             {formatPaymentMethodDisplay(ret.refundMethod)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right font-bold text-rose-700 whitespace-nowrap">
+                        <td className="px-4 py-3 text-right font-bold text-rose-700 dark:text-rose-300 whitespace-nowrap">
                           {formatCurrency(ret.totalAmount ?? ret.refundAmount ?? 0, currency)}
                         </td>
                       </tr>
@@ -632,18 +632,18 @@ export const PosSalesPage: React.FC = () => {
         /* Contenido: Pestaña Ventas (Desktop Table + Mobile Cards) */
         <>
           {isLoading ? (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-8 text-center space-y-3 shadow-2xs">
-              <div className="w-7 h-7 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-gray-400 text-xs">Cargando ventas...</p>
+            <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 text-center space-y-3 shadow-2xs">
+              <div className="w-7 h-7 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-nx-ink-3 text-xs">Cargando ventas...</p>
             </div>
           ) : isError ? (
-            <div className="bg-white rounded-2xl border border-red-200 p-8 text-center shadow-2xs space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center text-red-500 mx-auto">
+            <div className="bg-nx-surface rounded-2xl border border-red-200 dark:border-red-800/60 p-8 text-center shadow-2xs space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 flex items-center justify-center text-red-500 mx-auto">
                 <WarningCircle size={26} weight="duotone" />
               </div>
               <div className="space-y-1">
-                <h4 className="font-semibold text-sm text-gray-900">Error al cargar las ventas</h4>
-                <p className="text-xs text-red-600 max-w-sm mx-auto">
+                <h4 className="font-semibold text-sm text-nx-ink">Error al cargar las ventas</h4>
+                <p className="text-xs text-red-600 dark:text-red-300 max-w-sm mx-auto">
                   {(error as any)?.response?.data?.message ||
                     'No se pudieron consultar los comprobantes. Por favor intente nuevamente.'}
                 </p>
@@ -660,12 +660,12 @@ export const PosSalesPage: React.FC = () => {
               </div>
             </div>
           ) : sales.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center shadow-2xs space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-400 mx-auto">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border p-12 text-center shadow-2xs space-y-2">
+              <div className="w-12 h-12 rounded-2xl bg-nx-surface-2 border border-nx-border flex items-center justify-center text-nx-ink-3 mx-auto">
                 <Receipt size={24} weight="duotone" />
               </div>
-              <h4 className="font-semibold text-sm text-gray-900">Sin ventas en este período</h4>
-              <p className="text-xs text-gray-500 max-w-sm mx-auto">
+              <h4 className="font-semibold text-sm text-nx-ink">Sin ventas en este período</h4>
+              <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
                 {from === to
                   ? `No se registraron comprobantes el ${formatManaguaDate(from)}.`
                   : `No se registraron comprobantes entre el ${formatManaguaDate(from)} y el ${formatManaguaDate(to)}.`}
@@ -674,10 +674,10 @@ export const PosSalesPage: React.FC = () => {
           ) : (
             <>
               {/* Vista Escritorio: Tabla */}
-              <div className="hidden md:block bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-visible">
+              <div className="hidden md:block bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-visible">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-gray-700">
-                    <thead className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <table className="w-full text-left text-xs text-nx-ink-2">
+                    <thead className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
                       <tr>
                         <th className="px-4 py-3">Comprobante</th>
                         <th className="px-4 py-3">Fecha y Hora</th>
@@ -691,7 +691,7 @@ export const PosSalesPage: React.FC = () => {
                         <th className="px-4 py-3 text-right">Acción</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {sales.map((sale) => {
                         const isDelivery = sale.channel === 'DOMICILIO';
                         const badgeKey = `desktop-${sale.id}`;
@@ -706,9 +706,9 @@ export const PosSalesPage: React.FC = () => {
                           <tr
                             key={sale.id}
                             onClick={() => setSelectedSaleId(sale.id)}
-                            className="hover:bg-gray-50/70 transition-colors cursor-pointer group"
+                            className="hover:bg-nx-surface-2/70 transition-colors cursor-pointer group"
                           >
-                            <td className="px-4 py-3 font-semibold text-gray-900">
+                            <td className="px-4 py-3 font-semibold text-nx-ink">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>#{sale.invoiceNumber}</span>
                                 {isDelivery && (
@@ -729,7 +729,7 @@ export const PosSalesPage: React.FC = () => {
                                           prev === badgeKey ? null : badgeKey,
                                         );
                                       }}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors cursor-pointer"
                                     >
                                       <Motorcycle size={13} weight="bold" className="shrink-0" />
                                       <span>A domicilio</span>
@@ -739,22 +739,22 @@ export const PosSalesPage: React.FC = () => {
                                         role="tooltip"
                                         data-testid="sale-delivery-tooltip"
                                         onClick={(e) => e.stopPropagation()}
-                                        className="absolute left-0 top-full mt-1.5 z-40 w-64 p-3 rounded-xl bg-gray-900 text-white text-xs font-normal shadow-xl space-y-1.5"
+                                        className="absolute left-0 top-full mt-1.5 z-40 w-64 p-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-normal shadow-xl space-y-1.5"
                                       >
                                         <div className="font-bold text-blue-300 flex items-center gap-1.5">
                                           <Motorcycle size={14} weight="bold" />
                                           <span>Detalle de entrega</span>
                                         </div>
                                         <div>
-                                          <span className="font-semibold text-gray-300">Dirección: </span>
+                                          <span className="font-semibold text-nx-ink-3">Dirección: </span>
                                           <span>{sale.deliveryAddress || 'Sin dirección'}</span>
                                         </div>
                                         <div>
-                                          <span className="font-semibold text-gray-300">Referencia: </span>
+                                          <span className="font-semibold text-nx-ink-3">Referencia: </span>
                                           <span>{sale.deliveryReference || 'Sin referencia'}</span>
                                         </div>
                                         <div>
-                                          <span className="font-semibold text-gray-300">Repartidor: </span>
+                                          <span className="font-semibold text-nx-ink-3">Repartidor: </span>
                                           <span>{sale.deliveryDriverName || 'Sin repartidor'}</span>
                                         </div>
                                       </div>
@@ -764,67 +764,67 @@ export const PosSalesPage: React.FC = () => {
                               </div>
                             </td>
 
-                            <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                            <td className="px-4 py-3 text-nx-ink-2 whitespace-nowrap">
                               {formatDateTime(sale.createdAt)}
                             </td>
 
                             <td className="px-4 py-3 max-w-[200px]">
                               {isTallerProfile && (sale.taller?.placa || sale.taller?.vehiculo) ? (
                                 <div className="space-y-0.5">
-                                  <div className="flex items-center gap-1.5 font-semibold text-gray-900 truncate">
-                                    <Car size={13} className="text-amber-700 shrink-0" />
+                                  <div className="flex items-center gap-1.5 font-semibold text-nx-ink truncate">
+                                    <Car size={13} className="text-amber-700 dark:text-amber-300 shrink-0" />
                                     <span>{sale.taller.placa || 'Sin placa'}</span>
                                     {sale.taller.vehiculo && (
-                                      <span className="text-gray-500 font-normal truncate">
+                                      <span className="text-nx-ink-2 font-normal truncate">
                                         · {sale.taller.vehiculo}
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs text-gray-500 truncate">
+                                  <p className="text-xs text-nx-ink-2 truncate">
                                     {sale.customer?.name || 'Cliente general'}
                                     {sale.taller.tecnico && ` · Tec: ${sale.taller.tecnico}`}
                                   </p>
                                 </div>
                               ) : (
                                 <div className="truncate">
-                                  <p className="font-medium text-gray-900 truncate">
+                                  <p className="font-medium text-nx-ink truncate">
                                     {sale.customer?.name || 'Cliente general'}
                                   </p>
                                   {sale.customer?.phone && (
-                                    <p className="text-xs text-gray-400">{sale.customer.phone}</p>
+                                    <p className="text-xs text-nx-ink-3">{sale.customer.phone}</p>
                                   )}
                                 </div>
                               )}
                             </td>
 
                             <td className="px-4 py-3 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-gray-50 text-gray-700 border border-gray-200/60">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
                                 {sale.paymentMethod || 'Efectivo'}
                               </span>
                             </td>
 
-                            <td className="px-4 py-3 text-gray-600 max-w-[150px]">
-                              <div className="truncate font-medium text-gray-800">
+                            <td className="px-4 py-3 text-nx-ink-2 max-w-[150px]">
+                              <div className="truncate font-medium text-nx-ink">
                                 {sale.sellerName || sale.cashier?.name || 'Cajero'}
                               </div>
                               {sale.sellerName && sale.cashier?.name && sale.sellerName !== sale.cashier.name && (
-                                <div className="text-xs text-gray-500 truncate">
+                                <div className="text-xs text-nx-ink-2 truncate">
                                   Caja: {sale.cashier.name}
                                 </div>
                               )}
                             </td>
 
-                            <td className="px-4 py-3 text-right font-bold text-gray-900 whitespace-nowrap">
+                            <td className="px-4 py-3 text-right font-bold text-nx-ink whitespace-nowrap">
                               {formatCurrency(sale.netTotal, currency)}
                             </td>
 
                             <td className="px-4 py-3 text-center whitespace-nowrap">
                               {sale.isVoided ? (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                                   Anulada
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                   Pagada
                                 </span>
                               )}
@@ -837,7 +837,7 @@ export const PosSalesPage: React.FC = () => {
                                   e.stopPropagation();
                                   setSelectedSaleId(sale.id);
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border-strong transition-colors"
                               >
                                 <span>Ver</span>
                                 <ArrowRight size={11} />
@@ -867,20 +867,20 @@ export const PosSalesPage: React.FC = () => {
                     <div
                       key={sale.id}
                       onClick={() => setSelectedSaleId(sale.id)}
-                      className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-2.5 active:bg-gray-50 cursor-pointer transition-colors"
+                      className="bg-nx-surface border border-nx-border rounded-2xl p-4 shadow-2xs space-y-2.5 active:bg-nx-surface-2 cursor-pointer transition-colors"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-xs text-gray-900">
+                            <span className="font-bold text-xs text-nx-ink">
                               #{sale.invoiceNumber}
                             </span>
                             {sale.isVoided ? (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                                 Anulada
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                                 Pagada
                               </span>
                             )}
@@ -896,7 +896,7 @@ export const PosSalesPage: React.FC = () => {
                                       prev === badgeKey ? null : badgeKey,
                                     );
                                   }}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60"
                                 >
                                   <Motorcycle size={13} weight="bold" className="shrink-0" />
                                   <span>A domicilio</span>
@@ -904,16 +904,16 @@ export const PosSalesPage: React.FC = () => {
                               </div>
                             )}
                           </div>
-                          <p className="text-xs text-gray-600 mt-0.5">
+                          <p className="text-xs text-nx-ink-2 mt-0.5">
                             {formatDateTime(sale.createdAt)}
                           </p>
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="text-sm font-bold text-gray-900 block whitespace-nowrap tabular-nums">
+                          <span className="text-sm font-bold text-nx-ink block whitespace-nowrap tabular-nums">
                             {formatCurrency(sale.netTotal, currency)}
                           </span>
-                          <span className="text-xs text-gray-600">
+                          <span className="text-xs text-nx-ink-2">
                             {sale.itemsCount} {sale.itemsCount === 1 ? 'ítem' : 'ítems'}
                           </span>
                         </div>
@@ -924,40 +924,40 @@ export const PosSalesPage: React.FC = () => {
                           role="tooltip"
                           data-testid="sale-delivery-tooltip-mobile"
                           onClick={(e) => e.stopPropagation()}
-                          className="p-3 rounded-xl bg-gray-900 text-white text-xs space-y-1"
+                          className="p-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs space-y-1"
                         >
                           <div className="font-bold text-blue-300 flex items-center gap-1.5">
                             <Motorcycle size={14} weight="bold" />
                             <span>Detalle de entrega</span>
                           </div>
                           <div>
-                            <span className="font-semibold text-gray-300">Dirección: </span>
+                            <span className="font-semibold text-nx-ink-3">Dirección: </span>
                             <span>{sale.deliveryAddress || 'Sin dirección'}</span>
                           </div>
                           <div>
-                            <span className="font-semibold text-gray-300">Referencia: </span>
+                            <span className="font-semibold text-nx-ink-3">Referencia: </span>
                             <span>{sale.deliveryReference || 'Sin referencia'}</span>
                           </div>
                           <div>
-                            <span className="font-semibold text-gray-300">Repartidor: </span>
+                            <span className="font-semibold text-nx-ink-3">Repartidor: </span>
                             <span>{sale.deliveryDriverName || 'Sin repartidor'}</span>
                           </div>
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs text-gray-600">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-nx-border text-xs text-nx-ink-2">
                         <div className="min-w-0">
                           <span className="block leading-snug break-words">
                             {sale.customer?.name || 'Cliente general'}
                           </span>
                           {sale.sellerName && (
-                            <span className="inline-block mt-0.5 text-xs text-violet-700 font-medium">
+                            <span className="inline-block mt-0.5 text-xs text-violet-700 dark:text-violet-300 font-medium">
                               Ruta / Vendedor: {sale.sellerName}
                             </span>
                           )}
                         </div>
 
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-50 text-gray-700 border border-gray-200/60 shrink-0">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-nx-surface-2 text-nx-ink-2 border border-nx-border shrink-0">
                           {sale.paymentMethod || 'Efectivo'}
                         </span>
                       </div>
@@ -968,17 +968,17 @@ export const PosSalesPage: React.FC = () => {
 
               {/* Paginación */}
               {pagination && pagination.total > 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl border border-gray-200/80 shadow-2xs text-xs">
-                  <div className="text-gray-500 text-center sm:text-left">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-nx-surface px-4 py-3.5 rounded-2xl border border-nx-border shadow-2xs text-xs">
+                  <div className="text-nx-ink-2 text-center sm:text-left">
                     Mostrando{' '}
-                    <span className="font-semibold text-gray-900">
+                    <span className="font-semibold text-nx-ink">
                       {Math.min((pagination.page - 1) * pagination.limit + 1, pagination.total)}
                     </span>{' '}
                     a{' '}
-                    <span className="font-semibold text-gray-900">
+                    <span className="font-semibold text-nx-ink">
                       {Math.min(pagination.page * pagination.limit, pagination.total)}
                     </span>{' '}
-                    de <span className="font-semibold text-gray-900">{pagination.total}</span> ventas totales
+                    de <span className="font-semibold text-nx-ink">{pagination.total}</span> ventas totales
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -986,7 +986,7 @@ export const PosSalesPage: React.FC = () => {
                       type="button"
                       disabled={pagination.page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium shadow-2xs"
                       title="Página anterior"
                     >
                       <CaretLeft size={14} weight="bold" />
@@ -1008,14 +1008,14 @@ export const PosSalesPage: React.FC = () => {
                           const showEllipsis = prev && p - prev > 1;
                           return (
                             <React.Fragment key={p}>
-                              {showEllipsis && <span className="text-gray-400 px-1">…</span>}
+                              {showEllipsis && <span className="text-nx-ink-3 px-1">…</span>}
                               <button
                                 type="button"
                                 onClick={() => setPage(p)}
                                 className={`w-7 h-7 rounded-xl text-xs font-semibold transition-colors ${
                                   pagination.page === p
-                                    ? 'bg-gray-900 text-white shadow-xs'
-                                    : 'text-gray-600 hover:bg-gray-100'
+                                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+                                    : 'text-nx-ink-2 hover:bg-nx-surface-2'
                                 }`}
                               >
                                 {p}
@@ -1029,7 +1029,7 @@ export const PosSalesPage: React.FC = () => {
                       type="button"
                       disabled={pagination.page >= pagination.totalPages}
                       onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium shadow-2xs"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-medium shadow-2xs"
                       title="Página siguiente"
                     >
                       <span className="hidden sm:inline">Siguiente</span>
@@ -1060,14 +1060,14 @@ export const PosSalesPage: React.FC = () => {
         headerContent={
           activeTab === 'SALES' ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-1.5 bg-gray-100 p-1 rounded-xl w-fit">
+              <div className="flex flex-wrap items-center gap-1.5 bg-nx-surface-2 p-1 rounded-xl w-fit">
                 <button
                   type="button"
                   onClick={() => setReportPrintMode('detailed')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     reportPrintMode === 'detailed'
-                      ? 'bg-white text-gray-900 shadow-2xs'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   Reporte detallado
@@ -1077,8 +1077,8 @@ export const PosSalesPage: React.FC = () => {
                   onClick={() => setReportPrintMode('routeSheet')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     reportPrintMode === 'routeSheet'
-                      ? 'bg-white text-gray-900 shadow-2xs'
-                      : 'text-gray-600 hover:text-gray-900'
+                      ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   Listado de clientes (Hoja de ruta)
@@ -1089,7 +1089,7 @@ export const PosSalesPage: React.FC = () => {
                 <div className="space-y-1">
                   <label
                     htmlFor="web-route-sheet-title"
-                    className="block text-xs font-semibold text-gray-700"
+                    className="block text-xs font-semibold text-nx-ink-2"
                   >
                     Título del listado
                   </label>
@@ -1099,9 +1099,9 @@ export const PosSalesPage: React.FC = () => {
                     value={routeSheetTitle}
                     onChange={(e) => setRouteSheetTitle(e.target.value)}
                     placeholder="Ej. RUTA CHINANDEGA 16/11/26"
-                    className="w-full max-w-md px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/15"
+                    className="w-full max-w-md px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink focus:outline-none focus:ring-2 focus:ring-nx-ink/15"
                   />
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     Podés editar el encabezado que aparecerá arriba del listado compacto en hoja carta.
                   </p>
                 </div>

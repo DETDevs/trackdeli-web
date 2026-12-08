@@ -19,15 +19,15 @@ export const SellerMobileBottomNav: React.FC<SellerMobileBottomNavProps> = ({
   return (
     <nav
       aria-label="Navegación de preventa"
-      className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 inset-x-0 z-30 bg-nx-surface border-t border-nx-border-strong px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="max-w-md mx-auto grid grid-cols-2 gap-2">
         <NavLink
           to="/preventa/inicio"
           className={`min-h-[48px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
             isRouteActive
-              ? 'bg-gray-900 text-white'
-              : 'bg-white text-gray-600 hover:bg-gray-100'
+              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+              : 'bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2'
           }`}
         >
           <MapPinLine size={18} weight={isRouteActive ? 'fill' : 'regular'} />
@@ -38,8 +38,8 @@ export const SellerMobileBottomNav: React.FC<SellerMobileBottomNavProps> = ({
           to="/preventa/mis-pedidos"
           className={`min-h-[48px] px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors relative ${
             isOrdersActive
-              ? 'bg-gray-900 text-white'
-              : 'bg-white text-gray-600 hover:bg-gray-100'
+              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+              : 'bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2'
           }`}
         >
           <Receipt size={18} weight={isOrdersActive ? 'fill' : 'regular'} />
@@ -50,8 +50,8 @@ export const SellerMobileBottomNav: React.FC<SellerMobileBottomNavProps> = ({
                 needsReviewCount > 0
                   ? 'bg-red-600 text-white'
                   : isOrdersActive
-                    ? 'bg-amber-400 text-gray-900'
-                    : 'bg-amber-100 text-amber-900'
+                    ? 'bg-amber-400 text-nx-ink'
+                    : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200'
               }`}
             >
               {badgeCount}

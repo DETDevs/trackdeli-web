@@ -134,28 +134,28 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Cabecera de la sección */}
-      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+      <div className="bg-nx-surface p-4 sm:p-6 rounded-2xl border border-nx-border-strong shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0 mt-0.5">
               <DeviceMobile size={22} weight="duotone" />
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                <h3 className="text-base sm:text-lg font-bold text-nx-ink">
                   Teléfonos vinculados
                 </h3>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
                   {activePhonesCount} de {maxMobileDevices} en uso
                 </span>
                 {isLimitReached && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                     <WarningCircle size={14} weight="fill" />
                     <span>Cupo completo</span>
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">
+              <p className="text-xs sm:text-sm text-nx-ink-2 mt-1 leading-relaxed">
                 Gestioná los teléfonos móviles autorizados para operar en tu negocio con la app NEXOL POS.
               </p>
             </div>
@@ -166,7 +166,7 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
               type="button"
               onClick={() => refetch()}
               disabled={isLoading || isRefetching}
-              className="p-2.5 text-gray-500 hover:text-gray-800 bg-gray-50 hover:bg-gray-100 rounded-xl border border-gray-200 transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="p-2.5 text-nx-ink-2 hover:text-nx-ink bg-nx-surface-2 hover:bg-nx-surface-2 rounded-xl border border-nx-border-strong transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
               title="Actualizar listado de teléfonos"
             >
               <ArrowsClockwise size={18} className={isLoading || isRefetching ? 'animate-spin' : ''} />
@@ -188,21 +188,21 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
       </div>
 
       {/* Lista de Teléfonos */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong shadow-xs overflow-hidden">
         {isLoading && mobileDevices.length === 0 ? (
-          <div className="p-8 sm:p-12 text-center text-xs sm:text-sm text-gray-500">
+          <div className="p-8 sm:p-12 text-center text-xs sm:text-sm text-nx-ink-2">
             Cargando teléfonos vinculados...
           </div>
         ) : mobileDevices.length === 0 ? (
           <div className="p-8 sm:p-12 text-center space-y-3">
-            <div className="w-14 h-14 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-center mx-auto text-gray-400">
+            <div className="w-14 h-14 rounded-2xl bg-nx-surface-2 border border-nx-border flex items-center justify-center mx-auto text-nx-ink-3">
               <DeviceMobile size={32} weight="duotone" />
             </div>
             <div className="max-w-sm mx-auto space-y-1">
-              <h4 className="text-sm sm:text-base font-bold text-gray-900">
+              <h4 className="text-sm sm:text-base font-bold text-nx-ink">
                 No hay teléfonos vinculados
               </h4>
-              <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+              <p className="text-xs sm:text-sm text-nx-ink-2 leading-relaxed">
                 Tocá en &quot;Vincular un teléfono&quot; para generar un código y conectar la app móvil NEXOL POS en tu celular.
               </p>
             </div>
@@ -212,7 +212,7 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
                   type="button"
                   onClick={handleStartPairing}
                   disabled={createCodeMutation.isPending}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-950/60 border border-purple-200 dark:border-purple-800/60 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                 >
                   <Plus size={16} weight="bold" />
                   <span>Vincular un teléfono</span>
@@ -221,7 +221,7 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
             )}
           </div>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-nx-border">
             {mobileDevices.map((device) => {
               const isActive = device.status === 'ACTIVE';
               const isRevokingThis = revokeMutation.isPending && deviceToRevoke?.id === device.id;
@@ -229,14 +229,14 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
               return (
                 <div
                   key={device.id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/60 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-nx-surface-2/60 transition-colors"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                         isActive
-                          ? 'bg-purple-50 text-purple-700'
-                          : 'bg-gray-100 text-gray-400'
+                          ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300'
+                          : 'bg-nx-surface-2 text-nx-ink-3'
                       }`}
                     >
                       <DeviceMobile size={22} weight={isActive ? 'duotone' : 'regular'} />
@@ -244,38 +244,38 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs sm:text-sm font-bold text-gray-900 truncate">
+                        <span className="text-xs sm:text-sm font-bold text-nx-ink truncate">
                           {device.name || 'Teléfono POS'}
                         </span>
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                             <CheckCircle size={12} weight="bold" />
                             <span>Activo</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 text-gray-600 border border-gray-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                             <Prohibit size={12} weight="bold" />
                             <span>Desvinculado</span>
                           </span>
                         )}
                         {device.platform && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-50 text-gray-600 border border-gray-200">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                             {device.platform}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs text-gray-500 flex-wrap">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs text-nx-ink-2 flex-wrap">
                         <span>
                           Vinculado:{' '}
-                          <span className="font-medium text-gray-700">
+                          <span className="font-medium text-nx-ink-2">
                             {formatDateTime(device.createdAt)}
                           </span>
                         </span>
                         <span>•</span>
                         <span>
                           Última conexión:{' '}
-                          <span className="font-medium text-gray-700">
+                          <span className="font-medium text-nx-ink-2">
                             {device.lastSeenAt ? formatRelative(device.lastSeenAt) : 'Sin actividad'}
                           </span>
                         </span>
@@ -283,13 +283,13 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
+                  <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-nx-border">
                     {isActive && !isReadOnly && (
                       <button
                         type="button"
                         onClick={() => setDeviceToRevoke(device)}
                         disabled={isRevokingThis}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[40px]"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-rose-700 dark:text-rose-300 bg-nx-surface hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[40px]"
                         title="Desvincular este teléfono de tu negocio"
                       >
                         <Prohibit size={14} weight="bold" />
@@ -307,17 +307,17 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
       {/* Modal: Vincular un teléfono */}
       {pairingModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-nx-border">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center">
                   <DeviceMobile size={22} weight="duotone" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">
+                  <h3 className="text-base font-bold text-nx-ink">
                     Vincular un teléfono
                   </h3>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     App móvil NEXOL POS
                   </p>
                 </div>
@@ -325,7 +325,7 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
               <button
                 type="button"
                 onClick={() => setPairingModalOpen(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X size={20} />
@@ -333,22 +333,22 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
             </div>
 
             {/* Bloque con código grande y legible */}
-            <div className="bg-purple-50/70 border-2 border-purple-200 rounded-2xl p-5 text-center space-y-2">
-              <span className="text-xs font-bold text-purple-900 uppercase tracking-wider block">
+            <div className="bg-purple-50/70 dark:bg-purple-950/40 border-2 border-purple-200 dark:border-purple-800/60 rounded-2xl p-5 text-center space-y-2">
+              <span className="text-xs font-bold text-purple-900 dark:text-purple-200 uppercase tracking-wider block">
                 Código de vinculación
               </span>
-              <div className="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-purple-950 py-1 select-all break-all">
+              <div className="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-purple-950 dark:text-purple-200 py-1 select-all break-all">
                 {pairingCode}
               </div>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleCopyCode}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs font-semibold text-purple-800 hover:bg-purple-50 transition-colors shadow-2xs cursor-pointer min-h-[36px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-nx-surface border border-purple-200 dark:border-purple-800/60 text-xs font-semibold text-purple-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors shadow-2xs cursor-pointer min-h-[36px]"
                 >
                   {codeCopied ? (
                     <>
-                      <Check size={14} className="text-emerald-600" weight="bold" />
+                      <Check size={14} className="text-emerald-600 dark:text-emerald-300" weight="bold" />
                       <span>Copiado</span>
                     </>
                   ) : (
@@ -365,10 +365,10 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
             <div className="flex items-center justify-center gap-2 text-xs sm:text-sm font-medium">
               <Clock
                 size={16}
-                className={pairingSecondsLeft < 60 ? 'text-rose-600 animate-pulse' : 'text-amber-600'}
+                className={pairingSecondsLeft < 60 ? 'text-rose-600 dark:text-rose-300 animate-pulse' : 'text-amber-600 dark:text-amber-300'}
                 weight="fill"
               />
-              <span className={pairingSecondsLeft < 60 ? 'text-rose-600 font-bold' : 'text-gray-700'}>
+              <span className={pairingSecondsLeft < 60 ? 'text-rose-600 dark:text-rose-300 font-bold' : 'text-nx-ink-2'}>
                 {pairingSecondsLeft > 0 ? (
                   <>
                     Vence en:{' '}
@@ -378,19 +378,19 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
                     </span>
                   </>
                 ) : (
-                  <span className="text-rose-600 font-bold">Código vencido</span>
+                  <span className="text-rose-600 dark:text-rose-300 font-bold">Código vencido</span>
                 )}
               </span>
             </div>
 
             {/* Pasos de vinculación */}
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-3">
-              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider block">
+            <div className="bg-nx-surface-2 rounded-xl p-4 border border-nx-border space-y-3">
+              <span className="text-xs font-bold text-nx-ink-2 uppercase tracking-wider block">
                 Pasos para vincular
               </span>
-              <ol className="text-xs sm:text-sm text-gray-700 space-y-2.5 list-none">
+              <ol className="text-xs sm:text-sm text-nx-ink-2 space-y-2.5 list-none">
                 <li className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     1
                   </span>
                   <span>
@@ -398,13 +398,13 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     2
                   </span>
                   <span>Escribí este código.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     3
                   </span>
                   <span>Iniciá sesión con tu usuario.</span>
@@ -413,7 +413,7 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
             </div>
 
             {pairingSecondsLeft === 0 && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between gap-2">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs flex items-center justify-between gap-2">
                 <span>El código ha vencido. Podés generar uno nuevo cuando quieras.</span>
                 <button
                   type="button"
@@ -426,11 +426,11 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setPairingModalOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
+                className="px-4 py-2.5 rounded-xl bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
               >
                 Listo
               </button>
@@ -442,31 +442,31 @@ export const PhonesSettingsTab: React.FC<PhonesSettingsTabProps> = ({
       {/* Modal de confirmación para desvincular */}
       {deviceToRevoke && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
                 <Prohibit size={22} weight="bold" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-gray-900">
+                <h3 className="text-base font-bold text-nx-ink">
                   ¿Desvincular este teléfono?
                 </h3>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   {deviceToRevoke.name || 'Teléfono POS'}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-nx-ink-2 leading-relaxed">
               El teléfono perderá inmediatamente el acceso al POS y se liberará un lugar en tu cupo. Para volver a conectarlo, vas a tener que generar un nuevo código de vinculación.
             </p>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setDeviceToRevoke(null)}
                 disabled={revokeMutation.isPending}
-                className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                className="px-4 py-2 rounded-xl bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
               >
                 Cancelar
               </button>

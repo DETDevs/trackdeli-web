@@ -65,17 +65,17 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center shrink-0">
               <Trash size={18} weight="bold" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-[#0F0F0F] truncate">
+              <h3 className="text-base font-bold text-nx-ink truncate">
                 Anular producto enviado
               </h3>
-              <p className="text-xs text-gray-500 truncate">{item.productName}</p>
+              <p className="text-xs text-nx-ink-2 truncate">{item.productName}</p>
             </div>
           </div>
 
@@ -83,7 +83,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={20} />
@@ -91,17 +91,17 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
-            <span className="text-gray-600">
-              Cantidad en mesa: <strong className="text-gray-900">{maxQty}</strong>
+          <div className="bg-nx-surface-2 border border-nx-border-strong rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+            <span className="text-nx-ink-2">
+              Cantidad en mesa: <strong className="text-nx-ink">{maxQty}</strong>
             </span>
-            <span className="font-semibold text-gray-900 tabular-nums">
+            <span className="font-semibold text-nx-ink tabular-nums">
               {formatCurrency(item.unitPrice, currency)} c/u
             </span>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
               Cantidad a anular
             </label>
             <div className="flex items-center gap-2">
@@ -111,7 +111,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
                   setQty((prev) => Math.max(step, Math.round((prev - step) * 1000) / 1000))
                 }
                 disabled={isSubmitting || qty <= step}
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-800 cursor-pointer disabled:opacity-40"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink cursor-pointer disabled:opacity-40"
                 aria-label="Restar cantidad"
               >
                 <Minus size={16} weight="bold" />
@@ -124,7 +124,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
                 max={maxQty}
                 value={qty}
                 onChange={(e) => setQty(Number(e.target.value))}
-                className="flex-1 min-h-[44px] px-3 rounded-xl border border-gray-200 text-center text-sm font-bold text-gray-900 tabular-nums focus:outline-none focus:border-gray-900"
+                className="flex-1 min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-center text-sm font-bold text-nx-ink tabular-nums focus:outline-none focus:border-nx-ink"
               />
 
               <button
@@ -133,7 +133,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
                   setQty((prev) => Math.min(maxQty, Math.round((prev + step) * 1000) / 1000))
                 }
                 disabled={isSubmitting || qty >= maxQty}
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-800 cursor-pointer disabled:opacity-40"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink cursor-pointer disabled:opacity-40"
                 aria-label="Sumar cantidad"
               >
                 <Plus size={16} weight="bold" />
@@ -142,7 +142,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
               Motivo de anulación (obligatorio)
             </label>
             <div className="flex flex-wrap gap-1.5 mb-2">
@@ -156,8 +156,8 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
                   }}
                   className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                     reason === preset
-                      ? 'bg-[#0F0F0F] text-white border-[#0F0F0F]'
-                      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                      : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                   }`}
                 >
                   {preset}
@@ -173,12 +173,12 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
                 setLocalError(null);
               }}
               placeholder="Describí brevemente por qué se anula..."
-              className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full px-3 py-2.5 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             />
           </div>
 
           {(localError || errorMessage) && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
               <span>{localError || errorMessage}</span>
             </div>
@@ -189,7 +189,7 @@ export const VoidTableItemModal: React.FC<VoidTableItemModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] flex-1 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer"
+              className="min-h-[44px] flex-1 px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
             >
               Cancelar
             </button>

@@ -99,23 +99,23 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs select-none">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
               <CashRegister size={22} weight="duotone" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-gray-900 leading-tight">Abrir turno de caja</h3>
-              <p className="text-xs text-gray-500">Ingresá el saldo base inicial de efectivo</p>
+              <h3 className="text-base font-bold text-nx-ink leading-tight">Abrir turno de caja</h3>
+              <p className="text-xs text-nx-ink-2">Ingresá el saldo base inicial de efectivo</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isOpening}
-            className="w-10 h-10 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
+            className="w-10 h-10 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center transition-colors min-h-[44px] min-w-[44px] cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -124,20 +124,20 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
         {/* Form Body with scroll */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
           {errorMessage && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-medium leading-relaxed">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-medium leading-relaxed">
               {errorMessage}
             </div>
           )}
 
           {/* Selector de modo: Monto directo vs Desglose de billetes */}
-          <div className="flex rounded-xl bg-gray-100 p-1">
+          <div className="flex rounded-xl bg-nx-surface-2 p-1">
             <button
               type="button"
               onClick={() => setMode('DIRECT')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 mode === 'DIRECT'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               <Calculator size={16} />
@@ -148,8 +148,8 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
               onClick={() => setMode('DENOMINATIONS')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 mode === 'DENOMINATIONS'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               <Coins size={16} />
@@ -159,11 +159,11 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
 
           {mode === 'DIRECT' ? (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                 Monto inicial en caja (C$)
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-nx-ink-3">
                   C$
                 </span>
                 <input
@@ -174,14 +174,14 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
                   onChange={(e) => setInitialAmount(e.target.value)}
                   placeholder="0.00"
                   required
-                  className="w-full pl-11 pr-3 py-3 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-hidden transition-colors min-h-[44px]"
+                  className="w-full pl-11 pr-3 py-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-base font-bold text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
                 />
               </div>
-              <p className="text-xs text-gray-400 mt-1">Efectivo base disponible para dar cambio</p>
+              <p className="text-xs text-nx-ink-3 mt-1">Efectivo base disponible para dar cambio</p>
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-gray-700 px-1">
+              <div className="flex items-center justify-between text-xs font-semibold text-nx-ink-2 px-1">
                 <span>Denominación</span>
                 <span>Cantidad</span>
               </div>
@@ -189,9 +189,9 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
                 {NIO_DENOMINATIONS.map((d) => (
                   <div
                     key={d.value}
-                    className="flex items-center justify-between gap-3 p-2 bg-gray-50 rounded-xl border border-gray-100"
+                    className="flex items-center justify-between gap-3 p-2 bg-nx-surface-2 rounded-xl border border-nx-border"
                   >
-                    <span className="text-xs font-bold text-gray-800">{d.label}</span>
+                    <span className="text-xs font-bold text-nx-ink">{d.label}</span>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -199,9 +199,9 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
                         value={denoms[d.value] || ''}
                         onChange={(e) => handleDenomChange(d.value, e.target.value)}
                         placeholder="0"
-                        className="w-20 px-2 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-mono text-center text-gray-900 focus:border-gray-900 focus:outline-hidden min-h-[44px]"
+                        className="w-20 px-2 py-1.5 bg-nx-surface border border-nx-border-strong rounded-lg text-xs font-mono text-center text-nx-ink focus:border-nx-ink focus:outline-hidden min-h-[44px]"
                       />
-                      <span className="text-xs text-gray-400 font-mono w-16 text-right">
+                      <span className="text-xs text-nx-ink-3 font-mono w-16 text-right">
                         C$ {(d.value * (denoms[d.value] || 0)).toFixed(2)}
                       </span>
                     </div>
@@ -209,9 +209,9 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
                 ))}
               </div>
 
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100 flex items-center justify-between">
-                <span className="text-xs font-semibold text-emerald-800">Total contado inicial:</span>
-                <span className="text-sm font-black text-emerald-900 font-mono">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl border border-emerald-100 dark:border-emerald-800/60 flex items-center justify-between">
+                <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">Total contado inicial:</span>
+                <span className="text-sm font-black text-emerald-900 dark:text-emerald-200 font-mono">
                   C$ {denomsTotal.toFixed(2)}
                 </span>
               </div>
@@ -219,7 +219,7 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
               Nota u observación (opcional)
             </label>
             <input
@@ -227,7 +227,7 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej. Fondo para vuelto de billetes grandes"
-              className="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-hidden transition-colors min-h-[44px]"
+              className="w-full px-3.5 py-2.5 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
             />
           </div>
 

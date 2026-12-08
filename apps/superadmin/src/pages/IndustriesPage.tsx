@@ -94,12 +94,12 @@ export const IndustriesPage = () => {
       header: 'Nombre y Código',
       accessor: (row) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 shrink-0">
             <Tag size={18} />
           </div>
           <div>
-            <p className="font-medium text-gray-900 leading-tight">{row.name}</p>
-            <p className="text-xs text-gray-400 font-mono">{row.code}</p>
+            <p className="font-medium text-nx-ink leading-tight">{row.name}</p>
+            <p className="text-xs text-nx-ink-3 font-mono">{row.code}</p>
           </div>
         </div>
       ),
@@ -107,7 +107,7 @@ export const IndustriesPage = () => {
     {
       header: 'POS Vertical',
       accessor: (row) => (
-        <span className="text-gray-600 text-sm">
+        <span className="text-nx-ink-2 text-sm">
           {row.posVertical === 'RETAIL' ? 'Retail' : 'Restaurante'}
         </span>
       ),
@@ -116,17 +116,17 @@ export const IndustriesPage = () => {
       header: 'Lotes por defecto',
       accessor: (row) =>
         row.tracksBatches ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
             Activo
           </span>
         ) : (
-          <span className="text-gray-400 text-xs">—</span>
+          <span className="text-nx-ink-3 text-xs">—</span>
         ),
     },
     {
       header: 'Campos',
       accessor: (row) => (
-        <span className="font-medium text-gray-900">
+        <span className="font-medium text-nx-ink">
           {row._count?.fields ?? row.fields?.length ?? 0}
         </span>
       ),
@@ -152,13 +152,13 @@ export const IndustriesPage = () => {
         <div className="flex items-center justify-end gap-2">
           <button
             onClick={(e) => openEditModal(e, row)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200/60 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border transition-colors"
           >
             Editar
           </button>
           <button
             onClick={() => navigate(`/industries/${row.id}`)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 border border-transparent transition-colors shadow-xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 border border-transparent transition-colors shadow-xs"
           >
             <span>Campos</span>
             <ArrowRight size={12} />
@@ -176,7 +176,7 @@ export const IndustriesPage = () => {
         actions={
           <button
             onClick={openCreateModal}
-            className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 transition-colors shadow-xs"
+            className="flex items-center gap-2 h-9 px-3.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-medium hover:opacity-90 transition-colors shadow-xs"
           >
             <Plus size={14} weight="bold" />
             <span>Nuevo Tipo</span>
@@ -188,11 +188,11 @@ export const IndustriesPage = () => {
         {/* Vista móvil: tarjetas */}
         <div className="md:hidden space-y-2.5">
           {isLoading ? (
-            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-xs text-gray-400">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-8 text-center text-xs text-nx-ink-3">
               Cargando tipos de negocio...
             </div>
           ) : industries.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-xs text-gray-400">
+            <div className="bg-nx-surface rounded-xl border border-nx-border p-8 text-center text-xs text-nx-ink-3">
               No se encontraron tipos de negocio
             </div>
           ) : (
@@ -200,16 +200,16 @@ export const IndustriesPage = () => {
               <div
                 key={row.id}
                 onClick={() => navigate(`/industries/${row.id}`)}
-                className="bg-white rounded-xl border border-gray-200/80 p-4 shadow-2xs space-y-3 cursor-pointer active:bg-gray-50/70"
+                className="bg-nx-surface rounded-xl border border-nx-border p-4 shadow-2xs space-y-3 cursor-pointer active:bg-nx-surface-2/70"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 shrink-0">
                       <Tag size={18} />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-sm text-gray-900 truncate">{row.name}</p>
-                      <p className="text-xs text-gray-400 font-mono truncate">{row.code}</p>
+                      <p className="font-semibold text-sm text-nx-ink truncate">{row.name}</p>
+                      <p className="text-xs text-nx-ink-3 font-mono truncate">{row.code}</p>
                     </div>
                   </div>
                   <button
@@ -224,35 +224,35 @@ export const IndustriesPage = () => {
                   </button>
                 </div>
 
-                <div className="flex items-center flex-wrap gap-2 text-xs text-gray-600">
-                  <span className="px-2 py-0.5 rounded bg-gray-50 border border-gray-200/70 font-medium">
+                <div className="flex items-center flex-wrap gap-2 text-xs text-nx-ink-2">
+                  <span className="px-2 py-0.5 rounded bg-nx-surface-2 border border-nx-border font-medium">
                     {row.posVertical === 'RETAIL' ? 'Retail' : 'Restaurante'}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-gray-50 border border-gray-200/70">
+                  <span className="px-2 py-0.5 rounded bg-nx-surface-2 border border-nx-border">
                     {row._count?.fields ?? row.fields?.length ?? 0} campos
                   </span>
                   {row.tracksBatches && (
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
                       Lotes por defecto
                     </span>
                   )}
                 </div>
 
                 <div
-                  className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100"
+                  className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
                     type="button"
                     onClick={(e) => openEditModal(e, row)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200/60 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border transition-colors cursor-pointer"
                   >
                     Editar
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/industries/${row.id}`)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-gray-900 hover:bg-gray-800 transition-colors shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 transition-colors shadow-xs cursor-pointer"
                   >
                     <span>Campos</span>
                     <ArrowRight size={12} />
@@ -285,49 +285,49 @@ export const IndustriesPage = () => {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Nombre</label>
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">Nombre</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Código único (sin espacios)</label>
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">Código único (sin espacios)</label>
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               required
               disabled={!!editingIndustry}
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900 disabled:bg-gray-50 disabled:text-gray-500"
+              className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink disabled:bg-nx-surface-2 disabled:text-nx-ink-3"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">POS Vertical</label>
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">POS Vertical</label>
             <select
               value={posVertical}
               onChange={(e) => setPosVertical(e.target.value as any)}
               required
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             >
               <option value="RESTAURANTE">Restaurante</option>
               <option value="RETAIL">Retail</option>
             </select>
           </div>
 
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
+          <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-1">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <label
-                  className="block text-xs font-semibold text-gray-900 cursor-pointer"
+                  className="block text-xs font-semibold text-nx-ink cursor-pointer"
                   onClick={() => setTracksBatches(!tracksBatches)}
                 >
                   Control de lotes y vencimientos por defecto
                 </label>
-                <p className="text-[11px] text-amber-700 font-medium">
+                <p className="text-xs text-amber-700 dark:text-amber-300 font-medium">
                   Solo aplica a negocios nuevos; los existentes no cambian.
                 </p>
               </div>
@@ -335,23 +335,23 @@ export const IndustriesPage = () => {
                 type="checkbox"
                 checked={tracksBatches}
                 onChange={(e) => setTracksBatches(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                className="w-4 h-4 rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 cursor-pointer"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-nx-border">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending || updateMutation.isPending}
-              className="px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 disabled:opacity-40 transition-colors"
+              className="px-4 py-2 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-medium hover:opacity-90 disabled:opacity-40 transition-colors"
             >
               Guardar
             </button>

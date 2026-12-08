@@ -103,7 +103,7 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
           pointerDownRef.current = false;
           setIsVisible(false);
         }}
-        className="text-gray-500 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors cursor-help min-w-[44px] min-h-[44px] -m-3 inline-flex items-center justify-center rounded-full hover:bg-gray-100 shrink-0"
+        className="text-nx-ink-2 hover:text-nx-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors cursor-help min-w-[44px] min-h-[44px] -m-3 inline-flex items-center justify-center rounded-full hover:bg-nx-surface-2 shrink-0"
         aria-label="Más información"
         aria-expanded={isVisible}
         title={text}
@@ -126,22 +126,22 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
             aria-label="Detalle del indicador"
           >
             <div
-              className="w-full max-w-lg rounded-t-2xl bg-white p-5 pb-6 shadow-2xl border-t border-gray-200 text-left normal-case"
+              className="w-full max-w-lg rounded-t-2xl bg-nx-surface p-5 pb-6 shadow-2xl border-t border-nx-border-strong text-left normal-case"
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-sm font-bold text-gray-900">Detalle del indicador</span>
+                <span className="text-sm font-bold text-nx-ink">Detalle del indicador</span>
                 <button
                   type="button"
                   onClick={() => setIsVisible(false)}
                   aria-label="Cerrar"
-                  className="min-w-[44px] min-h-[44px] -mr-2 -my-2 inline-flex items-center justify-center rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 text-lg font-bold"
+                  className="min-w-[44px] min-h-[44px] -mr-2 -my-2 inline-flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 text-lg font-bold"
                 >
                   ×
                 </button>
               </div>
-              <p className="text-sm leading-relaxed text-gray-800 font-normal whitespace-normal">
+              <p className="text-sm leading-relaxed text-nx-ink font-normal whitespace-normal">
                 {text}
               </p>
             </div>
@@ -151,7 +151,7 @@ export const TooltipInfo: React.FC<TooltipInfoProps> = ({
           <div
             ref={clampDesktopPopover}
             role="tooltip"
-            className={`hidden md:block absolute bottom-full mb-1.5 z-50 w-64 max-w-[calc(100vw-24px)] p-3 text-xs font-normal leading-relaxed text-white bg-gray-900/95 backdrop-blur-xs rounded-xl shadow-xl pointer-events-none normal-case whitespace-normal text-left ${alignClasses}`}
+            className={`hidden md:block absolute bottom-full mb-1.5 z-50 w-64 max-w-[calc(100vw-24px)] p-3 text-xs font-normal leading-relaxed text-white bg-nx-ink/95 backdrop-blur-xs rounded-xl shadow-xl pointer-events-none normal-case whitespace-normal text-left ${alignClasses}`}
           >
             {text}
             <div

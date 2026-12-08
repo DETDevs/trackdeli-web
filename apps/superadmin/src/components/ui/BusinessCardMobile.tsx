@@ -81,14 +81,14 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
   return (
     <div
       onClick={() => navigate(`/businesses/${business.id}`)}
-      className={`border border-gray-200/80 rounded-2xl p-4 hover:border-gray-300 transition-all cursor-pointer space-y-3 relative ${
-        isDemoOrInterno ? 'bg-gray-50' : 'bg-white'
+      className={`border border-nx-border rounded-2xl p-4 hover:border-nx-border-strong transition-all cursor-pointer space-y-3 relative ${
+        isDemoOrInterno ? 'bg-nx-surface-2' : 'bg-nx-surface'
       }`}
     >
       {/* Cabecera: Nombre, rubro, contacto y menú 3 puntos */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gray-100 border border-gray-200/80 flex items-center justify-center font-bold text-gray-700 text-xs shrink-0 overflow-hidden">
+          <div className="w-9 h-9 rounded-xl bg-nx-surface-2 border border-nx-border flex items-center justify-center font-bold text-nx-ink-2 text-xs shrink-0 overflow-hidden">
             {business.logoUrl ? (
               <img
                 src={business.logoUrl}
@@ -101,14 +101,14 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           </div>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="font-semibold text-sm text-gray-900 truncate">{business.name}</h4>
+              <h4 className="font-semibold text-sm text-nx-ink truncate">{business.name}</h4>
               {isDemoOrInterno && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-200/80 text-gray-700 border border-gray-300/70">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                   {acct === 'INTERNO' ? 'Interno' : 'Demo'}
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500 capitalize">
+            <p className="text-xs text-nx-ink-2 capitalize">
               {business.industry?.name ||
                 (business.businessType === 'EMPRESA_RIDERS'
                   ? 'Riders'
@@ -116,7 +116,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
             </p>
             {hasContact ? (
               <div
-                className="flex items-center gap-1.5 flex-wrap text-xs text-gray-600 pt-0.5"
+                className="flex items-center gap-1.5 flex-wrap text-xs text-nx-ink-2 pt-0.5"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span className="truncate">{[cName, cPhone].filter(Boolean).join(' · ')}</span>
@@ -125,7 +125,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
                     href={`https://wa.me/${waDigits}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-emerald-700 font-medium hover:underline"
+                    className="inline-flex items-center gap-1 text-nx-accent-ink font-medium hover:underline"
                   >
                     <WhatsappLogo size={13} weight="fill" />
                     <span>WhatsApp</span>
@@ -133,12 +133,12 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
                 )}
               </div>
             ) : (
-              <div className="text-xs text-gray-400 pt-0.5" onClick={(e) => e.stopPropagation()}>
+              <div className="text-xs text-nx-ink-3 pt-0.5" onClick={(e) => e.stopPropagation()}>
                 <span>Sin contacto · </span>
                 <button
                   type="button"
                   onClick={() => navigate(`/businesses/${business.id}?tab=resumen&editContact=1`)}
-                  className="text-gray-700 font-medium underline cursor-pointer"
+                  className="text-nx-ink font-medium underline cursor-pointer"
                 >
                   Agregar
                 </button>
@@ -151,7 +151,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           <button
             type="button"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
             title="Más opciones"
           >
             <DotsThreeVertical size={16} weight="bold" />
@@ -160,27 +160,27 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           {menuOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 mt-1 w-48 rounded-xl bg-white shadow-lg border border-gray-200/80 py-1.5 z-50">
+              <div className="absolute right-0 mt-1 w-48 rounded-xl bg-nx-surface shadow-lg border border-nx-border py-1.5 z-50">
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     onToggle(business);
                   }}
-                  className="w-full text-left px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3 py-2 text-xs font-medium text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center gap-2 cursor-pointer"
                 >
                   {business.isActive ? 'Desactivar negocio' : 'Activar negocio'}
                 </button>
                 {onDelete && (
                   <>
-                    <div className="my-1 border-t border-gray-100" />
+                    <div className="my-1 border-t border-nx-border" />
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
                         onDelete(business);
                       }}
-                      className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 flex items-center gap-2 cursor-pointer"
                     >
                       <Trash size={14} />
                       <span>Eliminar definitivamente</span>
@@ -194,11 +194,11 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
       </div>
 
       {/* Membresía y monto */}
-      <div className="pt-2 border-t border-gray-200/70 space-y-1">
+      <div className="pt-2 border-t border-nx-border space-y-1">
         {isDemoOrInterno ? (
-          <div className="flex items-center justify-between gap-2 text-xs text-gray-600">
+          <div className="flex items-center justify-between gap-2 text-xs text-nx-ink-2">
             <span>Sin vencimiento · No se cobra ni se bloquea</span>
-            <span className="font-semibold text-gray-600 shrink-0">Sin cobro</span>
+            <span className="font-semibold text-nx-ink-2 shrink-0">Sin cobro</span>
           </div>
         ) : (
           <>
@@ -213,25 +213,25 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
                   </Badge>
                 )}
               </div>
-              <span className="font-semibold text-xs sm:text-sm text-gray-900">
+              <span className="font-semibold text-xs sm:text-sm text-nx-ink">
                 {business.coverage_source === 'MAINTENANCE_FREE' ? (
-                  <span className="font-semibold text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                  <span className="font-semibold text-xs text-nx-accent-ink bg-nx-accent-soft px-2 py-0.5 rounded border border-nx-accent-border">
                     Incluido
                   </span>
                 ) : business.monthly_amount_nio != null && business.monthly_amount_nio > 0 ? (
                   <>
                     {formatCurrency(business.monthly_amount_nio, 'NIO')}
-                    <span className="text-xs font-normal text-gray-500"> / mes</span>
+                    <span className="text-xs font-normal text-nx-ink-2"> / mes</span>
                   </>
                 ) : (
                   <>
                     ${Number(business.monthly_amount ?? 0).toFixed(2)}
-                    <span className="text-xs font-normal text-gray-500"> / mes</span>
+                    <span className="text-xs font-normal text-nx-ink-2"> / mes</span>
                   </>
                 )}
               </span>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               {business.coverage_source === 'MAINTENANCE_FREE' && business.maintenance_free_ends_at
                 ? `Mantenimiento incluido hasta ${formatDateShort(business.maintenance_free_ends_at)}`
                 : dueText}
@@ -243,7 +243,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
       {/* Productos contratados */}
       <div className="flex items-center gap-1.5 flex-wrap">
         {productsList.length === 0 && !business.is_trial ? (
-          <span className="text-xs text-gray-400">Sin productos</span>
+          <span className="text-xs text-nx-ink-3">Sin productos</span>
         ) : (
           productsList.map((p) => {
             const displayName =
@@ -255,7 +255,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
             return (
               <span
                 key={p.id}
-                className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/80"
+                className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border"
               >
                 {displayName}
               </span>
@@ -263,23 +263,23 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           })
         )}
         {business.is_trial && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
             Prueba
           </span>
         )}
       </div>
 
       {/* Uso & última actividad */}
-      <div className="flex items-center justify-between pt-2 border-t border-gray-200/70 text-xs text-gray-500">
+      <div className="flex items-center justify-between pt-2 border-t border-nx-border text-xs text-nx-ink-2">
         <div className="flex items-center gap-2.5">
           <span className="flex items-center gap-1 font-medium" title="Equipos activos / permitidos">
-            <Desktop size={13} className="text-gray-400" />
+            <Desktop size={13} className="text-nx-ink-3" />
             <span>
               {business.devices?.active ?? 0}/{business.devices?.allowed ?? '∞'}
             </span>
           </span>
           <span className="flex items-center gap-1 font-medium" title="Usuarios activos / límite">
-            <Users size={13} className="text-gray-400" />
+            <Users size={13} className="text-nx-ink-3" />
             <span>
               {business.users?.active ?? 0}/{business.users?.limit ?? 6}
             </span>
@@ -290,7 +290,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           className="flex items-center gap-1"
           title={lastActivityDate ? formatDateClean(lastActivityDate) : 'Sin actividad registrada'}
         >
-          <Clock size={13} className="text-gray-400" />
+          <Clock size={13} className="text-nx-ink-3" />
           <span>{lastActivityText}</span>
         </div>
       </div>
@@ -301,7 +301,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           <button
             type="button"
             onClick={() => onRegisterPayment(business)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-nx-ink text-xs font-semibold transition-colors cursor-pointer"
           >
             <CreditCard size={13} />
             <span>Cobrar</span>
@@ -311,7 +311,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
         <button
           type="button"
           onClick={() => navigate(`/businesses/${business.id}`)}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 hover:text-nx-ink text-xs font-medium transition-colors cursor-pointer"
         >
           <span>Ver</span>
           <ArrowRight size={13} />

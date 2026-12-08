@@ -140,19 +140,19 @@ export const PreventaClientesPage: React.FC = () => {
       />
 
       {/* Barra de filtros y botón principal */}
-      <div className="bg-white rounded-xl border border-gray-200/80 p-4 space-y-3">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
             />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Buscar por negocio, contacto, teléfono o RUC…"
-              className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             />
           </div>
 
@@ -165,8 +165,8 @@ export const PreventaClientesPage: React.FC = () => {
               }}
               className={`h-10 px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors ${
                 onlyPendingReview
-                  ? 'bg-amber-50 text-amber-900 border-amber-300'
-                  : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800/60'
+                  : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
               }`}
             >
               <span>Nuevos por revisar</span>
@@ -174,7 +174,7 @@ export const PreventaClientesPage: React.FC = () => {
                 className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-xs font-semibold ${
                   pendingReviewCount > 0
                     ? 'bg-amber-600 text-white'
-                    : 'bg-gray-100 text-gray-600'
+                    : 'bg-nx-surface-2 text-nx-ink-2'
                 }`}
               >
                 {pendingReviewCount}
@@ -185,7 +185,7 @@ export const PreventaClientesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors cursor-pointer shrink-0"
               >
                 <Plus size={15} weight="bold" />
                 <span>Nuevo cliente</span>
@@ -194,9 +194,9 @@ export const PreventaClientesPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-gray-100">
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-nx-border">
           <div className="flex items-center gap-2">
-            <label htmlFor="filter-route" className="text-xs font-medium text-gray-600">
+            <label htmlFor="filter-route" className="text-xs font-medium text-nx-ink-2">
               Ruta
             </label>
             <select
@@ -206,7 +206,7 @@ export const PreventaClientesPage: React.FC = () => {
                 setRouteFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900"
+              className="h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
             >
               <option value="">Todas las rutas</option>
               <option value="NONE">Sin ruta</option>
@@ -220,7 +220,7 @@ export const PreventaClientesPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="filter-seller" className="text-xs font-medium text-gray-600">
+            <label htmlFor="filter-seller" className="text-xs font-medium text-nx-ink-2">
               Vendedor
             </label>
             <select
@@ -230,7 +230,7 @@ export const PreventaClientesPage: React.FC = () => {
                 setSellerFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 px-3 rounded-lg border border-gray-200 text-xs text-gray-800 bg-white focus:outline-none focus:border-gray-900"
+              className="h-9 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
             >
               <option value="">Todos los vendedores</option>
               {sellers.map((s) => (
@@ -252,7 +252,7 @@ export const PreventaClientesPage: React.FC = () => {
                 setOnlyPendingReview(false);
                 setPage(1);
               }}
-              className="text-xs font-medium text-gray-600 hover:text-gray-900 underline underline-offset-2 cursor-pointer ml-auto"
+              className="text-xs font-medium text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer ml-auto"
             >
               Limpiar filtros
             </button>
@@ -261,37 +261,37 @@ export const PreventaClientesPage: React.FC = () => {
       </div>
 
       {/* Tabla / lista de clientes */}
-      <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+      <div className="bg-nx-surface rounded-xl border border-nx-border overflow-hidden">
         {isLoading ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="p-10 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando clientes de preventa…</span>
           </div>
         ) : isError ? (
           <div className="p-6 text-center space-y-2">
-            <p className="text-xs text-red-600">
+            <p className="text-xs text-red-600 dark:text-red-300">
               {extractPreventaApiError(error, 'No se pudo cargar la lista de clientes.')}
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         ) : items.length === 0 ? (
           <div className="p-10 text-center space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center mx-auto">
+            <div className="w-11 h-11 rounded-xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
               <Users size={22} />
             </div>
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-gray-900">
+              <p className="text-sm font-semibold text-nx-ink">
                 {onlyPendingReview
                   ? 'No hay clientes nuevos pendientes de revisar'
                   : 'No encontramos clientes con estos filtros'}
               </p>
-              <p className="text-[13px] text-gray-500">
+              <p className="text-[13px] text-nx-ink-2">
                 {onlyPendingReview
                   ? 'Cuando un vendedor registre un negocio nuevo en la calle va a aparecer aquí.'
                   : 'Agregá tus clientes de ruta o ajustá la búsqueda para ver resultados.'}
@@ -301,7 +301,7 @@ export const PreventaClientesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleOpenCreate}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
               >
                 <Plus size={14} weight="bold" />
                 <span>Nuevo cliente</span>
@@ -313,7 +313,7 @@ export const PreventaClientesPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-gray-100 bg-gray-50/60 text-gray-600 font-semibold">
+                  <tr className="border-b border-nx-border bg-nx-surface-2/60 text-nx-ink-2 font-semibold">
                     <th className="py-3 px-4">Negocio</th>
                     <th className="py-3 px-4">Contacto</th>
                     <th className="py-3 px-4">Teléfono</th>
@@ -325,43 +325,43 @@ export const PreventaClientesPage: React.FC = () => {
                     {!isPreventaReadOnly && <th className="py-3 px-4 text-right">Acciones</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 text-gray-700">
+                <tbody className="divide-y divide-nx-border text-nx-ink-2">
                   {items.map((c) => {
                     const hasOverdue = (c.creditSummary?.overdueCount ?? 0) > 0;
                     return (
-                      <tr key={c.id} className="hover:bg-gray-50/40 transition-colors">
+                      <tr key={c.id} className="hover:bg-nx-surface-2/40 transition-colors">
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-sm text-gray-900">{c.name}</span>
+                            <span className="font-semibold text-sm text-nx-ink">{c.name}</span>
                             {c.isPendingReview && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                                 Por revisar
                               </span>
                             )}
                           </div>
                           {c.address && (
-                            <p className="text-xs text-gray-500 mt-0.5 truncate max-w-xs">
+                            <p className="text-xs text-nx-ink-2 mt-0.5 truncate max-w-xs">
                               {c.address}
                             </p>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-gray-700">
-                          {c.contactName || <span className="text-gray-400">—</span>}
+                        <td className="py-3.5 px-4 text-nx-ink-2">
+                          {c.contactName || <span className="text-nx-ink-3">—</span>}
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-gray-600 whitespace-nowrap">
-                          {c.phone || c.whatsapp || <span className="text-gray-400">—</span>}
+                        <td className="py-3.5 px-4 font-mono text-nx-ink-2 whitespace-nowrap">
+                          {c.phone || c.whatsapp || <span className="text-nx-ink-3">—</span>}
                         </td>
                         <td className="py-3.5 px-4">
                           {c.route ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink">
                               {c.route.name}
                             </span>
                           ) : (
-                            <span className="text-gray-400">Sin ruta</span>
+                            <span className="text-nx-ink-3">Sin ruta</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 text-gray-700">
-                          {c.effectiveSellerName || <span className="text-gray-400">—</span>}
+                        <td className="py-3.5 px-4 text-nx-ink-2">
+                          {c.effectiveSellerName || <span className="text-nx-ink-3">—</span>}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {formatPriceTier(c.priceTier)}
@@ -371,11 +371,11 @@ export const PreventaClientesPage: React.FC = () => {
                         </td>
                         {hasCarteraCobro && (
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div className="font-semibold text-gray-900">
+                            <div className="font-semibold text-nx-ink">
                               {formatCordobas(c.creditSummary?.balance ?? 0)}
                             </div>
                             {hasOverdue && (
-                              <div className="inline-flex items-center gap-1 text-xs font-medium text-red-600 mt-0.5">
+                              <div className="inline-flex items-center gap-1 text-xs font-medium text-red-600 dark:text-red-300 mt-0.5">
                                 <WarningCircle size={12} weight="fill" />
                                 <span>
                                   {c.creditSummary?.overdueCount} vencida
@@ -401,7 +401,7 @@ export const PreventaClientesPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenEdit(c)}
-                                className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 inline-flex items-center gap-1 cursor-pointer"
+                                className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <PencilSimple size={13} />
                                 <span>Editar</span>
@@ -417,7 +417,7 @@ export const PreventaClientesPage: React.FC = () => {
             </div>
 
             {totalPages > 1 && (
-              <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-600">
+              <div className="px-4 py-3 border-t border-nx-border flex items-center justify-between text-xs text-nx-ink-2">
                 <span>
                   Mostrando página {page} de {totalPages} ({total} clientes)
                 </span>
@@ -426,7 +426,7 @@ export const PreventaClientesPage: React.FC = () => {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <CaretLeft size={14} />
                     <span>Anterior</span>
@@ -435,7 +435,7 @@ export const PreventaClientesPage: React.FC = () => {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="h-8 px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>Siguiente</span>
                     <CaretRight size={14} />

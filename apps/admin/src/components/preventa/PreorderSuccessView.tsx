@@ -81,44 +81,44 @@ export const PreorderSuccessView: React.FC<PreorderSuccessViewProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-gray-200 p-5 space-y-5 shadow-xs">
+    <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md bg-nx-surface rounded-3xl border border-nx-border-strong p-5 space-y-5 shadow-xs">
         <div className="text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto">
             <CheckCircle size={32} weight="fill" />
           </div>
-          <p className="text-xs font-semibold text-emerald-700">
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
             {wasEdited ? 'Pedido actualizado' : 'Pedido levantado'}
           </p>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">{order.orderNumber}</h1>
+          <h1 className="text-2xl font-bold text-nx-ink tracking-tight">{order.orderNumber}</h1>
           {order.customer?.name && (
-            <p className="text-sm font-medium text-gray-700">{order.customer.name}</p>
+            <p className="text-sm font-medium text-nx-ink-2">{order.customer.name}</p>
           )}
         </div>
 
         {/* Resumen del pedido */}
-        <div className="bg-gray-50 rounded-2xl border border-gray-200/80 p-4 space-y-2 text-xs">
+        <div className="bg-nx-surface-2 rounded-2xl border border-nx-border p-4 space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-500">Total estimado</span>
-            <span className="text-base font-bold text-gray-900">
+            <span className="text-nx-ink-2">Total estimado</span>
+            <span className="text-base font-bold text-nx-ink">
               {formatCordobas(order.total)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-500">Fecha de entrega</span>
-            <span className="font-semibold text-gray-900">
+            <span className="text-nx-ink-2">Fecha de entrega</span>
+            <span className="font-semibold text-nx-ink">
               {formatHumanDateYmd(order.deliveryDate)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-500">Condición</span>
-            <span className="font-semibold text-gray-900">
+            <span className="text-nx-ink-2">Condición</span>
+            <span className="font-semibold text-nx-ink">
               {formatPaymentCondition(order.paymentCondition)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-gray-500">Productos</span>
-            <span className="font-semibold text-gray-900">
+            <span className="text-nx-ink-2">Productos</span>
+            <span className="font-semibold text-nx-ink">
               {order.items.length} {order.items.length === 1 ? 'línea' : 'líneas'}
             </span>
           </div>
@@ -126,10 +126,10 @@ export const PreorderSuccessView: React.FC<PreorderSuccessViewProps> = ({
 
         {/* Advertencias de crédito (WARN) */}
         {warnings.length > 0 && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-1.5">
             {warnings.map((w, idx) => (
-              <div key={`${w.code}-${idx}`} className="flex items-start gap-2 text-xs text-amber-900">
-                <WarningCircle size={16} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+              <div key={`${w.code}-${idx}`} className="flex items-start gap-2 text-xs text-amber-900 dark:text-amber-200">
+                <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <span className="font-medium leading-snug">
                   Ojo: {w.message.charAt(0).toLowerCase() + w.message.slice(1)}
                 </span>
@@ -158,7 +158,7 @@ export const PreorderSuccessView: React.FC<PreorderSuccessViewProps> = ({
             type="button"
             disabled={isSharingPdf}
             onClick={handleSharePdf}
-            className="w-full min-h-[48px] px-4 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 text-gray-900 text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[48px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-50 text-nx-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSharingPdf ? (
               <CircleNotch size={16} className="animate-spin" />
@@ -171,7 +171,7 @@ export const PreorderSuccessView: React.FC<PreorderSuccessViewProps> = ({
           <button
             type="button"
             onClick={() => setIsPreviewOpen(true)}
-            className="w-full min-h-[44px] px-4 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <FilePdf size={16} />
             <span>Ver documento del pedido</span>
@@ -180,7 +180,7 @@ export const PreorderSuccessView: React.FC<PreorderSuccessViewProps> = ({
           <button
             type="button"
             onClick={onBackToRoute}
-            className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <ArrowLeft size={16} weight="bold" />
             <span>Volver a mi ruta</span>

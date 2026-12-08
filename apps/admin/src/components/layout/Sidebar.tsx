@@ -28,7 +28,9 @@ import {
   Tag,
   Barcode,
   MapPinLine,
+  ArrowsLeftRight,
 } from '@phosphor-icons/react';
+import { ThemeSelector, useAppTheme } from 'ui';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -37,6 +39,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   onLogout: () => void;
   user?: any;
+  roleLabel?: string;
   business?: any;
   businessName?: string;
   isPosActive: boolean;
@@ -52,6 +55,8 @@ interface SidebarProps {
   canSeePreventa?: boolean;
   canSeePreventaEntregas?: boolean;
   isPreventista?: boolean;
+  canSeeTransfers?: boolean;
+  pendingTransfersCount?: number;
 }
 
 interface NavItem {
@@ -61,6 +66,7 @@ interface NavItem {
   show: boolean;
   end?: boolean;
   activePrefix?: string;
+  badge?: number;
 }
 
 interface NavGroup {
@@ -99,6 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onLogout,
   user,
+  roleLabel,
   business,
   businessName,
   isPosActive,
@@ -114,8 +121,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   canSeePreventa = false,
   canSeePreventaEntregas = false,
   isPreventista = false,
+  canSeeTransfers = false,
+  pendingTransfersCount = 0,
 }) => {
   const location = useLocation();
+  const { theme, setTheme } = useAppTheme();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(loadOpenGroups);
 
   const isItemActive = (item: NavItem) =>
@@ -300,6 +310,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             show: Boolean(isPosActive && webAdminEnabled),
           },
           {
+            to: '/pos/transfers',
+            label: 'Traslados',
+            icon: ArrowsLeftRight,
+            show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers),
+            badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
+          },
+          {
             to: '/pos/promotions',
             label: 'Promociones',
             icon: Tag,
@@ -413,6 +430,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     isDeliveryActive,
     hasCarteraCobro,
     business?.businessType,
+    canSeeTransfers,
+    pendingTransfersCount,
   ]);
 
   // Abrir automáticamente el grupo que contiene la ruta activa
@@ -456,15 +475,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       collapsed ? 'justify-center px-2' : 'gap-3 px-3'
     } py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors ${
       isActive
-        ? 'bg-[#0F0F0F] text-white shadow-xs'
-        : 'text-gray-600 hover:bg-gray-50 hover:text-[#0F0F0F]'
+        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+        : 'text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink'
     }`;
 
   const getSubNavLinkClass = (isActive: boolean) =>
     `flex items-center gap-2.5 pl-3 pr-2.5 py-2 min-h-[38px] rounded-lg text-xs font-medium transition-colors ${
       isActive
-        ? 'bg-[#0F0F0F] text-white shadow-xs'
-        : 'text-gray-600 hover:bg-gray-50 hover:text-[#0F0F0F]'
+        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-xs'
+        : 'text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink'
     }`;
 
   const renderFlatItem = (item: NavItem, collapsed: boolean, onItemClick?: () => void) => {
@@ -494,6 +513,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const Icon = group.icon;
     const hasActiveChild = group.items.some((item) => isItemActive(item));
     const isOpen = Boolean(openGroups[group.id]);
+    const groupBadgeTotal = group.items.reduce(
+      (sum, item) => sum + (item.badge && item.badge > 0 ? item.badge : 0),
+      0,
+    );
 
     return (
       <div key={group.id} className="space-y-0.5">
@@ -502,12 +525,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => toggleGroup(group.id, collapsed)}
           aria-expanded={!collapsed && isOpen}
           title={group.label}
-          className={`w-full flex items-center ${
+          className={`relative w-full flex items-center ${
             collapsed ? 'justify-center px-2' : 'justify-between px-3'
           } py-2 min-h-[40px] rounded-lg text-xs font-medium transition-colors cursor-pointer ${
             hasActiveChild && (collapsed || !isOpen)
-              ? 'bg-gray-100 text-[#0F0F0F] font-semibold'
-              : 'text-gray-700 hover:bg-gray-50 hover:text-[#0F0F0F]'
+              ? 'bg-nx-surface-2 text-nx-ink font-semibold'
+              : 'text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink'
           }`}
         >
           <span className="flex items-center gap-3 min-w-0">
@@ -519,18 +542,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!collapsed && <span className="truncate">{group.label}</span>}
           </span>
           {!collapsed && (
-            <CaretDown
-              size={14}
-              weight="bold"
-              className={`text-gray-400 shrink-0 transition-transform duration-150 ${
-                isOpen ? 'rotate-180 text-gray-700' : ''
-              }`}
-            />
+            <span className="flex items-center gap-1.5 shrink-0">
+              {!isOpen && groupBadgeTotal > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-bold leading-none">
+                  {groupBadgeTotal}
+                </span>
+              )}
+              <CaretDown
+                size={14}
+                weight="bold"
+                className={`text-nx-ink-3 shrink-0 transition-transform duration-150 ${
+                  isOpen ? 'rotate-180 text-nx-ink-2' : ''
+                }`}
+              />
+            </span>
+          )}
+          {collapsed && groupBadgeTotal > 0 && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-amber-500" />
           )}
         </button>
 
         {!collapsed && isOpen && (
-          <div className="ml-4 pl-2.5 border-l border-gray-200/80 space-y-0.5 py-0.5">
+          <div className="ml-4 pl-2.5 border-l border-nx-border space-y-0.5 py-0.5">
             {group.items.map((item) => {
               const SubIcon = item.icon;
               const active = isItemActive(item);
@@ -544,7 +577,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={item.label}
                 >
                   <SubIcon size={16} weight={active ? 'bold' : 'regular'} className="shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.badge && item.badge > 0 ? (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-bold leading-none shrink-0 ${
+                        active
+                          ? 'bg-amber-400 text-gray-950'
+                          : 'bg-amber-500 text-white'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
                 </NavLink>
               );
             })}
@@ -576,7 +620,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Grupos operativos (Ventas, Inventario, Delivery) */}
         {coreGroups.length > 0 && (
           <>
-            {managerDirectTopItems.length > 0 && <div className="my-1.5 border-t border-gray-100" />}
+            {managerDirectTopItems.length > 0 && <div className="my-1.5 border-t border-nx-border" />}
             {coreGroups.map((g) => renderGroup(g, collapsed, onItemClick))}
           </>
         )}
@@ -584,7 +628,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Módulos activos (Preventa, Finanzas) */}
         {managerModuleItems.length > 0 && (
           <>
-            <div className="my-1.5 border-t border-gray-100" />
+            <div className="my-1.5 border-t border-nx-border" />
             {managerModuleItems.map((item) => renderFlatItem(item, collapsed, onItemClick))}
           </>
         )}
@@ -592,7 +636,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Reportes y Negocio */}
         {adminGroups.length > 0 && (
           <>
-            <div className="my-1.5 border-t border-gray-100" />
+            <div className="my-1.5 border-t border-nx-border" />
             {adminGroups.map((g) => renderGroup(g, collapsed, onItemClick))}
           </>
         )}
@@ -604,20 +648,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* 1. VERSIÓN ESCRITORIO (lg:flex) */}
       <aside
-        className={`hidden lg:flex flex-col justify-between bg-white border-r border-gray-100 select-none h-full transition-all duration-200 shrink-0 ${
+        className={`hidden lg:flex flex-col justify-between bg-nx-surface border-r border-nx-border select-none h-full transition-all duration-200 shrink-0 ${
           isCollapsed ? 'w-16' : 'w-52 xl:w-56'
         }`}
       >
         <div className="flex-1 overflow-y-auto">{renderNavList(isCollapsed)}</div>
 
         {/* Sección inferior: Botón Colapsar y Cerrar Sesión */}
-        <div className="p-2 border-t border-gray-100 space-y-1 shrink-0">
+        <div className="p-2 border-t border-nx-border space-y-1 shrink-0">
           <button
             type="button"
             onClick={onToggleCollapse}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center px-2' : 'space-x-3 px-3'
-            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors cursor-pointer`}
+            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink transition-colors cursor-pointer`}
             title={isCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
           >
             {isCollapsed ? (
@@ -635,7 +679,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onLogout}
             className={`w-full flex items-center ${
               isCollapsed ? 'justify-center px-2' : 'space-x-3 px-3'
-            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer`}
+            } py-2 min-h-[40px] rounded-lg text-xs font-medium text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer`}
             title="Cerrar sesión"
           >
             <SignOut size={19} weight="regular" className="shrink-0" />
@@ -653,24 +697,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:hidden select-none ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-nx-surface flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:hidden select-none ${
           mobileOpen
             ? 'translate-x-0 shadow-2xl'
             : '-translate-x-full shadow-none pointer-events-none'
         }`}
       >
         {/* Cabecera del drawer móvil */}
-        <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0">
+        <div className="px-4 py-3.5 border-b border-nx-border flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-[#0F0F0F] text-white flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
               <Storefront size={16} weight="regular" />
             </div>
             <div className="min-w-0">
-              <div className="font-semibold text-xs text-gray-900 truncate">
+              <div className="font-semibold text-xs text-nx-ink truncate">
                 {businessName || 'NEXOL POS'}
               </div>
-              <div className="text-xs text-gray-500 font-normal capitalize">
-                {user?.role?.toLowerCase() || 'usuario'}
+              <div className="text-xs text-nx-ink-2 font-normal">
+                {roleLabel || user?.role || 'Usuario'}
               </div>
             </div>
           </div>
@@ -678,7 +722,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition-colors"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             aria-label="Cerrar menú"
           >
             <X size={18} />
@@ -689,14 +733,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1 overflow-y-auto">{renderNavList(false, onCloseMobile)}</div>
 
         {/* Pie del drawer móvil */}
-        <div className="p-3 border-t border-gray-100 shrink-0">
+        <div className="p-3 border-t border-nx-border space-y-2.5 shrink-0">
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-nx-ink-2 px-1">Apariencia</p>
+            <ThemeSelector
+              value={theme}
+              onChange={setTheme}
+              className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:gap-1"
+            />
+          </div>
           <button
             type="button"
             onClick={() => {
               onCloseMobile();
               onLogout();
             }}
-            className="w-full flex items-center space-x-3 px-3 py-2 min-h-[44px] rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+            className="w-full flex items-center space-x-3 px-3 py-2 min-h-[44px] rounded-lg text-xs font-medium text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
           >
             <SignOut size={20} weight="regular" className="shrink-0" />
             <span>Cerrar sesión</span>

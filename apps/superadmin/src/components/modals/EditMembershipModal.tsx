@@ -178,17 +178,17 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
-            <WarningCircle size={16} className="text-red-500 shrink-0 mt-0.5" weight="bold" />
+          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-400 flex items-start gap-2">
+            <WarningCircle size={16} className="text-red-500 dark:text-red-400 shrink-0 mt-0.5" weight="bold" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {/* Banner de ayuda rápida */}
-        <div className="p-3 bg-blue-50/80 border border-blue-200 rounded-xl flex items-center justify-between gap-3 text-xs text-blue-900">
+        <div className="p-3 bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 rounded-xl flex items-center justify-between gap-3 text-xs text-blue-900 dark:text-blue-200">
           <div>
             <p className="font-semibold">¿Ajustar período a partir de hoy?</p>
-            <p className="text-blue-700 text-[11px]">
+            <p className="text-blue-700 dark:text-blue-400 text-xs">
               Si diste prueba gratis y el pago oficial es hoy, tocá este botón para cambiar automáticamente el período al mes en curso.
             </p>
           </div>
@@ -205,29 +205,29 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
         {/* Fechas */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
-              <CalendarBlank size={14} className="text-gray-500" />
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1 flex items-center gap-1">
+              <CalendarBlank size={14} className="text-nx-ink-2" />
               Fecha de Inicio *
             </label>
             <input
               type="date"
               value={startDateStr}
               onChange={(e) => handleStartDateChange(e.target.value)}
-              className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white"
+              className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
-              <CalendarBlank size={14} className="text-gray-500" />
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1 flex items-center gap-1">
+              <CalendarBlank size={14} className="text-nx-ink-2" />
               Fecha de Vencimiento *
             </label>
             <input
               type="date"
               value={endDateStr}
               onChange={(e) => setEndDateStr(e.target.value)}
-              className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white"
+              className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
               required
             />
           </div>
@@ -236,8 +236,8 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
         {/* Pago y fecha de cobro */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center gap-1">
-              <CurrencyDollar size={14} className="text-gray-500" />
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1 flex items-center gap-1">
+              <CurrencyDollar size={14} className="text-nx-ink-2" />
               Monto Pagado
             </label>
             <input
@@ -246,18 +246,18 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
               min="0"
               value={amount}
               onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
-              className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-black focus:outline-none bg-white"
+              className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs font-semibold text-nx-ink focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Moneda
             </label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white"
+              className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
             >
               <option value="USD">USD ($)</option>
               <option value="NIO">NIO (C$)</option>
@@ -265,27 +265,27 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Fecha de Pago
             </label>
             <input
               type="date"
               value={paidAtStr}
               onChange={(e) => setPaidAtStr(e.target.value)}
-              className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white"
+              className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
             />
           </div>
         </div>
 
         {/* Método de pago */}
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
             Método de Pago
           </label>
           <select
             value={paymentMethod}
             onChange={(e) => setPaymentMethod(e.target.value)}
-            className="w-full h-11 px-3 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white"
+            className="w-full h-11 px-3 border border-nx-border-strong rounded-xl text-xs focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface"
           >
             <option value="TRANSFERENCIA">Transferencia bancaria</option>
             <option value="EFECTIVO">Efectivo</option>
@@ -297,9 +297,9 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
 
         {/* Comprobante de pago */}
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1 flex items-center justify-between">
+          <label className="block text-xs font-semibold text-nx-ink-2 mb-1 flex items-center justify-between">
             <span className="flex items-center gap-1">
-              <FileImage size={14} className="text-gray-500" />
+              <FileImage size={14} className="text-nx-ink-2" />
               Comprobante de Pago
             </span>
             {membership.paymentProofUrl && !proofPreview && (
@@ -307,15 +307,15 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
                 href={membership.paymentProofUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[11px] text-blue-600 hover:underline"
+                className="text-xs text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Ver comprobante actual ↗
               </a>
             )}
           </label>
-          <div className="border border-dashed border-gray-300 rounded-xl p-3 flex flex-col sm:flex-row items-center gap-3 bg-gray-50/60">
+          <div className="border border-dashed border-nx-border-strong rounded-xl p-3 flex flex-col sm:flex-row items-center gap-3 bg-nx-surface-2/60">
             {proofPreview ? (
-              <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200 shrink-0 bg-white">
+              <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-nx-border-strong shrink-0 bg-nx-surface">
                 <img
                   src={proofPreview}
                   alt="Vista previa"
@@ -339,9 +339,9 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 onChange={handleFileChange}
-                className="text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-gray-200 file:text-gray-700 hover:file:bg-gray-300 cursor-pointer"
+                className="text-xs text-nx-ink-2 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-nx-surface-2 file:text-nx-ink hover:file:bg-nx-border cursor-pointer"
               />
-              <p className="text-[11px] text-gray-400 mt-1">
+              <p className="text-xs text-nx-ink-3 mt-1">
                 PNG, JPG o WEBP (máx. 5 MB)
               </p>
             </div>
@@ -350,7 +350,7 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
 
         {/* Notas internas */}
         <div>
-          <label className="block text-xs font-semibold text-gray-700 mb-1">
+          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
             Notas internas (opcional)
           </label>
           <textarea
@@ -358,24 +358,24 @@ export const EditMembershipModal: React.FC<EditMembershipModalProps> = ({
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Ej: Prueba gratis del 5 al 9 nov. Primer mes oficial pagado el 9 nov."
-            className="w-full p-2.5 border border-gray-300 rounded-xl text-xs focus:ring-2 focus:ring-black focus:outline-none bg-white resize-none"
+            className="w-full p-2.5 border border-nx-border-strong rounded-xl text-xs focus:ring-2 focus:ring-nx-ink focus:outline-none bg-nx-surface resize-none"
           />
         </div>
 
         {/* Botones de acción */}
-        <div className="pt-2 flex items-center justify-end gap-2 border-t border-gray-100">
+        <div className="pt-2 flex items-center justify-end gap-2 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="h-11 min-h-[44px] px-4 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="h-11 min-h-[44px] px-4 rounded-xl text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="h-11 min-h-[44px] px-5 rounded-xl text-xs font-semibold text-white bg-black hover:bg-gray-800 disabled:opacity-50 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="h-11 min-h-[44px] px-5 rounded-xl text-xs font-semibold text-nx-btn-primary-ink bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             {isSaving ? (
               <span>Guardando...</span>

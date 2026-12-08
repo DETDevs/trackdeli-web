@@ -114,12 +114,12 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
     >
       {!isBlocked ? (
         <form onSubmit={handleStandardSubmit} className="space-y-4">
-          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 space-y-2">
-            <div className="flex items-center gap-2 font-semibold text-amber-800">
-              <Warning size={17} weight="fill" className="text-amber-600 shrink-0" />
+          <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+            <div className="flex items-center gap-2 font-semibold text-amber-800 dark:text-amber-200">
+              <Warning size={17} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
               <span>Vas a pausar el servicio de {label}</span>
             </div>
-            <ul className="list-disc list-inside space-y-1 text-[11px] text-amber-800/90 pl-1 leading-relaxed">
+            <ul className="list-disc list-inside space-y-1 text-xs text-amber-800/90 dark:text-amber-200 pl-1 leading-relaxed">
               {isDelivery ? (
                 <>
                   <li>El negocio no podrá emitir nuevas órdenes de despacho.</li>
@@ -149,7 +149,7 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Motivo de desactivación (opcional)
             </label>
             <input
@@ -157,15 +157,15 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Ej: Solicitud de suspensión temporal / Cambio de plan"
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full h-10 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
             >
               Cancelar
             </button>
@@ -181,14 +181,14 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
         </form>
       ) : (
         <form onSubmit={handleForcedSubmit} className="space-y-4">
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 space-y-3">
+          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-900 dark:text-red-200 space-y-3">
             <div className="flex items-start gap-2.5">
-              <WarningOctagon size={20} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+              <WarningOctagon size={20} weight="fill" className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-red-800 text-xs">
+                <p className="font-semibold text-red-800 dark:text-red-200 text-xs">
                   Acción bloqueada: existen operaciones en curso
                 </p>
-                <p className="text-[11px] text-red-700 mt-1 leading-relaxed">
+                <p className="text-xs text-red-700 dark:text-red-400 mt-1 leading-relaxed">
                   {blockedMessage}
                 </p>
               </div>
@@ -197,11 +197,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
             {conflictDetails && (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 {conflictDetails.activeOrders !== undefined && (
-                  <div className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center gap-2">
-                    <Package size={16} className="text-red-600" />
+                  <div className="bg-nx-surface/80 p-2 rounded-lg border border-red-100 dark:border-red-800/60 flex items-center gap-2">
+                    <Package size={16} className="text-red-600 dark:text-red-400" />
                     <div>
-                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Pedidos Activos</p>
-                      <p className="text-xs font-semibold text-gray-900">
+                      <p className="text-xs text-nx-ink-2 uppercase font-semibold">Pedidos Activos</p>
+                      <p className="text-xs font-semibold text-nx-ink">
                         {conflictDetails.activeOrders}
                       </p>
                     </div>
@@ -209,11 +209,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                 )}
 
                 {conflictDetails.activeDispatches !== undefined && (
-                  <div className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center gap-2">
-                    <Motorcycle size={16} className="text-red-600" />
+                  <div className="bg-nx-surface/80 p-2 rounded-lg border border-red-100 dark:border-red-800/60 flex items-center gap-2">
+                    <Motorcycle size={16} className="text-red-600 dark:text-red-400" />
                     <div>
-                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Despachos</p>
-                      <p className="text-xs font-semibold text-gray-900">
+                      <p className="text-xs text-nx-ink-2 uppercase font-semibold">Despachos</p>
+                      <p className="text-xs font-semibold text-nx-ink">
                         {conflictDetails.activeDispatches}
                       </p>
                     </div>
@@ -221,11 +221,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                 )}
 
                 {conflictDetails.openCashRegisters !== undefined && (
-                  <div className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center gap-2 col-span-2">
-                    <CashRegister size={16} className="text-red-600" />
+                  <div className="bg-nx-surface/80 p-2 rounded-lg border border-red-100 dark:border-red-800/60 flex items-center gap-2 col-span-2">
+                    <CashRegister size={16} className="text-red-600 dark:text-red-400" />
                     <div>
-                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Cajas Abiertas</p>
-                      <p className="text-xs font-semibold text-gray-900">
+                      <p className="text-xs text-nx-ink-2 uppercase font-semibold">Cajas Abiertas</p>
+                      <p className="text-xs font-semibold text-nx-ink">
                         {conflictDetails.openCashRegisters} caja(s) sin cerrar
                       </p>
                     </div>
@@ -233,11 +233,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                 )}
 
                 {conflictDetails.pendingCreditAccounts !== undefined && (
-                  <div className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center gap-2 col-span-2">
-                    <Wallet size={16} className="text-red-600" />
+                  <div className="bg-nx-surface/80 p-2 rounded-lg border border-red-100 dark:border-red-800/60 flex items-center gap-2 col-span-2">
+                    <Wallet size={16} className="text-red-600 dark:text-red-400" />
                     <div>
-                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Cuentas por Cobrar Pendientes</p>
-                      <p className="text-xs font-semibold text-gray-900">
+                      <p className="text-xs text-nx-ink-2 uppercase font-semibold">Cuentas por Cobrar Pendientes</p>
+                      <p className="text-xs font-semibold text-nx-ink">
                         {conflictDetails.pendingCreditAccounts} cuenta(s) con saldo pendiente
                       </p>
                     </div>
@@ -245,11 +245,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                 )}
 
                 {conflictDetails.pendingAppointments !== undefined && (
-                  <div className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center gap-2 col-span-2">
-                    <CalendarBlank size={16} className="text-red-600" />
+                  <div className="bg-nx-surface/80 p-2 rounded-lg border border-red-100 dark:border-red-800/60 flex items-center gap-2 col-span-2">
+                    <CalendarBlank size={16} className="text-red-600 dark:text-red-400" />
                     <div>
-                      <p className="text-[10px] text-gray-500 uppercase font-semibold">Citas Futuras Pendientes</p>
-                      <p className="text-xs font-semibold text-gray-900">
+                      <p className="text-xs text-nx-ink-2 uppercase font-semibold">Citas Futuras Pendientes</p>
+                      <p className="text-xs font-semibold text-nx-ink">
                         {conflictDetails.pendingAppointments} cita(s) pendiente(s) o confirmada(s)
                       </p>
                     </div>
@@ -258,8 +258,8 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
               </div>
             )}
 
-            <div className="text-[11px] text-red-800/90 pt-1 border-t border-red-200/60 space-y-1">
-              <p className="font-semibold text-red-900">Si confirmas la desactivación forzada:</p>
+            <div className="text-xs text-red-800/90 dark:text-red-200 pt-1 border-t border-red-200/60 dark:border-red-800/60 space-y-1">
+              <p className="font-semibold text-red-900 dark:text-red-200">Si confirmas la desactivación forzada:</p>
               <ul className="list-disc list-inside space-y-0.5 pl-0.5">
                 {isDelivery ? (
                   <>
@@ -287,9 +287,9 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Para confirmar forzado, escribe:{' '}
-              <span className="font-semibold text-gray-900 select-all bg-gray-100 px-1.5 py-0.5 rounded">
+              <span className="font-semibold text-nx-ink select-all bg-nx-surface-2 px-1.5 py-0.5 rounded">
                 {businessName}
               </span>
             </label>
@@ -300,15 +300,15 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
               placeholder={`Escribe "${businessName}" exactamente`}
               autoFocus
               required
-              className="w-full h-10 px-3 rounded-lg border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
+              className="w-full h-10 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-red-600 focus:ring-1 focus:ring-red-600"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
             >
               Cancelar
             </button>

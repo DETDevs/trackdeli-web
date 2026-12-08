@@ -143,29 +143,29 @@ export const CommissionsPage = () => {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900 leading-tight">
+          <h2 className="text-xl font-semibold text-nx-ink leading-tight">
             Comisiones y Liquidaciones
           </h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-nx-ink-2 mt-1">
             Resumen del cobro de comisiones por envíos completados por tu empresa de repartidores.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto">
-          <div className="flex items-center bg-white border border-gray-200 rounded-xl p-1 shadow-xs">
+          <div className="flex items-center bg-nx-surface border border-nx-border-strong rounded-xl p-1 shadow-xs">
             <button
               onClick={handlePrevMonth}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-nx-surface-2 text-nx-ink-2 transition-colors cursor-pointer"
               title="Mes anterior"
             >
               <CaretLeft size={16} />
             </button>
-            <span className="text-xs font-semibold text-gray-800 px-3 min-w-[130px] text-center">
+            <span className="text-xs font-semibold text-nx-ink px-3 min-w-[130px] text-center">
               {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
             </span>
             <button
               onClick={handleNextMonth}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600 transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-nx-surface-2 text-nx-ink-2 transition-colors cursor-pointer"
               title="Mes siguiente"
             >
               <CaretRight size={16} />
@@ -175,7 +175,7 @@ export const CommissionsPage = () => {
           <button
             onClick={handleDownloadCsv}
             disabled={derivedCommissions.length === 0}
-            className="bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             <DownloadSimple size={15} weight="bold" />
             <span className="hidden sm:inline">Descargar CSV</span>
@@ -184,30 +184,30 @@ export const CommissionsPage = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-gray-500 mb-2">
+        <div className="bg-nx-surface border border-nx-border rounded-2xl p-5 shadow-xs">
+          <div className="flex items-center justify-between text-nx-ink-2 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider">Entregas Completadas</span>
-            <Package size={18} className="text-gray-400" />
+            <Package size={18} className="text-nx-ink-3" />
           </div>
-          <p className="text-2xl font-bold text-gray-900">{totalDeliveries}</p>
-          <p className="text-xs text-gray-400 mt-0.5">En el período seleccionado</p>
+          <p className="text-2xl font-bold text-nx-ink">{totalDeliveries}</p>
+          <p className="text-xs text-nx-ink-3 mt-0.5">En el período seleccionado</p>
         </div>
 
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs">
-          <div className="flex items-center justify-between text-gray-500 mb-2">
+        <div className="bg-nx-surface border border-nx-border rounded-2xl p-5 shadow-xs">
+          <div className="flex items-center justify-between text-nx-ink-2 mb-2">
             <span className="text-xs font-medium uppercase tracking-wider">Total Envíos Cobrados</span>
-            <Coins size={18} className="text-gray-400" />
+            <Coins size={18} className="text-nx-ink-3" />
           </div>
-          <p className="text-2xl font-bold text-gray-900 font-mono">
+          <p className="text-2xl font-bold text-nx-ink font-mono">
             C$ {totalDeliveryFee.toFixed(2)}
           </p>
-          <p className="text-xs text-gray-400 mt-0.5">Suma de tarifas de entrega</p>
+          <p className="text-xs text-nx-ink-3 mt-0.5">Suma de tarifas de entrega</p>
         </div>
 
-        <div className="bg-white border border-brand-200/80 rounded-2xl p-5 shadow-xs bg-brand-50/20">
-          <div className="flex items-center justify-between text-brand-800 mb-2">
+        <div className="bg-nx-surface border border-nx-accent-border rounded-2xl p-5 shadow-xs bg-nx-accent-soft">
+          <div className="flex items-center justify-between text-nx-accent-ink mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Comisión a Pagar</span>
-            <Coins size={18} className="text-brand-600" weight="duotone" />
+            <Coins size={18} className="text-nx-accent" weight="duotone" />
           </div>
           <p className="text-2xl font-bold text-brand-900 font-mono">
             C$ {totalCommission.toFixed(2)}
@@ -221,15 +221,15 @@ export const CommissionsPage = () => {
       <div
         className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs ${
           statementStatus === 'PAID'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            : 'bg-amber-50 border-amber-200 text-amber-900'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+            : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
         }`}
       >
         <div className="flex items-center gap-2.5">
           {statementStatus === 'PAID' ? (
-            <CheckCircle size={18} weight="fill" className="text-emerald-600 shrink-0" />
+            <CheckCircle size={18} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0" />
           ) : (
-            <Clock size={18} weight="fill" className="text-amber-600 shrink-0" />
+            <Clock size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
           )}
           <div>
             <span className="font-bold uppercase tracking-wider">
@@ -243,20 +243,20 @@ export const CommissionsPage = () => {
           </div>
         </div>
 
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-current self-end sm:self-auto whitespace-nowrap">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-nx-surface border border-current self-end sm:self-auto whitespace-nowrap">
           {statementStatus === 'PAID' ? 'Saldado' : 'Pendiente'}
         </span>
       </div>
 
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <div className="bg-nx-surface border border-nx-border rounded-2xl shadow-xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-gray-900">Detalle por Pedido</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <h3 className="text-sm font-semibold text-nx-ink">Detalle por Pedido</h3>
+            <p className="text-xs text-nx-ink-3 mt-0.5">
               Registro desglosado de entregas y comisiones calculadas
             </p>
           </div>
-          <span className="text-xs text-gray-400 font-mono">
+          <span className="text-xs text-nx-ink-3 font-mono">
             {derivedCommissions.length} pedidos
           </span>
         </div>
@@ -264,7 +264,7 @@ export const CommissionsPage = () => {
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/50 text-gray-400 uppercase tracking-wider font-semibold">
+              <tr className="border-b border-nx-border bg-nx-surface-2/50 text-nx-ink-3 uppercase tracking-wider font-semibold">
                 <th className="py-3 px-5">Fecha</th>
                 <th className="py-3 px-5">Cliente / Negocio</th>
                 <th className="py-3 px-5">Monto Envío</th>
@@ -273,21 +273,21 @@ export const CommissionsPage = () => {
                 <th className="py-3 px-5 text-right">Comisión</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50 text-gray-700">
+            <tbody className="divide-y divide-gray-50 text-nx-ink-2">
               {loadingCommissions || loadingOrders ? (
                 Array.from({ length: 4 }).map((_, i) => (
                   <tr key={i}>
                     <td colSpan={6} className="p-4">
-                      <div className="h-5 bg-gray-100 rounded-lg animate-pulse" />
+                      <div className="h-5 bg-nx-surface-2 rounded-lg animate-pulse" />
                     </td>
                   </tr>
                 ))
               ) : derivedCommissions.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-400">
-                    <Coins size={28} className="mx-auto text-gray-300 mb-2" />
-                    <p className="font-medium text-gray-600">No hay comisiones en este mes</p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
+                  <td colSpan={6} className="py-12 text-center text-nx-ink-3">
+                    <Coins size={28} className="mx-auto text-nx-ink-3 mb-2" />
+                    <p className="font-medium text-nx-ink-2">No hay comisiones en este mes</p>
+                    <p className="text-xs text-nx-ink-3 mt-0.5">
                       Los pedidos completados en {MONTH_NAMES[selectedMonth - 1]} se reflejarán automáticamente aquí.
                     </p>
                   </td>
@@ -298,28 +298,28 @@ export const CommissionsPage = () => {
                   const originName = comm.order?.originBusinessName || comm.order?.originBusinessClient?.name;
 
                   return (
-                    <tr key={comm.id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="py-3.5 px-5 whitespace-nowrap text-gray-500">
+                    <tr key={comm.id} className="hover:bg-nx-surface-2/60 transition-colors">
+                      <td className="py-3.5 px-5 whitespace-nowrap text-nx-ink-2">
                         {formatRelativeCompact(comm.createdAt)}
                       </td>
                       <td className="py-3.5 px-5">
-                        <p className="font-semibold text-gray-900">{clientName}</p>
+                        <p className="font-semibold text-nx-ink">{clientName}</p>
                         {originName && (
-                          <p className="text-[11px] text-gray-400">Origen: {originName}</p>
+                          <p className="text-xs text-nx-ink-3">Origen: {originName}</p>
                         )}
                       </td>
-                      <td className="py-3.5 px-5 font-mono font-medium text-gray-900">
+                      <td className="py-3.5 px-5 font-mono font-medium text-nx-ink">
                         C$ {comm.deliveryFee.toFixed(2)}
                       </td>
-                      <td className="py-3.5 px-5 text-gray-500">
+                      <td className="py-3.5 px-5 text-nx-ink-2">
                         {comm.distanceKm > 0 ? `${comm.distanceKm.toFixed(1)} km` : '—'}
                       </td>
                       <td className="py-3.5 px-5">
-                        <span className="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-semibold text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-nx-surface-2 text-nx-ink-2 font-semibold text-xs">
                           {(comm.commissionRate * 100).toFixed(0)}%
                         </span>
                       </td>
-                      <td className="py-3.5 px-5 text-right font-mono font-bold text-gray-900">
+                      <td className="py-3.5 px-5 text-right font-mono font-bold text-nx-ink">
                         C$ {comm.commissionAmount.toFixed(2)}
                       </td>
                     </tr>
@@ -329,7 +329,7 @@ export const CommissionsPage = () => {
             </tbody>
             {derivedCommissions.length > 0 && (
               <tfoot>
-                <tr className="border-t-2 border-gray-200 bg-gray-50/80 font-semibold text-gray-900">
+                <tr className="border-t-2 border-nx-border-strong bg-nx-surface-2/80 font-semibold text-nx-ink">
                   <td colSpan={2} className="py-3.5 px-5 uppercase tracking-wider text-xs">
                     Total del Mes
                   </td>
@@ -337,7 +337,7 @@ export const CommissionsPage = () => {
                     C$ {totalDeliveryFee.toFixed(2)}
                   </td>
                   <td colSpan={2} />
-                  <td className="py-3.5 px-5 text-right font-mono text-sm text-brand-700 font-bold">
+                  <td className="py-3.5 px-5 text-right font-mono text-sm text-nx-accent-ink font-bold">
                     C$ {totalCommission.toFixed(2)}
                   </td>
                 </tr>
@@ -346,16 +346,16 @@ export const CommissionsPage = () => {
           </table>
         </div>
 
-        <div className="md:hidden divide-y divide-gray-100">
+        <div className="md:hidden divide-y divide-nx-border">
           {loadingCommissions || loadingOrders ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="p-4 animate-pulse space-y-2">
-                <div className="h-4 bg-gray-100 rounded w-1/3" />
-                <div className="h-4 bg-gray-100 rounded w-2/3" />
+                <div className="h-4 bg-nx-surface-2 rounded w-1/3" />
+                <div className="h-4 bg-nx-surface-2 rounded w-2/3" />
               </div>
             ))
           ) : derivedCommissions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-gray-400">
+            <div className="p-8 text-center text-xs text-nx-ink-3">
               No hay comisiones en este mes.
             </div>
           ) : (
@@ -367,34 +367,34 @@ export const CommissionsPage = () => {
                 <div key={comm.id} className="p-4 space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-gray-900 text-sm">{clientName}</p>
+                      <p className="font-semibold text-nx-ink text-sm">{clientName}</p>
                       {originName && (
-                        <p className="text-xs text-gray-600">De: {originName}</p>
+                        <p className="text-xs text-nx-ink-2">De: {originName}</p>
                       )}
                     </div>
-                    <span className="text-xs text-gray-600">
+                    <span className="text-xs text-nx-ink-2">
                       {formatRelativeCompact(comm.createdAt)}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1 text-gray-600">
+                  <div className="flex items-center justify-between pt-1 text-nx-ink-2">
                     <div>
                       <span>Envío: </span>
-                      <strong className="font-mono text-gray-900 font-semibold whitespace-nowrap tabular-nums">
+                      <strong className="font-mono text-nx-ink font-semibold whitespace-nowrap tabular-nums">
                         C$ {comm.deliveryFee.toFixed(2)}
                       </strong>
                       {comm.distanceKm > 0 && (
-                        <span className="text-gray-600 text-xs ml-1.5">
+                        <span className="text-nx-ink-2 text-xs ml-1.5">
                           ({comm.distanceKm.toFixed(1)} km)
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-1.5 py-0.5 rounded bg-gray-100 text-xs font-semibold tabular-nums">
+                      <span className="px-1.5 py-0.5 rounded bg-nx-surface-2 text-xs font-semibold tabular-nums">
                         {(comm.commissionRate * 100).toFixed(0)}%
                       </span>
-                      <span className="font-bold text-gray-900 font-mono text-sm whitespace-nowrap tabular-nums">
+                      <span className="font-bold text-nx-ink font-mono text-sm whitespace-nowrap tabular-nums">
                         C$ {comm.commissionAmount.toFixed(2)}
                       </span>
                     </div>

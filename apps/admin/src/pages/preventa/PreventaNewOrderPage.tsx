@@ -755,12 +755,12 @@ export const PreventaNewOrderPage: React.FC = () => {
 
   if (!resolvedCustomerId && !editOrderId) {
     return (
-      <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-5 text-center space-y-3">
-        <p className="text-sm font-semibold text-gray-900">Elegí un cliente desde tu ruta</p>
+      <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-5 text-center space-y-3">
+        <p className="text-sm font-semibold text-nx-ink">Elegí un cliente desde tu ruta</p>
         <button
           type="button"
           onClick={() => navigate('/preventa/inicio', { replace: true })}
-          className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
         >
           Volver a mi ruta
         </button>
@@ -770,8 +770,8 @@ export const PreventaNewOrderPage: React.FC = () => {
 
   if ((isLoadingCustomer && !customer) || (editOrderId && isLoadingEditOrder)) {
     return (
-      <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-gray-500">
-        <CircleNotch size={24} className="animate-spin text-gray-700 mb-3" />
+      <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-6 text-nx-ink-2">
+        <CircleNotch size={24} className="animate-spin text-nx-ink-2 mb-3" />
         <p className="text-xs font-medium">Preparando el pedido…</p>
       </div>
     );
@@ -791,9 +791,9 @@ export const PreventaNewOrderPage: React.FC = () => {
   const cachedTimeStr = catalogState.cachedAt ? formatVisitTime(catalogState.cachedAt) : '';
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
+    <div className="min-h-[100dvh] bg-nx-bg flex flex-col pb-24">
       {/* Encabezado fijo con cliente, tipo de precio y crédito */}
-      <div className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-2xs">
+      <div className="sticky top-0 z-30 bg-nx-surface border-b border-nx-border-strong shadow-2xs">
         <div className="px-3.5 pt-[max(0.65rem,env(safe-area-inset-top))] pb-2.5 space-y-2 max-w-md mx-auto">
           <div className="flex items-center gap-2">
             <button
@@ -802,28 +802,28 @@ export const PreventaNewOrderPage: React.FC = () => {
                 navigate(editOrderId ? '/preventa/mis-pedidos' : '/preventa/inicio')
               }
               aria-label="Volver"
-              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-gray-700 hover:bg-gray-100 cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer shrink-0"
             >
               <ArrowLeft size={20} weight="bold" />
             </button>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-sm font-semibold text-gray-900 truncate leading-tight">
+                <h1 className="text-sm font-semibold text-nx-ink truncate leading-tight">
                   {customer?.name || 'Cliente'}
                 </h1>
                 {activeDraft?.editingOrderNumber && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60">
                     Editando {activeDraft.editingOrderNumber}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-800">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink">
                   {priceTier === 'WHOLESALE' ? 'Precio mayor' : 'Precio detalle'}
                 </span>
                 {customer?.creditSummary && (
-                  <span className="text-xs text-gray-600">
+                  <span className="text-xs text-nx-ink-2">
                     Saldo {formatCordobas(customer.creditSummary.balance)}
                     {customer.creditSummary.available !== null
                       ? ` · Disp. ${formatCordobas(customer.creditSummary.available)}`
@@ -835,7 +835,7 @@ export const PreventaNewOrderPage: React.FC = () => {
           </div>
 
           {hasOverdue && (
-            <div className="px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center gap-1.5">
+            <div className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
               <WarningCircle size={15} weight="fill" className="shrink-0" />
               <span>
                 {customer?.creditSummary?.overdueCount} factura
@@ -851,16 +851,16 @@ export const PreventaNewOrderPage: React.FC = () => {
         {offlineSummaryText && !isOnline && (
           <div
             role="status"
-            className="px-3.5 py-2 bg-amber-50 border-t border-amber-200 text-xs font-medium text-amber-900 flex items-center gap-2"
+            className="px-3.5 py-2 bg-amber-50 dark:bg-amber-950/40 border-t border-amber-200 dark:border-amber-800/60 text-xs font-medium text-amber-900 dark:text-amber-200 flex items-center gap-2"
           >
-            <WifiSlash size={15} weight="bold" className="text-amber-700 shrink-0" />
+            <WifiSlash size={15} weight="bold" className="text-amber-700 dark:text-amber-300 shrink-0" />
             <span>{offlineSummaryText}</span>
           </div>
         )}
 
         {/* Aviso de copia guardada sin señal */}
         {(catalogState.fromCache || !isOnline) && (
-          <div className="px-3.5 py-2 bg-blue-50 border-t border-blue-200 text-xs font-medium text-blue-900">
+          <div className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 border-t border-blue-200 dark:border-blue-800/60 text-xs font-medium text-blue-900 dark:text-blue-200">
             Precios y existencias{cachedTimeStr ? ` de las ${cachedTimeStr}` : ' guardados'}. Se
             confirman al enviar.
           </div>
@@ -871,18 +871,18 @@ export const PreventaNewOrderPage: React.FC = () => {
       <main className="flex-1 px-3.5 py-3 space-y-3 max-w-md w-full mx-auto">
         {/* Aviso de borrador sin terminar */}
         {pendingSavedDraft && !editOrderId && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-2.5">
             <div className="flex items-start gap-2">
               <ClockCounterClockwise
                 size={18}
                 weight="bold"
-                className="text-amber-700 shrink-0 mt-0.5"
+                className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
               />
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-amber-950">
+                <p className="text-xs font-semibold text-amber-950 dark:text-amber-200">
                   Tenés un pedido sin terminar para este cliente
                 </p>
-                <p className="text-xs text-amber-800 mt-0.5">
+                <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
                   {pendingSavedDraft.items.length}{' '}
                   {pendingSavedDraft.items.length === 1 ? 'producto' : 'productos'} guardados
                 </p>
@@ -895,7 +895,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                   setPendingSavedDraft(null);
                   setIsReviewOpen(true);
                 }}
-                className="min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
               >
                 Seguir
               </button>
@@ -915,7 +915,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                   setPendingSavedDraft(null);
                   toast('Borrador descartado');
                 }}
-                className="min-h-[44px] px-3 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-semibold cursor-pointer"
+                className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-amber-900 dark:text-amber-200 text-xs font-semibold cursor-pointer"
               >
                 Descartar
               </button>
@@ -927,7 +927,7 @@ export const PreventaNewOrderPage: React.FC = () => {
         {stockAlert && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-center justify-between gap-2"
+            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-center justify-between gap-2"
           >
             <span className="flex items-center gap-1.5">
               <WarningCircle size={16} weight="fill" className="shrink-0" />
@@ -937,7 +937,7 @@ export const PreventaNewOrderPage: React.FC = () => {
               type="button"
               onClick={() => setStockAlert(null)}
               aria-label="Cerrar alerta"
-              className="p-1 text-red-700 cursor-pointer"
+              className="p-1 text-red-700 dark:text-red-300 cursor-pointer"
             >
               <X size={14} />
             </button>
@@ -948,21 +948,21 @@ export const PreventaNewOrderPage: React.FC = () => {
         <div className="relative">
           <MagnifyingGlass
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
           />
           <input
             type="text"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Buscar producto por nombre o código…"
-            className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+            className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
           />
           {searchText && (
             <button
               type="button"
               onClick={() => setSearchText('')}
               aria-label="Limpiar búsqueda"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-nx-ink-3 cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -977,8 +977,8 @@ export const PreventaNewOrderPage: React.FC = () => {
               onClick={() => setSelectedCategory('ALL')}
               className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
                 selectedCategory === 'ALL'
-                  ? 'bg-gray-900 text-white border-gray-900'
-                  : 'bg-white text-gray-700 border-gray-200'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                  : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
               }`}
             >
               Todas
@@ -990,8 +990,8 @@ export const PreventaNewOrderPage: React.FC = () => {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold shrink-0 cursor-pointer transition-colors ${
                   selectedCategory === cat.id
-                    ? 'bg-gray-900 text-white border-gray-900'
-                    : 'bg-white text-gray-700 border-gray-200'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                 }`}
               >
                 {cat.name}
@@ -1002,20 +1002,20 @@ export const PreventaNewOrderPage: React.FC = () => {
 
         {/* Lista densa de una columna */}
         {catalogState.isLoading ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-8 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
             <CircleNotch size={18} className="animate-spin" />
             <span>Cargando catálogo…</span>
           </div>
         ) : catalogState.error ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-2">
-            <p className="text-xs text-red-600">{catalogState.error}</p>
+          <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 text-center space-y-2">
+            <p className="text-xs text-red-600 dark:text-red-300">{catalogState.error}</p>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-500">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 text-center text-xs text-nx-ink-2">
             No encontramos productos con esa búsqueda.
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-gray-200/90 divide-y divide-gray-100 overflow-hidden">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border divide-y divide-nx-border overflow-hidden">
             {filteredProducts.map((prod) => {
               const maxBase = getProductMaxBase(prod);
               const outOfStock = maxBase !== null && maxBase <= 0;
@@ -1030,25 +1030,25 @@ export const PreventaNewOrderPage: React.FC = () => {
                   type="button"
                   onClick={() => handleProductTap(prod)}
                   className={`w-full text-left px-3.5 py-3 min-h-[60px] flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                    outOfStock ? 'opacity-60 bg-gray-50/70' : 'hover:bg-gray-50 active:bg-gray-100'
+                    outOfStock ? 'opacity-60 bg-nx-surface-2/70' : 'hover:bg-nx-surface-2 active:bg-nx-surface-2'
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-semibold text-gray-900 leading-snug">
+                      <span className="text-sm font-semibold text-nx-ink leading-snug">
                         {prod.name}
                       </span>
                       {qtyInDraft > 0 && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-gray-900 text-white">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-nx-btn-primary-bg text-nx-btn-primary-ink">
                           ×{fmtQty(qtyInDraft)}
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-nx-ink-2">
                       <span
                         className={
-                          outOfStock ? 'text-red-600 font-semibold' : 'text-gray-600 font-medium'
+                          outOfStock ? 'text-red-600 dark:text-red-300 font-semibold' : 'text-nx-ink-2 font-medium'
                         }
                       >
                         {maxBase === null
@@ -1059,7 +1059,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                       </span>
 
                       {hasPresentations && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-nx-surface-2 text-nx-ink-2 font-medium">
                           <Stack size={12} />
                           <span>
                             {prod.presentations.map((pr) => pr.name).join(' · ')}
@@ -1070,10 +1070,10 @@ export const PreventaNewOrderPage: React.FC = () => {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-gray-900">
+                    <p className="text-sm font-bold text-nx-ink">
                       {formatCordobas(prod.effectivePrice)}
                     </p>
-                    <p className="text-xs text-gray-500">{prod.unit}</p>
+                    <p className="text-xs text-nx-ink-2">{prod.unit}</p>
                   </div>
                 </button>
               );
@@ -1083,14 +1083,14 @@ export const PreventaNewOrderPage: React.FC = () => {
       </main>
 
       {/* Barra inferior fija */}
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 px-3.5 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-lg">
+      <div className="fixed bottom-0 inset-x-0 z-30 bg-nx-surface border-t border-nx-border-strong px-3.5 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-lg">
         <div className="max-w-md mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-nx-ink-2">
               {draftProductCount} {draftProductCount === 1 ? 'producto' : 'productos'} (
               {fmtQty(draftUnitsCount)} u)
             </p>
-            <p className="text-base font-bold text-gray-900 leading-tight">
+            <p className="text-base font-bold text-nx-ink leading-tight">
               {formatCordobas(draftTotal)}
             </p>
           </div>
@@ -1102,7 +1102,7 @@ export const PreventaNewOrderPage: React.FC = () => {
               setSubmitError(null);
               setIsReviewOpen(true);
             }}
-            className="min-h-[48px] px-5 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-40 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
+            className="min-h-[48px] px-5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-40 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shrink-0"
           >
             <ShoppingCartSimple size={18} weight="bold" />
             <span>Ver pedido</span>
@@ -1118,19 +1118,19 @@ export const PreventaNewOrderPage: React.FC = () => {
           aria-modal="true"
           aria-label={`Formas de venta de ${selectorProduct.name}`}
         >
-          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-4 py-3.5 border-b border-gray-100 flex items-start justify-between gap-2">
+          <div className="bg-nx-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-nx-border flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-gray-900 truncate">
+                <h2 className="text-base font-semibold text-nx-ink truncate">
                   {selectorProduct.name}
                 </h2>
-                <p className="text-xs text-gray-500 mt-0.5">Elegí la forma de venta</p>
+                <p className="text-xs text-nx-ink-2 mt-0.5">Elegí la forma de venta</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectorProduct(null)}
                 aria-label="Cerrar selector"
-                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 -my-1.5 flex items-center justify-center rounded-xl text-nx-ink-2 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1155,19 +1155,19 @@ export const PreventaNewOrderPage: React.FC = () => {
                           setSelectorProduct(null);
                         }
                       }}
-                      className="w-full min-h-[56px] p-3.5 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-between gap-3 text-left cursor-pointer"
+                      className="w-full min-h-[56px] p-3.5 rounded-2xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900">
+                        <p className="text-sm font-semibold text-nx-ink">
                           {selectorProduct.unit || 'Unidad'} (suelto)
                         </p>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-xs text-nx-ink-2 mt-0.5">
                           {freeBase !== null
                             ? `Disponible: ${fmtQty(freeBase)} ${selectorProduct.unit}`
                             : 'Disponible'}
                         </p>
                       </div>
-                      <span className="text-sm font-bold text-gray-900 shrink-0">
+                      <span className="text-sm font-bold text-nx-ink shrink-0">
                         {formatCordobas(selectorProduct.effectivePrice)}
                       </span>
                     </button>
@@ -1190,18 +1190,18 @@ export const PreventaNewOrderPage: React.FC = () => {
                               setSelectorProduct(null);
                             }
                           }}
-                          className="w-full min-h-[56px] p-3.5 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-between gap-3 text-left cursor-pointer"
+                          className="w-full min-h-[56px] p-3.5 rounded-2xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 flex items-center justify-between gap-3 text-left cursor-pointer"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900">{pr.name}</p>
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-sm font-semibold text-nx-ink">{pr.name}</p>
+                            <p className="text-xs text-nx-ink-2 mt-0.5">
                               {fmtQty(factor)} {selectorProduct.unit}
                               {availPres !== null
                                 ? ` · Disponible: ${fmtQty(availPres)}`
                                 : ''}
                             </p>
                           </div>
-                          <span className="text-sm font-bold text-gray-900 shrink-0">
+                          <span className="text-sm font-bold text-nx-ink shrink-0">
                             {formatCordobas(pr.effectivePrice)}
                           </span>
                         </button>
@@ -1223,17 +1223,17 @@ export const PreventaNewOrderPage: React.FC = () => {
           aria-modal="true"
           aria-label="Revisar pedido"
         >
-          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+          <div className="bg-nx-surface w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-4 py-3.5 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Revisar pedido</h2>
-                <p className="text-xs text-gray-500 mt-0.5">{customer?.name}</p>
+                <h2 className="text-base font-semibold text-nx-ink">Revisar pedido</h2>
+                <p className="text-xs text-nx-ink-2 mt-0.5">{customer?.name}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsReviewOpen(false)}
                 aria-label="Cerrar revisión"
-                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-gray-500 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-nx-ink-2 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -1241,16 +1241,16 @@ export const PreventaNewOrderPage: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {stockAlert && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700 flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
                   <span>{stockAlert}</span>
                 </div>
               )}
 
               {submitError && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-2.5">
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 space-y-2.5">
                   <div className="flex items-start gap-2">
-                    <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-red-600" />
+                    <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5 text-red-600 dark:text-red-300" />
                     <span className="font-medium leading-snug">{submitError.message}</span>
                   </div>
                   {(submitError.code === 'CREDIT_BLOCKED' ||
@@ -1261,7 +1261,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                         setPaymentCondition('CONTADO');
                         setSubmitError(null);
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-gray-900 text-white text-xs font-semibold cursor-pointer"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
                     >
                       Cambiar a Contado
                     </button>
@@ -1271,7 +1271,7 @@ export const PreventaNewOrderPage: React.FC = () => {
 
               {/* Líneas del pedido */}
               {draftItems.length === 0 ? (
-                <div className="p-6 text-center text-xs text-gray-500 bg-gray-50 rounded-2xl">
+                <div className="p-6 text-center text-xs text-nx-ink-2 bg-nx-surface-2 rounded-2xl">
                   No tenés productos en este pedido.
                 </div>
               ) : (
@@ -1283,14 +1283,14 @@ export const PreventaNewOrderPage: React.FC = () => {
                     return (
                       <div
                         key={line.key}
-                        className="p-3 rounded-2xl border border-gray-200 bg-white space-y-2.5"
+                        className="p-3 rounded-2xl border border-nx-border-strong bg-nx-surface space-y-2.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 leading-snug">
+                            <p className="text-sm font-semibold text-nx-ink leading-snug">
                               {line.productName}
                             </p>
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-xs text-nx-ink-2 mt-0.5">
                               {line.unitName} · {formatCordobas(line.unitPrice)}
                             </p>
                           </div>
@@ -1299,7 +1299,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                             type="button"
                             onClick={() => removeItem(line.key)}
                             aria-label={`Quitar ${line.productName}`}
-                            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer shrink-0"
                           >
                             <Trash size={17} />
                           </button>
@@ -1311,7 +1311,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                               type="button"
                               onClick={() => trySetLineQuantity(line.key, line.quantity - 1)}
                               aria-label={`Restar ${line.productName}`}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-900 inline-flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-nx-ink inline-flex items-center justify-center cursor-pointer"
                             >
                               <Minus size={16} weight="bold" />
                             </button>
@@ -1342,7 +1342,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                                     }
                                   }}
                                   autoFocus
-                                  className="w-16 min-h-[44px] px-2 rounded-xl border border-gray-900 text-center text-sm font-bold text-gray-900"
+                                  className="w-16 min-h-[44px] px-2 rounded-xl border border-nx-ink text-center text-sm font-bold text-nx-ink"
                                 />
                               </div>
                             ) : (
@@ -1353,7 +1353,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                                   setEditingQtyText(String(line.quantity));
                                 }}
                                 aria-label={`Escribir cantidad de ${line.productName}`}
-                                className="min-h-[44px] min-w-[52px] px-2 rounded-xl border border-gray-200 bg-white text-sm font-bold text-gray-900 cursor-pointer"
+                                className="min-h-[44px] min-w-[52px] px-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-bold text-nx-ink cursor-pointer"
                               >
                                 {fmtQty(line.quantity)}
                               </button>
@@ -1363,23 +1363,23 @@ export const PreventaNewOrderPage: React.FC = () => {
                               type="button"
                               onClick={() => trySetLineQuantity(line.key, line.quantity + 1)}
                               aria-label={`Sumar ${line.productName}`}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-900 inline-flex items-center justify-center cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-nx-ink inline-flex items-center justify-center cursor-pointer"
                             >
                               <Plus size={16} weight="bold" />
                             </button>
                           </div>
 
-                          <span className="text-sm font-bold text-gray-900">
+                          <span className="text-sm font-bold text-nx-ink">
                             {formatCordobas(lineTotal)}
                           </span>
                         </div>
 
                         {/* Control de precio SOLO si allowSellerPriceEdit está activo */}
                         {allowSellerPriceEdit && (
-                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
+                          <div className="pt-2 border-t border-nx-border flex items-center justify-between gap-2">
                             <label
                               htmlFor={`price-${line.key}`}
-                              className="text-xs font-medium text-gray-600"
+                              className="text-xs font-medium text-nx-ink-2"
                             >
                               Precio unitario (C$)
                             </label>
@@ -1396,7 +1396,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                                   setItemUnitPrice(line.key, val);
                                 }
                               }}
-                              className="w-28 min-h-[44px] px-2.5 rounded-xl border border-gray-200 text-right text-xs font-semibold text-gray-900 focus:outline-none focus:border-gray-900"
+                              className="w-28 min-h-[44px] px-2.5 rounded-xl border border-nx-border-strong text-right text-xs font-semibold text-nx-ink focus:outline-none focus:border-nx-ink"
                             />
                           </div>
                         )}
@@ -1410,7 +1410,7 @@ export const PreventaNewOrderPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="preorder-delivery-date"
-                  className="block text-xs font-semibold text-gray-700 mb-1"
+                  className="block text-xs font-semibold text-nx-ink-2 mb-1"
                 >
                   Fecha de entrega
                 </label>
@@ -1422,13 +1422,13 @@ export const PreventaNewOrderPage: React.FC = () => {
                   onChange={(e) => {
                     if (e.target.value) setDeliveryDate(e.target.value);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-medium text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
 
               {/* Condición de pago (Crédito solo si el cliente tiene crédito y Finanzas activa) */}
               <div>
-                <span className="block text-xs font-semibold text-gray-700 mb-1.5">
+                <span className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                   Condición de pago
                 </span>
                 {canUseCredit ? (
@@ -1447,8 +1447,8 @@ export const PreventaNewOrderPage: React.FC = () => {
                           onClick={() => setPaymentCondition(opt.id)}
                           className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
                             active
-                              ? 'bg-gray-900 text-white border-gray-900'
-                              : 'bg-white text-gray-700 border-gray-200'
+                              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                              : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong'
                           }`}
                         >
                           {active && <Check size={14} weight="bold" />}
@@ -1458,7 +1458,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                     })}
                   </div>
                 ) : (
-                  <div className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-gray-50 flex items-center text-xs font-semibold text-gray-800">
+                  <div className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2 flex items-center text-xs font-semibold text-nx-ink">
                     Contado
                   </div>
                 )}
@@ -1468,7 +1468,7 @@ export const PreventaNewOrderPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="preorder-notes"
-                  className="block text-xs font-semibold text-gray-700 mb-1"
+                  className="block text-xs font-semibold text-nx-ink-2 mb-1"
                 >
                   Notas (opcional)
                 </label>
@@ -1479,16 +1479,16 @@ export const PreventaNewOrderPage: React.FC = () => {
                   value={activeDraft.notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Indicaciones de entrega o empaque…"
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:border-gray-900 resize-none"
+                  className="w-full px-3 py-2.5 rounded-xl border border-nx-border-strong text-sm text-nx-ink focus:outline-none focus:border-nx-ink resize-none"
                 />
               </div>
             </div>
 
             {/* Pie de revisión: total + confirmar */}
-            <div className="p-4 border-t border-gray-100 bg-white space-y-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="p-4 border-t border-nx-border bg-nx-surface space-y-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-gray-700">Total</span>
-                <span className="text-lg font-bold text-gray-900">
+                <span className="text-sm font-semibold text-nx-ink-2">Total</span>
+                <span className="text-lg font-bold text-nx-ink">
                   {formatCordobas(draftTotal)}
                 </span>
               </div>
@@ -1497,7 +1497,7 @@ export const PreventaNewOrderPage: React.FC = () => {
                 type="button"
                 disabled={isSubmitting || draftItems.length === 0}
                 onClick={() => submitOrder()}
-                className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 disabled:opacity-45 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-45 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isSubmitting && <CircleNotch size={16} className="animate-spin" />}
                 <span>

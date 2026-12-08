@@ -510,8 +510,8 @@ export const PreventaHomePage: React.FC = () => {
 
   if (isLoadingSettings && !myRouteData) {
     return (
-      <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col items-center justify-center p-6 text-gray-500">
-        <CircleNotch size={24} className="animate-spin text-gray-700 mb-3" />
+      <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-6 text-nx-ink-2">
+        <CircleNotch size={24} className="animate-spin text-nx-ink-2 mb-3" />
         <p className="text-xs font-medium">Preparando tu espacio de preventa…</p>
       </div>
     );
@@ -519,16 +519,16 @@ export const PreventaHomePage: React.FC = () => {
 
   if (isInactive) {
     return (
-      <div className="min-h-[100dvh] bg-[#FAFAFA] flex items-center justify-center p-5">
-        <div className="w-full max-w-sm bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+      <div className="min-h-[100dvh] bg-nx-bg flex items-center justify-center p-5">
+        <div className="w-full max-w-sm bg-nx-surface rounded-2xl border border-nx-border-strong p-6 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
             <WarningCircle size={26} weight="fill" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="text-base font-semibold text-gray-900">
+            <h1 className="text-base font-semibold text-nx-ink">
               Módulo de preventa inactivo
             </h1>
-            <p className="text-[13px] text-gray-600 leading-relaxed">
+            <p className="text-[13px] text-nx-ink-2 leading-relaxed">
               {typeof errMessage === 'string' && errMessage.trim()
                 ? errMessage
                 : 'El módulo de preventa no está activo en este negocio. Hablá con tu encargado.'}
@@ -537,7 +537,7 @@ export const PreventaHomePage: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full min-h-[44px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <SignOut size={16} />
             <span>Cerrar sesión</span>
@@ -558,19 +558,19 @@ export const PreventaHomePage: React.FC = () => {
   const allowSellerCreateCustomers = settings?.allowSellerCreateCustomers !== false;
 
   return (
-    <div className="min-h-[100dvh] bg-[#FAFAFA] flex flex-col pb-24">
+    <div className="min-h-[100dvh] bg-nx-bg flex flex-col pb-24">
       {/* Encabezado compacto móvil + banner sin conexión siempre visible */}
       <div className="sticky top-0 z-30 shrink-0">
-        <header className="bg-white border-b border-gray-200 px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
+        <header className="bg-nx-surface border-b border-nx-border-strong px-3.5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
               <Storefront size={18} weight="bold" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-gray-900 truncate leading-tight">
+              <p className="text-sm font-semibold text-nx-ink truncate leading-tight">
                 {businessName}
               </p>
-              <p className="text-xs text-gray-500 truncate leading-tight mt-0.5">
+              <p className="text-xs text-nx-ink-2 truncate leading-tight mt-0.5">
                 Preventa · {user?.name || 'Vendedor'}
               </p>
             </div>
@@ -579,7 +579,7 @@ export const PreventaHomePage: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <SignOut size={15} />
             <span>Salir</span>
@@ -592,15 +592,15 @@ export const PreventaHomePage: React.FC = () => {
             role="status"
             className={`px-3.5 py-2.5 border-b text-xs font-medium flex items-center justify-between gap-2.5 ${
               !isOnline
-                ? 'bg-amber-50 border-amber-200 text-amber-900'
-                : 'bg-blue-50 border-blue-200 text-blue-900'
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+                : 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/60 text-blue-900 dark:text-blue-200'
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
               {!isOnline ? (
-                <WifiSlash size={16} weight="bold" className="text-amber-700 shrink-0" />
+                <WifiSlash size={16} weight="bold" className="text-amber-700 dark:text-amber-300 shrink-0" />
               ) : (
-                <CloudArrowUp size={16} weight="bold" className="text-blue-700 shrink-0" />
+                <CloudArrowUp size={16} weight="bold" className="text-blue-700 dark:text-blue-300 shrink-0" />
               )}
               <span className="leading-snug">
                 {isSyncingQueue ? 'Enviando pendientes…' : offlineBannerText}
@@ -621,9 +621,9 @@ export const PreventaHomePage: React.FC = () => {
 
         {/* Alerta de pedidos pendientes que volvieron con conflicto de stock */}
         {needsReviewOrders.length > 0 && (
-          <div className="px-3.5 py-2.5 border-b bg-red-50 border-red-200 text-xs font-medium text-red-900 flex items-center justify-between gap-2.5">
+          <div className="px-3.5 py-2.5 border-b bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-xs font-medium text-red-900 dark:text-red-200 flex items-center justify-between gap-2.5">
             <span className="flex items-center gap-2 min-w-0">
-              <WarningCircle size={16} weight="fill" className="text-red-600 shrink-0" />
+              <WarningCircle size={16} weight="fill" className="text-red-600 dark:text-red-300 shrink-0" />
               <span className="truncate">
                 {needsReviewOrders.length === 1
                   ? `Revisá el pedido de ${needsReviewOrders[0].customerName}`
@@ -647,13 +647,13 @@ export const PreventaHomePage: React.FC = () => {
       {/* Cuerpo principal optimizado para 360 px */}
       <main className="flex-1 px-3.5 py-3.5 flex flex-col gap-3.5 max-w-md w-full mx-auto">
         {/* Cabecera de fecha, ruta y progreso */}
-        <section className="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3">
+        <section className="bg-nx-surface rounded-2xl border border-nx-border p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="text-base font-semibold text-gray-900 leading-tight">
+              <h1 className="text-base font-semibold text-nx-ink leading-tight">
                 Mi ruta de hoy
               </h1>
-              <p className="text-xs text-gray-500 mt-0.5 truncate">
+              <p className="text-xs text-nx-ink-2 mt-0.5 truncate">
                 {formatHumanDateYmd(selectedDate)}
               </p>
             </div>
@@ -667,25 +667,25 @@ export const PreventaHomePage: React.FC = () => {
                 onChange={(e) => {
                   if (e.target.value) setSelectedDate(e.target.value);
                 }}
-                className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-gray-50 text-xs font-semibold text-gray-900 focus:outline-none focus:border-gray-900"
+                className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs font-semibold text-nx-ink focus:outline-none focus:border-nx-ink"
               />
             </label>
           </div>
 
           {routeNamesLabel && (
-            <div className="pt-2.5 border-t border-gray-100 space-y-2">
+            <div className="pt-2.5 border-t border-nx-border space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-gray-900 truncate">
+                <span className="text-sm font-semibold text-nx-ink truncate">
                   {routeNamesLabel}
                 </span>
-                <span className="text-xs font-semibold text-gray-700 shrink-0">
+                <span className="text-xs font-semibold text-nx-ink-2 shrink-0">
                   {progress.visited} de {progress.total} visitados
                 </span>
               </div>
 
-              <div className="w-full h-2 rounded-full bg-gray-100 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-nx-surface-2 overflow-hidden">
                 <div
-                  className="h-full bg-gray-900 rounded-full transition-all duration-300"
+                  className="h-full bg-nx-btn-primary-bg rounded-full transition-all duration-300"
                   style={{
                     width:
                       progress.total > 0
@@ -703,7 +703,7 @@ export const PreventaHomePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsOrderPickerOpen(true)}
-            className="w-full min-h-[48px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+            className="w-full min-h-[48px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
           >
             <ShoppingCartSimple size={18} weight="bold" />
             <span>Nuevo pedido</span>
@@ -713,14 +713,14 @@ export const PreventaHomePage: React.FC = () => {
             <div className="relative flex-1 min-w-0">
               <MagnifyingGlass
                 size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
               />
               <input
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Buscar otro cliente tuyo"
-                className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+                className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
               />
               {searchInput && (
                 <button
@@ -730,7 +730,7 @@ export const PreventaHomePage: React.FC = () => {
                     setDebouncedSearch('');
                   }}
                   aria-label="Limpiar búsqueda"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-nx-ink-3 hover:text-nx-ink cursor-pointer"
                 >
                   <X size={15} />
                 </button>
@@ -741,7 +741,7 @@ export const PreventaHomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNewCustomerOpen(true)}
-                className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-900 text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
+                className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0 cursor-pointer"
               >
                 <Plus size={15} weight="bold" />
                 <span>Cliente nuevo</span>
@@ -754,7 +754,7 @@ export const PreventaHomePage: React.FC = () => {
         {debouncedSearch.length > 0 ? (
           <section className="space-y-2.5">
             <div className="flex items-center justify-between px-0.5">
-              <p className="text-xs font-semibold text-gray-700">
+              <p className="text-xs font-semibold text-nx-ink-2">
                 Resultados para &ldquo;{debouncedSearch}&rdquo;
               </p>
               <button
@@ -763,23 +763,23 @@ export const PreventaHomePage: React.FC = () => {
                   setSearchInput('');
                   setDebouncedSearch('');
                 }}
-                className="text-xs font-medium text-gray-600 underline cursor-pointer"
+                className="text-xs font-medium text-nx-ink-2 underline cursor-pointer"
               >
                 Ver mi ruta
               </button>
             </div>
 
             {!isOnline ? (
-              <div className="bg-white rounded-2xl border border-gray-200 p-5 text-center text-xs text-gray-600">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-5 text-center text-xs text-nx-ink-2">
                 Sin conexión no se puede buscar fuera de la ruta de hoy.
               </div>
             ) : isSearchingCustomers ? (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 flex items-center justify-center gap-2 text-xs text-gray-500">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                 <CircleNotch size={16} className="animate-spin" />
                 <span>Buscando clientes…</span>
               </div>
             ) : (searchCustomersData?.items || []).length === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center text-xs text-gray-500">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 text-center text-xs text-nx-ink-2">
                 No encontramos clientes tuyos con ese dato.
               </div>
             ) : (
@@ -789,27 +789,27 @@ export const PreventaHomePage: React.FC = () => {
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCustomer(fromPreventaCustomer(c))}
-                    className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-1.5 hover:border-gray-400 transition-colors cursor-pointer"
+                    className="w-full text-left bg-nx-surface rounded-2xl border border-nx-border p-3.5 space-y-1.5 hover:border-nx-border-strong transition-colors cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 truncate">{c.name}</p>
+                        <p className="text-sm font-semibold text-nx-ink truncate">{c.name}</p>
                         {c.contactName && (
-                          <p className="text-xs text-gray-600 truncate">{c.contactName}</p>
+                          <p className="text-xs text-nx-ink-2 truncate">{c.contactName}</p>
                         )}
                       </div>
-                      <CaretRight size={16} className="text-gray-400 shrink-0 mt-0.5" />
+                      <CaretRight size={16} className="text-nx-ink-3 shrink-0 mt-0.5" />
                     </div>
                     {(c.address || c.reference) && (
-                      <p className="text-xs text-gray-500 truncate">{c.address || c.reference}</p>
+                      <p className="text-xs text-nx-ink-2 truncate">{c.address || c.reference}</p>
                     )}
                     {c.creditSummary && (
                       <div className="flex items-center gap-2 flex-wrap pt-1">
-                        <span className="text-xs font-medium text-gray-700">
+                        <span className="text-xs font-medium text-nx-ink-2">
                           Saldo: {formatCordobas(c.creditSummary.balance)}
                         </span>
                         {c.creditSummary.overdueCount > 0 && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                             <WarningCircle size={12} weight="fill" />
                             <span>
                               {c.creditSummary.overdueCount} vencida
@@ -828,7 +828,7 @@ export const PreventaHomePage: React.FC = () => {
           <>
             {/* Pestañas Todos / Pendientes / Visitados */}
             {routeCustomers.length > 0 && (
-              <div className="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200/80">
+              <div className="grid grid-cols-3 gap-1.5 bg-nx-surface-2 p-1 rounded-xl border border-nx-border">
                 {(
                   [
                     { id: 'ALL', label: 'Todos', count: progress.total },
@@ -842,8 +842,8 @@ export const PreventaHomePage: React.FC = () => {
                     onClick={() => setActiveTab(tab.id)}
                     className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       activeTab === tab.id
-                        ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-nx-surface text-nx-ink shadow-2xs border border-nx-border'
+                        : 'text-nx-ink-2 hover:text-nx-ink'
                     }`}
                   >
                     {tab.label} ({tab.count})
@@ -854,30 +854,30 @@ export const PreventaHomePage: React.FC = () => {
 
             {/* Lista de clientes de la ruta del día */}
             {isLoadingRoute && !myRouteData ? (
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border p-8 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                 <CircleNotch size={18} className="animate-spin" />
                 <span>Cargando tu ruta…</span>
               </div>
             ) : routeCustomers.length === 0 ? (
-              <section className="bg-white rounded-2xl border border-gray-200/80 p-6 text-center space-y-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gray-100 text-gray-700 flex items-center justify-center mx-auto">
+              <section className="bg-nx-surface rounded-2xl border border-nx-border p-6 text-center space-y-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center mx-auto">
                   <MapPinLine size={24} />
                 </div>
-                <p className="text-sm font-medium text-gray-800 leading-relaxed">
+                <p className="text-sm font-medium text-nx-ink leading-relaxed">
                   Hoy no tenés ruta asignada. Tocá <strong>Nuevo pedido</strong> para buscar un
                   cliente tuyo.
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsOrderPickerOpen(true)}
-                  className="w-full min-h-[44px] px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ShoppingCartSimple size={16} weight="bold" />
                   <span>Nuevo pedido</span>
                 </button>
               </section>
             ) : filteredRouteCustomers.length === 0 ? (
-              <section className="bg-white rounded-2xl border border-gray-200/80 p-6 text-center text-xs text-gray-500">
+              <section className="bg-nx-surface rounded-2xl border border-nx-border p-6 text-center text-xs text-nx-ink-2">
                 {activeTab === 'PENDING'
                   ? 'Ya visitaste todos los clientes de esta ruta.'
                   : 'Todavía no registraste visitas en esta ruta.'}
@@ -894,37 +894,37 @@ export const PreventaHomePage: React.FC = () => {
                   );
 
                   let statusText = 'Pendiente';
-                  let statusTone = 'bg-gray-100 text-gray-700 border-gray-200';
+                  let statusTone = 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong';
                   let statusIcon: 'clock' | 'check' | 'warn' | null = null;
 
                   if (queuedOrder) {
                     if (queuedOrder.syncStatus === 'NEEDS_REVIEW') {
                       statusText = 'Pedido por revisar';
-                      statusTone = 'bg-red-50 text-red-700 border-red-200';
+                      statusTone = 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60';
                       statusIcon = 'warn';
                     } else {
                       statusText = `Con pedido · pendiente de enviar`;
-                      statusTone = 'bg-amber-50 text-amber-800 border-amber-200';
+                      statusTone = 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60';
                       statusIcon = 'clock';
                     }
                   } else if (todayOrder) {
                     statusText = `Con pedido · ${todayOrder.orderNumber} · ${formatCordobas(todayOrder.total)}`;
-                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusTone = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60';
                     statusIcon = 'check';
                   } else if (c.visit && c.visit.outcome === 'WITH_ORDER') {
                     statusText = 'Con pedido';
-                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusTone = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60';
                     statusIcon = 'check';
                   } else if (!hasServerVisit && queuedVisit) {
                     statusText = 'Sin pedido · pendiente de enviar';
-                    statusTone = 'bg-amber-50 text-amber-800 border-amber-200';
+                    statusTone = 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60';
                     statusIcon = 'clock';
                   } else if (c.visit && c.visit.outcome === 'NO_ORDER') {
                     const timeStr = formatVisitTime(c.visit.visitedAt);
                     statusText = `Sin pedido · ${formatNoOrderReason(c.visit.noOrderReason)}${
                       timeStr ? ` · ${timeStr}` : ''
                     }`;
-                    statusTone = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+                    statusTone = 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60';
                     statusIcon = 'check';
                   }
 
@@ -942,30 +942,30 @@ export const PreventaHomePage: React.FC = () => {
                           setSelectedCustomer(c);
                         }
                       }}
-                      className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 space-y-2 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer"
+                      className="w-full text-left bg-nx-surface rounded-2xl border border-nx-border p-3.5 space-y-2 hover:border-nx-border-strong active:bg-nx-surface-2 transition-colors cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2.5 min-w-0 flex-1">
                           <span
                             className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${
                               isVisited
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-gray-100 text-gray-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+                                : 'bg-nx-surface-2 text-nx-ink'
                             }`}
                           >
                             {c.displayIndex}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 leading-snug">
+                            <p className="text-sm font-semibold text-nx-ink leading-snug">
                               {c.name}
                             </p>
                             {c.contactName && (
-                              <p className="text-xs text-gray-600 mt-0.5 truncate">
+                              <p className="text-xs text-nx-ink-2 mt-0.5 truncate">
                                 {c.contactName}
                               </p>
                             )}
                             {(c.address || c.reference) && (
-                              <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                              <p className="text-xs text-nx-ink-2 mt-0.5 line-clamp-2">
                                 {c.address || c.reference}
                               </p>
                             )}
@@ -978,14 +978,14 @@ export const PreventaHomePage: React.FC = () => {
                             e.stopPropagation();
                             navigate(`/preventa/pedido/nuevo?customerId=${encodeURIComponent(c.id)}`);
                           }}
-                          className="min-h-[44px] px-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                         >
                           <ShoppingCartSimple size={15} weight="bold" />
                           <span>Pedido</span>
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-gray-100">
+                      <div className="flex items-center justify-between gap-2 flex-wrap pt-1.5 border-t border-nx-border">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border ${statusTone}`}
                         >
@@ -998,11 +998,11 @@ export const PreventaHomePage: React.FC = () => {
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {c.creditSummary && (
                             <>
-                              <span className="text-xs font-semibold text-gray-800">
+                              <span className="text-xs font-semibold text-nx-ink">
                                 Saldo: {formatCordobas(c.creditSummary.balance)}
                               </span>
                               {hasOverdue && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                                   <WarningCircle size={12} weight="fill" />
                                   <span>
                                     {c.creditSummary.overdueCount} vencida
@@ -1012,7 +1012,7 @@ export const PreventaHomePage: React.FC = () => {
                               )}
                             </>
                           )}
-                          <CaretRight size={15} className="text-gray-400 shrink-0" />
+                          <CaretRight size={15} className="text-nx-ink-3 shrink-0" />
                         </div>
                       </div>
                     </div>

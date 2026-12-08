@@ -116,22 +116,22 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-nx-surface rounded-3xl max-w-md w-full shadow-2xl border border-nx-border-strong overflow-hidden flex flex-col max-h-[90vh]">
         {/* Cabecera */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0 bg-gray-50/50">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between shrink-0 bg-nx-surface-2/50">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
               <Stack size={18} weight="bold" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-bold text-sm text-gray-900 truncate">{product.name}</h3>
-              <p className="text-xs text-gray-500">Elegí la forma de venta (teclas 1–{activePresentations.length + 1} o Esc)</p>
+              <h3 className="font-bold text-sm text-nx-ink truncate">{product.name}</h3>
+              <p className="text-xs text-nx-ink-2">Elegí la forma de venta (teclas 1–{activePresentations.length + 1} o Esc)</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-1 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -146,22 +146,22 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
             onClick={handleChooseSuelto}
             className={`w-full p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 ${
               isOutOfStock
-                ? 'bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed'
-                : 'bg-white border-gray-200/90 hover:border-purple-500 hover:bg-purple-50/20 shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]'
+                ? 'bg-nx-surface-2 border-nx-border-strong opacity-60 cursor-not-allowed'
+                : 'bg-nx-surface border-nx-border hover:border-purple-500 hover:bg-purple-50/20 dark:hover:bg-purple-950/60 shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]'
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="relative w-10 h-10 rounded-xl bg-gray-100 border border-gray-200 text-gray-700 flex items-center justify-center shrink-0">
+              <div className="relative w-10 h-10 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-nx-ink-2 flex items-center justify-center shrink-0">
                 <Package size={20} weight="bold" />
-                <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-md bg-gray-800 text-white text-xs font-bold flex items-center justify-center">
+                <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-md bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-bold flex items-center justify-center">
                   1
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-xs sm:text-sm text-gray-900 leading-snug truncate">
+                <p className="font-bold text-xs sm:text-sm text-nx-ink leading-snug truncate">
                   Suelto ({baseUnitDisplay})
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   {isOutOfStock
                     ? 'Sin existencia suficiente'
                     : `Existencia: ${productStock} ${pluralizeUnitName(baseUnitDisplay, productStock)}`}
@@ -169,15 +169,15 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <p className="font-black text-xs sm:text-sm text-gray-900 tabular-nums">
+              <p className="font-black text-xs sm:text-sm text-nx-ink tabular-nums">
                 {formatCurrency(product.price, currency)}
               </p>
               {useListPrice && product.listPrice != null && Number(product.listPrice) > Number(product.price) && (
-                <p className="text-xs text-gray-400 line-through tabular-nums">
+                <p className="text-xs text-nx-ink-3 line-through tabular-nums">
                   {formatCurrency(Number(product.listPrice), currency)}
                 </p>
               )}
-              <span className="text-xs text-purple-700 font-semibold inline-flex items-center gap-1">
+              <span className="text-xs text-purple-700 dark:text-purple-300 font-semibold inline-flex items-center gap-1">
                 <span>Elegir</span>
                 <ArrowRight size={12} weight="bold" />
               </span>
@@ -206,12 +206,12 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
                 onClick={() => handleChoosePresentation(pres)}
                 className={`w-full p-3.5 rounded-2xl border text-left transition-all flex items-center justify-between gap-3 ${
                   isPresOutOfStock
-                    ? 'bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed'
-                    : 'bg-white border-purple-200/90 hover:border-purple-600 hover:bg-purple-50/30 shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]'
+                    ? 'bg-nx-surface-2 border-nx-border-strong opacity-60 cursor-not-allowed'
+                    : 'bg-nx-surface border-purple-200/90 dark:border-purple-800/60 hover:border-purple-600 hover:bg-purple-50/30 dark:hover:bg-purple-950/60 shadow-2xs hover:shadow-xs cursor-pointer active:scale-[0.99]'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative w-10 h-10 rounded-xl bg-purple-100 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
+                  <div className="relative w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
                     <Stack size={20} weight="bold" />
                     <span className="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-md bg-purple-700 text-white text-xs font-bold flex items-center justify-center">
                       {index + 2}
@@ -219,35 +219,35 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="font-bold text-xs sm:text-sm text-gray-900 leading-snug">
+                      <p className="font-bold text-xs sm:text-sm text-nx-ink leading-snug">
                         {pres.name}
                       </p>
-                      <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                      <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                         Contiene {pres.factor} {pluralizeUnitName(baseUnitDisplay, pres.factor)}
                       </span>
                     </div>
-                    <p className={`text-xs mt-0.5 ${isPresOutOfStock ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
+                    <p className={`text-xs mt-0.5 ${isPresOutOfStock ? 'text-red-600 dark:text-red-300 font-medium' : 'text-nx-ink-2'}`}>
                       {isPresOutOfStock
                         ? 'Sin existencia suficiente'
                         : `Disponibles: ${availUnits} ${pluralizePresentationName(pres.name, availUnits)}`}
                     </p>
                     {hasWholesale && (
-                      <p className="text-xs font-semibold text-purple-800">
+                      <p className="text-xs font-semibold text-purple-800 dark:text-purple-200">
                         Mayor: {formatCurrency(pres.wholesalePrice, currency)} desde {pres.wholesaleMinQty}
                       </p>
                     )}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-black text-xs sm:text-sm text-purple-900 tabular-nums">
+                  <p className="font-black text-xs sm:text-sm text-purple-900 dark:text-purple-200 tabular-nums">
                     {formatCurrency(pres.price, currency)}
                   </p>
                   {hasPresListPrice && (
-                    <p className="text-xs text-gray-400 line-through tabular-nums">
+                    <p className="text-xs text-nx-ink-3 line-through tabular-nums">
                       {formatCurrency(Number(pres.listPrice), currency)}
                     </p>
                   )}
-                  <span className="text-xs text-purple-700 font-semibold inline-flex items-center gap-1">
+                  <span className="text-xs text-purple-700 dark:text-purple-300 font-semibold inline-flex items-center gap-1">
                     <span>Elegir</span>
                     <ArrowRight size={12} weight="bold" />
                   </span>
@@ -258,11 +258,11 @@ export const PresentationSelectorModal: React.FC<PresentationSelectorModalProps>
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-gray-50 border-t border-gray-100 flex items-center justify-end shrink-0">
+        <div className="px-5 py-3.5 bg-nx-surface-2 border-t border-nx-border flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer min-h-[40px]"
+            className="px-4 py-2.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer min-h-[40px]"
           >
             Cerrar (Esc)
           </button>

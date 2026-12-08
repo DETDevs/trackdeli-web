@@ -164,8 +164,8 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
   };
 
   const inputClass = (err?: string) =>
-    `w-full h-10 px-3 rounded-lg border text-xs text-gray-900 bg-white focus:outline-none transition-colors ${
-      err ? 'border-red-500 focus:border-red-600' : 'border-gray-200 focus:border-gray-900'
+    `w-full h-10 px-3 rounded-lg border text-xs text-nx-ink bg-nx-surface focus:outline-none transition-colors ${
+      err ? 'border-red-500 focus:border-red-600' : 'border-nx-border-strong focus:border-nx-ink'
     }`;
 
   return (
@@ -178,18 +178,18 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {apiError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
-            <WarningCircle size={18} className="text-red-600 shrink-0 mt-0.5" weight="fill" />
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-start gap-2.5">
+            <WarningCircle size={18} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" weight="fill" />
             <div>
-              <p className="font-semibold text-red-900">No se pudieron guardar los cambios</p>
-              <p className="text-xs text-red-700 mt-0.5">{apiError}</p>
+              <p className="font-semibold text-red-900 dark:text-red-200">No se pudieron guardar los cambios</p>
+              <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">{apiError}</p>
             </div>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Nombre del negocio *
             </label>
             <input
@@ -203,11 +203,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               required
               className={inputClass(errors.name)}
             />
-            {errors.name && <p className="text-xs text-red-600 mt-1">{errors.name}</p>}
+            {errors.name && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.name}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Nombre del contacto
             </label>
             <input
@@ -220,7 +220,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Cargo
             </label>
             <input
@@ -233,7 +233,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Teléfono
             </label>
             <input
@@ -246,11 +246,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               placeholder="Ej. 8888-8888"
               className={inputClass(errors.contactPhone)}
             />
-            {errors.contactPhone && <p className="text-xs text-red-600 mt-1">{errors.contactPhone}</p>}
+            {errors.contactPhone && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.contactPhone}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               WhatsApp (opcional si es igual al teléfono)
             </label>
             <input
@@ -263,7 +263,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Correo electrónico
             </label>
             <input
@@ -276,11 +276,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               placeholder="contacto@negocio.com"
               className={inputClass(errors.contactEmail)}
             />
-            {errors.contactEmail && <p className="text-xs text-red-600 mt-1">{errors.contactEmail}</p>}
+            {errors.contactEmail && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.contactEmail}</p>}
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               RUC o cédula
             </label>
             <input
@@ -293,7 +293,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Municipio
             </label>
             <input
@@ -306,7 +306,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Departamento
             </label>
             <input
@@ -319,7 +319,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Dirección
             </label>
             <input
@@ -332,7 +332,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Rubro / tipo (texto opcional)
             </label>
             <input
@@ -345,7 +345,7 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               URL del logo (opcional)
             </label>
             <input
@@ -358,11 +358,11 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               placeholder="https://..."
               className={inputClass(errors.logoUrl)}
             />
-            {errors.logoUrl && <p className="text-xs text-red-600 mt-1">{errors.logoUrl}</p>}
+            {errors.logoUrl && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{errors.logoUrl}</p>}
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Notas internas
             </label>
             <textarea
@@ -370,24 +370,24 @@ export const EditBusinessModal: React.FC<EditBusinessModalProps> = ({
               value={formData.contactNotes}
               onChange={(e) => setFormData({ ...formData, contactNotes: e.target.value })}
               placeholder="Observaciones internas sobre el cliente o acuerdos..."
-              className="w-full p-2.5 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900 resize-none"
+              className="w-full p-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink resize-none"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={updateMutation.isPending}
-            className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={updateMutation.isPending}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
           >
             <PencilSimple size={15} />
             <span>{updateMutation.isPending ? 'Guardando...' : 'Guardar cambios'}</span>

@@ -111,13 +111,13 @@ function getPaymentScopeBadge(p: UnifiedPaymentItem): {
       : p.concept.replace(/^Producto:\s*/i, '');
     return {
       label,
-      className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+      className: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60',
     };
   }
   if (p.billingScope === 'MEMBERSHIP' || (p.source === 'MEMBERSHIP' && p.type === 'MEMBRESIA')) {
     return {
       label: 'Membresía',
-      className: 'bg-gray-100 text-gray-700 border-gray-200/80',
+      className: 'bg-nx-surface-2 text-nx-ink-2 border-nx-border',
     };
   }
   return null;
@@ -159,7 +159,7 @@ interface BusinessBillingTabProps {
 }
 
 const btnSecondary =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-gray-800 bg-white border border-gray-300 hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap';
+  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold text-nx-ink bg-nx-surface border border-nx-border-strong hover:bg-nx-surface-2 transition-colors cursor-pointer whitespace-nowrap';
 
 export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   business,
@@ -560,18 +560,18 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
 
       {/* Aviso de cuenta demo o interna */}
       {isNonBilling && (
-        <div className="bg-white rounded-xl border border-gray-200/80 px-5 py-3.5 flex items-center justify-between gap-3">
+        <div className="bg-nx-surface rounded-xl border border-nx-border px-5 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Badge variant="neutral" size="sm">
               {isInterno ? 'Interno' : 'Demo'}
             </Badge>
-            <p className="text-[13px] font-medium text-gray-700">
+            <p className="text-[13px] font-medium text-nx-ink-2">
               {isInterno
                 ? 'Cuenta interna: no se cobra ni se bloquea.'
                 : 'Cuenta demo: no se cobra ni se bloquea.'}
             </p>
           </div>
-          <span className="text-[13px] text-gray-500 hidden sm:inline">
+          <span className="text-[13px] text-nx-ink-2 hidden sm:inline">
             El historial previo, si existe, se conserva abajo
           </span>
         </div>
@@ -587,11 +587,11 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
           }
         >
           {/* Bloque 1: Membresía del negocio */}
-          <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+          <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h3 className="text-[15px] font-semibold text-gray-900">
+                  <h3 className="text-[15px] font-semibold text-nx-ink">
                     {ownPeriodProducts.length > 0 ? 'Membresía' : 'Período actual'}
                   </h3>
                   {isNonBilling ? (
@@ -604,7 +604,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     </Badge>
                   )}
                 </div>
-                <p className="text-[13px] text-gray-500 mt-0.5">
+                <p className="text-[13px] text-nx-ink-2 mt-0.5">
                   {ownPeriodProducts.length > 0
                     ? 'Período actual de la membresía del negocio'
                     : 'Vigencia, día de cobro, fecha de bloqueo y modalidad comercial'}
@@ -627,11 +627,11 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             <dl
               className={`grid grid-cols-1 sm:grid-cols-2 ${
                 ownPeriodProducts.length > 0 ? '' : 'lg:grid-cols-3'
-              } gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs`}
+              } gap-x-6 gap-y-4 pt-4 border-t border-nx-border text-xs`}
             >
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Período</dt>
-                <dd className="text-sm font-semibold text-gray-900">
+                <dt className="text-[13px] text-nx-ink-2">Período</dt>
+                <dd className="text-sm font-semibold text-nx-ink">
                   {isNonBilling
                     ? 'Sin vencimiento'
                     : billingInfo.hasMembership
@@ -641,8 +641,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Vence</dt>
-                <dd className="text-sm font-semibold text-gray-900">
+                <dt className="text-[13px] text-nx-ink-2">Vence</dt>
+                <dd className="text-sm font-semibold text-nx-ink">
                   {isNonBilling
                     ? 'No vence'
                     : billingInfo.hasMembership
@@ -656,8 +656,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Día de cobro</dt>
-                <dd className="text-sm font-semibold text-gray-900">
+                <dt className="text-[13px] text-nx-ink-2">Día de cobro</dt>
+                <dd className="text-sm font-semibold text-nx-ink">
                   {isNonBilling
                     ? 'No aplica'
                     : billingInfo.hasMembership
@@ -667,14 +667,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Cuándo se bloquea</dt>
+                <dt className="text-[13px] text-nx-ink-2">Cuándo se bloquea</dt>
                 <dd
                   className={`text-sm font-semibold ${
                     !isNonBilling && billingInfo.status === 'EN_GRACIA'
-                      ? 'text-orange-700'
+                      ? 'text-orange-700 dark:text-orange-300'
                       : !isNonBilling && billingInfo.status === 'VENCIDO'
-                      ? 'text-red-700'
-                      : 'text-gray-900'
+                      ? 'text-red-700 dark:text-red-400'
+                      : 'text-nx-ink'
                   }`}
                 >
                   {blockDateText}
@@ -682,15 +682,15 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Tarifa mensual</dt>
-                <dd className="text-sm font-semibold text-gray-900 font-mono">
+                <dt className="text-[13px] text-nx-ink-2">Tarifa mensual</dt>
+                <dd className="text-sm font-semibold text-nx-ink font-mono">
                   {monthlyTariffText}
                 </dd>
               </div>
 
               <div className="space-y-0.5">
-                <dt className="text-[13px] text-gray-500">Forma de venta</dt>
-                <dd className="text-sm font-semibold text-gray-900">
+                <dt className="text-[13px] text-nx-ink-2">Forma de venta</dt>
+                <dd className="text-sm font-semibold text-nx-ink">
                   {saleModalityDisplay}
                 </dd>
               </div>
@@ -730,14 +730,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             return (
               <div
                 key={prod.type}
-                className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4"
+                className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <h3 className="text-[15px] font-semibold text-gray-900">{prod.label}</h3>
+                      <h3 className="text-[15px] font-semibold text-nx-ink">{prod.label}</h3>
                       {prod.isTrial && !prod.isTrialExpired ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 text-purple-700 border-purple-200">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60">
                           En prueba
                         </span>
                       ) : (
@@ -746,7 +746,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         </Badge>
                       )}
                     </div>
-                    <p className="text-[13px] text-gray-500 mt-0.5">
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
                       {prod.isTrial
                         ? 'Prueba gratis independiente del negocio'
                         : 'Período actual con fecha de cobro propia'}
@@ -763,24 +763,24 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   </button>
                 </div>
 
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-gray-100 text-xs">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-nx-border text-xs">
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Período</dt>
-                    <dd className="text-sm font-semibold text-gray-900">{periodStr}</dd>
+                    <dt className="text-[13px] text-nx-ink-2">Período</dt>
+                    <dd className="text-sm font-semibold text-nx-ink">{periodStr}</dd>
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">
+                    <dt className="text-[13px] text-nx-ink-2">
                       {prod.isTrial ? 'Termina' : 'Vence'}
                     </dt>
-                    <dd className="text-sm font-semibold text-gray-900">
+                    <dd className="text-sm font-semibold text-nx-ink">
                       {prod.dueDate ? `${formatDateClean(prod.dueDate)}${daysText}` : '—'}
                     </dd>
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Día de cobro</dt>
-                    <dd className="text-sm font-semibold text-gray-900">
+                    <dt className="text-[13px] text-nx-ink-2">Día de cobro</dt>
+                    <dd className="text-sm font-semibold text-nx-ink">
                       {prod.isTrial
                         ? 'Sin cobro (en prueba)'
                         : prod.anchorDay
@@ -790,14 +790,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Cuándo se bloquea</dt>
+                    <dt className="text-[13px] text-nx-ink-2">Cuándo se bloquea</dt>
                     <dd
                       className={`text-sm font-semibold ${
                         prod.status === 'EN_GRACIA'
-                          ? 'text-orange-700'
+                          ? 'text-orange-700 dark:text-orange-300'
                           : prod.status === 'VENCIDO'
-                          ? 'text-red-700'
-                          : 'text-gray-900'
+                          ? 'text-red-700 dark:text-red-400'
+                          : 'text-nx-ink'
                       }`}
                     >
                       {prod.isTrial
@@ -811,8 +811,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   </div>
 
                   <div className="space-y-0.5">
-                    <dt className="text-[13px] text-gray-500">Tarifa mensual</dt>
-                    <dd className="text-sm font-semibold text-gray-900 font-mono">
+                    <dt className="text-[13px] text-nx-ink-2">Tarifa mensual</dt>
+                    <dd className="text-sm font-semibold text-nx-ink font-mono">
                       ${prod.monthlyFee.toFixed(2)} / mes
                     </dd>
                   </div>
@@ -825,13 +825,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
 
       {/* Bloque adicional para empresa de riders (si aplica) */}
       {business.businessType === 'EMPRESA_RIDERS' && (
-        <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+        <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold text-gray-900">
+              <h3 className="text-[15px] font-semibold text-nx-ink">
                 Comisiones y liquidaciones
               </h3>
-              <p className="text-[13px] text-gray-500 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
                 Tasas por envío completado y liquidación mensual de riders
               </p>
             </div>
@@ -845,33 +845,33 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-nx-border">
             <div>
-              <p className="text-[13px] text-gray-500">Comisión base</p>
-              <p className="text-base font-semibold text-gray-900 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Comisión base</p>
+              <p className="text-base font-semibold text-nx-ink mt-0.5">
                 {(Number(business.commissionRate || 0.15) * 100).toFixed(0)}%
               </p>
-              <p className="text-xs text-gray-500">Por envío completado</p>
+              <p className="text-xs text-nx-ink-2">Por envío completado</p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Distancia larga</p>
-              <p className="text-base font-semibold text-gray-900 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Distancia larga</p>
+              <p className="text-base font-semibold text-nx-ink mt-0.5">
                 {(Number(business.altCommissionRate || 0.12) * 100).toFixed(0)}%
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Más de {business.altCommissionDistanceKm || 40} km
               </p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Tiempo de despacho</p>
-              <p className="text-base font-semibold text-gray-900 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Tiempo de despacho</p>
+              <p className="text-base font-semibold text-nx-ink mt-0.5">
                 {business.dispatchTimeoutMin || 3} min
               </p>
-              <p className="text-xs text-gray-500">Por intento a repartidor</p>
+              <p className="text-xs text-nx-ink-2">Por intento a repartidor</p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Comisión estimada del mes</p>
-              <p className="text-base font-semibold text-gray-900 mt-0.5 font-mono">
+              <p className="text-[13px] text-nx-ink-2">Comisión estimada del mes</p>
+              <p className="text-base font-semibold text-nx-ink mt-0.5 font-mono">
                 C${' '}
                 {business.recentOrders
                   .reduce((acc, o) => {
@@ -881,7 +881,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   }, 0)
                   .toFixed(2)}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {business.monthlyMetrics.ordersDelivered} entregas este mes
               </p>
             </div>
@@ -890,28 +890,28 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
       )}
 
       {/* Pagos unificados (307a) */}
-      <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-gray-900">Pagos</h3>
-            <p className="text-[13px] text-gray-500 mt-0.5">
+            <h3 className="text-[15px] font-semibold text-nx-ink">Pagos</h3>
+            <p className="text-[13px] text-nx-ink-2 mt-0.5">
               Historial unificado de membresías, cuotas, pagos únicos y mantenimiento
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-nx-ink-2 cursor-pointer select-none">
               <button
                 type="button"
                 role="switch"
                 aria-checked={showVoided}
                 onClick={() => setShowVoided((prev) => !prev)}
                 className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors cursor-pointer ${
-                  showVoided ? 'bg-gray-900' : 'bg-gray-200'
+                  showVoided ? 'bg-nx-btn-primary-bg' : 'bg-nx-border-strong'
                 }`}
               >
                 <span
-                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-nx-surface transition-transform ${
                     showVoided ? 'translate-x-4.5' : 'translate-x-1'
                   }`}
                 />
@@ -921,7 +921,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </span>
             </label>
 
-            <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl border border-gray-200/80 overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 bg-nx-surface-2/80 p-1 rounded-xl border border-nx-border overflow-x-auto max-w-full">
               {filterTabs.map((ft) => {
                 const active = paymentFilter === ft.id;
                 return (
@@ -931,14 +931,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     onClick={() => setPaymentFilter(ft.id)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-white text-gray-900 shadow-2xs border border-gray-200/80'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-nx-surface text-nx-ink shadow-2xs border border-nx-border'
+                        : 'text-nx-ink-2 hover:text-nx-ink'
                     }`}
                   >
                     <span>{ft.label}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded-full text-xs ${
-                        active ? 'bg-gray-100 text-gray-800' : 'bg-gray-200/70 text-gray-600'
+                        active ? 'bg-nx-surface-2 text-nx-ink' : 'bg-nx-border-strong/70 text-nx-ink-2'
                       }`}
                     >
                       {ft.count}
@@ -953,9 +953,9 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
         {hasOverlappingPayments && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2"
+            className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2"
           >
-            <Warning size={16} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+            <Warning size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
             <p className="font-medium leading-relaxed">
               Hay pagos que cubren el mismo período. Revisalos.
             </p>
@@ -963,12 +963,12 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
         )}
 
         {loadingPayments ? (
-          <p className="py-8 text-center text-xs text-gray-500">
+          <p className="py-8 text-center text-xs text-nx-ink-2">
             Cargando pagos registrados…
           </p>
         ) : filteredPayments.length === 0 ? (
-          <div className="py-8 text-center border-t border-gray-100">
-            <p className="text-[13px] text-gray-500">
+          <div className="py-8 text-center border-t border-nx-border">
+            <p className="text-[13px] text-nx-ink-2">
               {allPayments.length === 0
                 ? 'Aún no hay pagos registrados para este negocio.'
                 : 'No hay pagos que coincidan con el filtro seleccionado.'}
@@ -977,7 +977,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
         ) : (
           <>
             {/* Vista móvil */}
-            <div className="lg:hidden divide-y divide-gray-100 border-t border-gray-100">
+            <div className="lg:hidden divide-y divide-nx-border border-t border-nx-border">
               {filteredPayments.map((p) => {
                 const isVoided =
                   p.status === 'ANULADO' || Boolean(p.voidedAt);
@@ -1001,13 +1001,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                           )}
                           <p
                             className={`font-semibold text-sm ${
-                              isVoided ? 'line-through text-gray-400' : 'text-gray-900'
+                              isVoided ? 'line-through text-nx-ink-3' : 'text-nx-ink'
                             }`}
                           >
                             {p.concept}
                           </p>
                         </div>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-xs text-nx-ink-2 mt-0.5">
                           {p.paidAt ? formatDateShort(p.paidAt) : '—'} ·{' '}
                           {getPaymentMethodLabel(p.paymentMethod)}
                         </p>
@@ -1018,12 +1018,12 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     </div>
 
                     <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                      <dt className="text-gray-500">Período</dt>
-                      <dd className="text-right text-gray-700">{periodLabel}</dd>
-                      <dt className="text-gray-500">Monto</dt>
+                      <dt className="text-nx-ink-2">Período</dt>
+                      <dd className="text-right text-nx-ink-2">{periodLabel}</dd>
+                      <dt className="text-nx-ink-2">Monto</dt>
                       <dd
                         className={`text-right font-mono font-semibold ${
-                          isVoided ? 'line-through text-gray-400' : 'text-emerald-700'
+                          isVoided ? 'line-through text-nx-ink-3' : 'text-emerald-700 dark:text-emerald-400'
                         }`}
                       >
                         {formatCurrency(p.amount, p.currency)}
@@ -1031,8 +1031,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     </dl>
 
                     {!isVoided && Array.isArray(p.overlapsWith) && p.overlapsWith.length > 0 && (
-                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-1.5">
-                        <Warning size={14} weight="fill" className="text-amber-600 shrink-0" />
+                      <div className="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-1.5">
+                        <Warning size={14} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                         <span>Este período ya tiene otro pago válido.</span>
                       </div>
                     )}
@@ -1042,7 +1042,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleOpenProof(p.paymentProofUrl!)}
-                          className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Paperclip size={13} />
                           <span>Ver comprobante</span>
@@ -1053,7 +1053,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                           type="button"
                           disabled={isUploadingProof}
                           onClick={() => handleTriggerAttachProof(p)}
-                          className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <UploadSimple size={13} />
                           <span>Adjuntar comprobante</span>
@@ -1063,7 +1063,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleEditUnifiedPayment(p)}
-                          className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <PencilSimple size={13} />
                           <span>Editar</span>
@@ -1073,7 +1073,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleVoidUnifiedPayment(p)}
-                          className="px-2.5 py-1.5 rounded-lg border border-red-200 text-xs font-medium text-red-600 hover:bg-red-50 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800/60 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Prohibit size={13} />
                           <span>Anular</span>
@@ -1086,10 +1086,10 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             </div>
 
             {/* Tabla en escritorio */}
-            <div className="hidden lg:block overflow-x-auto border-t border-gray-100">
+            <div className="hidden lg:block overflow-x-auto border-t border-nx-border">
               <table className="w-full text-left border-collapse text-xs min-w-[920px]">
                 <thead>
-                  <tr className="border-b border-gray-100 text-gray-500 font-semibold">
+                  <tr className="border-b border-nx-border text-nx-ink-2 font-semibold">
                     <th className="py-3 px-3 whitespace-nowrap">Fecha</th>
                     <th className="py-3 px-3 whitespace-nowrap">Concepto</th>
                     <th className="py-3 px-3 whitespace-nowrap">Período</th>
@@ -1101,7 +1101,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                     <th className="py-3 px-3 text-right whitespace-nowrap">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 text-gray-700">
+                <tbody className="divide-y divide-nx-border text-nx-ink-2">
                   {filteredPayments.map((p) => {
                     const isVoided =
                       p.status === 'ANULADO' || Boolean(p.voidedAt);
@@ -1116,8 +1116,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         key={`${p.source}-${p.id}`}
                         className={
                           isVoided
-                            ? 'bg-gray-50/60 text-gray-400'
-                            : 'hover:bg-gray-50/50 transition-colors'
+                            ? 'bg-nx-surface-2/60 text-nx-ink-3'
+                            : 'hover:bg-nx-surface-2/50 transition-colors'
                         }
                       >
                         <td className="py-3 px-3 whitespace-nowrap font-medium">
@@ -1134,29 +1134,29 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                             )}
                             <span
                               className={`font-semibold ${
-                                isVoided ? 'line-through text-gray-400' : 'text-gray-900'
+                                isVoided ? 'line-through text-nx-ink-3' : 'text-nx-ink'
                               }`}
                             >
                               {p.concept}
                             </span>
                           </div>
                           {!isVoided && Array.isArray(p.overlapsWith) && p.overlapsWith.length > 0 && (
-                            <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
-                              <Warning size={12} weight="fill" className="text-amber-600 shrink-0" />
+                            <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs font-medium">
+                              <Warning size={12} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                               <span>Este período ya tiene otro pago válido.</span>
                             </span>
                           )}
                           {p.voidReason ? (
-                            <span className="text-xs text-red-600 block truncate">
+                            <span className="text-xs text-red-600 dark:text-red-400 block truncate">
                               Motivo: {p.voidReason}
                             </span>
                           ) : p.notes ? (
-                            <span className="text-xs text-gray-500 block truncate">
+                            <span className="text-xs text-nx-ink-2 block truncate">
                               {p.notes}
                             </span>
                           ) : null}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap text-gray-600">
+                        <td className="py-3 px-3 whitespace-nowrap text-nx-ink-2">
                           {periodLabel}
                         </td>
                         <td className="py-3 px-3">
@@ -1178,7 +1178,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                 return (
                                   <span
                                     key={prod.id || `${prod.productType}-${idx}`}
-                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200/80"
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border"
                                   >
                                     {label}
                                   </span>
@@ -1186,13 +1186,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                               })}
                             </div>
                           ) : (
-                            <span className="text-gray-400">—</span>
+                            <span className="text-nx-ink-3">—</span>
                           )}
                         </td>
-                        <td className="py-3 px-3 whitespace-nowrap text-gray-600">
+                        <td className="py-3 px-3 whitespace-nowrap text-nx-ink-2">
                           <span>{getPaymentMethodLabel(p.paymentMethod)}</span>
                           {p.referenceNumber && (
-                            <span className="block text-xs font-mono text-gray-400">
+                            <span className="block text-xs font-mono text-nx-ink-3">
                               Ref: {p.referenceNumber}
                             </span>
                           )}
@@ -1201,8 +1201,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                           <span
                             className={
                               isVoided
-                                ? 'line-through text-gray-400'
-                                : 'text-emerald-700'
+                                ? 'line-through text-nx-ink-3'
+                                : 'text-emerald-700 dark:text-emerald-400'
                             }
                           >
                             {formatCurrency(p.amount, p.currency)}
@@ -1213,13 +1213,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenProof(p.paymentProofUrl!)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
                             >
                               <Paperclip size={13} />
                               <span>Ver</span>
                             </button>
                           ) : (
-                            <span className="text-gray-400">—</span>
+                            <span className="text-nx-ink-3">—</span>
                           )}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
@@ -1233,7 +1233,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleEditUnifiedPayment(p)}
-                                className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 cursor-pointer"
                               >
                                 Editar
                               </button>
@@ -1243,7 +1243,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                 type="button"
                                 disabled={isUploadingProof}
                                 onClick={() => handleTriggerAttachProof(p)}
-                                className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer disabled:opacity-50"
+                                className="px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 cursor-pointer disabled:opacity-50"
                                 title={
                                   p.paymentProofUrl
                                     ? 'Reemplazar comprobante'
@@ -1257,7 +1257,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleVoidUnifiedPayment(p)}
-                                className="px-2.5 py-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-600 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-800/60 bg-nx-surface hover:bg-red-50 dark:hover:bg-red-950/60 text-xs font-medium text-red-600 dark:text-red-400 cursor-pointer"
                               >
                                 Anular
                               </button>
@@ -1265,7 +1265,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                             {!p.actions.canEdit &&
                               !p.actions.canAttachProof &&
                               !p.actions.canVoid && (
-                                <span className="text-gray-400">—</span>
+                                <span className="text-nx-ink-3">—</span>
                               )}
                           </div>
                         </td>
@@ -1281,13 +1281,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
 
       {/* Cuotas, mantenimiento y equipo entregado (solo pago único o combo) */}
       {isOneTimeOrCombo && accountStatement ? (
-        <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-6">
+        <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-semibold text-gray-900">
+              <h3 className="text-[15px] font-semibold text-nx-ink">
                 Cuotas, mantenimiento y equipo entregado
               </h3>
-              <p className="text-[13px] text-gray-500 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
                 Seguimiento del acuerdo comercial, cuotas pactadas y equipos instalados
               </p>
             </div>
@@ -1314,26 +1314,26 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
           </div>
 
           {/* Resumen del acuerdo dividido sin subtarjetas */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-nx-border">
             <div>
-              <p className="text-[13px] text-gray-500">Total acordado</p>
-              <p className="text-base font-semibold text-gray-900 font-mono mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Total acordado</p>
+              <p className="text-base font-semibold text-nx-ink font-mono mt-0.5">
                 {formatCurrency(
                   accountStatement.totalPrice || 0,
                   accountStatement.currency
                 )}
               </p>
-              <p className="text-xs text-gray-500">{saleModalityDisplay}</p>
+              <p className="text-xs text-nx-ink-2">{saleModalityDisplay}</p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Pagado</p>
-              <p className="text-base font-semibold text-emerald-700 font-mono mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Pagado</p>
+              <p className="text-base font-semibold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">
                 {formatCurrency(
                   accountStatement.totalPaid,
                   accountStatement.currency
                 )}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {accountStatement.paymentType === 'CREDITO'
                   ? `Prima: ${formatCurrency(
                       accountStatement.downPayment,
@@ -1343,12 +1343,12 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Saldo pendiente</p>
+              <p className="text-[13px] text-nx-ink-2">Saldo pendiente</p>
               <p
                 className={`text-base font-semibold font-mono mt-0.5 ${
                   accountStatement.balance > 0
-                    ? 'text-gray-900'
-                    : 'text-emerald-700'
+                    ? 'text-nx-ink'
+                    : 'text-emerald-700 dark:text-emerald-400'
                 }`}
               >
                 {formatCurrency(
@@ -1356,7 +1356,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                   accountStatement.currency
                 )}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {pendingInstallments.length > 0
                   ? `Próxima cuota: ${formatDateShort(
                       pendingInstallments[0].dueDate
@@ -1365,11 +1365,11 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
               </p>
             </div>
             <div>
-              <p className="text-[13px] text-gray-500">Mantenimiento</p>
-              <p className="text-sm font-semibold text-gray-900 mt-0.5">
+              <p className="text-[13px] text-nx-ink-2">Mantenimiento</p>
+              <p className="text-sm font-semibold text-nx-ink mt-0.5">
                 {maintenanceText}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Fecha de venta: {accountStatement.saleDate || '—'}
               </p>
             </div>
@@ -1378,12 +1378,12 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
           {/* Plan de cuotas */}
           {accountStatement.paymentType === 'CREDITO' &&
             installments.length > 0 && (
-              <div className="space-y-3 pt-4 border-t border-gray-100">
+              <div className="space-y-3 pt-4 border-t border-nx-border">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-gray-900">
+                  <h4 className="text-sm font-semibold text-nx-ink">
                     Plan de cuotas ({installments.length})
                   </h4>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-nx-ink-2">
                     {pendingInstallments.length === 0
                       ? 'Todas las cuotas pagadas'
                       : `${pendingInstallments.length} pendiente(s)`}
@@ -1392,7 +1392,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left min-w-[560px]">
-                    <thead className="text-gray-500 border-b border-gray-100">
+                    <thead className="text-nx-ink-2 border-b border-nx-border">
                       <tr>
                         <th className="py-2.5 px-3 font-semibold">Cuota</th>
                         <th className="py-2.5 px-3 font-semibold">Vencimiento</th>
@@ -1403,7 +1403,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         <th className="py-2.5 px-3 font-semibold text-right">Acción</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
+                    <tbody className="divide-y divide-nx-border">
                       {installments.map((inst) => {
                         const b = INSTALLMENT_BADGE[inst.status] || {
                           label: inst.status,
@@ -1412,28 +1412,28 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                         const isPaid = inst.status === 'PAGADA';
                         return (
                           <tr key={inst.id}>
-                            <td className="py-2.5 px-3 font-semibold text-gray-900">
+                            <td className="py-2.5 px-3 font-semibold text-nx-ink">
                               Cuota #{inst.installmentNumber}
                             </td>
                             <td
                               className={`py-2.5 px-3 ${
                                 inst.status === 'VENCIDA'
-                                  ? 'text-red-700 font-semibold'
-                                  : 'text-gray-700'
+                                  ? 'text-red-700 dark:text-red-400 font-semibold'
+                                  : 'text-nx-ink-2'
                               }`}
                             >
                               {formatDateShort(inst.dueDate)}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-semibold text-gray-900">
+                            <td className="py-2.5 px-3 text-right font-mono font-semibold text-nx-ink">
                               {formatCurrency(inst.amount, accountStatement.currency)}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                            <td className="py-2.5 px-3 text-right font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                               {formatCurrency(
                                 inst.paidAmount,
                                 accountStatement.currency
                               )}
                             </td>
-                            <td className="py-2.5 px-3 text-right font-mono text-gray-900">
+                            <td className="py-2.5 px-3 text-right font-mono text-nx-ink">
                               {formatCurrency(
                                 inst.pendingAmount,
                                 accountStatement.currency
@@ -1455,7 +1455,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                       initialInstallmentId: inst.id,
                                     })
                                   }
-                                  className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
                                 >
                                   Pagar
                                 </button>
@@ -1471,15 +1471,15 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             )}
 
           {/* Equipo entregado */}
-          <div className="space-y-3 pt-4 border-t border-gray-100">
+          <div className="space-y-3 pt-4 border-t border-nx-border">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-gray-900">
+              <h4 className="text-sm font-semibold text-nx-ink">
                 Equipo entregado ({equipment.length})
               </h4>
               <button
                 type="button"
                 onClick={() => setEquipmentModal({ open: true, item: null })}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 cursor-pointer"
               >
                 <Plus size={13} weight="bold" />
                 <span>Agregar pieza</span>
@@ -1487,13 +1487,13 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
             </div>
 
             {equipment.length === 0 ? (
-              <p className="text-[13px] text-gray-500">
+              <p className="text-[13px] text-nx-ink-2">
                 No hay piezas de equipo registradas para este negocio.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left min-w-[560px]">
-                  <thead className="text-gray-500 border-b border-gray-100">
+                  <thead className="text-nx-ink-2 border-b border-nx-border">
                     <tr>
                       <th className="py-2.5 px-3 font-semibold">Pieza</th>
                       <th className="py-2.5 px-3 font-semibold">Marca / modelo</th>
@@ -1502,7 +1502,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                       <th className="py-2.5 px-3 font-semibold text-right">Acción</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-nx-border">
                     {equipment.map((eq) => {
                       const isEditingSerial = editingSerialId === eq.id;
                       const typeLabel =
@@ -1515,10 +1515,10 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                           : 'warning';
                       return (
                         <tr key={eq.id}>
-                          <td className="py-2.5 px-3 font-semibold text-gray-900">
+                          <td className="py-2.5 px-3 font-semibold text-nx-ink">
                             {eq.description || typeLabel}
                           </td>
-                          <td className="py-2.5 px-3 text-gray-700">
+                          <td className="py-2.5 px-3 text-nx-ink-2">
                             {eq.brand} {eq.model ? `· ${eq.model}` : ''}
                           </td>
                           <td className="py-2.5 px-3 font-mono">
@@ -1529,14 +1529,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                   value={serialInput}
                                   onChange={(e) => setSerialInput(e.target.value)}
                                   placeholder="N.º de serie"
-                                  className="h-8 px-2 border border-gray-300 rounded-lg text-xs bg-white text-gray-900 w-36 font-mono"
+                                  className="h-8 px-2 border border-nx-border-strong rounded-lg text-xs bg-nx-surface text-nx-ink w-36 font-mono"
                                   autoFocus
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleSaveSerial(eq)}
                                   disabled={saveEquipmentMutation.isPending}
-                                  className="p-1.5 rounded-lg bg-gray-900 text-white hover:bg-gray-800 cursor-pointer"
+                                  className="p-1.5 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink hover:opacity-90 cursor-pointer"
                                   title="Guardar serie"
                                 >
                                   <Check size={12} weight="bold" />
@@ -1544,7 +1544,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setEditingSerialId(null)}
-                                  className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 cursor-pointer"
+                                  className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink cursor-pointer"
                                   title="Cancelar"
                                 >
                                   <X size={12} />
@@ -1555,8 +1555,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                 <span
                                   className={
                                     eq.serialNumber
-                                      ? 'text-gray-900 font-semibold'
-                                      : 'text-gray-400'
+                                      ? 'text-nx-ink font-semibold'
+                                      : 'text-nx-ink-3'
                                   }
                                 >
                                   {eq.serialNumber || 'Sin serie registrada'}
@@ -1564,7 +1564,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => handleStartEditSerial(eq)}
-                                  className="text-gray-400 hover:text-gray-700 p-0.5 cursor-pointer"
+                                  className="text-nx-ink-3 hover:text-nx-ink p-0.5 cursor-pointer"
                                   title="Editar número de serie"
                                 >
                                   <PencilSimple size={13} />
@@ -1583,7 +1583,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
                               onClick={() =>
                                 setEquipmentModal({ open: true, item: eq })
                               }
-                              className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700 cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 cursor-pointer"
                             >
                               Editar
                             </button>
@@ -1598,14 +1598,14 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200/80 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-[13px] text-gray-500">
+        <div className="bg-nx-surface rounded-xl border border-nx-border px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-[13px] text-nx-ink-2">
             Cuotas, mantenimiento y equipo entregado solo se muestran cuando la venta es de pago único o combo (este negocio opera con membresía mensual).
           </p>
           <button
             type="button"
             onClick={() => setAgreementOpen(true)}
-            className="text-xs font-semibold text-gray-700 hover:text-gray-900 underline underline-offset-2 shrink-0 cursor-pointer text-left sm:text-right"
+            className="text-xs font-semibold text-nx-ink-2 hover:text-nx-ink underline underline-offset-2 shrink-0 cursor-pointer text-left sm:text-right"
           >
             Configurar acuerdo de pago único o combo
           </button>

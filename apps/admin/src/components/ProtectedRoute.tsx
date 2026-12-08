@@ -10,7 +10,7 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-25">
+      <div className="flex items-center justify-center min-h-screen bg-nx-bg">
         <Spinner />
       </div>
     );

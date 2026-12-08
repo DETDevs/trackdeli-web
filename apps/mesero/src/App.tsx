@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
+import { ThemeProvider } from '../../../packages/ui/src/theme/ThemeContext';
 import { AppRouter } from './router';
 
 class ErrorBoundary extends React.Component<
@@ -24,18 +25,18 @@ class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-          <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mb-4 text-2xl font-black shadow-sm">
+        <div className="min-h-screen bg-nx-bg flex flex-col items-center justify-center p-6 text-center">
+          <div className="w-16 h-16 bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 rounded-2xl flex items-center justify-center mb-4 text-2xl font-black shadow-sm">
             !
           </div>
-          <h1 className="text-lg font-bold text-gray-900 mb-1">Ocurrió un error al cargar la vista</h1>
-          <p className="text-xs text-gray-500 max-w-xs mb-6">
+          <h1 className="text-lg font-bold text-nx-ink mb-1">Ocurrió un error al cargar la vista</h1>
+          <p className="text-xs text-nx-ink-2 max-w-xs mb-6">
             Por favor recargá la página para continuar atendiendo la mesa.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-5 py-2.5 bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer"
+            className="px-5 py-2.5 bg-nx-btn-primary-bg hover:bg-nx-btn-primary-hover text-nx-btn-primary-ink rounded-xl text-xs font-semibold shadow-sm transition-all cursor-pointer"
           >
             Recargar página
           </button>
@@ -58,44 +59,47 @@ const queryClient = new QueryClient({
 
 export const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ErrorBoundary>
-          <AppRouter />
-        </ErrorBoundary>
-        <Toaster
-          position="top-center"
-          gutter={8}
-          containerStyle={{
-            top: 20,
-          }}
-          toastOptions={{
-            duration: 3000,
-            style: {
-              background: '#1e293b',
-              color: '#ffffff',
-              borderRadius: '14px',
-              fontSize: '14px',
-              fontWeight: 500,
-              padding: '12px 18px',
-              boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-            },
-            success: {
-              iconTheme: {
-                primary: '#22c55e',
-                secondary: '#ffffff',
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <AppRouter />
+          </ErrorBoundary>
+          <Toaster
+            position="top-center"
+            gutter={8}
+            containerStyle={{
+              top: 20,
+            }}
+            toastOptions={{
+              duration: 3000,
+              style: {
+                background: 'rgb(var(--nx-btn-primary-bg))',
+                color: 'rgb(var(--nx-btn-primary-ink))',
+                border: '1px solid rgb(var(--nx-border))',
+                borderRadius: '14px',
+                fontSize: '14px',
+                fontWeight: 500,
+                padding: '12px 18px',
+                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
               },
-            },
-            error: {
-              iconTheme: {
-                primary: '#ef4444',
-                secondary: '#ffffff',
+              success: {
+                iconTheme: {
+                  primary: '#22c55e',
+                  secondary: '#ffffff',
+                },
               },
-            },
-          }}
-        />
-      </BrowserRouter>
-    </QueryClientProvider>
+              error: {
+                iconTheme: {
+                  primary: '#ef4444',
+                  secondary: '#ffffff',
+                },
+              },
+            }}
+          />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 };
 

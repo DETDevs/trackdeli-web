@@ -212,8 +212,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         name: 'Delivery',
         subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
         fee: fee ? Number(fee) : null,
-        icon: <Motorcycle size={18} weight="duotone" className="text-amber-600 shrink-0" />,
-        activeColor: 'border-amber-500 bg-amber-50/50 ring-1 ring-amber-500/30',
+        icon: <Motorcycle size={18} weight="duotone" className="text-amber-600 dark:text-amber-300 shrink-0" />,
+        activeColor: 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/40 ring-1 ring-amber-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
         isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
@@ -234,8 +234,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         name: 'Sistema POS',
         subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
         fee: fee ? Number(fee) : null,
-        icon: <Receipt size={18} weight="duotone" className="text-purple-600 shrink-0" />,
-        activeColor: 'border-purple-500 bg-purple-50/50 ring-1 ring-purple-500/30',
+        icon: <Receipt size={18} weight="duotone" className="text-purple-600 dark:text-purple-300 shrink-0" />,
+        activeColor: 'border-purple-500 bg-purple-50/50 dark:bg-purple-950/40 ring-1 ring-purple-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: 'WITH_MEMBERSHIP',
         isTrial: false,
@@ -256,8 +256,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         name: 'Finanzas',
         subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
         fee: fee ? Number(fee) : null,
-        icon: <Wallet size={18} weight="duotone" className="text-emerald-600 shrink-0" />,
-        activeColor: 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/30',
+        icon: <Wallet size={18} weight="duotone" className="text-emerald-600 dark:text-emerald-400 shrink-0" />,
+        activeColor: 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40 ring-1 ring-emerald-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
         isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
@@ -300,8 +300,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         name: 'Preventa',
         subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
         fee: fee ? Number(fee) : null,
-        icon: <Receipt size={18} weight="duotone" className="text-indigo-600 shrink-0" />,
-        activeColor: 'border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/30',
+        icon: <Receipt size={18} weight="duotone" className="text-indigo-600 dark:text-indigo-300 shrink-0" />,
+        activeColor: 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/30',
         isCurrentlyActive: sub.status === 'ACTIVE',
         billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
         isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
@@ -779,7 +779,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           type="button"
           onClick={goBack}
           disabled={isSubmitting}
-          className="h-11 min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+          className="h-11 min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
         >
           <ArrowLeft size={14} />
           Atrás
@@ -788,7 +788,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         <button
           type="button"
           onClick={onClose}
-          className="h-11 min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+          className="h-11 min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
         >
           Cancelar
         </button>
@@ -801,7 +801,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           type="button"
           onClick={handleSubmit}
           disabled={isSubmitting || !periodValid || !paymentValid || Boolean(missingInitialProduct)}
-          className="h-11 min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
+          className="h-11 min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -820,7 +820,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           type="button"
           onClick={goNext}
           disabled={!canGoNext}
-          className="h-11 min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
+          className="h-11 min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
         >
           Siguiente
           <ArrowRight size={14} />
@@ -848,12 +848,12 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
               <li key={s.key} className="flex-1 min-w-0">
                 <div
                   className={`h-1.5 rounded-full ${
-                    done || current ? 'bg-gray-900' : 'bg-gray-200'
+                    done || current ? 'bg-nx-btn-primary-bg' : 'bg-nx-border-strong'
                   }`}
                 />
                 <span
                   className={`mt-1.5 block text-xs truncate ${
-                    current ? 'font-semibold text-gray-900' : 'text-gray-500'
+                    current ? 'font-semibold text-nx-ink' : 'text-nx-ink-2'
                   }`}
                 >
                   {i + 1}. {s.label}
@@ -867,9 +867,9 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {missingInitialProduct && (
           <div
             role="alert"
-            className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5"
+            className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 text-xs flex items-start gap-2.5"
           >
-            <Warning size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <Warning size={18} weight="fill" className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               El producto <strong>{getProductShortLabel(missingInitialProduct)}</strong> todavía no
               está agregado en este negocio. Agregalo primero desde{' '}
@@ -881,9 +881,9 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {submitError && (
           <div
             role="alert"
-            className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5"
+            className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 text-xs flex items-start gap-2.5"
           >
-            <Warning size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <Warning size={18} weight="fill" className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">{submitError}</p>
           </div>
         )}
@@ -891,8 +891,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {/* ================= PASO 0 (SI HAY PRODUCTOS CON FECHA PROPIA): QUÉ SE PAGA ================= */}
         {step === 'scope' && hasOwnPeriodProducts && !missingInitialProduct && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-900">¿Qué se paga?</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm font-semibold text-nx-ink">¿Qué se paga?</p>
+            <p className="text-xs text-nx-ink-2">
               Elegí si el pago corresponde a la membresía del negocio o a un producto con fecha de cobro propia.
             </p>
 
@@ -905,18 +905,18 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 onClick={() => handleSelectScope('MEMBERSHIP')}
                 className={`w-full min-h-[44px] p-3.5 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer ${
                   selectedScope === 'MEMBERSHIP'
-                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
+                    ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2'
+                    : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                 }`}
               >
                 <div className="min-w-0 space-y-0.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-gray-900">Membresía</span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-sm font-semibold text-nx-ink">Membresía</span>
+                    <span className="text-xs text-nx-ink-2">
                       ({membershipChargeSummary.productsLabel})
                     </span>
                   </div>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-nx-ink-2">
                     {membershipChargeSummary.dueFormatted
                       ? `Vence ${membershipChargeSummary.dueFormatted}`
                       : 'Sin vencimiento registrado'}
@@ -927,7 +927,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   {membershipChargeSummary.amount > 0 && (
-                    <span className="text-sm font-semibold text-gray-900 font-mono">
+                    <span className="text-sm font-semibold text-nx-ink font-mono">
                       {membershipChargeSummary.currency === 'NIO'
                         ? `C$${membershipChargeSummary.amount.toFixed(2)}`
                         : `$${membershipChargeSummary.amount.toFixed(2)}`}
@@ -935,11 +935,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                   )}
                   <span
                     className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                      selectedScope === 'MEMBERSHIP' ? 'border-gray-900' : 'border-gray-300'
+                      selectedScope === 'MEMBERSHIP' ? 'border-nx-ink' : 'border-nx-border-strong'
                     }`}
                   >
                     {selectedScope === 'MEMBERSHIP' && (
-                      <span className="w-2 h-2 rounded-full bg-gray-900" />
+                      <span className="w-2 h-2 rounded-full bg-nx-btn-primary-bg" />
                     )}
                   </span>
                 </div>
@@ -957,22 +957,22 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     onClick={() => handleSelectScope(prod.productType)}
                     className={`w-full min-h-[44px] p-3.5 rounded-xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
+                        ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2'
+                        : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                     }`}
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-semibold text-gray-900">{prod.name}</span>
+                        <span className="text-sm font-semibold text-nx-ink">{prod.name}</span>
                         {prod.isTrial ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 text-purple-700 border border-purple-200">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
                             En prueba
                           </span>
                         ) : (
-                          <span className="text-xs text-gray-500">· Fecha propia</span>
+                          <span className="text-xs text-nx-ink-2">· Fecha propia</span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-600">
+                      <p className="text-xs text-nx-ink-2">
                         {prod.isTrial
                           ? prod.trialEndsAt
                             ? `Prueba termina el ${formatDateClean(prod.trialEndsAt)}`
@@ -987,16 +987,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
                       {prod.fee !== null && (
-                        <span className="text-sm font-semibold text-gray-900 font-mono">
+                        <span className="text-sm font-semibold text-nx-ink font-mono">
                           ${Number(prod.fee).toFixed(2)}
                         </span>
                       )}
                       <span
                         className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                          isSelected ? 'border-gray-900' : 'border-gray-300'
+                          isSelected ? 'border-nx-ink' : 'border-nx-border-strong'
                         }`}
                       >
-                        {isSelected && <span className="w-2 h-2 rounded-full bg-gray-900" />}
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-nx-btn-primary-bg" />}
                       </span>
                     </div>
                   </button>
@@ -1009,7 +1009,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {/* ================= PASO 1: TIPO ================= */}
         {step === 'type' && !missingInitialProduct && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-900">¿Qué vas a registrar?</p>
+            <p className="text-sm font-semibold text-nx-ink">¿Qué vas a registrar?</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
@@ -1019,16 +1019,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 onClick={() => setKind('PAID')}
                 className={`min-h-[44px] p-4 rounded-xl border text-left transition-all cursor-pointer ${
                   kind === 'PAID'
-                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
+                    ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2'
+                    : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <Money size={22} weight="duotone" className="text-emerald-600" />
-                  {kind === 'PAID' && <Check size={16} weight="bold" className="text-gray-900" />}
+                  <Money size={22} weight="duotone" className="text-emerald-600 dark:text-emerald-400" />
+                  {kind === 'PAID' && <Check size={16} weight="bold" className="text-nx-ink" />}
                 </div>
-                <p className="mt-2 text-sm font-semibold text-gray-900">Pago recibido</p>
-                <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">
+                <p className="mt-2 text-sm font-semibold text-nx-ink">Pago recibido</p>
+                <p className="mt-0.5 text-xs text-nx-ink-2 leading-relaxed">
                   El cliente pagó. Cuenta como ingreso y extiende la vigencia.
                 </p>
               </button>
@@ -1041,28 +1041,28 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 onClick={() => canUseNewContract && setKind('TRIAL')}
                 className={`min-h-[44px] p-4 rounded-xl border text-left transition-all ${
                   !canUseNewContract
-                    ? 'border-dashed border-gray-200 bg-gray-50 cursor-not-allowed'
+                    ? 'border-dashed border-nx-border-strong bg-nx-surface-2 cursor-not-allowed'
                     : kind === 'TRIAL'
-                    ? 'border-purple-600 ring-1 ring-purple-600 bg-purple-50/50 cursor-pointer'
-                    : 'border-gray-200 bg-white hover:border-gray-300 cursor-pointer'
+                    ? 'border-purple-600 ring-1 ring-purple-600 bg-purple-50/50 dark:bg-purple-950/40 cursor-pointer'
+                    : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong cursor-pointer'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <Gift
                     size={22}
                     weight="duotone"
-                    className={canUseNewContract ? 'text-purple-600' : 'text-gray-400'}
+                    className={canUseNewContract ? 'text-purple-600 dark:text-purple-300' : 'text-nx-ink-3'}
                   />
-                  {kind === 'TRIAL' && <Check size={16} weight="bold" className="text-purple-700" />}
+                  {kind === 'TRIAL' && <Check size={16} weight="bold" className="text-purple-700 dark:text-purple-300" />}
                 </div>
                 <p
                   className={`mt-2 text-sm font-semibold ${
-                    canUseNewContract ? 'text-gray-900' : 'text-gray-500'
+                    canUseNewContract ? 'text-nx-ink' : 'text-nx-ink-2'
                   }`}
                 >
                   Prueba gratis
                 </p>
-                <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">
+                <p className="mt-0.5 text-xs text-nx-ink-2 leading-relaxed">
                   {checkingSupport
                     ? 'Revisando si el API lo permite...'
                     : canUseNewContract
@@ -1073,8 +1073,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             </div>
 
             {autoInitial && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+                <Warning size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   El registro del{' '}
                   <strong>{getMembershipPeriodDates(autoInitial, anchorDay).periodStr}</strong> lo creó
@@ -1092,7 +1092,7 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           <div className="space-y-4">
             {kind === 'PAID' ? (
               <div className="space-y-2">
-                <p className="text-sm font-semibold text-gray-900">¿Desde cuándo cubre este pago?</p>
+                <p className="text-sm font-semibold text-nx-ink">¿Desde cuándo cubre este pago?</p>
 
                 {(
                   [
@@ -1137,28 +1137,28 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                       onClick={() => opt.enabled && setStartMode(opt.mode)}
                       className={`w-full min-h-[44px] p-3 rounded-xl border text-left flex items-start gap-3 transition-all ${
                         !opt.enabled
-                          ? 'border-dashed border-gray-200 bg-gray-50 cursor-not-allowed'
+                          ? 'border-dashed border-nx-border-strong bg-nx-surface-2 cursor-not-allowed'
                           : selected
-                          ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50 cursor-pointer'
-                          : 'border-gray-200 bg-white hover:border-gray-300 cursor-pointer'
+                          ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2 cursor-pointer'
+                          : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong cursor-pointer'
                       }`}
                     >
                       <span
                         className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
-                          selected && opt.enabled ? 'border-gray-900' : 'border-gray-300'
+                          selected && opt.enabled ? 'border-nx-ink' : 'border-nx-border-strong'
                         }`}
                       >
-                        {selected && opt.enabled && <span className="w-2 h-2 rounded-full bg-gray-900" />}
+                        {selected && opt.enabled && <span className="w-2 h-2 rounded-full bg-nx-btn-primary-bg" />}
                       </span>
                       <span className="min-w-0">
                         <span
                           className={`block text-sm font-semibold ${
-                            opt.enabled ? 'text-gray-900' : 'text-gray-500'
+                            opt.enabled ? 'text-nx-ink' : 'text-nx-ink-2'
                           }`}
                         >
                           {opt.title}
                         </span>
-                        <span className="block text-xs text-gray-600 leading-relaxed">{opt.desc}</span>
+                        <span className="block text-xs text-nx-ink-2 leading-relaxed">{opt.desc}</span>
                       </span>
                     </button>
                   );
@@ -1166,19 +1166,19 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
 
                 {startMode === 'CUSTOM' && canUseNewContract && (
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">Fecha de inicio</label>
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">Fecha de inicio</label>
                     <input
                       type="date"
                       value={customStart}
                       onChange={(e) => setCustomStart(e.target.value)}
-                      className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                      className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                     />
                   </div>
                 )}
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-sm font-semibold text-gray-900">¿Cuántos días de prueba?</p>
+                <p className="text-sm font-semibold text-nx-ink">¿Cuántos días de prueba?</p>
                 <div className="flex flex-wrap gap-2">
                   {TRIAL_DAY_OPTIONS.map((d) => {
                     const selected = !customTrialDays.trim() && trialDays === d;
@@ -1192,8 +1192,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                         }}
                         className={`h-11 min-h-[44px] px-4 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
                           selected
-                            ? 'border-purple-600 bg-purple-50 text-purple-900'
-                            : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                            ? 'border-purple-600 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200'
+                            : 'border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:border-nx-border-strong'
                         }`}
                       >
                         {d} días
@@ -1208,35 +1208,35 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     onChange={(e) => setCustomTrialDays(e.target.value)}
                     placeholder="Otro"
                     aria-label="Días de prueba personalizados"
-                    className="h-11 w-24 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                    className="h-11 w-24 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                   />
                 </div>
-                <p className="text-xs text-gray-500">La prueba empieza hoy.</p>
+                <p className="text-xs text-nx-ink-2">La prueba empieza hoy.</p>
               </div>
             )}
 
             {/* Resultado */}
             <div
               className={`p-4 rounded-xl border ${
-                kind === 'TRIAL' ? 'bg-purple-50/60 border-purple-200' : 'bg-emerald-50/60 border-emerald-200'
+                kind === 'TRIAL' ? 'bg-purple-50/60 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800/60' : 'bg-emerald-50/60 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60'
               }`}
             >
-              <p className="text-xs font-medium text-gray-600">
+              <p className="text-xs font-medium text-nx-ink-2">
                 {kind === 'TRIAL' ? 'La prueba va' : 'Este pago cubre'}
               </p>
               {isLoadingPreview ? (
-                <p className="mt-1 text-sm text-gray-500 flex items-center gap-1.5">
+                <p className="mt-1 text-sm text-nx-ink-2 flex items-center gap-1.5">
                   <CircleNotch size={14} className="animate-spin" /> Calculando...
                 </p>
               ) : period?.start && period?.end ? (
-                <p className="mt-0.5 text-base sm:text-lg font-bold text-gray-900">{periodText}</p>
+                <p className="mt-0.5 text-base sm:text-lg font-bold text-nx-ink">{periodText}</p>
               ) : (
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-nx-ink-2">
                   {previewError || 'Elegí una opción disponible para ver el período.'}
                 </p>
               )}
               {period && (
-                <p className="mt-1 text-xs text-gray-600">
+                <p className="mt-1 text-xs text-nx-ink-2">
                   {period.source === 'api'
                     ? 'Calculado por el API: es exactamente lo que se va a guardar.'
                     : 'Estimado con la regla actual del API (encadena al último registro).'}
@@ -1262,16 +1262,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             {period?.overlapWarning && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-start gap-2.5"
               >
-                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <Warning size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div className="space-y-2 flex-1">
                   <p className="font-medium leading-relaxed">{period.overlapWarning.message}</p>
                   {startMode !== 'CONTINUE' && (
                     <button
                       type="button"
                       onClick={() => setStartMode('CONTINUE')}
-                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-xs font-semibold text-amber-900 hover:bg-amber-100/60 cursor-pointer"
+                      className="inline-flex items-center px-2.5 py-1 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-950/60 cursor-pointer"
                     >
                       Cambiar a Renovar
                     </button>
@@ -1283,16 +1283,16 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             {period?.warnings.map((w) => (
               <div
                 key={w}
-                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5"
               >
-                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <Warning size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">{w}</p>
               </div>
             ))}
 
             {chainsOnCancelled && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2.5">
-                <Warning size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 text-xs flex items-start gap-2.5">
+                <Warning size={18} weight="fill" className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   El API actual todavía cuenta las membresías <strong>anuladas</strong> al encadenar. Por
                   eso este pago quedaría {periodText}, aunque esos períodos estén anulados. Si el pago es
@@ -1302,8 +1302,8 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             )}
 
             {startsFarAhead && !chainsOnCancelled && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
+                <Warning size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                   Este período empieza dentro de <strong>{daysUntilStart} días</strong>: ya hay pagos que
                   cubren hasta el {period?.start ? formatDateClean(period.start) : '—'}. Si este pago es
@@ -1313,14 +1313,14 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             )}
 
             {needsUnusualConfirm && period?.start && (
-              <label className="flex items-start gap-3 p-3 min-h-[44px] rounded-xl border border-gray-200 bg-white cursor-pointer">
+              <label className="flex items-start gap-3 p-3 min-h-[44px] rounded-xl border border-nx-border-strong bg-nx-surface cursor-pointer">
                 <input
                   type="checkbox"
                   checked={confirmUnusualPeriod}
                   onChange={(e) => setConfirmUnusualPeriod(e.target.checked)}
                   className="mt-0.5 w-5 h-5 accent-gray-900 shrink-0"
                 />
-                <span className="text-xs text-gray-800 leading-relaxed">
+                <span className="text-xs text-nx-ink leading-relaxed">
                   Confirmo que este pago corresponde al período {periodText}.
                 </span>
               </label>
@@ -1333,11 +1333,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
           <div className="space-y-4">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-medium text-gray-700">
+                <label className="block text-xs font-medium text-nx-ink-2">
                   {activeOwnProduct ? 'Producto que cubre' : 'Productos que cubre'}
                 </label>
                 {!activeOwnProduct && withMembershipProducts.length > 1 && (
-                  <span className="text-xs text-gray-500">Uno o varios</span>
+                  <span className="text-xs text-nx-ink-2">Uno o varios</span>
                 )}
               </div>
 
@@ -1346,20 +1346,20 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                   <div className="flex items-center gap-2.5 min-w-0">
                     {activeOwnProduct.icon}
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 leading-tight">
+                      <p className="text-sm font-semibold text-nx-ink leading-tight">
                         {activeOwnProduct.name}
                       </p>
-                      <p className="text-xs text-gray-600 mt-0.5">
+                      <p className="text-xs text-nx-ink-2 mt-0.5">
                         {activeOwnProduct.subtitle} · Fecha propia
                       </p>
                     </div>
                   </div>
-                  <span className="w-5 h-5 rounded-md bg-gray-900 border border-gray-900 text-white flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-md bg-nx-btn-primary-bg border border-nx-ink text-nx-btn-primary-ink flex items-center justify-center shrink-0">
                     <Check size={12} weight="bold" />
                   </span>
                 </div>
               ) : withMembershipProducts.length === 0 ? (
-                <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                   Este negocio no tiene productos de membresía disponibles.
                 </div>
               ) : (
@@ -1374,21 +1374,21 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                         aria-checked={isSelected}
                         onClick={() => toggleProduct(prod.id)}
                         className={`min-h-[44px] p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
-                          isSelected ? `${prod.activeColor}` : 'border-gray-200 bg-white hover:border-gray-300'
+                          isSelected ? `${prod.activeColor}` : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           {prod.icon}
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 leading-tight">{prod.name}</p>
-                            <p className="text-xs text-gray-600 mt-0.5">
+                            <p className="text-sm font-semibold text-nx-ink leading-tight">{prod.name}</p>
+                            <p className="text-xs text-nx-ink-2 mt-0.5">
                               {prod.subtitle} · {prod.isCurrentlyActive ? 'Activo' : 'Inactivo'}
                             </p>
                           </div>
                         </div>
                         <span
                           className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
-                            isSelected ? 'bg-gray-900 border-gray-900 text-white' : 'border-gray-300 bg-white'
+                            isSelected ? 'bg-nx-btn-primary-bg border-nx-ink text-nx-btn-primary-ink' : 'border-nx-border-strong bg-nx-surface'
                           }`}
                         >
                           {isSelected && <Check size={12} weight="bold" />}
@@ -1402,11 +1402,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
 
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Monto pagado</label>
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">Monto pagado</label>
                 <div className="relative">
                   <span
                     className={`absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold ${
-                      currency === 'NIO' ? 'text-amber-700' : 'text-gray-500'
+                      currency === 'NIO' ? 'text-amber-700 dark:text-amber-300' : 'text-nx-ink-2'
                     }`}
                   >
                     {currency === 'NIO' ? 'C$' : '$'}
@@ -1420,23 +1420,23 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                     placeholder={currency === 'USD' ? '0.00' : 'Ej: 1500.00'}
                     className={`w-full h-11 ${
                       currency === 'NIO' ? 'pl-9' : 'pl-7'
-                    } pr-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 font-semibold font-mono`}
+                    } pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink font-semibold font-mono`}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Moneda</label>
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">Moneda</label>
                 <select
                   value={currency}
                   onChange={(e) => handleCurrencyChange(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900 cursor-pointer"
+                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink cursor-pointer"
                 >
                   <option value="USD">USD ($)</option>
                   <option value="NIO">NIO (C$)</option>
                 </select>
               </div>
             </div>
-            <p className="-mt-2 text-xs text-gray-500">
+            <p className="-mt-2 text-xs text-nx-ink-2">
               {isZeroAllowedTrialConversion && activeOwnProduct
                 ? `${activeOwnProduct.name} pasará a cobrarse junto con la membresía del negocio. Podés dejar $0.00 si no cobrás los días restantes o ingresar un prorrateo.`
                 : currency === 'USD'
@@ -1448,11 +1448,11 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Método de pago</label>
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">Método de pago</label>
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                 >
                   {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -1462,52 +1462,52 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Fecha en que se recibió</label>
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">Fecha en que se recibió</label>
                 <input
                   type="date"
                   value={paidAt}
                   max={todayStr}
                   onChange={(e) => setPaidAt(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                  className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Comprobante (opcional)</label>
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">Comprobante (opcional)</label>
               {file ? (
-                <div className="p-3 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-between gap-3">
+                <div className="p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     {previewUrl ? (
                       <img
                         src={previewUrl}
                         alt="Comprobante"
-                        className="w-12 h-12 object-cover rounded-lg border border-gray-200 shrink-0"
+                        className="w-12 h-12 object-cover rounded-lg border border-nx-border-strong shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-lg bg-red-50 text-red-600 flex items-center justify-center border border-red-100 shrink-0">
+                      <div className="w-12 h-12 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center border border-red-100 dark:border-red-800/60 shrink-0">
                         <FilePdf size={24} weight="duotone" />
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-gray-900 truncate">{file.name}</p>
-                      <p className="text-xs text-gray-500">{(file.size / 1024).toFixed(1)} KB</p>
+                      <p className="text-xs font-medium text-nx-ink truncate">{file.name}</p>
+                      <p className="text-xs text-nx-ink-2">{(file.size / 1024).toFixed(1)} KB</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={removeFile}
                     aria-label="Quitar comprobante"
-                    className="w-11 h-11 min-w-[44px] flex items-center justify-center rounded-xl text-gray-500 hover:text-red-600 hover:bg-white transition-colors cursor-pointer"
+                    className="w-11 h-11 min-w-[44px] flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-red-600 dark:hover:text-red-300 hover:bg-nx-surface transition-colors cursor-pointer"
                   >
                     <X size={16} />
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center min-h-[44px] p-4 border-2 border-dashed border-gray-200 hover:border-gray-900 rounded-xl cursor-pointer bg-gray-50/50 hover:bg-gray-50 transition-colors">
-                  <UploadSimple size={20} className="text-gray-500 mb-1" />
-                  <span className="text-xs font-medium text-gray-700">Subir comprobante (PDF o imagen)</span>
-                  <span className="text-xs text-gray-500 mt-0.5">JPG, PNG, WebP o PDF (máx. 5 MB)</span>
+                <label className="flex flex-col items-center justify-center min-h-[44px] p-4 border-2 border-dashed border-nx-border-strong hover:border-nx-ink rounded-xl cursor-pointer bg-nx-surface-2/50 hover:bg-nx-surface-2 transition-colors">
+                  <UploadSimple size={20} className="text-nx-ink-2 mb-1" />
+                  <span className="text-xs font-medium text-nx-ink-2">Subir comprobante (PDF o imagen)</span>
+                  <span className="text-xs text-nx-ink-2 mt-0.5">JPG, PNG, WebP o PDF (máx. 5 MB)</span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -1519,13 +1519,13 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Notas internas (opcional)</label>
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">Notas internas (opcional)</label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ej: Primer pago después de la prueba, vía BAC"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900 transition-colors resize-none"
+                className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink transition-colors resize-none"
               />
             </div>
           </div>
@@ -1534,58 +1534,58 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
         {/* ================= PASO 4: CONFIRMAR ================= */}
         {step === 'confirm' && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-900">Revisá antes de registrar</p>
+            <p className="text-sm font-semibold text-nx-ink">Revisá antes de registrar</p>
 
             {period?.overlapWarning && (
               <div
                 role="alert"
-                className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-2.5"
+                className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 text-xs flex items-start gap-2.5"
               >
-                <Warning size={18} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                <Warning size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <p className="font-medium leading-relaxed">{period.overlapWarning.message}</p>
               </div>
             )}
 
             <div
               className={`rounded-xl border overflow-hidden ${
-                kind === 'TRIAL' ? 'border-purple-200' : 'border-gray-200'
+                kind === 'TRIAL' ? 'border-purple-200 dark:border-purple-800/60' : 'border-nx-border-strong'
               }`}
             >
               <div
                 className={`px-4 py-3 flex items-center gap-2 ${
-                  kind === 'TRIAL' ? 'bg-purple-50' : 'bg-emerald-50'
+                  kind === 'TRIAL' ? 'bg-purple-50 dark:bg-purple-950/40' : 'bg-emerald-50 dark:bg-emerald-950/40'
                 }`}
               >
                 {kind === 'TRIAL' ? (
-                  <Gift size={20} weight="duotone" className="text-purple-600" />
+                  <Gift size={20} weight="duotone" className="text-purple-600 dark:text-purple-300" />
                 ) : (
-                  <Money size={20} weight="duotone" className="text-emerald-600" />
+                  <Money size={20} weight="duotone" className="text-emerald-600 dark:text-emerald-400" />
                 )}
-                <span className="text-sm font-semibold text-gray-900">
+                <span className="text-sm font-semibold text-nx-ink">
                   {kind === 'TRIAL' ? 'Prueba gratis (sin cobro)' : 'Pago recibido'}
                 </span>
               </div>
 
-              <dl className="divide-y divide-gray-100 text-xs">
+              <dl className="divide-y divide-nx-border text-xs">
                 {hasOwnPeriodProducts && (
                   <div className="px-4 py-2.5 flex justify-between gap-3">
-                    <dt className="text-gray-500">Corresponde a</dt>
-                    <dd className="font-semibold text-gray-900 text-right">
+                    <dt className="text-nx-ink-2">Corresponde a</dt>
+                    <dd className="font-semibold text-nx-ink text-right">
                       {activeOwnProduct ? activeOwnProduct.name : 'Membresía'}
                     </dd>
                   </div>
                 )}
                 <div className="px-4 py-2.5 flex justify-between gap-3">
-                  <dt className="text-gray-500">Período</dt>
-                  <dd className="font-semibold text-gray-900 text-right">{periodText || '—'}</dd>
+                  <dt className="text-nx-ink-2">Período</dt>
+                  <dd className="font-semibold text-nx-ink text-right">{periodText || '—'}</dd>
                 </div>
                 <div className="px-4 py-2.5 flex justify-between gap-3">
-                  <dt className="text-gray-500">
+                  <dt className="text-nx-ink-2">
                     {activeOwnProduct ? `Día de cobro (${activeOwnProduct.name})` : 'Día de cobro'}
                   </dt>
                   <dd
                     className={`text-right ${
-                      period?.anchorChanges ? 'font-semibold text-sky-800' : 'text-gray-900'
+                      period?.anchorChanges ? 'font-semibold text-sky-800' : 'text-nx-ink'
                     }`}
                   >
                     {period?.anchor ?? '—'}
@@ -1595,32 +1595,32 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 {kind === 'PAID' && (
                   <>
                     <div className="px-4 py-2.5 flex justify-between gap-3">
-                      <dt className="text-gray-500">Productos</dt>
-                      <dd className="text-gray-900 text-right">
+                      <dt className="text-nx-ink-2">Productos</dt>
+                      <dd className="text-nx-ink text-right">
                         {selectedProducts.length > 0
                           ? selectedProducts.map((p) => p.name).join(', ')
                           : 'Sin especificar'}
                       </dd>
                     </div>
                     <div className="px-4 py-2.5 flex justify-between gap-3">
-                      <dt className="text-gray-500">Monto</dt>
-                      <dd className="font-semibold text-gray-900 text-right">
+                      <dt className="text-nx-ink-2">Monto</dt>
+                      <dd className="font-semibold text-nx-ink text-right">
                         {amountLabel} {currency}
                       </dd>
                     </div>
                     <div className="px-4 py-2.5 flex justify-between gap-3">
-                      <dt className="text-gray-500">Método</dt>
-                      <dd className="text-gray-900 text-right">
+                      <dt className="text-nx-ink-2">Método</dt>
+                      <dd className="text-nx-ink text-right">
                         {PAYMENT_METHOD_LABELS[paymentMethod] ?? paymentMethod}
                       </dd>
                     </div>
                     <div className="px-4 py-2.5 flex justify-between gap-3">
-                      <dt className="text-gray-500">Recibido el</dt>
-                      <dd className="text-gray-900 text-right">{formatDateClean(paidAt)}</dd>
+                      <dt className="text-nx-ink-2">Recibido el</dt>
+                      <dd className="text-nx-ink text-right">{formatDateClean(paidAt)}</dd>
                     </div>
                     <div className="px-4 py-2.5 flex justify-between gap-3">
-                      <dt className="text-gray-500">Comprobante</dt>
-                      <dd className="text-gray-900 text-right truncate max-w-[60%]">
+                      <dt className="text-nx-ink-2">Comprobante</dt>
+                      <dd className="text-nx-ink text-right truncate max-w-[60%]">
                         {file ? file.name : 'Sin comprobante'}
                       </dd>
                     </div>
@@ -1628,23 +1628,23 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
                 )}
                 {kind === 'TRIAL' && (
                   <div className="px-4 py-2.5 flex justify-between gap-3">
-                    <dt className="text-gray-500">Duración</dt>
-                    <dd className="text-gray-900 text-right">
+                    <dt className="text-nx-ink-2">Duración</dt>
+                    <dd className="text-nx-ink text-right">
                       {effectiveTrialDays} {effectiveTrialDays === 1 ? 'día' : 'días'}, monto $0.00
                     </dd>
                   </div>
                 )}
                 {notes.trim() && (
                   <div className="px-4 py-2.5 flex justify-between gap-3">
-                    <dt className="text-gray-500">Notas</dt>
-                    <dd className="text-gray-900 text-right">{notes.trim()}</dd>
+                    <dt className="text-nx-ink-2">Notas</dt>
+                    <dd className="text-nx-ink text-right">{notes.trim()}</dd>
                   </div>
                 )}
               </dl>
             </div>
 
             {period?.source === 'estimate' && (
-              <p className="text-xs text-gray-500 leading-relaxed">
+              <p className="text-xs text-nx-ink-2 leading-relaxed">
                 El período es un estimado con la regla actual del API. Si el API guarda otra fecha, revisala
                 en el historial y anulá el registro si no corresponde.
               </p>

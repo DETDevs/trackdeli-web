@@ -113,19 +113,19 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200"
+        className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong"
       >
         {/* Cabecera */}
-        <div className="px-4 sm:px-5 py-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 sm:px-5 py-4 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center shrink-0">
               <Receipt size={18} weight="duotone" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-[#0F0F0F] truncate">
+              <h3 className="text-base font-bold text-nx-ink truncate">
                 Pedir la cuenta
               </h3>
-              <p className="text-xs text-gray-600 truncate">{targetLabel}</p>
+              <p className="text-xs text-nx-ink-2 truncate">{targetLabel}</p>
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer disabled:opacity-40"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center cursor-pointer disabled:opacity-40"
             aria-label="Cerrar"
           >
             <X size={20} />
@@ -145,12 +145,12 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
           {unsentCount > 0 && (
             <div
               role="alert"
-              className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 flex items-start gap-2.5"
+              className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2.5"
             >
               <WarningCircle
                 size={18}
                 weight="fill"
-                className="text-amber-600 shrink-0 mt-0.5"
+                className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
               />
               <div className="space-y-1 min-w-0">
                 <p className="font-bold">
@@ -160,7 +160,7 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                     : 'renglones sin enviar'}{' '}
                   a cocina.
                 </p>
-                <p className="text-amber-900">
+                <p className="text-amber-900 dark:text-amber-200">
                   Si continuás, estos productos se incluirán en la cuenta igual.
                 </p>
               </div>
@@ -170,10 +170,10 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
           {tipEnabled && (
             <div className="space-y-2.5">
               <div>
-                <p className="text-xs font-bold text-[#0F0F0F]">
+                <p className="text-xs font-bold text-nx-ink">
                   Propina para mostrar en la cuenta
                 </p>
-                <p className="text-xs text-gray-600 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Solo se imprimirá la propina que elijas (es voluntaria). El monto final lo calcula el servidor.
                 </p>
               </div>
@@ -187,8 +187,8 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                   }}
                   className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
                     tipChoice === 'NONE'
-                      ? 'bg-indigo-50 border-indigo-500 text-indigo-950 ring-1 ring-indigo-500'
-                      : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 text-indigo-950 dark:text-indigo-200 ring-1 ring-indigo-500'
+                      : 'bg-nx-surface border-nx-border-strong text-nx-ink hover:bg-nx-surface-2'
                   }`}
                 >
                   Sin propina
@@ -202,8 +202,8 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                   }}
                   className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
                     tipChoice === 'PERCENT'
-                      ? 'bg-indigo-50 border-indigo-500 text-indigo-950 ring-1 ring-indigo-500'
-                      : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 text-indigo-950 dark:text-indigo-200 ring-1 ring-indigo-500'
+                      : 'bg-nx-surface border-nx-border-strong text-nx-ink hover:bg-nx-surface-2'
                   }`}
                 >
                   {safePercent} % sugerida
@@ -217,8 +217,8 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                   }}
                   className={`min-h-[44px] px-3.5 py-2.5 rounded-xl border text-left text-xs font-semibold transition-colors cursor-pointer ${
                     tipChoice === 'CUSTOM'
-                      ? 'bg-indigo-50 border-indigo-500 text-indigo-950 ring-1 ring-indigo-500'
-                      : 'bg-white border-gray-200 text-gray-800 hover:bg-gray-50'
+                      ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 text-indigo-950 dark:text-indigo-200 ring-1 ring-indigo-500'
+                      : 'bg-nx-surface border-nx-border-strong text-nx-ink hover:bg-nx-surface-2'
                   }`}
                 >
                   Otro monto
@@ -229,7 +229,7 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                 <div className="pt-1">
                   <label
                     htmlFor="request-bill-custom-tip"
-                    className="block text-xs font-medium text-gray-700 mb-1"
+                    className="block text-xs font-medium text-nx-ink-2 mb-1"
                   >
                     Monto de propina ({currencySymbol})
                   </label>
@@ -245,7 +245,7 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
                       if (validationError) setValidationError(null);
                     }}
                     placeholder="Ej. 50.00"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-semibold text-nx-ink focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     autoFocus
                   />
                 </div>
@@ -254,7 +254,7 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
           )}
 
           {(validationError || errorMessage) && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
               <span>{validationError || errorMessage}</span>
             </div>
@@ -262,12 +262,12 @@ export const RequestBillModal: React.FC<RequestBillModalProps> = ({
         </div>
 
         {/* Pie */}
-        <div className="px-4 sm:px-5 py-4 border-t border-gray-100 bg-white flex flex-col-reverse sm:flex-row gap-2 shrink-0">
+        <div className="px-4 sm:px-5 py-4 border-t border-nx-border bg-nx-surface flex flex-col-reverse sm:flex-row gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-[44px] flex-1 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] flex-1 px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer disabled:opacity-50"
           >
             Cancelar
           </button>

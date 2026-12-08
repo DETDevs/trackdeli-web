@@ -77,23 +77,23 @@ export const PrebillBottomSheet: React.FC<PrebillBottomSheetProps> = ({
         }
       `}</style>
 
-      <div className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] border border-gray-100 overflow-hidden">
+      <div className="w-full max-w-md bg-nx-surface rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] border border-nx-border overflow-hidden">
         {/* Encabezado del modal */}
-        <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-slate-50 no-print">
+        <div className="p-4 border-b border-nx-border flex items-center justify-between bg-nx-surface-2 no-print">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-100 text-indigo-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 flex items-center justify-center shrink-0">
               <Receipt size={20} weight="duotone" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="text-sm font-extrabold text-gray-900">Cuenta de la mesa</h3>
+                <h3 className="text-sm font-extrabold text-nx-ink">Cuenta de la mesa</h3>
                 {isReprint && (
-                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/70">
                     Reimpresión #{snap.sequence}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {snap.tableLabel || tableDisplayName || `Mesa ${snap.tableNumber}`}
                 {snap.subAccountLabel && ` · ${snap.subAccountLabel}`}
               </p>
@@ -103,18 +103,19 @@ export const PrebillBottomSheet: React.FC<PrebillBottomSheetProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-gray-600 rounded-xl transition-colors cursor-pointer touch-manipulation"
+            className="p-2 text-nx-ink-3 hover:text-nx-ink rounded-xl transition-colors cursor-pointer touch-manipulation"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Vista del ticket tipo recibo */}
-        <div className="flex-1 overflow-y-auto p-4 bg-gray-50/60">
+        {/* Vista del ticket tipo recibo (siempre en blanco / papel para vista previa e impresión) */}
+        <div className="flex-1 overflow-y-auto p-4 bg-nx-bg/60">
           <div
             id="printable-prebill"
             ref={printRef}
-            className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3 font-sans text-xs text-gray-900"
+            data-print-light="true"
+            className="paper-surface bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3 font-sans text-xs text-gray-900"
           >
             {/* Encabezado del negocio */}
             <div className="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
@@ -268,11 +269,11 @@ export const PrebillBottomSheet: React.FC<PrebillBottomSheetProps> = ({
         </div>
 
         {/* Acciones inferiores del modal */}
-        <div className="p-4 border-t border-gray-200 bg-white flex items-center gap-3 no-print">
+        <div className="p-4 border-t border-nx-border bg-nx-surface flex items-center gap-3 no-print">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-3 rounded-2xl border border-gray-300 hover:bg-gray-50 active:bg-gray-100 text-gray-700 text-xs font-extrabold transition-colors cursor-pointer touch-manipulation"
+            className="flex-1 py-3 rounded-2xl border border-nx-border-strong hover:bg-nx-surface-2 active:bg-nx-border text-nx-ink-2 text-xs font-extrabold transition-colors cursor-pointer touch-manipulation"
           >
             Cerrar
           </button>

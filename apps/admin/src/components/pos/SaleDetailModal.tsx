@@ -359,36 +359,36 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       />
 
       <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4 text-center">
-        <div className="relative w-full max-w-2xl bg-white rounded-t-2xl sm:rounded-2xl text-left shadow-2xl overflow-hidden transform transition-all flex flex-col max-h-[92vh] sm:max-h-[88vh]">
+        <div className="relative w-full max-w-2xl bg-nx-surface rounded-t-2xl sm:rounded-2xl text-left shadow-2xl overflow-hidden transform transition-all flex flex-col max-h-[92vh] sm:max-h-[88vh]">
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50 shrink-0">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-nx-border bg-nx-surface-2/50 shrink-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center">
                 <Receipt size={18} weight="duotone" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-sm text-gray-900">
+                  <h3 className="font-semibold text-sm text-nx-ink">
                     Comprobante #{sale?.invoiceNumber || "—"}
                   </h3>
                   {sale?.isVoided && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                       Anulada
                     </span>
                   )}
                   {sale && !sale.isVoided && sale.totalRefunded > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
                       Con Devolución
                     </span>
                   )}
                   {sale && !sale.isVoided && sale.totalRefunded === 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                       Completada
                     </span>
                   )}
                 </div>
                 {sale?.createdAt && (
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-xs text-nx-ink-2">
                     {formatDateTime(sale.createdAt)}
                   </p>
                 )}
@@ -398,7 +398,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+              className="p-1.5 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             >
               <X size={18} />
             </button>
@@ -408,21 +408,21 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
           <div className="p-5 overflow-y-auto space-y-4 flex-1 text-xs">
             {isLoading && (
               <div className="py-12 text-center space-y-3">
-                <div className="w-7 h-7 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="text-gray-400 text-xs">
+                <div className="w-7 h-7 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-nx-ink-3 text-xs">
                   Cargando detalle de la venta...
                 </p>
               </div>
             )}
 
             {isError && (
-              <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-center">
+              <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-center">
                 <WarningCircle
                   size={20}
                   className="mx-auto mb-1 text-red-500"
                 />
                 <p className="font-medium">Error al cargar la venta</p>
-                <p className="text-[11px] text-red-500 mt-0.5">
+                <p className="text-xs text-red-500 mt-0.5">
                   {(error as any)?.response?.data?.message ||
                     "No se pudo obtener el detalle."}
                 </p>
@@ -433,18 +433,18 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
               <>
                 {/* Alerta de anulación si aplica */}
                 {sale.isVoided && (
-                  <div className="p-3 rounded-xl bg-red-50 border border-red-200/80 text-red-800 space-y-1">
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200/80 dark:border-red-800/60 text-red-800 dark:text-red-200 space-y-1">
                     <p className="font-semibold text-xs flex items-center gap-1.5">
                       <WarningCircle size={15} />
                       Venta Anulada
                     </p>
                     {sale.voidReason && (
-                      <p className="text-[11px] text-red-700">
+                      <p className="text-xs text-red-700 dark:text-red-300">
                         Motivo: {sale.voidReason}
                       </p>
                     )}
                     {sale.voidedAt && (
-                      <p className="text-[10px] text-red-600">
+                      <p className="text-xs text-red-600 dark:text-red-300">
                         Fecha de anulación: {formatDateTime(sale.voidedAt)}
                       </p>
                     )}
@@ -455,45 +455,45 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                 {(isTallerProfile ||
                   sale.taller?.vehiculo ||
                   sale.taller?.placa) && (
-                  <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-                      <Wrench size={15} className="text-amber-700" />
+                  <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                      <Wrench size={15} className="text-amber-700 dark:text-amber-300" />
                       <span>Información de Taller / Servicio</span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs">
                       <div>
-                        <span className="text-[10px] font-medium text-amber-800/80 uppercase tracking-wider block">
+                        <span className="text-xs font-medium text-amber-800/80 dark:text-amber-200 uppercase tracking-wider block">
                           Placa
                         </span>
-                        <span className="font-bold text-gray-900 font-mono">
+                        <span className="font-bold text-nx-ink font-mono">
                           {sale.taller?.placa || "—"}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[10px] font-medium text-amber-800/80 uppercase tracking-wider block">
+                        <span className="text-xs font-medium text-amber-800/80 dark:text-amber-200 uppercase tracking-wider block">
                           Vehículo
                         </span>
-                        <span className="font-semibold text-gray-800 truncate block">
+                        <span className="font-semibold text-nx-ink truncate block">
                           {sale.taller?.vehiculo || "—"}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[10px] font-medium text-amber-800/80 uppercase tracking-wider block">
+                        <span className="text-xs font-medium text-amber-800/80 dark:text-amber-200 uppercase tracking-wider block">
                           Técnico / Mecánico
                         </span>
-                        <span className="font-semibold text-gray-800 truncate block">
+                        <span className="font-semibold text-nx-ink truncate block">
                           {sale.taller?.tecnico || "—"}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[10px] font-medium text-amber-800/80 uppercase tracking-wider block">
+                        <span className="text-xs font-medium text-amber-800/80 dark:text-amber-200 uppercase tracking-wider block">
                           Bahía / Área
                         </span>
-                        <span className="font-semibold text-gray-800 truncate block">
+                        <span className="font-semibold text-nx-ink truncate block">
                           {sale.taller?.area || "—"}
                         </span>
                       </div>
@@ -503,53 +503,53 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
 
                 {/* Cliente & Cajero */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
-                    <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider block">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1">
+                    <span className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider block">
                       Cliente
                     </span>
-                    <p className="font-semibold text-gray-900 text-xs">
+                    <p className="font-semibold text-nx-ink text-xs">
                       {sale.customer?.name || "Cliente general"}
                     </p>
                     {sale.customer?.phone && (
-                      <p className="text-gray-500 text-[11px]">
+                      <p className="text-nx-ink-2 text-xs">
                         Tel: {sale.customer.phone}
                       </p>
                     )}
                     {sale.customer?.ruc && (
-                      <p className="text-gray-500 text-[11px]">
+                      <p className="text-nx-ink-2 text-xs">
                         RUC / Cédula: {sale.customer.ruc}
                       </p>
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
-                    <span className="text-[10px] font-medium text-gray-400 uppercase tracking-wider block">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1">
+                    <span className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider block">
                       Atendido por
                     </span>
-                    <p className="font-semibold text-gray-900 text-xs">
+                    <p className="font-semibold text-nx-ink text-xs">
                       {sale.cashier?.name || "Cajero del sistema"}
                     </p>
                     {sale.cashRegister && (
-                      <p className="text-gray-500 text-[11px]">
+                      <p className="text-nx-ink-2 text-xs">
                         Caja #{sale.cashRegister.id.slice(0, 8)}
                       </p>
                     )}
-                    <p className="text-gray-500 text-[11px]">
+                    <p className="text-nx-ink-2 text-xs">
                       Método principal: {sale.paymentMethod || "Efectivo"}
                     </p>
                   </div>
                 </div>
 
                 {/* Ítems de la Venta */}
-                <div className="border border-gray-100 rounded-xl overflow-hidden">
-                  <div className="bg-gray-50 px-3.5 py-2 border-b border-gray-100 font-semibold text-gray-700 text-xs flex justify-between">
+                <div className="border border-nx-border rounded-xl overflow-hidden">
+                  <div className="bg-nx-surface-2 px-3.5 py-2 border-b border-nx-border font-semibold text-nx-ink-2 text-xs flex justify-between">
                     <span>
                       Productos y Servicios ({sale.items?.length || 0})
                     </span>
                     <span>Subtotal</span>
                   </div>
 
-                  <div className="divide-y divide-gray-100 max-h-56 overflow-y-auto">
+                  <div className="divide-y divide-nx-border max-h-56 overflow-y-auto">
                     {sale.items?.map((item) => (
                       <div
                         key={item.id}
@@ -557,7 +557,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-medium text-gray-900 text-xs truncate">
+                            <p className="font-medium text-nx-ink text-xs truncate">
                               {formatReceiptPresentationLine(
                                 item.quantity,
                                 item.productName,
@@ -568,15 +568,15 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                               <span
                                 className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
                                   item.taxable
-                                    ? "bg-blue-50 text-blue-700 border border-blue-200/60"
-                                    : "bg-gray-100 text-gray-600"
+                                    ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60"
+                                    : "bg-nx-surface-2 text-nx-ink-2"
                                 }`}
                               >
                                 {item.taxable ? "15% IVA" : "Exento"}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-gray-500 mt-0.5 flex-wrap">
+                          <div className="flex items-center gap-2 text-xs text-nx-ink-2 mt-0.5 flex-wrap">
                             <span>
                               {formatQuantity(item.quantity, item.unit)} ×{" "}
                               {formatCurrency(item.unitPrice, currency)}
@@ -584,13 +584,13 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                             {item.listPrice &&
                             item.listPriceDiscount &&
                             item.listPriceDiscount > 0 ? (
-                              <span className="text-gray-400 line-through text-[10px]">
+                              <span className="text-nx-ink-3 line-through text-xs">
                                 Etiqueta:{" "}
                                 {formatCurrency(item.listPrice, currency)}
                               </span>
                             ) : null}
                             {item.returnedQty > 0 && (
-                              <span className="text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded text-[10px]">
+                              <span className="text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.2 rounded text-xs">
                                 Devuelto:{" "}
                                 {formatQuantity(item.returnedQty, item.unit)}
                               </span>
@@ -599,7 +599,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="font-semibold text-gray-900 text-xs">
+                          <span className="font-semibold text-nx-ink text-xs">
                             {formatCurrency(item.total, currency)}
                           </span>
                         </div>
@@ -609,10 +609,10 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                 </div>
 
                 {/* Resumen Financiero */}
-                <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-100 space-y-1.5">
+                <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1.5">
                   {sale.taxModel === "PER_LINE" ? (
                     <>
-                      <div className="flex justify-between text-gray-600">
+                      <div className="flex justify-between text-nx-ink-2">
                         <span>Precio:</span>
                         <span>
                           {formatCurrency(
@@ -625,7 +625,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       </div>
 
                       {sale.listDiscountTotal && sale.listDiscountTotal > 0 ? (
-                        <div className="flex justify-between text-emerald-700 font-medium">
+                        <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                           <span>Descuento:</span>
                           <span>
                             -{formatCurrency(sale.listDiscountTotal, currency)}
@@ -634,7 +634,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       ) : null}
 
                       {sale.discountAmount > 0 && (
-                        <div className="flex justify-between text-emerald-700 font-medium">
+                        <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                           <span>Descuento adicional:</span>
                           <span>
                             -{formatCurrency(sale.discountAmount, currency)}
@@ -642,7 +642,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                         </div>
                       )}
 
-                      <div className="flex justify-between text-gray-700 font-medium pt-1 border-t border-gray-200/60">
+                      <div className="flex justify-between text-nx-ink-2 font-medium pt-1 border-t border-nx-border">
                         <span>Subtotal antes de IVA:</span>
                         <span>
                           {formatCurrency(
@@ -655,20 +655,20 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                         </span>
                       </div>
 
-                      <div className="flex justify-between text-gray-600">
+                      <div className="flex justify-between text-nx-ink-2">
                         <span>IVA:</span>
                         <span>{formatCurrency(sale.taxAmount, currency)}</span>
                       </div>
                     </>
                   ) : (
                     <>
-                      <div className="flex justify-between text-gray-600">
+                      <div className="flex justify-between text-nx-ink-2">
                         <span>Subtotal:</span>
                         <span>{formatCurrency(sale.subtotal, currency)}</span>
                       </div>
 
                       {sale.discountAmount > 0 && (
-                        <div className="flex justify-between text-emerald-700 font-medium">
+                        <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-medium">
                           <span>Descuento aplicado:</span>
                           <span>
                             -{formatCurrency(sale.discountAmount, currency)}
@@ -677,7 +677,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       )}
 
                       {sale.taxAmount > 0 && (
-                        <div className="flex justify-between text-gray-600">
+                        <div className="flex justify-between text-nx-ink-2">
                           <span>Impuestos (IVA):</span>
                           <span>
                             {formatCurrency(sale.taxAmount, currency)}
@@ -688,7 +688,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                   )}
 
                   {sale.totalRefunded > 0 && (
-                    <div className="flex justify-between text-amber-700 font-medium">
+                    <div className="flex justify-between text-amber-700 dark:text-amber-300 font-medium">
                       <span>Total reembolsado / devuelto:</span>
                       <span>
                         -{formatCurrency(sale.totalRefunded, currency)}
@@ -696,9 +696,9 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                     </div>
                   )}
 
-                  <div className="pt-2 border-t border-gray-200 flex justify-between items-center text-sm font-bold text-gray-900">
+                  <div className="pt-2 border-t border-nx-border-strong flex justify-between items-center text-sm font-bold text-nx-ink">
                     <span>Total:</span>
-                    <span className="text-base text-gray-900 whitespace-nowrap tabular-nums">
+                    <span className="text-base text-nx-ink whitespace-nowrap tabular-nums">
                       {formatCurrency(sale.netTotal, currency)}
                     </span>
                   </div>
@@ -716,8 +716,8 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                             ? "Transferencia"
                             : "Efectivo";
                       return (
-                        <div className="pt-2 border-t border-gray-200 space-y-1.5">
-                          <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-amber-800">
+                        <div className="pt-2 border-t border-nx-border-strong space-y-1.5">
+                          <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
                             <span>
                               Propina (voluntaria) · {tipMethodLabel}
                               {adaptedSale.tip!.currency === "USD"
@@ -728,7 +728,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                               {formatCurrency(tipBase, currency)}
                             </span>
                           </div>
-                          <div className="flex justify-between items-center text-sm font-black text-gray-900">
+                          <div className="flex justify-between items-center text-sm font-black text-nx-ink">
                             <span>TOTAL PAGADO:</span>
                             <span className="whitespace-nowrap tabular-nums">
                               {formatCurrency(Number(sale.netTotal || 0) + tipBase, currency)}
@@ -738,7 +738,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       );
                     })()}
 
-                  <div className="flex justify-between text-[11px] text-gray-500 pt-1">
+                  <div className="flex justify-between text-xs text-nx-ink-2 pt-1">
                     <span>
                       Monto Recibido:{" "}
                       {formatCurrency(sale.amountPaid, currency)}
@@ -749,8 +749,8 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
 
                 {/* Notas si existen */}
                 {sale.notes && (
-                  <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 text-blue-900 text-xs">
-                    <span className="font-semibold text-[11px] block text-blue-800">
+                  <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 text-blue-900 dark:text-blue-200 text-xs">
+                    <span className="font-semibold text-xs block text-blue-800 dark:text-blue-200">
                       Notas:
                     </span>
                     <p className="mt-0.5">{sale.notes}</p>
@@ -758,24 +758,24 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                 )}
 
                 {/* Acciones de Comprobante de venta */}
-                <div className="p-4 bg-gray-50/90 rounded-2xl border border-gray-200/80 space-y-2.5">
+                <div className="p-4 bg-nx-surface-2/90 rounded-2xl border border-nx-border space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Receipt
                         size={17}
                         weight="duotone"
-                        className="text-gray-700"
+                        className="text-nx-ink-2"
                       />
-                      <span className="text-xs font-bold text-gray-800 uppercase tracking-wide">
+                      <span className="text-xs font-bold text-nx-ink uppercase tracking-wide">
                         Comprobante de venta
                       </span>
                     </div>
                     {isVoided ? (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/60">
                         Anulado
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-200">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                         Reimpresión
                       </span>
                     )}
@@ -785,7 +785,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsReceiptModalOpen(true)}
-                    className="w-full py-2.5 px-3 rounded-xl bg-gray-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer mb-2.5"
+                    className="w-full py-2.5 px-3 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer mb-2.5"
                   >
                     <Printer size={16} weight="bold" />
                     <span>
@@ -798,13 +798,13 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       type="button"
                       onClick={handleDownloadPdf}
                       disabled={isReceiptWorking}
-                      className="py-2.5 px-3 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-3 rounded-xl bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-nx-ink font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                       title="Descargar comprobante en PDF"
                     >
                       {isDownloadingPdf ? (
                         <CircleNotch
                           size={15}
-                          className="animate-spin text-gray-700"
+                          className="animate-spin text-nx-ink-2"
                         />
                       ) : (
                         <DownloadSimple size={15} weight="bold" />
@@ -816,13 +816,13 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       type="button"
                       onClick={handleSharePdf}
                       disabled={isReceiptWorking}
-                      className="py-2.5 px-3 rounded-xl bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-3 rounded-xl bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-nx-ink font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                       title="Compartir comprobante vía selector del dispositivo"
                     >
                       {isSharingPdf ? (
                         <CircleNotch
                           size={15}
-                          className="animate-spin text-gray-700"
+                          className="animate-spin text-nx-ink-2"
                         />
                       ) : (
                         <ShareNetwork size={15} weight="bold" />
@@ -834,19 +834,19 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       type="button"
                       onClick={handleSendWhatsApp}
                       disabled={isReceiptWorking}
-                      className="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                       title="Enviar comprobante por WhatsApp"
                     >
                       {isPreparingLink ? (
                         <CircleNotch
                           size={15}
-                          className="animate-spin text-emerald-600"
+                          className="animate-spin text-emerald-600 dark:text-emerald-300"
                         />
                       ) : (
                         <WhatsappLogo
                           size={16}
                           weight="bold"
-                          className="text-emerald-600"
+                          className="text-emerald-600 dark:text-emerald-300"
                         />
                       )}
                       <span>WhatsApp</span>
@@ -856,25 +856,25 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                       type="button"
                       onClick={handleCopyLink}
                       disabled={isReceiptWorking}
-                      className="py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
+                      className="py-2.5 px-3 rounded-xl bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border-strong text-nx-ink-2 font-semibold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer disabled:opacity-50 min-h-[44px]"
                       title="Copiar enlace público de 90 días"
                     >
                       {isPreparingLink ? (
                         <CircleNotch
                           size={15}
-                          className="animate-spin text-gray-500"
+                          className="animate-spin text-nx-ink-2"
                         />
                       ) : copiedLink ? (
                         <Check
                           size={15}
                           weight="bold"
-                          className="text-emerald-600"
+                          className="text-emerald-600 dark:text-emerald-300"
                         />
                       ) : (
                         <LinkSimple
                           size={15}
                           weight="bold"
-                          className="text-gray-500"
+                          className="text-nx-ink-2"
                         />
                       )}
                       <span>{copiedLink ? "Copiado" : "Copiar link"}</span>
@@ -882,7 +882,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                   </div>
 
                   {receiptStatusMessage && (
-                    <div className="p-2 rounded-xl bg-white border border-gray-200 text-[11px] font-medium text-gray-700 animate-in fade-in duration-150">
+                    <div className="p-2 rounded-xl bg-nx-surface border border-nx-border-strong text-xs font-medium text-nx-ink-2 animate-in fade-in duration-150">
                       {receiptStatusMessage}
                     </div>
                   )}
@@ -892,14 +892,14 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
           </div>
 
           {/* Footer con acciones */}
-          <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div className="px-5 py-3 border-t border-nx-border bg-nx-surface-2/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
               {sale && !sale.isVoided && (
                 <>
                   <button
                     type="button"
                     onClick={() => setIsCancelModalOpen(true)}
-                    className="h-11 px-4 rounded-xl text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/60 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="h-11 px-4 rounded-xl text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200/60 dark:border-rose-800/60 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <ArrowCounterClockwise size={16} weight="bold" />
                     <span>Anular comprobante</span>
@@ -910,7 +910,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsReturnModalOpen(true)}
-                      className="h-11 px-4 rounded-xl text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200/60 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="h-11 px-4 rounded-xl text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 border border-amber-200/60 dark:border-amber-800/60 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <ArrowUUpLeft size={16} weight="bold" />
                       <span>Devolver venta</span>
@@ -923,7 +923,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="h-11 px-5 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="h-11 px-5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
             >
               Cerrar
             </button>

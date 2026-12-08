@@ -36,20 +36,20 @@ import { useSocketStore } from '../store/socket.store';
 import { calculateFeeClient, getPricingBreakdownClient } from '../lib/pricing';
 
 const SECTION = ({ title }: { title: string }) => (
-  <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-4 pb-2 border-b border-gray-100">
+  <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider mb-4 pb-2 border-b border-nx-border">
     {title}
   </div>
 );
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div>
-    <label className="text-sm font-medium text-gray-700 mb-1 block">{label}</label>
+    <label className="text-sm font-medium text-nx-ink-2 mb-1 block">{label}</label>
     {children}
   </div>
 );
 
 const inputClass =
-  'w-full bg-white border border-gray-200 rounded-md px-3 py-2 text-sm focus:border-gray-400 outline-none transition-colors';
+  'w-full bg-nx-surface border border-nx-border-strong rounded-md px-3 py-2 text-sm focus:border-nx-border-strong outline-none transition-colors';
 
 export const CreateOrderPage = () => {
   const navigate = useNavigate();
@@ -590,7 +590,7 @@ export const CreateOrderPage = () => {
     <div className="max-w-2xl">
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-gray-100 rounded-xl shadow-sm p-6 space-y-6"
+        className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-6 space-y-6"
       >
         {business?.businessType === 'EMPRESA_RIDERS' && (
           <div>
@@ -625,24 +625,24 @@ export const CreateOrderPage = () => {
                     const selected = clients.find((c) => c.id === originBusinessClientId);
                     if (!selected) return null;
                     return (
-                      <div className="mt-2 p-3 bg-gray-50 border border-gray-200/80 rounded-lg text-xs space-y-1">
-                        <div className="flex items-start gap-1.5 text-gray-700">
-                          <MapPin size={14} className="text-brand-600 shrink-0 mt-0.5" />
+                      <div className="mt-2 p-3 bg-nx-surface-2 border border-nx-border rounded-lg text-xs space-y-1">
+                        <div className="flex items-start gap-1.5 text-nx-ink-2">
+                          <MapPin size={14} className="text-nx-accent shrink-0 mt-0.5" />
                           <div>
-                            <span className="font-semibold text-gray-900">Origen / Punto de recogida: </span>
+                            <span className="font-semibold text-nx-ink">Origen / Punto de recogida: </span>
                             <span>{selected.address || 'Sin dirección registrada'}</span>
                           </div>
                         </div>
                         {selected.phone && (
-                          <div className="flex items-center gap-1.5 text-gray-600 pl-5">
-                            <span className="font-medium text-gray-500">Teléfono:</span>
+                          <div className="flex items-center gap-1.5 text-nx-ink-2 pl-5">
+                            <span className="font-medium text-nx-ink-2">Teléfono:</span>
                             <span>{selected.phone}</span>
                           </div>
                         )}
                       </div>
                     );
                   })()}
-                  <p className="text-xs text-gray-400 mt-1 flex items-center justify-between">
+                  <p className="text-xs text-nx-ink-3 mt-1 flex items-center justify-between">
                     <span>¿No encontrás el negocio en la lista?</span>
                     <button
                       type="button"
@@ -650,7 +650,7 @@ export const CreateOrderPage = () => {
                         setUseManualOriginInput(true);
                         setOriginBusinessClientId('');
                       }}
-                      className="text-brand-600 hover:text-brand-700 font-medium underline cursor-pointer"
+                      className="text-nx-accent hover:text-brand-700 font-medium underline cursor-pointer"
                     >
                       Escribir manualmente
                     </button>
@@ -668,11 +668,11 @@ export const CreateOrderPage = () => {
                     />
                   </Field>
                   {clients.length > 0 && (
-                    <p className="text-xs text-gray-400 mt-1">
+                    <p className="text-xs text-nx-ink-3 mt-1">
                       <button
                         type="button"
                         onClick={() => setUseManualOriginInput(false)}
-                        className="text-brand-600 hover:text-brand-700 font-medium underline cursor-pointer"
+                        className="text-nx-accent hover:text-brand-700 font-medium underline cursor-pointer"
                       >
                         ← Seleccionar de la lista de clientes
                       </button>
@@ -685,25 +685,25 @@ export const CreateOrderPage = () => {
         )}
 
         <div className="relative" ref={dropdownRef}>
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
-            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between mb-4 pb-2 border-b border-nx-border">
+            <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider">
               Cliente Final
             </div>
 
             {liveLocationConfirmed || liveLocationUpdated ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 animate-pulse">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 <span>Ubicación confirmada ahora</span>
               </span>
             ) : selectedCustomer?.lastConfirmedAt ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-800/60">
                 <Clock size={12} />
                 <span>
                   Confirmada {confirmationDays === 0 ? 'hoy' : `hace ${confirmationDays} días`}
                 </span>
               </span>
             ) : selectedCustomer?.lastLatitude ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/60">
                 <MapPin size={12} />
                 <span>Ubicación previa guardada</span>
               </span>
@@ -724,14 +724,14 @@ export const CreateOrderPage = () => {
                   }}
                 />
                 {isSearchingCustomer && (
-                  <CircleNotch size={14} className="animate-spin text-gray-400 absolute right-3 top-3" />
+                  <CircleNotch size={14} className="animate-spin text-nx-ink-3 absolute right-3 top-3" />
                 )}
               </div>
             </Field>
 
             <Field label="WhatsApp del cliente">
               <div className="flex">
-                <span className="inline-flex items-center px-3 bg-gray-50 border border-r-0 border-gray-200 rounded-l-md text-sm text-gray-500">
+                <span className="inline-flex items-center px-3 bg-nx-surface-2 border border-r-0 border-nx-border-strong rounded-l-md text-sm text-nx-ink-2">
                   +505
                 </span>
                 <input
@@ -749,8 +749,8 @@ export const CreateOrderPage = () => {
           </div>
 
           {isDropdownOpen && searchResults.length > 0 && (
-            <div className="absolute left-0 right-0 top-full mt-1 bg-white rounded-xl border border-gray-200 shadow-xl z-30 overflow-hidden divide-y divide-gray-50 max-h-60 overflow-y-auto">
-              <div className="p-2 bg-gray-50 text-[11px] font-medium text-gray-500 flex items-center justify-between">
+            <div className="absolute left-0 right-0 top-full mt-1 bg-nx-surface rounded-xl border border-nx-border-strong shadow-xl z-30 overflow-hidden divide-y divide-gray-50 max-h-60 overflow-y-auto">
+              <div className="p-2 bg-nx-surface-2 text-xs font-medium text-nx-ink-2 flex items-center justify-between">
                 <span>Clientes recurrentes encontrados</span>
                 <span>{searchResults.length} coincidencia{searchResults.length > 1 ? 's' : ''}</span>
               </div>
@@ -759,17 +759,17 @@ export const CreateOrderPage = () => {
                   key={cust.id}
                   type="button"
                   onClick={() => handleSelectCustomer(cust)}
-                  className="w-full text-left p-3 hover:bg-gray-50 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
+                  className="w-full text-left p-3 hover:bg-nx-surface-2 transition-colors flex items-center justify-between gap-2 group cursor-pointer"
                 >
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center font-bold text-xs shrink-0 group-hover:bg-gray-900 group-hover:text-white transition-colors">
+                    <div className="w-8 h-8 rounded-full bg-nx-surface-2 text-nx-ink-2 flex items-center justify-center font-bold text-xs shrink-0 group-hover:bg-gray-900 group-hover:text-white transition-colors">
                       {cust.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <p className="font-semibold text-xs text-gray-900 leading-tight">
+                      <p className="font-semibold text-xs text-nx-ink leading-tight">
                         {cust.name}
                       </p>
-                      <p className="text-[11px] text-gray-500 font-mono mt-0.5">
+                      <p className="text-xs text-nx-ink-2 font-mono mt-0.5">
                         {cust.phone} {cust.lastAddressText ? `· ${cust.lastAddressText}` : ''}
                       </p>
                     </div>
@@ -777,15 +777,15 @@ export const CreateOrderPage = () => {
 
                   <div className="shrink-0 text-right">
                     {cust.lastConfirmedAt ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
                         <Check size={10} weight="bold" /> GPS
                       </span>
                     ) : cust.lastLatitude ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded-full">
                         <MapPin size={10} /> Guardada
                       </span>
                     ) : (
-                      <span className="text-[10px] text-gray-400">Sin GPS</span>
+                      <span className="text-xs text-nx-ink-3">Sin GPS</span>
                     )}
                   </div>
                 </button>
@@ -793,40 +793,40 @@ export const CreateOrderPage = () => {
             </div>
           )}
 
-          <div className="mt-3 pt-3 border-t border-gray-100 flex flex-col gap-2.5">
+          <div className="mt-3 pt-3 border-t border-nx-border flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleShareLocationConfirmation}
                   disabled={isGeneratingLink || !form.customerPhone.trim()}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isGeneratingLink ? (
                     <>
-                      <CircleNotch size={14} className="animate-spin text-emerald-700" />
+                      <CircleNotch size={14} className="animate-spin text-emerald-700 dark:text-emerald-300" />
                       <span>Enviando solicitud...</span>
                     </>
                   ) : autoSendStatus === 'sent_auto' ? (
                     <>
-                      <PaperPlaneTilt size={15} weight="bold" className="text-emerald-700" />
+                      <PaperPlaneTilt size={15} weight="bold" className="text-emerald-700 dark:text-emerald-300" />
                       <span>Reenviar solicitud automática</span>
                     </>
                   ) : autoSendStatus === 'failed' ? (
                     <>
-                      <ArrowsClockwise size={14} weight="bold" className="text-emerald-700" />
+                      <ArrowsClockwise size={14} weight="bold" className="text-emerald-700 dark:text-emerald-300" />
                       <span>Reintentar envío automático</span>
                     </>
                   ) : (
                     <>
-                      <WhatsappLogo size={16} weight="fill" className="text-emerald-600" />
+                      <WhatsappLogo size={16} weight="fill" className="text-emerald-600 dark:text-emerald-300" />
                       <span>Compartir ubicación con el cliente</span>
                     </>
                   )}
                 </button>
 
                 {waitingSocket && autoSendStatus === 'sent_auto' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-800 font-medium bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-800 dark:text-emerald-200 font-medium bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-800/60">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -836,14 +836,14 @@ export const CreateOrderPage = () => {
                 )}
 
                 {waitingSocket && autoSendStatus === 'failed' && (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-medium bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
-                    <WarningCircle size={15} weight="bold" className="text-amber-600 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-200 font-medium bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-md border border-amber-200 dark:border-amber-800/60">
+                    <WarningCircle size={15} weight="bold" className="text-amber-600 dark:text-amber-300 shrink-0" />
                     <span>Envío automático falló</span>
                   </span>
                 )}
 
                 {waitingSocket && autoSendStatus === 'manual' && (
-                  <span className="text-[11px] text-amber-700 flex items-center gap-1 font-medium animate-pulse">
+                  <span className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1 font-medium animate-pulse">
                     <ArrowsClockwise size={12} className="animate-spin" />
                     <span>Esperando respuesta del cliente...</span>
                   </span>
@@ -869,10 +869,10 @@ export const CreateOrderPage = () => {
                     href={manualWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-medium shadow-xs transition-colors cursor-pointer"
                     title="Reenviar mensaje por WhatsApp manualmente si el cliente no recibió la notificación automática"
                   >
-                    <WhatsappLogo size={14} weight="fill" className="text-emerald-600" />
+                    <WhatsappLogo size={14} weight="fill" className="text-emerald-600 dark:text-emerald-300" />
                     <span>Reenviar manualmente</span>
                     <ArrowSquareOut size={12} />
                   </a>
@@ -889,7 +889,7 @@ export const CreateOrderPage = () => {
                     setManualWaUrl('');
                     setWaitingSocket(false);
                   }}
-                  className="text-[11px] text-gray-400 hover:text-gray-600 self-start sm:self-auto cursor-pointer"
+                  className="text-xs text-nx-ink-3 hover:text-nx-ink self-start sm:self-auto cursor-pointer"
                 >
                   Desvincular cliente
                 </button>
@@ -899,18 +899,18 @@ export const CreateOrderPage = () => {
         </div>
 
         <div>
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
-            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+          <div className="flex items-center justify-between mb-4 pb-2 border-b border-nx-border">
+            <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider">
               Entrega
             </div>
-            <div className="flex bg-gray-100 p-1 rounded-lg">
+            <div className="flex bg-nx-surface-2 p-1 rounded-lg">
               <button
                 type="button"
                 onClick={() => setLocationMode('text')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   locationMode === 'text'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-nx-surface text-nx-ink shadow-sm'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <Keyboard size={14} />
@@ -921,8 +921,8 @@ export const CreateOrderPage = () => {
                 onClick={() => setLocationMode('map')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   locationMode === 'map'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-nx-surface text-nx-ink shadow-sm'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <MapTrifold size={14} />
@@ -933,7 +933,7 @@ export const CreateOrderPage = () => {
 
           {locationMode === 'map' ? (
             <div className="space-y-2">
-              <p className="text-sm text-gray-500 mb-2">
+              <p className="text-sm text-nx-ink-2 mb-2">
                 Busca o arrastra el mapa para ubicar el destino exacto.
               </p>
               <PinPicker
@@ -980,9 +980,9 @@ export const CreateOrderPage = () => {
           )}
 
           {zones.length > 0 && (
-            <div className="mt-4 p-3.5 bg-gray-50 rounded-xl border border-gray-100 space-y-1.5">
-              <label className="text-xs font-semibold text-gray-800 flex items-center gap-1.5">
-                <Buildings size={15} className="text-brand-600" />
+            <div className="mt-4 p-3.5 bg-nx-surface-2 rounded-xl border border-nx-border space-y-1.5">
+              <label className="text-xs font-semibold text-nx-ink flex items-center gap-1.5">
+                <Buildings size={15} className="text-nx-accent" />
                 <span>Zona de Entrega</span>
               </label>
               <select
@@ -1017,11 +1017,11 @@ export const CreateOrderPage = () => {
             </Field>
 
             {business?.pricingModel === 'RIDER_QUOTE' ? (
-              <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-100 flex items-start gap-2.5 text-xs text-amber-900">
-                <Motorcycle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-100 dark:border-amber-800/60 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                <Motorcycle size={18} className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold">Cotización por Repartidor</p>
-                  <p className="text-amber-700 text-[11px] mt-0.5">
+                  <p className="text-amber-700 dark:text-amber-300 text-xs mt-0.5">
                     Al crear el pedido, los repartidores disponibles postularán sus ofertas de tarifa. Podrás elegir la mejor opción desde el detalle del pedido.
                   </p>
                 </div>
@@ -1040,19 +1040,19 @@ export const CreateOrderPage = () => {
                       onChange={(e) => set('deliveryFee', e.target.value)}
                     />
                     {isCalculating && (
-                      <CircleNotch size={16} className="animate-spin text-gray-400 absolute right-3 top-2.5" />
+                      <CircleNotch size={16} className="animate-spin text-nx-ink-3 absolute right-3 top-2.5" />
                     )}
                   </div>
                 </Field>
 
                 {calculatedInfo && (
-                  <div className="mt-2 text-xs text-gray-500 bg-gray-50 p-2.5 rounded-lg border border-gray-100 flex items-center justify-between">
+                  <div className="mt-2 text-xs text-nx-ink-2 bg-nx-surface-2 p-2.5 rounded-lg border border-nx-border flex items-center justify-between">
                     <span className="flex items-center gap-1">
-                      <Calculator size={14} className="text-brand-600" />
+                      <Calculator size={14} className="text-nx-accent" />
                       <span>{calculatedInfo.breakdown}</span>
                     </span>
                     {calculatedInfo.distanceKm > 0 && (
-                      <span className="font-semibold text-gray-700">
+                      <span className="font-semibold text-nx-ink-2">
                         {calculatedInfo.distanceKm.toFixed(1)} km
                       </span>
                     )}
@@ -1073,23 +1073,23 @@ export const CreateOrderPage = () => {
         </div>
 
         {formError && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700 font-medium">
+          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-lg text-xs text-red-700 dark:text-red-300 font-medium">
             {formError}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-nx-border">
           <button
             type="button"
             onClick={() => navigate('/orders')}
-            className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
+            className="px-5 py-2.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-lg transition-colors flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-60"
           >
             {isPending && <CircleNotch size={14} className="animate-spin" />}
             <span>Crear Pedido</span>

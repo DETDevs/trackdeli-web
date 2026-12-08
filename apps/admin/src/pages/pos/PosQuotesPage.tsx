@@ -193,10 +193,10 @@ export const PosQuotesPage: React.FC = () => {
 
   if (!canUseQuotes) {
     return (
-      <div className="max-w-xl mx-auto mt-10 bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-2">
-        <WarningCircle size={32} className="text-amber-600 mx-auto" weight="fill" />
-        <h2 className="text-base font-bold text-slate-900">Sin acceso a proformas</h2>
-        <p className="text-xs text-slate-600">
+      <div className="max-w-xl mx-auto mt-10 bg-nx-surface border border-nx-border-strong rounded-2xl p-6 text-center space-y-2">
+        <WarningCircle size={32} className="text-amber-600 dark:text-amber-300 mx-auto" weight="fill" />
+        <h2 className="text-base font-bold text-nx-ink">Sin acceso a proformas</h2>
+        <p className="text-xs text-nx-ink-2">
           Tu rol actual no tiene permiso para crear ni consultar proformas.
         </p>
       </div>
@@ -291,11 +291,11 @@ export const PosQuotesPage: React.FC = () => {
       {/* Cabecera */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <FileText size={24} className="text-emerald-600 shrink-0" weight="duotone" />
+          <h1 className="text-xl sm:text-2xl font-bold text-nx-ink flex items-center gap-2">
+            <FileText size={24} className="text-emerald-600 dark:text-emerald-300 shrink-0" weight="duotone" />
             Proformas
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+          <p className="text-xs sm:text-sm text-nx-ink-2 mt-0.5">
             Cotizá productos o servicios con vigencia sin descontar inventario ni registrar venta
           </p>
         </div>
@@ -315,9 +315,9 @@ export const PosQuotesPage: React.FC = () => {
 
       {/* Banner offline */}
       {showOfflineBanner && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <WifiSlash size={18} className="text-amber-700 shrink-0" />
+            <WifiSlash size={18} className="text-amber-700 dark:text-amber-300 shrink-0" />
             <span>
               Sin conexión con el servidor. Las proformas requieren conexión a internet para
               crearse y consultarse.
@@ -338,15 +338,15 @@ export const PosQuotesPage: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-3 border text-xs flex items-center justify-between gap-3 ${
             notice.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
           }`}
         >
           <div className="flex items-center gap-2">
             {notice.type === 'success' ? (
-              <CheckCircle size={17} weight="fill" className="text-emerald-600 shrink-0" />
+              <CheckCircle size={17} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0" />
             ) : (
-              <WarningCircle size={17} weight="fill" className="text-rose-600 shrink-0" />
+              <WarningCircle size={17} weight="fill" className="text-rose-600 dark:text-rose-300 shrink-0" />
             )}
             <span>{notice.message}</span>
           </div>
@@ -362,24 +362,24 @@ export const PosQuotesPage: React.FC = () => {
       )}
 
       {/* Buscador y filtros */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3 shadow-2xs">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-3.5 sm:p-4 space-y-3 shadow-2xs">
         <div className="relative">
           <MagnifyingGlass
             size={17}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
           />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Buscá por folio (PRO-), cliente, teléfono, RUC o vehículo..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
           />
           {searchInput && (
             <button
               type="button"
               onClick={() => setSearchInput('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-nx-ink-3 hover:text-nx-ink cursor-pointer"
               aria-label="Limpiar búsqueda"
             >
               <X size={16} />
@@ -400,8 +400,8 @@ export const PosQuotesPage: React.FC = () => {
                 }}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   active
-                    ? 'bg-slate-900 text-white border-slate-900'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                    : 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                 }`}
               >
                 {f.label}
@@ -413,33 +413,33 @@ export const PosQuotesPage: React.FC = () => {
 
       {/* Lista / Tabla */}
       {listQuery.isLoading ? (
-        <div className="bg-white rounded-2xl border border-slate-200 py-16 flex flex-col items-center justify-center gap-2 text-slate-600">
-          <CircleNotch size={28} className="animate-spin text-emerald-600" />
+        <div className="bg-nx-surface rounded-2xl border border-nx-border-strong py-16 flex flex-col items-center justify-center gap-2 text-nx-ink-2">
+          <CircleNotch size={28} className="animate-spin text-emerald-600 dark:text-emerald-300" />
           <span className="text-sm font-medium">Cargando proformas...</span>
         </div>
       ) : listQuery.isError && !showOfflineBanner ? (
-        <div className="bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-2">
-          <WarningCircle size={28} className="text-rose-600 mx-auto" weight="fill" />
-          <p className="text-sm font-bold text-slate-900">Error al consultar proformas</p>
-          <p className="text-xs text-slate-600">{parsedListError?.message}</p>
+        <div className="bg-nx-surface rounded-2xl border border-rose-200 dark:border-rose-800/60 p-6 text-center space-y-2">
+          <WarningCircle size={28} className="text-rose-600 dark:text-rose-300 mx-auto" weight="fill" />
+          <p className="text-sm font-bold text-nx-ink">Error al consultar proformas</p>
+          <p className="text-xs text-nx-ink-2">{parsedListError?.message}</p>
           <button
             type="button"
             onClick={() => void listQuery.refetch()}
-            className="mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+            className="mt-2 px-4 py-2 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
           >
             Reintentar
           </button>
         </div>
       ) : quotes.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center space-y-3">
-          <FileText size={36} className="text-slate-400 mx-auto" />
+        <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-8 sm:p-10 text-center space-y-3">
+          <FileText size={36} className="text-nx-ink-3 mx-auto" />
           <div className="space-y-1">
-            <h3 className="text-sm sm:text-base font-bold text-slate-900">
+            <h3 className="text-sm sm:text-base font-bold text-nx-ink">
               {debouncedQuery || statusFilter
                 ? 'No hay proformas con esos filtros'
                 : 'Todavía no hay proformas registradas'}
             </h3>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-nx-ink-2">
               {debouncedQuery || statusFilter
                 ? 'Probá limpiando la búsqueda o cambiando el estado.'
                 : 'Creá una proforma nueva para cotizar productos o servicios con vigencia.'}
@@ -454,7 +454,7 @@ export const PosQuotesPage: React.FC = () => {
                 setStatusFilter('');
                 setPage(1);
               }}
-              className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
             >
               Limpiar filtros
             </button>
@@ -475,10 +475,10 @@ export const PosQuotesPage: React.FC = () => {
       ) : (
         <>
           {/* Tabla desktop (md+) */}
-          <div className="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+          <div className="hidden md:block bg-nx-surface rounded-2xl border border-nx-border-strong shadow-2xs overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-bold text-slate-600 uppercase tracking-wide">
+                <tr className="border-b border-nx-border-strong bg-nx-surface-2/80 text-xs font-bold text-nx-ink-2 uppercase tracking-wide">
                   <th className="py-3 px-4">Folio</th>
                   <th className="py-3 px-4">Cliente</th>
                   <th className="py-3 px-4">Vigencia</th>
@@ -487,37 +487,37 @@ export const PosQuotesPage: React.FC = () => {
                   <th className="py-3 px-4 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-nx-border text-xs">
                 {quotes.map((q) => {
                   const meta = QUOTE_STATUS_META[q.status];
                   const isBusy = rowBusyId === q.id;
                   const allowed = canActOnRow(q);
                   return (
-                    <tr key={q.id} className="hover:bg-slate-50/70 transition-colors">
+                    <tr key={q.id} className="hover:bg-nx-surface-2/70 transition-colors">
                       <td className="py-3 px-4 align-top">
                         <button
                           type="button"
                           onClick={() => setDetailQuoteId(q.id)}
-                          className="font-bold text-sm text-slate-900 hover:text-emerald-700 cursor-pointer whitespace-nowrap"
+                          className="font-bold text-sm text-nx-ink hover:text-emerald-700 dark:hover:text-emerald-200 cursor-pointer whitespace-nowrap"
                         >
                           {q.quoteNumber}
                         </button>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-xs text-nx-ink-2 mt-0.5">
                           {formatManaguaDate(q.createdAt)} · {resolveQuoteCreatorName(q, user)}
                         </div>
                       </td>
                       <td className="py-3 px-4 align-top">
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-nx-ink">
                           {q.customerName || 'Cliente general'}
                         </div>
                         {(q.customerPhone || q.customerRuc) && (
-                          <div className="text-xs text-slate-500 mt-0.5">
+                          <div className="text-xs text-nx-ink-2 mt-0.5">
                             {[q.customerPhone, q.customerRuc].filter(Boolean).join(' · ')}
                           </div>
                         )}
                         {q.vehicleInfo && (
-                          <div className="text-xs text-slate-600 mt-0.5 flex items-center gap-1">
-                            <Car size={13} className="shrink-0 text-slate-400" />
+                          <div className="text-xs text-nx-ink-2 mt-0.5 flex items-center gap-1">
+                            <Car size={13} className="shrink-0 text-nx-ink-3" />
                             <span>{q.vehicleInfo}</span>
                           </div>
                         )}
@@ -525,12 +525,12 @@ export const PosQuotesPage: React.FC = () => {
                       <td className="py-3 px-4 align-top whitespace-nowrap">
                         <div
                           className={`font-semibold ${
-                            q.status === 'EXPIRED' ? 'text-amber-700' : 'text-slate-800'
+                            q.status === 'EXPIRED' ? 'text-amber-700 dark:text-amber-300' : 'text-nx-ink'
                           }`}
                         >
                           Hasta {q.validUntilLabel}
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-xs text-nx-ink-2 mt-0.5">
                           {q.itemsCount ?? q.items?.length ?? 0}{' '}
                           {(q.itemsCount ?? q.items?.length ?? 0) === 1 ? 'línea' : 'líneas'}
                         </div>
@@ -543,7 +543,7 @@ export const PosQuotesPage: React.FC = () => {
                           {meta.label}
                         </span>
                       </td>
-                      <td className="py-3 px-4 align-top text-right font-bold text-sm text-slate-900 whitespace-nowrap">
+                      <td className="py-3 px-4 align-top text-right font-bold text-sm text-nx-ink whitespace-nowrap">
                         {formatQuoteMoney(q.total, q.currency)}
                       </td>
                       <td className="py-3 px-4 align-top">
@@ -552,7 +552,7 @@ export const PosQuotesPage: React.FC = () => {
                             type="button"
                             onClick={() => setDetailQuoteId(q.id)}
                             title="Ver detalle"
-                            className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+                            className="p-2 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink cursor-pointer"
                           >
                             <Eye size={16} />
                           </button>
@@ -564,7 +564,7 @@ export const PosQuotesPage: React.FC = () => {
                                 disabled={isBusy}
                                 onClick={() => void handleEditFromList(q)}
                                 title="Editar borrador"
-                                className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer disabled:opacity-50"
+                                className="p-2 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink cursor-pointer disabled:opacity-50"
                               >
                                 <PencilSimple size={16} />
                               </button>
@@ -573,7 +573,7 @@ export const PosQuotesPage: React.FC = () => {
                                 disabled={isBusy}
                                 onClick={() => handleQuickEmit(q)}
                                 title="Emitir proforma"
-                                className="p-2 rounded-lg text-blue-600 hover:bg-blue-50 cursor-pointer disabled:opacity-50"
+                                className="p-2 rounded-lg text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 cursor-pointer disabled:opacity-50"
                               >
                                 {isBusy ? (
                                   <CircleNotch size={16} className="animate-spin" />
@@ -594,7 +594,7 @@ export const PosQuotesPage: React.FC = () => {
                                   ? 'Esta proforma solo se puede convertir en venta con conexión a internet'
                                   : 'Convertir en venta'
                               }
-                              className="p-2 rounded-lg text-emerald-700 hover:bg-emerald-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="p-2 rounded-lg text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <ShoppingCart size={16} weight="bold" />
                             </button>
@@ -610,7 +610,7 @@ export const PosQuotesPage: React.FC = () => {
                                   ? 'Requiere conexión a internet para compartir'
                                   : 'Compartir por WhatsApp'
                               }
-                              className="p-2 rounded-lg text-emerald-600 hover:bg-emerald-50 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="p-2 rounded-lg text-emerald-600 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                               <WhatsappLogo size={16} weight="fill" />
                             </button>
@@ -621,7 +621,7 @@ export const PosQuotesPage: React.FC = () => {
                               type="button"
                               onClick={() => setPrintQuoteTarget(q)}
                               title="Imprimir / PDF"
-                              className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer"
+                              className="p-2 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
                             >
                               <Printer size={16} />
                             </button>
@@ -633,7 +633,7 @@ export const PosQuotesPage: React.FC = () => {
                               disabled={isBusy}
                               onClick={() => handleQuickDuplicate(q)}
                               title="Duplicar"
-                              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer disabled:opacity-50"
+                              className="p-2 rounded-lg text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer disabled:opacity-50"
                             >
                               <Copy size={16} />
                             </button>
@@ -645,7 +645,7 @@ export const PosQuotesPage: React.FC = () => {
                               disabled={isBusy}
                               onClick={() => setCancelQuoteTarget(q)}
                               title="Cancelar"
-                              className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-50"
+                              className="p-2 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 cursor-pointer disabled:opacity-50"
                             >
                               <Prohibit size={16} />
                             </button>
@@ -668,18 +668,18 @@ export const PosQuotesPage: React.FC = () => {
               return (
                 <div
                   key={q.id}
-                  className="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5 shadow-2xs"
+                  className="bg-nx-surface rounded-2xl border border-nx-border-strong p-3.5 space-y-2.5 shadow-2xs"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <button
                         type="button"
                         onClick={() => setDetailQuoteId(q.id)}
-                        className="text-sm font-bold text-slate-900 hover:text-emerald-700 cursor-pointer"
+                        className="text-sm font-bold text-nx-ink hover:text-emerald-700 dark:hover:text-emerald-200 cursor-pointer"
                       >
                         {q.quoteNumber}
                       </button>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-nx-ink-2 mt-0.5">
                         {formatManaguaDate(q.createdAt)} · Válida hasta {q.validUntilLabel}
                       </p>
                     </div>
@@ -693,26 +693,26 @@ export const PosQuotesPage: React.FC = () => {
 
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-800 truncate">
+                      <p className="text-xs font-semibold text-nx-ink truncate">
                         {q.customerName || 'Cliente general'}
                       </p>
                       {q.vehicleInfo && (
-                        <p className="text-xs text-slate-600 truncate flex items-center gap-1 mt-0.5">
-                          <Car size={13} className="shrink-0 text-slate-400" />
+                        <p className="text-xs text-nx-ink-2 truncate flex items-center gap-1 mt-0.5">
+                          <Car size={13} className="shrink-0 text-nx-ink-3" />
                           <span>{q.vehicleInfo}</span>
                         </p>
                       )}
                     </div>
-                    <span className="text-base font-extrabold text-slate-900 whitespace-nowrap shrink-0">
+                    <span className="text-base font-extrabold text-nx-ink whitespace-nowrap shrink-0">
                       {formatQuoteMoney(q.total, q.currency)}
                     </span>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+                  <div className="pt-2 border-t border-nx-border flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       onClick={() => setDetailQuoteId(q.id)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-1 cursor-pointer"
                     >
                       <Eye size={14} />
                       Ver
@@ -724,7 +724,7 @@ export const PosQuotesPage: React.FC = () => {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleEditFromList(q)}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-1 cursor-pointer"
                         >
                           <PencilSimple size={14} />
                           Editar
@@ -746,7 +746,7 @@ export const PosQuotesPage: React.FC = () => {
                         type="button"
                         disabled={!isOnline}
                         onClick={() => setConvertQuoteTarget(q)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <ShoppingCart size={14} weight="bold" />
                         Convertir
@@ -758,7 +758,7 @@ export const PosQuotesPage: React.FC = () => {
                         type="button"
                         disabled={!isOnline}
                         onClick={() => setShareQuoteTarget(q)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <WhatsappLogo size={14} weight="fill" />
                         WhatsApp
@@ -769,7 +769,7 @@ export const PosQuotesPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPrintQuoteTarget(q)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <Printer size={14} />
                         Imprimir
@@ -781,7 +781,7 @@ export const PosQuotesPage: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleQuickDuplicate(q)}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-1 cursor-pointer"
                       >
                         <Copy size={14} />
                         Duplicar
@@ -796,7 +796,7 @@ export const PosQuotesPage: React.FC = () => {
           {/* Paginación */}
           {pagination.totalPages > 1 && (
             <div className="flex items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-nx-ink-2">
                 Página {pagination.page} de {pagination.totalPages} ({pagination.total} proformas)
               </span>
               <div className="flex items-center gap-1.5">
@@ -804,7 +804,7 @@ export const PosQuotesPage: React.FC = () => {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-slate-800 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 text-xs font-semibold text-nx-ink flex items-center gap-1 cursor-pointer"
                 >
                   <CaretLeft size={14} />
                   Anterior
@@ -813,7 +813,7 @@ export const PosQuotesPage: React.FC = () => {
                   type="button"
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-slate-800 flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:opacity-40 text-xs font-semibold text-nx-ink flex items-center gap-1 cursor-pointer"
                 >
                   Siguiente
                   <CaretRight size={14} />

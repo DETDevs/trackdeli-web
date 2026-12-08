@@ -150,14 +150,14 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[92dvh] flex flex-col overflow-hidden">
+      <div className="bg-nx-surface w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-nx-border-strong max-h-[92dvh] flex flex-col overflow-hidden">
         {/* Encabezado */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border-strong flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+            <h2 className="text-base sm:text-lg font-extrabold text-nx-ink">
               Compartir proforma {activeQuote?.quoteNumber}
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Generá el enlace del documento PDF en Hoja Carta y envialo por WhatsApp.
             </p>
           </div>
@@ -165,7 +165,7 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 hover:text-nx-ink cursor-pointer shrink-0"
           >
             <X size={20} />
           </button>
@@ -174,24 +174,24 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
         {/* Contenido */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {!isOnline ? (
-            <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3">
-              <WifiSlash size={20} className="text-amber-700 shrink-0 mt-0.5" weight="bold" />
-              <div className="text-xs sm:text-sm text-amber-950 space-y-1">
+            <div className="rounded-2xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-4 flex items-start gap-3">
+              <WifiSlash size={20} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" weight="bold" />
+              <div className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-1">
                 <p className="font-bold">Sin conexión a internet</p>
                 <p>Necesitás conexión a internet para subir y compartir el documento.</p>
               </div>
             </div>
           ) : status === 'loading' ? (
-            <div className="py-10 flex flex-col items-center justify-center gap-2.5 text-slate-600">
-              <CircleNotch size={30} className="animate-spin text-emerald-600" />
+            <div className="py-10 flex flex-col items-center justify-center gap-2.5 text-nx-ink-2">
+              <CircleNotch size={30} className="animate-spin text-emerald-600 dark:text-emerald-300" />
               <span className="text-sm font-semibold">
                 Generando PDF Hoja Carta y preparando enlace...
               </span>
             </div>
           ) : status === 'error' ? (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3">
-              <div className="flex items-start gap-2.5 text-rose-900 text-xs sm:text-sm">
-                <WarningCircle size={20} className="text-rose-600 shrink-0 mt-0.5" weight="fill" />
+            <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-4 space-y-3">
+              <div className="flex items-start gap-2.5 text-rose-900 dark:text-rose-200 text-xs sm:text-sm">
+                <WarningCircle size={20} className="text-rose-600 dark:text-rose-300 shrink-0 mt-0.5" weight="fill" />
                 <div>
                   <p className="font-bold">No se pudo preparar el enlace</p>
                   <p className="mt-0.5">{errorMessage}</p>
@@ -200,7 +200,7 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
               <button
                 type="button"
                 onClick={() => void prepareShareLink()}
-                className="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:bg-rose-100 text-xs font-bold text-rose-900 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-rose-300 dark:border-rose-800/60 bg-nx-surface hover:bg-rose-100 dark:hover:bg-rose-950/60 text-xs font-bold text-rose-900 dark:text-rose-200 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowClockwise size={15} />
                 Reintentar
@@ -208,30 +208,30 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
             </div>
           ) : status === 'ready' && linkResult ? (
             <>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 space-y-2 text-xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-emerald-950 inline-flex items-center gap-1.5">
-                    <LinkIcon size={15} className="text-emerald-700" weight="bold" />
+                  <span className="font-bold text-emerald-950 dark:text-emerald-200 inline-flex items-center gap-1.5">
+                    <LinkIcon size={15} className="text-emerald-700 dark:text-emerald-300" weight="bold" />
                     Enlace público de la proforma
                   </span>
                   {pdfSizeKb !== null && (
-                    <span className="text-emerald-800 font-semibold whitespace-nowrap">
+                    <span className="text-emerald-800 dark:text-emerald-200 font-semibold whitespace-nowrap">
                       PDF Carta ({pdfSizeKb} KB)
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2 bg-white border border-emerald-200 rounded-xl px-3 py-2">
+                <div className="flex items-center gap-2 bg-nx-surface border border-emerald-200 dark:border-emerald-800/60 rounded-xl px-3 py-2">
                   <input
                     type="text"
                     readOnly
                     value={linkResult.url}
                     aria-label="Enlace público de la proforma"
-                    className="flex-1 min-w-0 bg-transparent text-xs text-slate-800 font-mono focus:outline-hidden"
+                    className="flex-1 min-w-0 bg-transparent text-xs text-nx-ink font-mono focus:outline-hidden"
                   />
                   <button
                     type="button"
                     onClick={() => void handleCopyLink()}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     {copiedUrl ? <Check size={14} weight="bold" /> : <Copy size={14} />}
                     <span>{copiedUrl ? 'Copiado' : 'Copiar'}</span>
@@ -239,12 +239,12 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-xs">
-                <p className="font-bold text-slate-800">Mensaje para WhatsApp</p>
-                <p className="text-slate-700 bg-white border border-slate-200 rounded-xl p-3 leading-relaxed break-words">
+              <div className="rounded-2xl border border-nx-border-strong bg-nx-surface-2 p-3.5 space-y-2 text-xs">
+                <p className="font-bold text-nx-ink">Mensaje para WhatsApp</p>
+                <p className="text-nx-ink-2 bg-nx-surface border border-nx-border-strong rounded-xl p-3 leading-relaxed break-words">
                   {whatsappMessage}
                 </p>
-                <p className="text-slate-600">
+                <p className="text-nx-ink-2">
                   {activeQuote?.customerPhone
                     ? `Destino: ${activeQuote.customerPhone}`
                     : 'Sin teléfono registrado: al abrir WhatsApp vas a poder elegir el contacto.'}
@@ -255,11 +255,11 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
         </div>
 
         {/* Pie */}
-        <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-end gap-2 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-t border-nx-border-strong bg-nx-surface-2 flex flex-wrap items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs sm:text-sm font-semibold text-nx-ink cursor-pointer"
           >
             Cerrar
           </button>
@@ -267,7 +267,7 @@ export const ShareQuoteModal: React.FC<ShareQuoteModalProps> = ({
             type="button"
             disabled={!isOnline || status !== 'ready' || !whatsappHref}
             onClick={handleOpenWhatsApp}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <WhatsappLogo size={18} weight="fill" />
             <span>Enviar por WhatsApp</span>

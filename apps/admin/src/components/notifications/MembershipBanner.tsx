@@ -34,8 +34,8 @@ export const MembershipBanner: React.FC = () => {
     <div
       className={`px-4 lg:px-6 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 ${
         isUrgent
-          ? 'bg-red-50 border-red-200 text-red-900'
-          : 'bg-amber-50 border-amber-200 text-amber-900'
+          ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200'
+          : 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
       }`}
     >
       <div className="flex items-center gap-2 min-w-0">
@@ -43,10 +43,10 @@ export const MembershipBanner: React.FC = () => {
           <WarningCircle
             size={17}
             weight="fill"
-            className="text-red-600 shrink-0"
+            className="text-red-600 dark:text-red-400 shrink-0"
           />
         ) : (
-          <Crown size={17} weight="fill" className="text-amber-600 shrink-0" />
+          <Crown size={17} weight="fill" className="text-amber-600 dark:text-amber-400 shrink-0" />
         )}
         <span className="font-semibold leading-snug">
           {membership.bannerMessage ||
@@ -74,7 +74,7 @@ export const MembershipBanner: React.FC = () => {
           <button
             type="button"
             onClick={dismissMembershipBannerToday}
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/70 transition-colors cursor-pointer"
           >
             Ocultar por hoy
           </button>

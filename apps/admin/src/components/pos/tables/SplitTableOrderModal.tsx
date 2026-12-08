@@ -250,19 +250,19 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4">
-      <div className="bg-white rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gray-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-nx-border-strong">
         {/* Cabecera */}
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
               <Scissors size={18} weight="duotone" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-[#0F0F0F] truncate">
+              <h3 className="text-base font-bold text-nx-ink truncate">
                 Dividir cuenta · {tableTitle}
               </h3>
-              <p className="text-xs text-gray-500">
-                Total de la orden: <strong className="text-gray-900">{formatCurrency(order.total, currency)}</strong>
+              <p className="text-xs text-nx-ink-2">
+                Total de la orden: <strong className="text-nx-ink">{formatCurrency(order.total, currency)}</strong>
               </p>
             </div>
           </div>
@@ -271,7 +271,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isWorking}
-            className="min-h-[44px] min-w-[44px] rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 flex items-center justify-center cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={20} />
@@ -279,21 +279,21 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
         </div>
 
         {/* Contenido */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[#FAFAFA]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-nx-bg">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {!isSplitActive ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-5 space-y-4">
               <div>
-                <h4 className="text-sm font-bold text-[#0F0F0F]">
+                <h4 className="text-sm font-bold text-nx-ink">
                   Elegí cómo querés dividir la cuenta
                 </h4>
-                <p className="text-xs text-gray-600 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Podés separar productos por persona o partir el total en cuotas iguales (hasta 12).
                 </p>
               </div>
@@ -304,12 +304,12 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                   onClick={() => setSelectedMode('ITEMS')}
                   className={`min-h-[84px] p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                     selectedMode === 'ITEMS'
-                      ? 'border-[#0F0F0F] bg-gray-50 ring-1 ring-[#0F0F0F]'
-                      : 'border-gray-200 bg-white hover:bg-gray-50'
+                      ? 'border-nx-ink bg-nx-surface-2 ring-1 ring-[#0F0F0F]'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2'
                   }`}
                 >
-                  <p className="text-sm font-bold text-[#0F0F0F]">Por productos</p>
-                  <p className="text-xs text-gray-600 mt-1">
+                  <p className="text-sm font-bold text-nx-ink">Por productos</p>
+                  <p className="text-xs text-nx-ink-2 mt-1">
                     Creás subcuentas (A, B...) y movés cada producto completo o parcial.
                   </p>
                 </button>
@@ -319,20 +319,20 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                   onClick={() => setSelectedMode('EQUAL')}
                   className={`min-h-[84px] p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                     selectedMode === 'EQUAL'
-                      ? 'border-[#0F0F0F] bg-gray-50 ring-1 ring-[#0F0F0F]'
-                      : 'border-gray-200 bg-white hover:bg-gray-50'
+                      ? 'border-nx-ink bg-nx-surface-2 ring-1 ring-[#0F0F0F]'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2'
                   }`}
                 >
-                  <p className="text-sm font-bold text-[#0F0F0F]">En partes iguales</p>
-                  <p className="text-xs text-gray-600 mt-1">
+                  <p className="text-sm font-bold text-nx-ink">En partes iguales</p>
+                  <p className="text-xs text-nx-ink-2 mt-1">
                     El servidor divide la orden equitativamente entre 2 y 12 partes.
                   </p>
                 </button>
               </div>
 
               {selectedMode === 'EQUAL' && (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2.5">
-                  <label className="block text-xs font-semibold text-gray-700">
+                <div className="bg-nx-surface-2 border border-nx-border-strong rounded-xl p-4 space-y-2.5">
+                  <label className="block text-xs font-semibold text-nx-ink-2">
                     Cantidad de partes (2 a 12)
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -343,8 +343,8 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                         onClick={() => setEqualParts(n)}
                         className={`min-h-[44px] min-w-[44px] px-3 rounded-xl text-xs font-bold border cursor-pointer ${
                           equalParts === n
-                            ? 'bg-[#0F0F0F] text-white border-[#0F0F0F]'
-                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                            : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                         }`}
                       >
                         {n}
@@ -359,7 +359,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                         const v = Math.min(12, Math.max(2, parseInt(e.target.value || '2', 10) || 2));
                         setEqualParts(v);
                       }}
-                      className="w-20 min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-center text-sm font-bold text-gray-900"
+                      className="w-20 min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-center text-sm font-bold text-nx-ink"
                       aria-label="Número de partes"
                     />
                   </div>
@@ -370,7 +370,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                 type="button"
                 onClick={handleStartSplit}
                 disabled={isWorking || order.items.length === 0}
-                className="w-full min-h-[46px] px-4 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[46px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isWorking ? (
                   <>
@@ -385,13 +385,13 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
           ) : (
             <>
               {/* Barra de acciones sobre la división activa */}
-              <div className="bg-white rounded-2xl border border-gray-200 p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleAddAccount}
                     disabled={isWorking || subAccounts.length >= 12}
-                    className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                    className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                   >
                     <Plus size={15} weight="bold" />
                     <span>{order.splitMode === 'EQUAL' ? 'Agregar parte' : 'Agregar cuenta'}</span>
@@ -402,7 +402,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       type="button"
                       onClick={() => setIsMergeOpen((v) => !v)}
                       disabled={isWorking}
-                      className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                      className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
                     >
                       <LinkIcon size={15} weight="bold" />
                       <span>Juntar</span>
@@ -416,8 +416,8 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       disabled={isWorking || isRequestingBill || (order.items || []).length === 0}
                       className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                         hasGeneralActiveBill
-                          ? 'border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900'
-                          : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-800'
+                          ? 'border-indigo-300 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                          : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink'
                       }`}
                     >
                       <Receipt size={15} weight="bold" />
@@ -439,7 +439,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       ? 'Ya hay subcuentas pagadas; no se puede deshacer'
                       : 'Volver a una sola cuenta'
                   }
-                  className="min-h-[44px] px-3.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="min-h-[44px] px-3.5 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ArrowCounterClockwise size={15} weight="bold" />
                   <span>Deshacer división</span>
@@ -448,19 +448,19 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
 
               {/* Panel para juntar dos subcuentas */}
               {isMergeOpen && openAccounts.length >= 2 && (
-                <div className="bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
-                  <h4 className="text-xs font-bold text-gray-900">
+                <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-4 space-y-3">
+                  <h4 className="text-xs font-bold text-nx-ink">
                     Juntar dos subcuentas abiertas
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Desde (se elimina)
                       </label>
                       <select
                         value={mergeFromId}
                         onChange={(e) => setMergeFromId(e.target.value)}
-                        className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900"
+                        className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink"
                       >
                         {openAccounts.map((sa) => (
                           <option key={sa.id} value={sa.id}>
@@ -470,13 +470,13 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Hacia (recibe el monto/ítems)
                       </label>
                       <select
                         value={mergeToId}
                         onChange={(e) => setMergeToId(e.target.value)}
-                        className="w-full min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-xs font-medium text-gray-900"
+                        className="w-full min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink"
                       >
                         {openAccounts.map((sa) => (
                           <option key={sa.id} value={sa.id}>
@@ -490,7 +490,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsMergeOpen(false)}
-                      className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 cursor-pointer"
+                      className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -498,7 +498,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       type="button"
                       onClick={handleMergeAccounts}
                       disabled={isWorking || mergeFromId === mergeToId}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#0F0F0F] text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
+                      className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer disabled:opacity-40"
                     >
                       Confirmar unión
                     </button>
@@ -519,44 +519,44 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       key={sa.id}
                       className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 ${
                         isPaid
-                          ? 'bg-emerald-50/50 border-emerald-200'
-                          : 'bg-white border-gray-200'
+                          ? 'bg-emerald-50/50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60'
+                          : 'bg-nx-surface border-nx-border-strong'
                       }`}
                     >
                       <div className="space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-sm font-bold text-[#0F0F0F] truncate">
+                              <h4 className="text-sm font-bold text-nx-ink truncate">
                                 {sa.label}
                               </h4>
                               <span
                                 className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                                   isPaid
-                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
+                                    : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60'
                                 }`}
                               >
                                 {isPaid ? 'Pagada' : 'Abierta'}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 mt-0.5 tabular-nums">
+                            <p className="text-xs text-nx-ink-2 mt-0.5 tabular-nums">
                               Subtotal {formatCurrency(sa.subtotal, currency)}
                               {sa.discount > 0 ? ` · Desc. -${formatCurrency(sa.discount, currency)}` : ''}
                               {sa.tax > 0 ? ` · Imp. ${formatCurrency(sa.tax, currency)}` : ''}
                             </p>
                           </div>
 
-                          <span className="text-base font-extrabold text-[#0F0F0F] tabular-nums shrink-0 whitespace-nowrap">
+                          <span className="text-base font-extrabold text-nx-ink tabular-nums shrink-0 whitespace-nowrap">
                             {formatCurrency(sa.total, currency)}
                           </span>
                         </div>
 
                         {/* Ítems de la subcuenta */}
                         {order.splitMode === 'ITEMS' ? (
-                          <div className="space-y-2 border-t border-gray-100 pt-2.5">
+                          <div className="space-y-2 border-t border-nx-border pt-2.5">
                             {(sa.items || []).length === 0 ? (
-                              <p className="text-xs text-gray-500 italic py-2">
+                              <p className="text-xs text-nx-ink-2 italic py-2">
                                 Sin productos asignados.
                               </p>
                             ) : (
@@ -569,15 +569,15 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                 return (
                                   <div
                                     key={rowKey}
-                                    className="p-2.5 rounded-xl bg-gray-50 border border-gray-200/80 space-y-2"
+                                    className="p-2.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-2"
                                   >
                                     <div className="flex items-start justify-between gap-2 text-xs">
                                       <div className="min-w-0 flex-1">
-                                        <p className="font-semibold text-gray-900 truncate">
+                                        <p className="font-semibold text-nx-ink truncate">
                                           {qty} × {item.productName}
                                         </p>
                                       </div>
-                                      <span className="font-bold text-gray-900 tabular-nums shrink-0">
+                                      <span className="font-bold text-nx-ink tabular-nums shrink-0">
                                         {formatCurrency(
                                           item.subtotal ?? qty * Number(item.unitPrice || 0),
                                           currency,
@@ -595,7 +595,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                               [item.id!]: e.target.value,
                                             }))
                                           }
-                                          className="flex-1 min-w-[110px] min-h-[36px] px-2 rounded-lg border border-gray-200 bg-white text-xs text-gray-800"
+                                          className="flex-1 min-w-[110px] min-h-[36px] px-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink"
                                           aria-label="Mover a subcuenta"
                                         >
                                           {otherOpen.map((dest) => (
@@ -618,7 +618,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                                 [item.id!]: e.target.value,
                                               }))
                                             }
-                                            className="w-16 min-h-[36px] px-2 rounded-lg border border-gray-200 bg-white text-center text-xs font-semibold tabular-nums"
+                                            className="w-16 min-h-[36px] px-2 rounded-lg border border-nx-border-strong bg-nx-surface text-center text-xs font-semibold tabular-nums"
                                             aria-label="Cantidad parcial a mover"
                                           />
                                         )}
@@ -628,7 +628,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                             type="button"
                                             onClick={() => handleMoveItem(item, sa.id, false)}
                                             disabled={isWorking}
-                                            className="min-h-[36px] px-2.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-800 cursor-pointer disabled:opacity-40"
+                                            className="min-h-[36px] px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer disabled:opacity-40"
                                           >
                                             Mover cant.
                                           </button>
@@ -638,7 +638,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                           type="button"
                                           onClick={() => handleMoveItem(item, sa.id, true)}
                                           disabled={isWorking}
-                                          className="min-h-[36px] px-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                                          className="min-h-[36px] px-2.5 rounded-lg bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                                         >
                                           <ArrowsLeftRight size={13} />
                                           <span>Todo</span>
@@ -651,7 +651,7 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-gray-600 border-t border-gray-100 pt-2.5">
+                          <p className="text-xs text-nx-ink-2 border-t border-nx-border pt-2.5">
                             Parte equitativa calculada por el servidor ({sa.itemsCount} líneas
                             prorrateadas).
                           </p>
@@ -659,9 +659,9 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                       </div>
 
                       {/* Acciones de subcuenta */}
-                      <div className="pt-2 border-t border-gray-100 flex flex-wrap gap-2">
+                      <div className="pt-2 border-t border-nx-border flex flex-wrap gap-2">
                         {isPaid ? (
-                          <span className="min-h-[44px] flex-1 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center justify-center gap-1.5">
+                          <span className="min-h-[44px] flex-1 px-3 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5">
                             <CheckCircle size={16} weight="fill" />
                             <span>Cobrada</span>
                           </span>
@@ -683,8 +683,8 @@ export const SplitTableOrderModal: React.FC<SplitTableOrderModalProps> = ({
                                 }
                                 className={`min-h-[44px] flex-1 px-3 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                                   activeBillSubAccountIds?.has(sa.id)
-                                    ? 'border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900'
-                                    : 'border-gray-200 bg-white hover:bg-gray-50 text-gray-800'
+                                    ? 'border-indigo-300 dark:border-indigo-800/60 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                                    : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink'
                                 }`}
                               >
                                 <Receipt size={15} weight="bold" />

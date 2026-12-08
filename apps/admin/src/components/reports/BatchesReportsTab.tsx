@@ -18,6 +18,7 @@ import {
   WarningCircle,
 } from '@phosphor-icons/react';
 import {
+  getPosBatchMismatches,
   getPosBatchTraceability,
   getPosExpiredLossReport,
   getPosExpiringBatches,
@@ -28,16 +29,20 @@ import {
   type BatchTraceabilityData,
   type BatchTraceabilityFinancials,
   type ExpiredLossItem,
+  type PosBatchMismatchItem,
+  type PosBatchStockBalance,
   type PosPoliciesData,
   type PosProductBatchItem,
   type PosProductItem,
 } from 'api-client';
 import { PeriodSelector } from './PeriodSelector';
 import { EditBatchModal, type BatchToEdit } from '../pos/inventory/EditBatchModal';
+import { RegularizeBatchesModal } from '../pos/inventory/RegularizeBatchesModal';
 import { StockAdjustmentModal } from '../pos/inventory/StockAdjustmentModal';
+import { useAuthStore } from '../../store/auth.store';
 import { useNotificationCenterStore } from '../../store/notificationCenter.store';
 import type { PeriodType } from '../../types/reports';
-import { formatManaguaDate } from '../../utils/dateManagua';
+import { formatManaguaDate, formatManaguaDateTime } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { getBatchStatusMeta } from '../../utils/batchStatus';
 import {
@@ -71,6 +76,18 @@ function normalizeInitialFilter(raw?: string): ExpiryStatusFilter {
   return 'ALL';
 }
 
+const BATCH_MOVEMENT_LABELS: Record<string, string> = {
+  COMPRA: 'Compra',
+  PURCHASE: 'Compra',
+  VENTA: 'Venta',
+  AJUSTE: 'Ajuste',
+  DEVOLUCION: 'Devolución',
+  PERDIDA: 'Pérdida',
+  TRASLADO: 'Traslado',
+  INITIAL: 'Stock inicial',
+  REGULARIZACION: 'Regularización',
+};
+
 function resolveTraceabilityMetrics(
   traceabilityData: BatchTraceabilityData,
   productBatches: PosProductBatchItem[],
@@ -85,7 +102,7 @@ function resolveTraceabilityMetrics(
   productInvestment: BatchProductInvestment;
 } {
   const { batch, totals, sales } = traceabilityData;
-  const fallbackInfo = getBatchStatusInfo(batch.expiryDate);
+  const fallbackInfo = getBatchStatusInfo(batch.expiryDateYmd ?? batch.expiryDate);
   const status = batch.status ?? fallbackInfo.status;
   const daysToExpiry =
     batch.daysToExpiry !== undefined
@@ -185,7 +202,7 @@ function resolveTraceabilityMetrics(
       const pbCost = round2(Number(pb.cost ?? batch.product.cost ?? 0));
       const pbInv = round2(pbQty * pbCost);
       const pbExpired =
-        pb.status === 'VENCIDO' || isBatchExpiredDate(pb.expiryDate);
+        pb.status === 'VENCIDO' || isBatchExpiredDate(pb.expiryDateYmd ?? pb.expiryDate);
 
       totalStock = round3(totalStock + pbQty);
       totalInvestedCost = round2(totalInvestedCost + pbInv);
@@ -228,14 +245,31 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   initialStatusFilter,
   navTrigger,
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const userRole = String(user?.role || '').toUpperCase();
+  const canRegularizeBatches =
+    userRole === 'SUPERADMIN' ||
+    userRole === 'ENCARGADO' ||
+    Boolean(user?.isOrgOwner);
+
   const [subTab, setSubTab] = useState<BatchesSubTabKey>(initialSubTab);
 
   // Estado compartido de catálogo y políticas para modales de baja y edición
   const [products, setProducts] = useState<PosProductItem[]>([]);
   const [policies, setPolicies] = useState<PosPoliciesData | null>(null);
 
+  // Productos con desfase entre stock y suma de lotes (Ticket 344c)
+  const [mismatches, setMismatches] = useState<PosBatchMismatchItem[]>([]);
+  const [mismatchesTotal, setMismatchesTotal] = useState(0);
+  const [showMismatchesList, setShowMismatchesList] = useState(false);
+
   // Modales compartidos
   const [batchToEdit, setBatchToEdit] = useState<BatchToEdit | null>(null);
+  const [regularizeTarget, setRegularizeTarget] = useState<{
+    productId: string;
+    productName: string;
+    unit?: string;
+  } | null>(null);
   const [adjustTarget, setAdjustTarget] = useState<{
     product: PosProductItem;
     batchId: string;
@@ -256,6 +290,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   // Subtab 2: Trazabilidad por lote
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [productBatches, setProductBatches] = useState<PosProductBatchItem[]>([]);
+  const [productStockBalance, setProductStockBalance] =
+    useState<PosBatchStockBalance | null>(null);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('');
   const [traceabilityData, setTraceabilityData] =
     useState<BatchTraceabilityData | null>(null);
@@ -299,9 +335,25 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     if (pol) setPolicies(pol);
   }, []);
 
+  const loadMismatches = useCallback(async () => {
+    try {
+      const res = await getPosBatchMismatches();
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setMismatches(list);
+      setMismatchesTotal(res?.total ?? list.length);
+      if (list.length === 0) {
+        setShowMismatchesList(false);
+      }
+    } catch {
+      setMismatches([]);
+      setMismatchesTotal(0);
+    }
+  }, []);
+
   useEffect(() => {
     loadCatalogAndPolicies();
-  }, [loadCatalogAndPolicies]);
+    loadMismatches();
+  }, [loadCatalogAndPolicies, loadMismatches]);
 
   // Carga Subtab 1: Alertas de vencimiento
   const loadExpiring = useCallback(async () => {
@@ -346,6 +398,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     async (prodId: string, preferredBatchId?: string) => {
       if (!prodId) {
         setProductBatches([]);
+        setProductStockBalance(null);
         setSelectedBatchId('');
         return;
       }
@@ -353,6 +406,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         const res = await getPosProductBatches(prodId);
         const list = Array.isArray(res?.batches) ? res.batches : [];
         setProductBatches(list);
+        setProductStockBalance(res?.stockBalance ?? null);
         if (preferredBatchId && list.some((b) => b.id === preferredBatchId)) {
           setSelectedBatchId(preferredBatchId);
         } else if (list.length > 0) {
@@ -365,6 +419,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         }
       } catch {
         setProductBatches([]);
+        setProductStockBalance(null);
       }
     },
     [],
@@ -484,9 +539,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         resolvedPending = rawList
           .filter((b) => {
             const qty = Number(b.quantity ?? 0);
-            if (qty <= 0 || !isBatchExpiredDate(b.expiryDate)) return false;
+            const expRaw = b.expiryDateYmd ?? b.expiryDate;
+            if (qty <= 0 || !isBatchExpiredDate(expRaw)) return false;
             if (upperYmd) {
-              const expYmd = extractDateYmd(b.expiryDate);
+              const expYmd = extractDateYmd(expRaw);
               if (expYmd && expYmd > upperYmd) return false;
             }
             return true;
@@ -501,10 +557,11 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
             const unitPrice = round2(
               Number(b.product?.price ?? prod?.price ?? 0),
             );
-            const days = getDaysToExpiry(b.expiryDate) ?? -1;
+            const expRaw = b.expiryDateYmd ?? b.expiryDate;
+            const days = getDaysToExpiry(expRaw) ?? -1;
             return {
               id: `pending-batch-${b.id}`,
-              date: b.expiryDate,
+              date: expRaw,
               productId: pid,
               productName: b.product?.name || prod?.name || 'Producto',
               productSku: b.product?.sku ?? prod?.sku ?? null,
@@ -513,6 +570,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               batchId: b.id,
               batchNumber: b.batchNumber,
               expiryDate: b.expiryDate,
+              expiryDateYmd: b.expiryDateYmd ?? null,
               daysExpired: Math.abs(days),
               quantity: qty,
               unitCost,
@@ -547,13 +605,14 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
   // Cálculos Subtab 1 (Alertas)
   const expNormalized = useMemo(() => {
     return expiringItems.map((b) => {
-      const info = getBatchStatusInfo(b.expiryDate);
+      const expRaw = b.expiryDateYmd ?? b.expiryDate;
+      const info = getBatchStatusInfo(expRaw);
       const qty = round3(Number(b.quantity ?? 0));
       const unitCost = round2(
         Number(b.unitCost ?? b.cost ?? b.product?.cost ?? 0),
       );
       const investment = round2(qty * unitCost);
-      const bucket: ExpiryStatusFilter = !b.expiryDate
+      const bucket: ExpiryStatusFilter = !expRaw
         ? 'NO_DATE'
         : info.isExpired || b.status === 'VENCIDO'
           ? 'EXPIRED'
@@ -742,15 +801,16 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
     for (const it of filteredLosses) {
       const estado =
         it.source === 'EXPIRED_IN_STOCK' ? 'En stock sin baja' : 'Baja aplicada';
+      const expRaw = it.expiryDateYmd ?? it.expiryDate;
       const fecha =
         it.source === 'EXPIRED_IN_STOCK'
-          ? formatCalendarDate(it.expiryDate)
+          ? formatCalendarDate(expRaw)
           : formatManaguaDate(it.date);
       const rev = Number(
         it.potentialRevenueLoss ??
           Number(it.quantity || 0) * Number(it.unitPrice || 0),
       );
-      csv += `"${estado}","${fecha}","${it.productName.replace(/"/g, '""')}","${it.productSku || ''}","${it.batchNumber || '—'}","${formatCalendarDate(it.expiryDate)}",${it.quantity},${it.unitCost},${it.lossAmount},${rev},"${String(it.notes || it.reason || '').replace(/"/g, '""')}"\n`;
+      csv += `"${estado}","${fecha}","${it.productName.replace(/"/g, '""')}","${it.productSku || ''}","${it.batchNumber || '—'}","${formatCalendarDate(expRaw)}",${it.quantity},${it.unitCost},${it.lossAmount},${rev},"${String(it.notes || it.reason || '').replace(/"/g, '""')}"\n`;
     }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -765,6 +825,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
 
   const refreshActiveSubTab = () => {
     loadCatalogAndPolicies();
+    loadMismatches();
     if (subTab === 'expirations') loadExpiring();
     else if (subTab === 'traceability' && selectedBatchId) {
       loadTraceability(selectedBatchId);
@@ -774,8 +835,103 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Aviso de productos desfasados (Ticket 344c — oculto si total === 0) */}
+      {mismatchesTotal > 0 && (
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-2xl p-4 space-y-3 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-200">
+              <WarningCircle
+                size={18}
+                weight="fill"
+                className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+              />
+              <div>
+                <p className="font-bold text-sm text-amber-950 dark:text-amber-200">
+                  {mismatchesTotal === 1
+                    ? 'Hay 1 producto cuyo stock no coincide con sus lotes'
+                    : `Hay ${mismatchesTotal} productos cuyo stock no coincide con sus lotes`}
+                </p>
+                <p className="text-xs text-amber-900 dark:text-amber-200 mt-0.5">
+                  Revisá la lista para regularizar el inventario sin alterar ventas registradas.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowMismatchesList((prev) => !prev)}
+              className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              {showMismatchesList ? 'Ocultar lista' : 'Ver productos desfasados'}
+            </button>
+          </div>
+
+          {showMismatchesList && mismatches.length > 0 && (
+            <div className="bg-nx-surface rounded-xl border border-amber-200 dark:border-amber-800/60 overflow-x-auto">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-amber-50/70 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-3">Producto</th>
+                    <th className="py-2.5 px-3 text-right">Stock del producto</th>
+                    <th className="py-2.5 px-3 text-right">Suma de lotes</th>
+                    <th className="py-2.5 px-3 text-right">Diferencia</th>
+                    <th className="py-2.5 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-nx-border">
+                  {mismatches.map((item) => {
+                    const prod = productMap.get(item.productId);
+                    const unit = prod?.unit || 'UND';
+                    return (
+                      <tr key={item.productId} className="hover:bg-amber-50/30 dark:hover:bg-amber-950/60">
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-nx-ink">
+                            {item.name}
+                          </div>
+                          {item.sku && (
+                            <div className="text-xs text-nx-ink-2 font-mono">
+                              SKU: {item.sku}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-nx-ink whitespace-nowrap">
+                          {formatQuantity(item.productStock, unit)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono text-nx-ink whitespace-nowrap">
+                          {formatQuantity(item.batchesSum, unit)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-900 dark:text-amber-200 whitespace-nowrap">
+                          {item.difference > 0 ? `+${item.difference}` : item.difference}
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          {canRegularizeBatches ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRegularizeTarget({
+                                  productId: item.productId,
+                                  productName: item.name,
+                                  unit,
+                                })
+                              }
+                              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+                            >
+                              Regularizar
+                            </button>
+                          ) : (
+                            <span className="text-xs text-nx-ink-2">Solo encargado</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
       {/* Sub-navegación de Lotes y vencimientos */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border p-3 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             {
@@ -800,8 +956,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               onClick={() => setSubTab(t.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 subTab === t.id
-                  ? 'bg-[#0F0F0F] text-white shadow-2xs'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
+                  : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-border'
               }`}
             >
               {t.icon}
@@ -813,7 +969,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         <button
           type="button"
           onClick={refreshActiveSubTab}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors cursor-pointer"
         >
           <ArrowsClockwise
             size={14}
@@ -831,75 +987,75 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
       {subTab === 'expirations' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-red-800 uppercase">
+            <div className="p-4 rounded-2xl bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-red-800 dark:text-red-200 uppercase">
                 Vencidos en stock
               </span>
-              <p className="text-lg font-black text-red-700 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-red-700 dark:text-red-300 font-mono whitespace-nowrap">
                 {formatCurrency(expKpis.expCost, currency)}
               </p>
-              <p className="text-xs text-red-700">
+              <p className="text-xs text-red-700 dark:text-red-300">
                 {expKpis.expCount} {expKpis.expCount === 1 ? 'lote' : 'lotes'} ·{' '}
                 {round3(expKpis.expUnits)} UND sin poder vender
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-amber-900 uppercase">
+            <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase">
                 Críticos (≤ 30 días)
               </span>
-              <p className="text-lg font-black text-amber-800 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-amber-800 dark:text-amber-200 font-mono whitespace-nowrap">
                 {formatCurrency(expKpis.critCost, currency)}
               </p>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-amber-800 dark:text-amber-200">
                 {expKpis.critCount} {expKpis.critCount === 1 ? 'lote' : 'lotes'}{' '}
                 · {round3(expKpis.critUnits)} UND
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-gray-200/80 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-gray-600 uppercase">
+            <div className="p-4 rounded-2xl bg-nx-surface border border-nx-border shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-nx-ink-2 uppercase">
                 Próximos (31–60 días)
               </span>
-              <p className="text-lg font-black text-gray-900 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-nx-ink font-mono whitespace-nowrap">
                 {formatCurrency(expKpis.upCost, currency)}
               </p>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-nx-ink-2">
                 {expKpis.upCount} {expKpis.upCount === 1 ? 'lote' : 'lotes'}{' '}
                 en horizonte de rotación
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-gray-200/80 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-gray-600 uppercase">
+            <div className="p-4 rounded-2xl bg-nx-surface border border-nx-border shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-nx-ink-2 uppercase">
                 Sin fecha de vencimiento
               </span>
-              <p className="text-lg font-black text-gray-900 font-mono">
+              <p className="text-lg font-black text-nx-ink font-mono">
                 {expKpis.noDateCount}
               </p>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-nx-ink-2">
                 Completá fechas para activar FEFO
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-2xs">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 space-y-3 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="relative flex-1 max-w-md">
                 <MagnifyingGlass
                   size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                 />
                 <input
                   type="text"
                   value={expSearch}
                   onChange={(e) => setExpSearch(e.target.value)}
                   placeholder="Buscar producto, SKU o lote..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:bg-white focus:border-gray-900"
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-nx-surface-2 border border-nx-border-strong rounded-xl focus:outline-none focus:bg-nx-surface focus:border-nx-ink"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl text-xs">
+              <div className="flex items-center gap-1.5 bg-nx-surface-2 p-1 rounded-xl text-xs">
                 {([30, 60, 90] as const).map((d) => (
                   <button
                     key={d}
@@ -907,8 +1063,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                     onClick={() => setExpDays(d)}
                     className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                       expDays === d
-                        ? 'bg-white text-gray-900 shadow-2xs'
-                        : 'text-gray-600 hover:text-gray-900'
+                        ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                        : 'text-nx-ink-2 hover:text-nx-ink'
                     }`}
                   >
                     {d} días
@@ -917,7 +1073,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-nx-border text-xs">
               {(
                 [
                   { id: 'ALL', label: 'Todos' },
@@ -933,8 +1089,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   onClick={() => setExpStatusFilter(f.id)}
                   className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer ${
                     expStatusFilter === f.id
-                      ? 'bg-[#0F0F0F] text-white'
-                      : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                      : 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong hover:bg-nx-surface-2'
                   }`}
                 >
                   {f.label}
@@ -944,30 +1100,30 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
           </div>
 
           {expError && (
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-              <WarningCircle size={18} className="shrink-0 text-red-600" />
+            <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+              <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300" />
               <span>{expError}</span>
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-x-auto">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-x-auto">
             {isLoadingExp ? (
-              <div className="p-10 text-center text-xs text-gray-500">
+              <div className="p-10 text-center text-xs text-nx-ink-2">
                 Cargando lotes y vencimientos...
               </div>
             ) : filteredExpItems.length === 0 ? (
               <div className="p-10 text-center space-y-2">
-                <CheckCircle size={30} className="text-emerald-600 mx-auto" />
-                <p className="text-sm font-bold text-gray-900">
+                <CheckCircle size={30} className="text-emerald-600 dark:text-emerald-300 mx-auto" />
+                <p className="text-sm font-bold text-nx-ink">
                   Sin lotes en esta vista
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   No hay lotes que coincidan con los filtros seleccionados.
                 </p>
               </div>
             ) : (
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Producto</th>
                     <th className="py-3 px-4">Lote</th>
@@ -979,31 +1135,30 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                     <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {filteredExpItems.map((it) => {
-                    const meta = getBatchStatusMeta(it.status, it.expiryDate);
+                    const expVal = it.expiryDateYmd ?? it.expiryDate;
+                    const meta = getBatchStatusMeta(it.status, expVal);
                     const unit = productMap.get(it.product?.id)?.unit || 'UND';
                     return (
-                      <tr key={it.id} className="hover:bg-gray-50/70">
+                      <tr key={it.id} className="hover:bg-nx-surface-2/70">
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-gray-900">
+                          <div className="font-semibold text-nx-ink">
                             {it.product?.name || 'Producto'}
                           </div>
                           {it.product?.sku && (
-                            <div className="text-xs text-gray-500 font-mono">
+                            <div className="text-xs text-nx-ink-2 font-mono">
                               SKU: {it.product.sku}
                             </div>
                           )}
                         </td>
                         <td className="py-3 px-4">
-                          <span className="font-mono font-semibold bg-gray-100 text-gray-900 px-2 py-0.5 rounded">
+                          <span className="font-mono font-semibold bg-nx-surface-2 text-nx-ink px-2 py-0.5 rounded">
                             {it.batchNumber}
                           </span>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap tabular-nums">
-                          {it.expiryDate
-                            ? formatCalendarDate(it.expiryDate)
-                            : 'Sin fecha'}
+                          {expVal ? formatCalendarDate(expVal) : 'Sin fecha'}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <span
@@ -1021,7 +1176,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                         <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
                           {formatCurrency(it.unitCost, currency)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-bold text-nx-ink whitespace-nowrap">
                           {formatCurrency(it.investment, currency)}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1033,15 +1188,16 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                                   id: it.id,
                                   batchNumber: it.batchNumber,
                                   expiryDate: it.expiryDate,
+                                  expiryDateYmd: it.expiryDateYmd ?? null,
                                   quantity: it.qty,
                                   productName: it.product?.name,
                                   unit,
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-nx-ink text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                             >
                               <PencilSimple size={13} weight="bold" />
-                              <span>{it.expiryDate ? 'Editar' : 'Fecha'}</span>
+                              <span>{expVal ? 'Editar' : 'Fecha'}</span>
                             </button>
 
                             <button
@@ -1049,7 +1205,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                               onClick={() =>
                                 jumpToTraceability(it.id, it.product?.id)
                               }
-                              className="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                               title="Ver trazabilidad e inversión del lote"
                             >
                               <Eye size={13} weight="bold" />
@@ -1091,9 +1247,9 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
       {/* SUBTAB 2: TRAZABILIDAD POR LOTE */}
       {subTab === 'traceability' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 grid grid-cols-1 md:grid-cols-2 gap-4 shadow-2xs">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 grid grid-cols-1 md:grid-cols-2 gap-4 shadow-2xs">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                 1. Seleccionar producto con lotes
               </label>
               <select
@@ -1102,7 +1258,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   setPendingTraceBatchId(null);
                   setSelectedProductId(e.target.value);
                 }}
-                className="w-full text-xs py-2.5 px-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:border-gray-900"
+                className="w-full text-xs py-2.5 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 focus:bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 {batchProducts.length === 0 ? (
                   <option value="">No hay productos con control de lotes</option>
@@ -1117,7 +1273,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                 2. Seleccionar lote
               </label>
               <select
@@ -1126,61 +1282,64 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   setPendingTraceBatchId(null);
                   setSelectedBatchId(e.target.value);
                 }}
-                className="w-full text-xs py-2.5 px-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:border-gray-900"
+                className="w-full text-xs py-2.5 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 focus:bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 {productBatches.length === 0 ? (
                   <option value="">Este producto no tiene lotes registrados</option>
                 ) : (
-                  productBatches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      Lote {b.batchNumber} ·{' '}
-                      {b.expiryDate
-                        ? `Vence ${formatCalendarDate(b.expiryDate)}`
-                        : 'Sin fecha'}{' '}
-                      · Cant: {b.quantity}
-                    </option>
-                  ))
+                  productBatches.map((b) => {
+                    const expVal = b.expiryDateYmd ?? b.expiryDate;
+                    return (
+                      <option key={b.id} value={b.id}>
+                        Lote {b.batchNumber} ·{' '}
+                        {expVal
+                          ? `Vence ${formatCalendarDate(expVal)}`
+                          : 'Sin fecha'}{' '}
+                        · Cant: {b.quantity}
+                      </option>
+                    );
+                  })
                 )}
               </select>
             </div>
           </div>
 
           {traceError && (
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-              <WarningCircle size={18} className="shrink-0 text-red-600" />
+            <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+              <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300" />
               <span>{traceError}</span>
             </div>
           )}
 
           {isLoadingTrace ? (
-            <div className="p-10 bg-white rounded-2xl border border-gray-200/80 text-center text-xs text-gray-500">
+            <div className="p-10 bg-nx-surface rounded-2xl border border-nx-border text-center text-xs text-nx-ink-2">
               Calculando trazabilidad financiera y balance del lote...
             </div>
           ) : !traceabilityData || !resolvedTrace ? (
-            <div className="p-10 bg-white rounded-2xl border border-gray-200/80 text-center space-y-2">
-              <Package size={32} className="text-gray-400 mx-auto" />
-              <p className="text-sm font-bold text-gray-900">
+            <div className="p-10 bg-nx-surface rounded-2xl border border-nx-border text-center space-y-2">
+              <Package size={32} className="text-nx-ink-3 mx-auto" />
+              <p className="text-sm font-bold text-nx-ink">
                 Seleccioná un lote para ver su historial
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Visualizarás compra de origen, inversión, ventas realizadas y pérdidas por vencimiento.
               </p>
             </div>
           ) : (
             <>
               {/* Ficha y alerta si está vencido en stock */}
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-4">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold uppercase text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
+                      <span className="text-xs font-bold uppercase text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/40 px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800/60">
                         Ficha del lote
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                           resolvedTrace.isExpired
-                            ? 'bg-red-100 text-red-800 border-red-200'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            ? 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60'
+                            : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
                         }`}
                       >
                         {resolvedTrace.isExpired
@@ -1188,16 +1347,19 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                           : resolvedTrace.status}
                       </span>
                     </div>
-                    <h3 className="text-base font-bold text-gray-900 mt-1.5">
+                    <h3 className="text-base font-bold text-nx-ink mt-1.5">
                       {traceabilityData.batch.product.name} · Lote{' '}
                       <span className="font-mono">
                         {traceabilityData.batch.batchNumber}
                       </span>
                     </h3>
-                    <p className="text-xs text-gray-600 mt-0.5">
+                    <p className="text-xs text-nx-ink-2 mt-0.5">
                       Vencimiento:{' '}
-                      <strong className="text-gray-900">
-                        {formatCalendarDate(traceabilityData.batch.expiryDate)}
+                      <strong className="text-nx-ink">
+                        {formatCalendarDate(
+                          traceabilityData.batch.expiryDateYmd ??
+                            traceabilityData.batch.expiryDate,
+                        )}
                       </strong>{' '}
                       · Costo unitario:{' '}
                       <strong className="font-mono whitespace-nowrap">
@@ -1211,32 +1373,32 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   </div>
 
                   {traceabilityData.batch.purchase ? (
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs space-y-0.5">
-                      <div className="flex items-center gap-1.5 font-bold text-gray-800">
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs space-y-0.5">
+                      <div className="flex items-center gap-1.5 font-bold text-nx-ink">
                         <Truck size={15} />
                         <span>
                           Compra {traceabilityData.batch.purchase.invoiceNumber}
                         </span>
                       </div>
-                      <p className="text-gray-600">
+                      <p className="text-nx-ink-2">
                         {traceabilityData.batch.purchase.supplierName ||
                           'Proveedor no especificado'}
                       </p>
                     </div>
                   ) : (
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-600">
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong text-xs text-nx-ink-2">
                       Inventario inicial / ajuste directo
                     </div>
                   )}
                 </div>
 
                 {resolvedTrace.isExpired && resolvedTrace.currentBalance > 0 && (
-                  <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-start gap-2 text-xs text-red-900">
+                  <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-2 text-xs text-red-900 dark:text-red-200">
                       <WarningCircle
                         size={18}
                         weight="fill"
-                        className="text-red-600 shrink-0 mt-0.5"
+                        className="text-red-600 dark:text-red-300 shrink-0 mt-0.5"
                       />
                       <div>
                         <p className="font-bold">
@@ -1247,7 +1409,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                           )}{' '}
                           en stock contable
                         </p>
-                        <p className="text-red-800">
+                        <p className="text-red-800 dark:text-red-200">
                           Representa una pérdida retenida de{' '}
                           <strong className="font-mono whitespace-nowrap">
                             {formatCurrency(
@@ -1283,50 +1445,50 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
 
               {/* Inversión del lote y resumen de producto */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-gray-800 uppercase">
-                    <CurrencyDollar size={16} className="text-emerald-600" />
+                <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-nx-ink uppercase">
+                    <CurrencyDollar size={16} className="text-emerald-600 dark:text-emerald-300" />
                     <span>Inversión y pérdida del lote</span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/80">
-                      <span className="text-gray-500 block">
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border">
+                      <span className="text-nx-ink-2 block">
                         Capital invertido inicial
                       </span>
-                      <span className="font-mono font-bold text-sm text-gray-900 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-nx-ink whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.financials.initialInvestedCost,
                           currency,
                         )}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-gray-50 border border-gray-200/80">
-                      <span className="text-gray-500 block">
+                    <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border">
+                      <span className="text-nx-ink-2 block">
                         Inversión actual en stock
                       </span>
-                      <span className="font-mono font-bold text-sm text-gray-900 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-nx-ink whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.financials.currentInvestedCost,
                           currency,
                         )}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-red-50/70 border border-red-200">
-                      <span className="text-red-700 block font-semibold">
+                    <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60">
+                      <span className="text-red-700 dark:text-red-300 block font-semibold">
                         Pérdida total por vencimiento
                       </span>
-                      <span className="font-mono font-bold text-sm text-red-700 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-red-700 dark:text-red-300 whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.financials.totalExpiredLossAmount,
                           currency,
                         )}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
-                      <span className="text-amber-800 block font-semibold">
+                    <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
+                      <span className="text-amber-800 dark:text-amber-200 block font-semibold">
                         Ingreso potencial perdido
                       </span>
-                      <span className="font-mono font-bold text-sm text-amber-900 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-amber-900 dark:text-amber-200 whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.financials.potentialRevenueLost,
                           currency,
@@ -1336,49 +1498,61 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-gray-800 uppercase">
-                    <Coins size={16} className="text-purple-600" />
+                <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-nx-ink uppercase">
+                    <Coins size={16} className="text-purple-600 dark:text-purple-300" />
                     <span>Inversión acumulada en el producto</span>
                   </div>
                   <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-                      <span className="text-emerald-800 block font-semibold">
+                    <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                      <span className="text-emerald-800 dark:text-emerald-200 block font-semibold">
                         Inversión vigente vendible
                       </span>
-                      <span className="font-mono font-bold text-sm text-emerald-900 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-emerald-900 dark:text-emerald-200 whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.productInvestment.sellableInvestedCost,
                           currency,
                         )}
                       </span>
-                      <span className="text-xs text-emerald-700 block">
+                      <span className="text-xs text-emerald-700 dark:text-emerald-300 block">
                         {round3(resolvedTrace.productInvestment.sellableStock)}{' '}
                         {traceabilityData.batch.product.unit}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-red-50/70 border border-red-200">
-                      <span className="text-red-800 block font-semibold">
+                    <div className="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60">
+                      <span className="text-red-800 dark:text-red-200 block font-semibold">
                         Inversión vencida en producto
                       </span>
-                      <span className="font-mono font-bold text-sm text-red-700 whitespace-nowrap">
+                      <span className="font-mono font-bold text-sm text-red-700 dark:text-red-300 whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.productInvestment.expiredInvestedCost,
                           currency,
                         )}
                       </span>
-                      <span className="text-xs text-red-700 block">
+                      <span className="text-xs text-red-700 dark:text-red-300 block">
                         {round3(resolvedTrace.productInvestment.expiredStock)}{' '}
                         {traceabilityData.batch.product.unit}
                       </span>
                     </div>
-                    <div className="col-span-2 p-3 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between">
-                      <span className="text-gray-600 font-semibold">
-                        Capital total invertido actualmente (
-                        {resolvedTrace.productInvestment.activeBatchCount}{' '}
-                        lotes activos)
-                      </span>
-                      <span className="font-mono font-bold text-sm text-gray-900 whitespace-nowrap">
+                    <div className="col-span-2 p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-nx-ink-2 font-semibold block">
+                          Capital total en el producto (
+                          {resolvedTrace.productInvestment.activeBatchCount}{' '}
+                          {resolvedTrace.productInvestment.activeBatchCount === 1
+                            ? 'lote activo'
+                            : 'lotes activos'}
+                          )
+                        </span>
+                        {productStockBalance && productStockBalance.difference !== 0 && (
+                          <span className="text-xs text-amber-800 dark:text-amber-200 block mt-0.5">
+                            Calculado solo con lo que está registrado en lotes (
+                            {productStockBalance.batchesSum}{' '}
+                            {traceabilityData.batch.product.unit}).
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono font-bold text-sm text-nx-ink whitespace-nowrap">
                         {formatCurrency(
                           resolvedTrace.productInvestment.totalInvestedCost,
                           currency,
@@ -1390,61 +1564,99 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               </div>
 
               {/* Balance de movimientos */}
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase text-gray-800">
-                    Balance y cuadre de movimientos
-                  </span>
-                  <span className="text-xs text-gray-500 font-mono">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold uppercase text-nx-ink">
+                      Balance y cuadre de movimientos
+                    </span>
+                    {productStockBalance && productStockBalance.difference === 0 && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60">
+                        <CheckCircle size={13} weight="fill" className="text-emerald-600 dark:text-emerald-300" />
+                        <span>Cuadre verificado</span>
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-xs text-nx-ink-2 font-mono">
                     Recibido − Ventas + Devoluciones − Bajas ± Ajustes = Saldo actual
                   </span>
                 </div>
+
+                {productStockBalance && productStockBalance.difference !== 0 && (
+                  <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200">
+                      <WarningCircle
+                        size={18}
+                        weight="fill"
+                        className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                      />
+                      <span className="font-semibold">
+                        El stock del producto ({productStockBalance.productStock}) no coincide con sus lotes ({productStockBalance.batchesSum}). Diferencia: {productStockBalance.difference}.
+                      </span>
+                    </div>
+                    {canRegularizeBatches && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRegularizeTarget({
+                            productId: traceabilityData.batch.product.id,
+                            productName: traceabilityData.batch.product.name,
+                            unit: traceabilityData.batch.product.unit,
+                          })
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                      >
+                        Regularizar lotes
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-blue-50/60 border border-blue-200">
-                    <span className="text-blue-700 font-semibold block">
+                  <div className="p-3 rounded-xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
+                    <span className="text-blue-700 dark:text-blue-300 font-semibold block">
                       Entradas (+)
                     </span>
-                    <span className="text-base font-bold text-blue-900 font-mono">
+                    <span className="text-base font-bold text-blue-900 dark:text-blue-200 font-mono">
                       {traceabilityData.totals.totalReceived}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                    <span className="text-emerald-700 font-semibold block">
+                  <div className="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                    <span className="text-emerald-700 dark:text-emerald-300 font-semibold block">
                       Ventas (−)
                     </span>
-                    <span className="text-base font-bold text-emerald-900 font-mono">
+                    <span className="text-base font-bold text-emerald-900 dark:text-emerald-200 font-mono">
                       {traceabilityData.totals.totalSold}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-200">
-                    <span className="text-amber-700 font-semibold block">
+                  <div className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60">
+                    <span className="text-amber-700 dark:text-amber-300 font-semibold block">
                       Devoluciones (+)
                     </span>
-                    <span className="text-base font-bold text-amber-900 font-mono">
+                    <span className="text-base font-bold text-amber-900 dark:text-amber-200 font-mono">
                       {traceabilityData.totals.totalReturned}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-red-50/60 border border-red-200">
-                    <span className="text-red-700 font-semibold block">
+                  <div className="p-3 rounded-xl bg-red-50/60 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60">
+                    <span className="text-red-700 dark:text-red-300 font-semibold block">
                       Bajas vencidas (−)
                     </span>
-                    <span className="text-base font-bold text-red-800 font-mono">
+                    <span className="text-base font-bold text-red-800 dark:text-red-200 font-mono">
                       {traceabilityData.totals.totalExpired}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-gray-50 border border-gray-200">
-                    <span className="text-gray-600 font-semibold block">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
+                    <span className="text-nx-ink-2 font-semibold block">
                       Ajustes (±)
                     </span>
-                    <span className="text-base font-bold text-gray-900 font-mono">
+                    <span className="text-base font-bold text-nx-ink font-mono">
                       {traceabilityData.totals.totalAdjusted}
                     </span>
                   </div>
-                  <div className="p-3 rounded-xl bg-purple-50/60 border border-purple-200">
-                    <span className="text-purple-700 font-semibold block">
+                  <div className="p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60">
+                    <span className="text-purple-700 dark:text-purple-300 font-semibold block">
                       Saldo actual (=)
                     </span>
-                    <span className="text-base font-bold text-purple-900 font-mono">
+                    <span className="text-base font-bold text-purple-900 dark:text-purple-200 font-mono">
                       {traceabilityData.totals.currentBalance}
                     </span>
                   </div>
@@ -1452,8 +1664,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               </div>
 
               {/* Ventas del lote */}
-              <div className="bg-white rounded-2xl border border-gray-200/80 p-5 shadow-2xs space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-gray-800">
+              <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-nx-ink">
                   <ShoppingCart size={16} />
                   <span>
                     Ventas realizadas con este lote (
@@ -1461,13 +1673,13 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   </span>
                 </div>
                 {traceabilityData.sales.length === 0 ? (
-                  <p className="text-xs text-gray-500 py-4 text-center">
+                  <p className="text-xs text-nx-ink-2 py-4 text-center">
                     No se han registrado ventas con este lote.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-gray-700">
-                      <thead className="bg-gray-50 border-b border-gray-200 text-gray-600">
+                    <table className="w-full text-left text-xs text-nx-ink-2">
+                      <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2">
                         <tr>
                           <th className="py-2.5 px-3">Comprobante</th>
                           <th className="py-2.5 px-3">Fecha</th>
@@ -1477,10 +1689,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                           <th className="py-2.5 px-3 text-right">Subtotal</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-gray-100">
+                      <tbody className="divide-y divide-nx-border">
                         {traceabilityData.sales.map((s) => (
                           <tr key={`${s.saleId}-${s.date}`}>
-                            <td className="py-2 px-3 font-mono font-semibold text-gray-900">
+                            <td className="py-2 px-3 font-mono font-semibold text-nx-ink">
                               {s.invoiceNumber}
                             </td>
                             <td className="py-2 px-3 whitespace-nowrap">
@@ -1508,6 +1720,77 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Movimientos registrados en este lote */}
+              {Array.isArray(traceabilityData.movements) &&
+                traceabilityData.movements.length > 0 && (
+                  <div className="bg-nx-surface rounded-2xl border border-nx-border p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold text-nx-ink">
+                      <span>
+                        Movimientos del lote ({traceabilityData.movements.length})
+                      </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-nx-ink-2">
+                        <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2">
+                          <tr>
+                            <th className="py-2.5 px-3">Tipo</th>
+                            <th className="py-2.5 px-3">Concepto</th>
+                            <th className="py-2.5 px-3 text-right">Cantidad</th>
+                            <th className="py-2.5 px-3 text-right">Antes → después</th>
+                            <th className="py-2.5 px-3">Usuario</th>
+                            <th className="py-2.5 px-3">Fecha</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-nx-border">
+                          {traceabilityData.movements.map((m) => {
+                            const key = String(m.type || '').toUpperCase();
+                            const typeLabel = BATCH_MOVEMENT_LABELS[key] || m.type;
+                            const qtyNum = Number(m.quantity ?? 0);
+                            return (
+                              <tr key={m.id}>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                                      key === 'REGULARIZACION'
+                                        ? 'bg-violet-50 dark:bg-violet-950/40 text-violet-900 dark:text-violet-200 border-violet-200 dark:border-violet-800/60'
+                                        : 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                                    }`}
+                                  >
+                                    {typeLabel}
+                                  </span>
+                                </td>
+                                <td className="py-2 px-3 text-nx-ink">
+                                  {m.concept || '—'}
+                                </td>
+                                <td
+                                  className={`py-2 px-3 text-right font-mono font-semibold whitespace-nowrap ${
+                                    qtyNum > 0
+                                      ? 'text-emerald-700 dark:text-emerald-300'
+                                      : qtyNum < 0
+                                        ? 'text-red-700 dark:text-red-300'
+                                        : 'text-nx-ink-2'
+                                  }`}
+                                >
+                                  {qtyNum > 0 ? `+${qtyNum}` : qtyNum}
+                                </td>
+                                <td className="py-2 px-3 text-right font-mono whitespace-nowrap">
+                                  {m.stockBefore} → {m.stockAfter}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap">
+                                  {m.userName || 'Sistema'}
+                                </td>
+                                <td className="py-2 px-3 whitespace-nowrap text-nx-ink-2">
+                                  {formatManaguaDateTime(m.date)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
             </>
           )}
         </div>
@@ -1517,60 +1800,60 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
       {subTab === 'losses' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-4 rounded-2xl bg-red-50/70 border border-red-200 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-red-800 uppercase">
+            <div className="p-4 rounded-2xl bg-red-50/70 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-red-800 dark:text-red-200 uppercase">
                 Pérdida total por vencimiento
               </span>
-              <p className="text-lg font-black text-red-700 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-red-700 dark:text-red-300 font-mono whitespace-nowrap">
                 {formatCurrency(lossKpis.combinedLoss, currency)}
               </p>
-              <p className="text-xs text-red-700">
+              <p className="text-xs text-red-700 dark:text-red-300">
                 {lossKpis.combinedUnits} unidades acumuladas
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-red-200/80 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-gray-700 uppercase">
+            <div className="p-4 rounded-2xl bg-nx-surface border border-red-200/80 dark:border-red-800/60 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-nx-ink-2 uppercase">
                 En stock (sin dar de baja)
               </span>
-              <p className="text-lg font-black text-red-700 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-red-700 dark:text-red-300 font-mono whitespace-nowrap">
                 {formatCurrency(lossKpis.pendingLoss, currency)}
               </p>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-nx-ink-2">
                 {lossKpis.pendingCount}{' '}
                 {lossKpis.pendingCount === 1 ? 'lote' : 'lotes'} ·{' '}
                 {lossKpis.pendingUnits} UND vencidas
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-gray-200/80 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-gray-600 uppercase">
+            <div className="p-4 rounded-2xl bg-nx-surface border border-nx-border shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-nx-ink-2 uppercase">
                 Bajas registradas (EXPIRED)
               </span>
-              <p className="text-lg font-black text-gray-900 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-nx-ink font-mono whitespace-nowrap">
                 {formatCurrency(lossKpis.woLoss, currency)}
               </p>
-              <p className="text-xs text-gray-600">
+              <p className="text-xs text-nx-ink-2">
                 {lossKpis.woCount}{' '}
                 {lossKpis.woCount === 1 ? 'registro' : 'registros'} ·{' '}
                 {lossKpis.woUnits} UND
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs space-y-1">
-              <span className="text-xs font-bold text-amber-900 uppercase">
+            <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 shadow-2xs space-y-1">
+              <span className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase">
                 Venta potencial perdida
               </span>
-              <p className="text-lg font-black text-amber-900 font-mono whitespace-nowrap">
+              <p className="text-lg font-black text-amber-900 dark:text-amber-200 font-mono whitespace-nowrap">
                 {formatCurrency(lossKpis.combinedRevLoss, currency)}
               </p>
-              <p className="text-xs text-amber-800">
+              <p className="text-xs text-amber-800 dark:text-amber-200">
                 Valor al precio de venta al público
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 p-4 space-y-3 shadow-2xs">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border p-4 space-y-3 shadow-2xs">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <PeriodSelector
                 period={lossPeriod}
@@ -1587,14 +1870,14 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                 <div className="relative">
                   <MagnifyingGlass
                     size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                   />
                   <input
                     type="text"
                     value={lossSearch}
                     onChange={(e) => setLossSearch(e.target.value)}
                     placeholder="Buscar producto o lote..."
-                    className="pl-9 pr-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:bg-white focus:border-gray-900"
+                    className="pl-9 pr-3 py-2 text-xs bg-nx-surface-2 border border-nx-border-strong rounded-xl focus:outline-none focus:bg-nx-surface focus:border-nx-ink"
                   />
                 </div>
 
@@ -1602,7 +1885,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   type="button"
                   onClick={handleExportLossesCsv}
                   disabled={filteredLosses.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold disabled:opacity-40 cursor-pointer"
                 >
                   <FileCsv size={15} weight="bold" />
                   <span>Exportar CSV</span>
@@ -1610,7 +1893,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-nx-border text-xs">
               {(
                 [
                   { id: 'ALL', label: `Todos (${allLosses.length})` },
@@ -1630,8 +1913,8 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                   onClick={() => setLossSourceFilter(f.id)}
                   className={`px-3 py-1.5 rounded-xl font-semibold transition-colors cursor-pointer ${
                     lossSourceFilter === f.id
-                      ? 'bg-[#0F0F0F] text-white'
-                      : 'bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                      : 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong hover:bg-nx-surface-2'
                   }`}
                 >
                   {f.label}
@@ -1641,30 +1924,30 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
           </div>
 
           {lossError && (
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-              <WarningCircle size={18} className="shrink-0 text-red-600" />
+            <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+              <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300" />
               <span>{lossError}</span>
             </div>
           )}
 
-          <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-x-auto">
+          <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-x-auto">
             {isLoadingLosses ? (
-              <div className="p-10 text-center text-xs text-gray-500">
+              <div className="p-10 text-center text-xs text-nx-ink-2">
                 Calculando pérdidas y lotes vencidos en stock...
               </div>
             ) : filteredLosses.length === 0 ? (
               <div className="p-10 text-center space-y-2">
-                <CheckCircle size={30} className="text-emerald-600 mx-auto" />
-                <p className="text-sm font-bold text-gray-900">
+                <CheckCircle size={30} className="text-emerald-600 dark:text-emerald-300 mx-auto" />
+                <p className="text-sm font-bold text-nx-ink">
                   No se registraron pérdidas por vencimiento en este período
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Todos los productos rotaron adecuadamente antes de caducar.
                 </p>
               </div>
             ) : (
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Estado</th>
                     <th className="py-3 px-4">Producto / Lote</th>
@@ -1676,7 +1959,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                     <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {filteredLosses.map((it) => {
                     const isPending = it.source === 'EXPIRED_IN_STOCK';
                     const revLoss = Number(
@@ -1684,30 +1967,30 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                         Number(it.quantity || 0) * Number(it.unitPrice || 0),
                     );
                     return (
-                      <tr key={it.id} className="hover:bg-gray-50/70">
+                      <tr key={it.id} className="hover:bg-nx-surface-2/70">
                         <td className="py-3 px-4 whitespace-nowrap">
                           {isPending ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60">
                               En stock (sin baja)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                               Baja aplicada
                             </span>
                           )}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-gray-900">
+                          <div className="font-semibold text-nx-ink">
                             {it.productName}
                           </div>
-                          <div className="text-xs text-gray-500 font-mono">
+                          <div className="text-xs text-nx-ink-2 font-mono">
                             Lote: {it.batchNumber || '—'}
                             {it.productSku ? ` · ${it.productSku}` : ''}
                           </div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap tabular-nums">
-                          {it.expiryDate
-                            ? formatCalendarDate(it.expiryDate)
+                          {it.expiryDateYmd || it.expiryDate
+                            ? formatCalendarDate(it.expiryDateYmd ?? it.expiryDate)
                             : formatManaguaDate(it.date)}
                         </td>
                         <td className="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap">
@@ -1716,10 +1999,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                         <td className="py-3 px-4 text-right font-mono whitespace-nowrap">
                           {formatCurrency(it.unitCost, currency)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-red-700 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-bold text-red-700 dark:text-red-300 whitespace-nowrap">
                           {formatCurrency(it.lossAmount, currency)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-amber-800 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono text-amber-800 dark:text-amber-200 whitespace-nowrap">
                           {formatCurrency(revLoss, currency)}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -1730,7 +2013,7 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                                 onClick={() =>
                                   jumpToTraceability(it.batchId!, it.productId)
                                 }
-                                className="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Eye size={13} weight="bold" />
                                 <span>Trazabilidad</span>
@@ -1777,6 +2060,39 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
         onSuccess={() => {
           setBatchToEdit(null);
           refreshActiveSubTab();
+          useNotificationCenterStore
+            .getState()
+            .fetchNotifications(true)
+            .catch(() => {});
+        }}
+      />
+
+      {/* Modal regularizar lotes (Ticket 344c) */}
+      <RegularizeBatchesModal
+        isOpen={Boolean(regularizeTarget)}
+        productId={regularizeTarget?.productId || null}
+        productName={regularizeTarget?.productName || 'Producto'}
+        unit={regularizeTarget?.unit || 'UND'}
+        onClose={() => setRegularizeTarget(null)}
+        onSuccess={(res) => {
+          const targetProdId = regularizeTarget?.productId;
+          setRegularizeTarget(null);
+          loadMismatches();
+          loadCatalogAndPolicies();
+          if (subTab === 'expirations') {
+            loadExpiring();
+          } else if (subTab === 'traceability') {
+            if (targetProdId && targetProdId === selectedProductId) {
+              const nextBatchId = res?.batch?.id || selectedBatchId;
+              loadProductBatches(selectedProductId, nextBatchId || undefined);
+              if (nextBatchId) loadTraceability(nextBatchId);
+            } else if (selectedProductId) {
+              loadProductBatches(selectedProductId, selectedBatchId || undefined);
+              if (selectedBatchId) loadTraceability(selectedBatchId);
+            }
+          } else if (subTab === 'losses') {
+            loadLosses();
+          }
           useNotificationCenterStore
             .getState()
             .fetchNotifications(true)

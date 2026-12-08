@@ -259,26 +259,26 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 animate-fadeIn">
-      <div className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden border border-gray-100">
+      <div className="w-full sm:max-w-lg bg-nx-surface rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden border border-nx-border">
         
         {/* Cabecera del modal */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50/80 shrink-0">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between bg-nx-surface-2/80 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
               <ArrowsLeftRight size={18} weight="bold" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h2 className="text-sm font-extrabold text-gray-900 truncate">
+                <h2 className="text-sm font-extrabold text-nx-ink truncate">
                   {isDivided ? 'Cuentas divididas' : 'Dividir cuenta'}
                 </h2>
                 {isDivided && (
-                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 uppercase tracking-wider shrink-0">
+                  <span className="text-xs font-black px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 uppercase tracking-wider shrink-0">
                     {activeOrder.splitMode === 'ITEMS' ? 'Por productos' : 'Partes iguales'}
                   </span>
                 )}
               </div>
-              <p className="text-xs text-gray-500 font-medium truncate mt-0.5">
+              <p className="text-xs text-nx-ink-2 font-medium truncate mt-0.5">
                 {tableDisplayName || `Mesa ${tableNumber}`} • Total mesa: C$ {tableTotal.toFixed(2)}
               </p>
             </div>
@@ -287,7 +287,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 -mr-2 rounded-2xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 active:bg-gray-200 transition-colors cursor-pointer touch-manipulation"
+            className="p-2 -mr-2 rounded-2xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 active:bg-nx-border transition-colors cursor-pointer touch-manipulation"
             title="Cerrar"
           >
             <X size={20} weight="bold" />
@@ -297,18 +297,18 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
         {/* CUERPO: CASO 1 — LA CUENTA NO ESTÁ DIVIDIDA AÚN */}
         {!isDivided ? (
           <div className="p-5 overflow-y-auto space-y-4">
-            <div className="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 text-center">
-              <span className="text-xs font-semibold text-indigo-900 block">Total a dividir en esta mesa</span>
-              <span className="text-2xl font-black text-indigo-950 font-mono mt-1 block">
+            <div className="bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/70 rounded-2xl p-4 text-center">
+              <span className="text-xs font-semibold text-indigo-900 dark:text-indigo-200 block">Total a dividir en esta mesa</span>
+              <span className="text-2xl font-black text-indigo-950 dark:text-indigo-100 font-mono mt-1 block">
                 C$ {tableTotal.toFixed(2)}
               </span>
-              <span className="text-xs text-indigo-700 font-medium mt-1 block">
+              <span className="text-xs text-indigo-700 dark:text-indigo-300 font-medium mt-1 block">
                 {activeOrder.items.length} producto(s) en la comanda
               </span>
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-gray-700 uppercase tracking-wider block">
+              <label className="text-xs font-bold text-nx-ink-2 uppercase tracking-wider block">
                 Elegí la modalidad de división:
               </label>
 
@@ -317,27 +317,27 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                 onClick={() => setSelectedInitialMode('ITEMS')}
                 className={`p-4 rounded-2xl border-2 transition-all cursor-pointer touch-manipulation flex items-start gap-3.5 ${
                   selectedInitialMode === 'ITEMS'
-                    ? 'border-indigo-600 bg-indigo-50/30 shadow-xs'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                    ? 'border-indigo-600 bg-indigo-50/30 dark:bg-indigo-950/30 shadow-xs'
+                    : 'border-nx-border hover:border-nx-border-strong bg-nx-surface'
                 }`}
               >
                 <div
                   className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                     selectedInitialMode === 'ITEMS'
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-100 text-gray-600'
+                      : 'bg-nx-surface-2 text-nx-ink-2'
                   }`}
                 >
                   <Receipt size={22} weight="duotone" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-gray-900">Por productos</h3>
+                    <h3 className="text-sm font-extrabold text-nx-ink">Por productos</h3>
                     {selectedInitialMode === 'ITEMS' && (
                       <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5 leading-snug">
+                  <p className="text-xs text-nx-ink-2 mt-0.5 leading-snug">
                     Asigná con un toque cada plato o bebida a Cuentas A, B, C... y agregá más cuentas según necesiten los clientes.
                   </p>
                 </div>
@@ -348,27 +348,27 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                 onClick={() => setSelectedInitialMode('EQUAL')}
                 className={`p-4 rounded-2xl border-2 transition-all cursor-pointer touch-manipulation flex items-start gap-3.5 ${
                   selectedInitialMode === 'EQUAL'
-                    ? 'border-indigo-600 bg-indigo-50/30 shadow-xs'
-                    : 'border-gray-200 hover:border-gray-300 bg-white'
+                    ? 'border-indigo-600 bg-indigo-50/30 dark:bg-indigo-950/30 shadow-xs'
+                    : 'border-nx-border hover:border-nx-border-strong bg-nx-surface'
                 }`}
               >
                 <div
                   className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
                     selectedInitialMode === 'EQUAL'
                       ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-100 text-gray-600'
+                      : 'bg-nx-surface-2 text-nx-ink-2'
                   }`}
                 >
                   <Users size={22} weight="duotone" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-extrabold text-gray-900">En partes iguales</h3>
+                    <h3 className="text-sm font-extrabold text-nx-ink">En partes iguales</h3>
                     {selectedInitialMode === 'EQUAL' && (
                       <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" />
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5 leading-snug">
+                  <p className="text-xs text-nx-ink-2 mt-0.5 leading-snug">
                     Dividí el monto total en partes exactas (2 a 12). No requiere asignar renglones.
                   </p>
                 </div>
@@ -377,26 +377,26 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
 
             {/* Configuración de partes iguales si está seleccionada */}
             {selectedInitialMode === 'EQUAL' && (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 animate-fadeIn">
+              <div className="p-4 rounded-2xl bg-nx-surface-2 border border-nx-border space-y-3 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-gray-700">Cantidad de partes:</span>
+                  <span className="text-xs font-bold text-nx-ink-2">Cantidad de partes:</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       disabled={equalPartsCount <= 2 || isSubmitting}
                       onClick={() => setEqualPartsCount((prev) => Math.max(2, prev - 1))}
-                      className="w-8 h-8 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold disabled:opacity-40 flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
+                      className="w-8 h-8 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink font-bold disabled:opacity-40 flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
                     >
                       -
                     </button>
-                    <span className="w-8 text-center text-sm font-black font-mono text-gray-900">
+                    <span className="w-8 text-center text-sm font-black font-mono text-nx-ink">
                       {equalPartsCount}
                     </span>
                     <button
                       type="button"
                       disabled={equalPartsCount >= 12 || isSubmitting}
                       onClick={() => setEqualPartsCount((prev) => Math.min(12, prev + 1))}
-                      className="w-8 h-8 rounded-xl bg-white border border-gray-300 text-gray-800 font-bold disabled:opacity-40 flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
+                      className="w-8 h-8 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink font-bold disabled:opacity-40 flex items-center justify-center shadow-2xs cursor-pointer touch-manipulation"
                     >
                       +
                     </button>
@@ -413,7 +413,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       className={`px-2.5 py-1 text-xs rounded-xl font-bold transition-colors cursor-pointer touch-manipulation ${
                         equalPartsCount === num
                           ? 'bg-indigo-600 text-white shadow-2xs'
-                          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
+                          : 'bg-nx-surface border border-nx-border text-nx-ink-2 hover:bg-nx-surface-2'
                       }`}
                     >
                       {num}
@@ -422,18 +422,18 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                 </div>
 
                 {/* Vista previa de cada parte calculada */}
-                <div className="space-y-1.5 pt-2 border-t border-gray-200">
-                  <span className="text-xs font-bold text-gray-500 uppercase tracking-wider block">
+                <div className="space-y-1.5 pt-2 border-t border-nx-border">
+                  <span className="text-xs font-bold text-nx-ink-2 uppercase tracking-wider block">
                     Distribución calculada:
                   </span>
                   <div className="grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto pr-1">
                     {previewEqualParts.map((amount, idx) => (
                       <div
                         key={idx}
-                        className="px-2.5 py-1.5 rounded-xl bg-white border border-gray-200 flex items-center justify-between text-xs"
+                        className="px-2.5 py-1.5 rounded-xl bg-nx-surface border border-nx-border flex items-center justify-between text-xs"
                       >
-                        <span className="font-semibold text-gray-600">Parte {idx + 1}</span>
-                        <span className="font-mono font-bold text-gray-900">C$ {amount.toFixed(2)}</span>
+                        <span className="font-semibold text-nx-ink-2">Parte {idx + 1}</span>
+                        <span className="font-mono font-bold text-nx-ink">C$ {amount.toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -468,14 +468,14 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
           /* CUERPO: CASO 2 — LA CUENTA YA ESTÁ DIVIDIDA */
           <div className="flex-1 flex flex-col min-h-0">
             {/* Barra superior de cuentas divididas y acción de deshacer */}
-            <div className="p-3.5 bg-slate-50 border-b border-gray-200 space-y-2.5 shrink-0">
+            <div className="p-3.5 bg-nx-surface-2 border-b border-nx-border space-y-2.5 shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold text-gray-800">
+                  <span className="text-xs font-bold text-nx-ink">
                     {subAccounts.length} {activeOrder.splitMode === 'ITEMS' ? 'cuentas' : 'partes'}:
                   </span>
                   {hasPaidAccounts && (
-                    <span className="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                    <span className="text-xs font-black px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
                       <CheckCircle size={12} weight="fill" />
                       {paidAccounts.length} pagada(s)
                     </span>
@@ -488,7 +488,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       type="button"
                       disabled={isSubmitting}
                       onClick={handleAddAccount}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 active:bg-indigo-100 text-xs font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer touch-manipulation"
+                      className="px-2.5 py-1.5 rounded-xl bg-nx-surface border border-indigo-200 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 active:bg-indigo-100 text-xs font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer touch-manipulation"
                     >
                       <Plus size={14} weight="bold" />
                       <span>Agregar cuenta</span>
@@ -502,7 +502,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       setPaidBlockedError(null);
                       setShowUndoConfirm(true);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-white border border-rose-200 text-rose-700 hover:bg-rose-50 active:bg-rose-100 text-xs font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer touch-manipulation"
+                    className="px-2.5 py-1.5 rounded-xl bg-nx-surface border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 active:bg-rose-100 text-xs font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer touch-manipulation"
                     title="Deshacer la división y volver a cuenta única"
                   >
                     <ArrowCounterClockwise size={14} weight="bold" />
@@ -522,16 +522,16 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       key={sa.id}
                       className={`px-3 py-1.5 rounded-xl border shrink-0 text-xs flex items-center gap-2 transition-all ${
                         isPaid
-                          ? 'bg-emerald-50 border-emerald-300 text-emerald-950 font-bold'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100 font-bold'
                           : isReq
-                          ? 'bg-indigo-50 border-indigo-300 text-indigo-950 font-bold'
-                          : 'bg-white border-gray-200 text-gray-800 font-semibold shadow-2xs'
+                          ? 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-800/70 text-indigo-950 dark:text-indigo-100 font-bold'
+                          : 'bg-nx-surface border-nx-border text-nx-ink font-semibold shadow-2xs'
                       }`}
                     >
                       <span className="font-extrabold">{sa.label}</span>
                       <span className="font-mono font-bold">C$ {saTotal.toFixed(2)}</span>
                       {isPaid ? (
-                        <CheckCircle size={14} weight="fill" className="text-emerald-600" />
+                        <CheckCircle size={14} weight="fill" className="text-emerald-600 dark:text-emerald-400" />
                       ) : onRequestSubAccountBill ? (
                         <button
                           type="button"
@@ -539,8 +539,8 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                           onClick={() => onRequestSubAccountBill(sa)}
                           className={`px-2 py-0.5 rounded-lg text-xs font-bold transition-colors cursor-pointer touch-manipulation flex items-center gap-1 shrink-0 ${
                             isReq
-                              ? 'bg-indigo-200 text-indigo-950 border border-indigo-400'
-                              : 'bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300'
+                              ? 'bg-indigo-200 dark:bg-indigo-900/80 text-indigo-950 dark:text-indigo-100 border border-indigo-400 dark:border-indigo-600'
+                              : 'bg-indigo-100 dark:bg-indigo-950/70 hover:bg-indigo-200 dark:hover:bg-indigo-900/80 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700'
                           }`}
                           title={isReq ? 'Ver cuenta pedida' : 'Pedir cuenta de esta subcuenta'}
                         >
@@ -556,16 +556,16 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
 
             {/* Modal de confirmación para Deshacer División / Juntar Cuentas */}
             {showUndoConfirm && (
-              <div className="p-4 bg-amber-50 border-b border-amber-200 space-y-2.5 animate-fadeIn shrink-0">
+              <div className="p-4 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/70 space-y-2.5 animate-fadeIn shrink-0">
                 <div className="flex items-start gap-2.5">
-                  <WarningCircle size={20} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+                  <WarningCircle size={20} weight="fill" className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-1 flex-1">
-                    <p className="text-xs font-bold text-amber-950">
+                    <p className="text-xs font-bold text-amber-950 dark:text-amber-100">
                       {paidBlockedError
                         ? 'No se puede deshacer la división completa'
                         : '¿Deshacer la división de la mesa?'}
                     </p>
-                    <p className="text-xs text-amber-900 leading-normal">
+                    <p className="text-xs text-amber-900 dark:text-amber-200 leading-normal">
                       {paidBlockedError || 'Se juntan todas las cuentas en una sola cuenta única.'}
                     </p>
                   </div>
@@ -575,7 +575,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       setShowUndoConfirm(false);
                       setPaidBlockedError(null);
                     }}
-                    className="p-1 text-amber-700 hover:text-amber-950"
+                    className="p-1 text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100"
                   >
                     <X size={16} />
                   </button>
@@ -588,7 +588,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       setShowUndoConfirm(false);
                       setPaidBlockedError(null);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-white border border-gray-300 text-gray-700 text-xs font-bold hover:bg-gray-50 active:bg-gray-100 cursor-pointer touch-manipulation"
+                    className="px-3 py-1.5 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs font-bold hover:bg-nx-surface-2 active:bg-nx-border cursor-pointer touch-manipulation"
                   >
                     Cancelar
                   </button>
@@ -623,7 +623,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
               {activeOrder.splitMode === 'ITEMS' ? (
                 /* MODO POR PRODUCTOS: LISTA DE RENGLONES CON CHIPS A, B, C... */
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  <p className="text-xs font-bold uppercase tracking-wider text-nx-ink-2">
                     Tocá el chip de la cuenta (A, B, C...) para asignar cada renglón:
                   </p>
 
@@ -636,48 +636,48 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                         key={item.id}
                         className={`p-3 rounded-2xl border transition-all ${
                           isItemInPaidAccount
-                            ? 'bg-slate-50 border-gray-200 opacity-80'
-                            : 'bg-white border-gray-200 shadow-2xs'
+                            ? 'bg-nx-surface-2 border-nx-border opacity-80'
+                            : 'bg-nx-surface border-nx-border shadow-2xs'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-xs font-extrabold text-gray-900 truncate">
+                              <span className="text-xs font-extrabold text-nx-ink truncate">
                                 {item.productName}
                               </span>
                               {item.kitchenRoundId && (
-                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/70 shrink-0">
                                   Enviado
                                 </span>
                               )}
                               {isItemInPaidAccount && (
-                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 flex items-center gap-0.5 shrink-0">
+                                <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 flex items-center gap-0.5 shrink-0">
                                   <CheckCircle size={12} weight="fill" />
                                   Cobrado
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 font-mono mt-0.5">
+                            <p className="text-xs text-nx-ink-2 font-mono mt-0.5">
                               {item.quantity} × C$ {item.unitPrice.toFixed(2)} = C$ {(item.subtotal ?? (item.quantity * item.unitPrice)).toFixed(2)}
                             </p>
                             {item.notes && (
-                              <p className="text-xs text-gray-400 italic truncate mt-0.5">
+                              <p className="text-xs text-nx-ink-3 italic truncate mt-0.5">
                                 Nota: {item.notes}
                               </p>
                             )}
                           </div>
 
                           <div className="text-right shrink-0">
-                            <span className="text-xs font-black font-mono text-gray-900">
+                            <span className="text-xs font-black font-mono text-nx-ink">
                               C$ {(item.subtotal ?? (item.quantity * item.unitPrice)).toFixed(2)}
                             </span>
                           </div>
                         </div>
 
                         {/* Fila de chips de cuentas para asignar este producto */}
-                        <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-gray-400 uppercase tracking-wider mr-1">
+                        <div className="mt-2.5 pt-2 border-t border-nx-border flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-bold text-nx-ink-3 uppercase tracking-wider mr-1">
                             Cuenta:
                           </span>
                           {subAccounts.map((sa) => {
@@ -697,8 +697,8 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                                       ? 'bg-emerald-600 text-white shadow-xs'
                                       : 'bg-indigo-600 text-white shadow-xs scale-105'
                                     : isPaid
-                                    ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-50'
-                                    : 'bg-slate-100 hover:bg-indigo-50 text-gray-700 hover:text-indigo-600 border border-transparent hover:border-indigo-200'
+                                    ? 'bg-nx-surface-2 text-nx-ink-3 border border-nx-border cursor-not-allowed opacity-50'
+                                    : 'bg-nx-surface-2 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-nx-ink-2 hover:text-indigo-600 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-200 dark:hover:border-indigo-800'
                                 }`}
                                 title={`${sa.label}${isPaid ? ' (Pagada)' : ''}`}
                               >
@@ -715,7 +715,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
               ) : (
                 /* MODO EN PARTES IGUALES: LISTA DE PARTES */
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500">
+                  <p className="text-xs font-bold uppercase tracking-wider text-nx-ink-2">
                     Montos calculados en partes iguales para cobro individual:
                   </p>
 
@@ -730,35 +730,35 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                           key={sa.id}
                           className={`p-3.5 rounded-2xl border transition-all ${
                             isPaid
-                              ? 'bg-emerald-50/70 border-emerald-300'
+                              ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800/70'
                               : isReq
-                              ? 'bg-indigo-50/70 border-indigo-300'
-                              : 'bg-white border-gray-200 shadow-2xs'
+                              ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-300 dark:border-indigo-800/70'
+                              : 'bg-nx-surface border-nx-border shadow-2xs'
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-gray-900">
+                            <span className="text-xs font-extrabold text-nx-ink">
                               {sa.label || `Parte ${idx + 1}`}
                             </span>
                             {isPaid ? (
-                              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900 flex items-center gap-1">
+                              <span className="text-xs font-black px-2 py-0.5 rounded-full bg-emerald-200 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 flex items-center gap-1">
                                 <CheckCircle size={12} weight="fill" />
                                 Pagada ✓
                               </span>
                             ) : isReq ? (
-                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-700">
                                 Cuenta pedida
                               </span>
                             ) : (
-                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-nx-surface-2 text-nx-ink-2">
                                 Abierta
                               </span>
                             )}
                           </div>
-                          <p className="text-lg font-black font-mono text-gray-950 mt-1">
+                          <p className="text-lg font-black font-mono text-nx-ink mt-1">
                             C$ {saAmount.toFixed(2)}
                           </p>
-                          <p className="text-xs text-gray-400 mt-0.5">
+                          <p className="text-xs text-nx-ink-3 mt-0.5">
                             {isPaid
                               ? 'Cobrada por el cajero'
                               : 'Pendiente de cobro en caja'}
@@ -766,15 +766,15 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
 
                           {/* Botón pedir cuenta de esta parte */}
                           {!isPaid && onRequestSubAccountBill && (
-                            <div className="mt-2.5 pt-2 border-t border-gray-100">
+                            <div className="mt-2.5 pt-2 border-t border-nx-border">
                               <button
                                 type="button"
                                 disabled={saAmount <= 0}
                                 onClick={() => onRequestSubAccountBill(sa)}
                                 className={`w-full py-2 px-3 rounded-xl text-xs font-extrabold border transition-colors flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation disabled:opacity-40 ${
                                   isReq
-                                    ? 'bg-indigo-100 text-indigo-950 border-indigo-300'
-                                    : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200'
+                                    ? 'bg-indigo-100 dark:bg-indigo-950/70 text-indigo-950 dark:text-indigo-100 border-indigo-300 dark:border-indigo-700'
+                                    : 'bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-950/70 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
                                 }`}
                               >
                                 <Receipt size={14} weight="bold" />
@@ -791,25 +791,25 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
             </div>
 
             {/* PIE DEL MODAL: COMPARACIÓN DE SUMAS Y VALIDACIÓN */}
-            <div className="p-4 bg-slate-50 border-t border-gray-200 shrink-0">
+            <div className="p-4 bg-nx-surface-2 border-t border-nx-border shrink-0">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-gray-500">Total mesa:</span>
-                <span className="text-gray-900 font-mono font-black">C$ {tableTotal.toFixed(2)}</span>
+                <span className="text-nx-ink-2">Total mesa:</span>
+                <span className="text-nx-ink font-mono font-black">C$ {tableTotal.toFixed(2)}</span>
               </div>
               <div className="flex items-center justify-between text-xs font-bold mt-1">
-                <span className="text-gray-500">Suma de las cuentas:</span>
-                <span className="text-indigo-900 font-mono font-black">C$ {accountsTotalSum.toFixed(2)}</span>
+                <span className="text-nx-ink-2">Suma de las cuentas:</span>
+                <span className="text-indigo-900 dark:text-indigo-300 font-mono font-black">C$ {accountsTotalSum.toFixed(2)}</span>
               </div>
 
-              <div className="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
+              <div className="mt-2 pt-2 border-t border-nx-border flex items-center justify-between">
                 <div className="flex items-center gap-1 text-xs font-bold">
                   {isSumMatching ? (
-                    <span className="text-emerald-700 flex items-center gap-1">
+                    <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                       <CheckCircle size={14} weight="fill" />
                       La suma cuadra exactamente con el total
                     </span>
                   ) : (
-                    <span className="text-amber-700 flex items-center gap-1">
+                    <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1">
                       <WarningCircle size={14} weight="fill" />
                       Diferencia de C$ {(tableTotal - accountsTotalSum).toFixed(2)}
                     </span>
@@ -819,7 +819,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 active:bg-black text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer touch-manipulation"
+                  className="px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:bg-nx-btn-primary-hover text-nx-btn-primary-ink text-xs font-extrabold shadow-xs transition-colors cursor-pointer touch-manipulation"
                 >
                   Listo
                 </button>
@@ -833,21 +833,21 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
       {/* MODAL SECUNDARIO: CANTIDAD A MOVER CUANDO QUANTITY > 1 */}
       {quantityMoveState.isOpen && quantityMoveState.item && quantityMoveState.targetAccount && (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/60 backdrop-blur-2xs p-4 animate-fadeIn">
-          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 border border-gray-100">
+          <div className="w-full max-w-sm bg-nx-surface rounded-3xl p-5 shadow-2xl space-y-4 border border-nx-border">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-gray-900">¿Cuántas unidades mover?</h3>
+              <h3 className="text-sm font-extrabold text-nx-ink">¿Cuántas unidades mover?</h3>
               <button
                 type="button"
                 onClick={() => setQuantityMoveState({ isOpen: false, item: null, targetAccount: null, selectedQty: 1 })}
-                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg"
+                className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <p className="text-xs text-gray-600">
-              Mover renglón de <span className="font-bold text-gray-900">{quantityMoveState.item.productName}</span> a la{' '}
-              <span className="font-extrabold text-indigo-700">{quantityMoveState.targetAccount.label}</span>.
+            <p className="text-xs text-nx-ink-2">
+              Mover renglón de <span className="font-bold text-nx-ink">{quantityMoveState.item.productName}</span> a la{' '}
+              <span className="font-extrabold text-indigo-700 dark:text-indigo-300">{quantityMoveState.targetAccount.label}</span>.
             </p>
 
             {/* Stepper numérico */}
@@ -861,12 +861,12 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                     selectedQty: Math.max(1, prev.selectedQty - 1),
                   }))
                 }
-                className="w-10 h-10 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-lg font-bold flex items-center justify-center disabled:opacity-30 cursor-pointer touch-manipulation"
+                className="w-10 h-10 rounded-2xl bg-nx-surface-2 hover:bg-nx-border text-nx-ink text-lg font-bold flex items-center justify-center disabled:opacity-30 cursor-pointer touch-manipulation"
               >
                 -
               </button>
 
-              <span className="text-2xl font-black font-mono text-gray-900 w-12 text-center">
+              <span className="text-2xl font-black font-mono text-nx-ink w-12 text-center">
                 {quantityMoveState.selectedQty}
               </span>
 
@@ -879,7 +879,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                     selectedQty: Math.min(prev.item!.quantity, prev.selectedQty + 1),
                   }))
                 }
-                className="w-10 h-10 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-800 text-lg font-bold flex items-center justify-center disabled:opacity-30 cursor-pointer touch-manipulation"
+                className="w-10 h-10 rounded-2xl bg-nx-surface-2 hover:bg-nx-border text-nx-ink text-lg font-bold flex items-center justify-center disabled:opacity-30 cursor-pointer touch-manipulation"
               >
                 +
               </button>
@@ -896,7 +896,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
                       selectedQty: prev.item!.quantity,
                     }))
                   }
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 hover:underline cursor-pointer touch-manipulation"
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline cursor-pointer touch-manipulation"
                 >
                   Mover todas ({quantityMoveState.item.quantity} unidades)
                 </button>
@@ -907,7 +907,7 @@ export const SplitAccountModal: React.FC<SplitAccountModalProps> = ({
               <button
                 type="button"
                 onClick={() => setQuantityMoveState({ isOpen: false, item: null, targetAccount: null, selectedQty: 1 })}
-                className="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 text-xs font-bold hover:bg-gray-50 active:bg-gray-100 cursor-pointer touch-manipulation"
+                className="flex-1 py-2.5 rounded-xl border border-nx-border-strong text-nx-ink-2 text-xs font-bold hover:bg-nx-surface-2 active:bg-nx-border cursor-pointer touch-manipulation"
               >
                 Cancelar
               </button>

@@ -45,15 +45,15 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 overflow-hidden">
+    <div className="bg-nx-surface rounded-xl border border-nx-border overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-gray-200/80 bg-gray-50/70">
+            <tr className="border-b border-nx-border bg-nx-surface-2/70">
               {columns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`py-3 px-4 text-xs font-semibold text-gray-500 whitespace-nowrap ${
+                  className={`py-3 px-4 text-xs font-semibold text-nx-ink-2 whitespace-nowrap ${
                     col.className || ''
                   }`}
                 >
@@ -62,17 +62,17 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
+          <tbody className="divide-y divide-nx-border text-sm text-nx-ink-2">
             {isLoading ? (
               <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-gray-400">
-                  <div className="inline-block animate-spin rounded-full h-5 w-5 border-2 border-gray-400 border-t-transparent mb-2" />
+                <td colSpan={columns.length} className="py-12 text-center text-nx-ink-3">
+                  <div className="inline-block animate-spin rounded-full h-5 w-5 border-2 border-nx-ink-3 border-t-transparent mb-2" />
                   <p className="text-xs">Cargando datos...</p>
                 </td>
               </tr>
             ) : currentData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-gray-400 text-sm">
+                <td colSpan={columns.length} className="py-12 text-center text-nx-ink-3 text-sm">
                   {emptyMessage}
                 </td>
               </tr>
@@ -84,7 +84,7 @@ export function DataTable<T>({
                     key={keyExtractor(row)}
                     onClick={() => onRowClick && onRowClick(row)}
                     className={`transition-colors ${
-                      onRowClick ? 'cursor-pointer hover:bg-gray-50/90' : 'hover:bg-gray-50/50'
+                      onRowClick ? 'cursor-pointer hover:bg-nx-surface-2/80' : 'hover:bg-nx-surface-2/50'
                     } ${extraRowClass}`}
                   >
                     {columns.map((col, idx) => {
@@ -110,7 +110,7 @@ export function DataTable<T>({
       </div>
 
       {data.length > pageSize && (
-        <div className="py-3 px-4 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500 bg-white">
+        <div className="py-3 px-4 border-t border-nx-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-nx-ink-2 bg-nx-surface">
           <span>
             Mostrando {startIndex + 1} a {Math.min(startIndex + pageSize, data.length)} de{' '}
             {data.length} registros
@@ -120,17 +120,17 @@ export function DataTable<T>({
             <button
               onClick={handlePrevPage}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <CaretLeft size={14} />
             </button>
-            <span className="px-2 font-medium text-gray-700">
+            <span className="px-2 font-medium text-nx-ink">
               {currentPage} / {totalPages}
             </span>
             <button
               onClick={handleNextPage}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <CaretRight size={14} />
             </button>

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../lib/apiClient';
 import {
+  parseApiError,
   type AdminUser,
   type CreateAdminUserDto,
   type ResetAdminUserPasswordDto,
@@ -57,8 +58,7 @@ export const useCreateSuperAdminUser = () => {
       toast.success('Usuario creado exitosamente');
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || 'Error al crear usuario';
-      toast.error(msg);
+      toast.error(parseApiError(error, 'Error al crear usuario.'));
     },
   });
 };
@@ -71,8 +71,7 @@ export const useResetSuperAdminUserPassword = () => {
       toast.success('Contraseña actualizada correctamente');
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || 'Error al actualizar contraseña';
-      toast.error(msg);
+      toast.error(parseApiError(error, 'Error al actualizar contraseña.'));
     },
   });
 };
@@ -95,8 +94,7 @@ export const useUpdateSuperAdminUserStatus = () => {
       );
     },
     onError: (error: any) => {
-      const msg = error?.response?.data?.message || 'Error al cambiar estado';
-      toast.error(msg);
+      toast.error(parseApiError(error, 'Error al cambiar estado.'));
     },
   });
 };

@@ -20,6 +20,7 @@ import {
   Barcode,
   Printer,
   ChartBar,
+  X,
 } from "@phosphor-icons/react";
 import {
   PosProductItem,
@@ -27,6 +28,7 @@ import {
   PosSettingsData,
   PosPoliciesData,
   PosInventoryAdjustmentType,
+  type SharedCatalogWarning,
   getPosProducts,
   getPosCategories,
   getPosExpiringBatches,
@@ -94,6 +96,7 @@ const formatUnitLabel = (unit?: string): string => {
 export const PosInventoryPage: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
+  const sharedCatalogEnabled = useAuthStore((s) => s.sharedCatalogEnabled);
   const userRole = String(user?.role || "").toUpperCase();
   const canManageCatalog =
     userRole === "SUPERADMIN" || userRole === "ENCARGADO";
@@ -198,6 +201,17 @@ export const PosInventoryPage: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isGenerateMissingBarcodesOpen, setIsGenerateMissingBarcodesOpen] =
     useState(false);
+  const [sharedCatalogWarnings, setSharedCatalogWarnings] = useState<
+    SharedCatalogWarning[]
+  >([]);
+  const hasSharedCatalog = Boolean(
+    sharedCatalogEnabled ||
+      (user?.business?.sharedCatalogEnabled === undefined &&
+        business?.sharedCatalogEnabled),
+  );
+  useEffect(() => {
+    setSharedCatalogWarnings([]);
+  }, [user?.businessId]);
   const businessIdParam =
     userRole === "SUPERADMIN" ? user?.businessId : undefined;
 
@@ -250,7 +264,15 @@ export const PosInventoryPage: React.FC = () => {
             : prev,
         );
       }
-      if (bizData) setBusiness(bizData);
+      if (bizData) {
+        setBusiness(bizData);
+        if (bizData.sharedCatalogEnabled !== undefined) {
+          useAuthStore.getState().syncBusinessFlags({
+            id: bizData.id,
+            sharedCatalogEnabled: Boolean(bizData.sharedCatalogEnabled),
+          });
+        }
+      }
       if (settingsData) setPosSettings(settingsData);
       if (policiesData) setPolicies(policiesData);
     } catch (err: any) {
@@ -439,7 +461,7 @@ export const PosInventoryPage: React.FC = () => {
           type="button"
           onClick={() => handleOpenBatches(p)}
           title="Ver y completar fechas de vencimiento"
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-950/60"
         >
           <Tag size={12} weight="bold" />
           <span>{countText} · Sin fecha</span>
@@ -452,7 +474,7 @@ export const PosInventoryPage: React.FC = () => {
         type="button"
         onClick={() => handleOpenBatches(p)}
         title="Gestionar lotes"
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60 hover:bg-blue-100 dark:hover:bg-blue-950/60"
       >
         <Tag size={12} weight="bold" />
         <span>Lotes · Sin stock</span>
@@ -470,7 +492,7 @@ export const PosInventoryPage: React.FC = () => {
     if (isService) {
       return {
         label: "Servicio",
-        color: "bg-blue-50 text-blue-700 border-blue-200",
+        color: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60",
       };
     }
     const rawSt = p.stock ?? 0;
@@ -482,52 +504,52 @@ export const PosInventoryPage: React.FC = () => {
       if (rawSt > 0 && expQty > 0) {
         return {
           label: "100% vencido",
-          color: "bg-red-50 text-red-700 border-red-200",
+          color: "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60",
         };
       }
       return {
         label: "Agotado",
-        color: "bg-red-50 text-red-700 border-red-200",
+        color: "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60",
       };
     }
     if (minSt > 0 && sellable <= minSt) {
       return {
         label: "Bajo mínimo",
-        color: "bg-amber-50 text-amber-800 border-amber-200",
+        color: "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60",
       };
     }
     if (minSt > 0 && sellable <= Math.max(minSt + 2, Math.ceil(minSt * 1.35))) {
       return {
         label: "Próximo a mín.",
-        color: "bg-blue-50 text-blue-700 border-blue-200",
+        color: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60",
       };
     }
     return {
       label: "Normal",
-      color: "bg-emerald-50 text-emerald-800 border-emerald-200",
+      color: "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60",
     };
   };
 
   return (
     <div className="space-y-4 pb-12 max-w-7xl mx-auto px-2 sm:px-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-nx-surface p-4 sm:p-5 rounded-2xl border border-nx-border shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-base shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-base shadow-2xs">
             <Package size={22} weight="duotone" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight">
+              <h1 className="text-base sm:text-lg font-bold text-nx-ink tracking-tight">
                 Catálogo de productos
               </h1>
               {isReadOnlyRole && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                   Solo lectura
                 </span>
               )}
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Administración de productos, precios, categorías y ajustes de
               existencias
             </p>
@@ -538,7 +560,7 @@ export const PosInventoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => loadData()}
-            className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+            className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5"
             title="Actualizar listado"
           >
             <ArrowsClockwise
@@ -553,7 +575,7 @@ export const PosInventoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCategoriesModalOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5"
               >
                 <Tag size={16} weight="bold" />
                 <span>Categorías</span>
@@ -562,7 +584,7 @@ export const PosInventoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsSuppliersModalOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Truck size={16} weight="bold" />
                 <span>Proveedores</span>
@@ -571,7 +593,7 @@ export const PosInventoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsGenerateMissingBarcodesOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Barcode size={16} weight="bold" />
                 <span>Generar códigos faltantes</span>
@@ -579,7 +601,7 @@ export const PosInventoryPage: React.FC = () => {
 
               <Link
                 to="/pos/labels"
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5"
               >
                 <Printer size={16} weight="bold" />
                 <span>Imprimir etiquetas</span>
@@ -588,7 +610,7 @@ export const PosInventoryPage: React.FC = () => {
               <Link
                 to="/reports"
                 state={{ tab: "inventory_value" }}
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5"
               >
                 <ChartBar size={16} weight="bold" />
                 <span>Valor del inventario</span>
@@ -597,7 +619,7 @@ export const PosInventoryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
               >
                 <UploadSimple size={16} weight="bold" />
                 <span>Importar catálogo</span>
@@ -618,14 +640,14 @@ export const PosInventoryPage: React.FC = () => {
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 shadow-2xs">
-          <WarningCircle size={20} className="shrink-0 text-red-600 mt-0.5" />
+        <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 p-4 rounded-2xl flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200 shadow-2xs">
+          <WarningCircle size={20} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
           <div className="flex-1">
             <p className="font-semibold">{error}</p>
             <button
               type="button"
               onClick={() => loadData()}
-              className="mt-1 font-bold underline hover:text-red-900"
+              className="mt-1 font-bold underline hover:text-red-900 dark:hover:text-red-200"
             >
               Reintentar
             </button>
@@ -634,14 +656,14 @@ export const PosInventoryPage: React.FC = () => {
       )}
 
       {/* Filtros y Buscador */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs space-y-3">
+      <div className="bg-nx-surface p-4 rounded-2xl border border-nx-border shadow-2xs space-y-3">
         {/* Fila 1: Buscador y Selector de Categoría */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Buscador */}
           <div className="relative lg:col-span-2">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
@@ -651,7 +673,7 @@ export const PosInventoryPage: React.FC = () => {
                 setPage(1);
               }}
               placeholder="Buscar por nombre, código de barras o SKU..."
-              className="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 text-xs text-gray-900 placeholder:text-gray-400 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-purple-600 shadow-2xs"
+              className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs"
             />
           </div>
 
@@ -674,7 +696,7 @@ export const PosInventoryPage: React.FC = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOrderType)}
-              className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-700 bg-gray-50/50 focus:bg-white focus:outline-none focus:border-purple-600 shadow-2xs cursor-pointer"
+              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink-2 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs cursor-pointer"
             >
               <option value="name_asc">Nombre: A → Z</option>
               <option value="name_desc">Nombre: Z → A</option>
@@ -687,8 +709,8 @@ export const PosInventoryPage: React.FC = () => {
         </div>
 
         {/* Fila 2: Pills de Estado de Stock */}
-        <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-gray-100">
-          <span className="text-xs font-semibold text-gray-500 mr-1 flex items-center gap-1">
+        <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-nx-border">
+          <span className="text-xs font-semibold text-nx-ink-2 mr-1 flex items-center gap-1">
             <SlidersHorizontal size={14} />
             <span>Filtro:</span>
           </span>
@@ -702,7 +724,7 @@ export const PosInventoryPage: React.FC = () => {
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
               stockFilter === "all"
                 ? "bg-purple-600 text-white"
-                : "bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200"
+                : "bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong"
             }`}
           >
             Todos ({products.length})
@@ -717,7 +739,7 @@ export const PosInventoryPage: React.FC = () => {
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
               stockFilter === "low"
                 ? "bg-amber-600 text-white"
-                : "bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200"
+                : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60"
             }`}
           >
             Bajo mínimo
@@ -732,7 +754,7 @@ export const PosInventoryPage: React.FC = () => {
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
               stockFilter === "near_low"
                 ? "bg-blue-600 text-white"
-                : "bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200"
+                : "bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60"
             }`}
           >
             Próximo a mínimo
@@ -747,7 +769,7 @@ export const PosInventoryPage: React.FC = () => {
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
               stockFilter === "out"
                 ? "bg-red-600 text-white"
-                : "bg-red-50 text-red-700 hover:bg-red-100 border border-red-200"
+                : "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/60 border border-red-200 dark:border-red-800/60"
             }`}
           >
             Agotados
@@ -761,8 +783,8 @@ export const PosInventoryPage: React.FC = () => {
             }}
             className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
               stockFilter === "no_cost"
-                ? "bg-gray-700 text-white"
-                : "bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200"
+                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                : "bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong"
             }`}
           >
             Sin costo
@@ -770,23 +792,62 @@ export const PosInventoryPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Avisos de réplica del catálogo compartido (no bloqueantes) */}
+      {sharedCatalogWarnings.length > 0 && (
+        <div
+          role="status"
+          className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 flex items-start justify-between gap-3 shadow-2xs"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <WarningCircle
+              size={18}
+              weight="fill"
+              className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+            />
+            <div className="space-y-1 min-w-0">
+              <p className="font-semibold text-amber-950 dark:text-amber-200">
+                El producto se guardó, pero hubo avisos al replicar en otras sucursales:
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5 text-amber-900 dark:text-amber-200">
+                {sharedCatalogWarnings.map((w, idx) => (
+                  <li key={`${w.businessId}-${w.code}-${idx}`}>
+                    {w.businessName ? (
+                      <strong className="font-semibold">{w.businessName}: </strong>
+                    ) : null}
+                    {w.message}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSharedCatalogWarnings([])}
+            aria-label="Cerrar avisos"
+            className="p-1 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 shrink-0 cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Contenido: Tabla Desktop + Tarjetas Móvil */}
       {isLoading ? (
-        <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center space-y-3 shadow-2xs">
+        <div className="bg-nx-surface rounded-2xl border border-nx-border p-12 text-center space-y-3 shadow-2xs">
           <div className="w-8 h-8 border-3 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-gray-500 text-xs">
+          <p className="text-nx-ink-2 text-xs">
             Cargando catálogo de productos...
           </p>
         </div>
       ) : paginatedProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-200/80 p-12 text-center shadow-2xs space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
+        <div className="bg-nx-surface rounded-2xl border border-nx-border p-12 text-center shadow-2xs space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 flex items-center justify-center mx-auto">
             <Package size={26} />
           </div>
-          <h2 className="font-bold text-sm text-gray-900">
+          <h2 className="font-bold text-sm text-nx-ink">
             No se encontraron productos
           </h2>
-          <p className="text-xs text-gray-500 max-w-sm mx-auto">
+          <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
             {searchTerm || selectedCategoryId !== "all" || stockFilter !== "all"
               ? "No hay productos que coincidan con los filtros aplicados."
               : "Aún no has agregado productos a tu catálogo."}
@@ -802,7 +863,7 @@ export const PosInventoryPage: React.FC = () => {
                 setStockFilter("all");
                 setPage(1);
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-gray-900 text-white hover:bg-black text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink hover:opacity-90 text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span>Limpiar filtros</span>
             </button>
@@ -820,10 +881,10 @@ export const PosInventoryPage: React.FC = () => {
       ) : (
         <>
           {/* Vista Escritorio: Tabla completa */}
-          <div className="hidden lg:block bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
+          <div className="hidden lg:block bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
                   <tr>
                     <th className="px-4 py-3.5">Producto</th>
                     <th className="px-4 py-3.5">Categoría</th>
@@ -837,7 +898,7 @@ export const PosInventoryPage: React.FC = () => {
                     <th className="px-4 py-3.5 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {paginatedProducts.map((p) => {
                     const status = getProductStatus(p);
                     const isService = Boolean(
@@ -891,7 +952,7 @@ export const PosInventoryPage: React.FC = () => {
 
                     return (
                       <React.Fragment key={p.id}>
-                        <tr className="hover:bg-gray-50/70 transition-colors">
+                        <tr className="hover:bg-nx-surface-2/70 transition-colors">
                           {/* Foto, Nombre y pills */}
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-3">
@@ -899,23 +960,35 @@ export const PosInventoryPage: React.FC = () => {
                                 <img
                                   src={p.imageUrl}
                                   alt={p.name}
-                                  className="w-10 h-10 rounded-xl object-cover border border-gray-200 shrink-0 bg-gray-50"
+                                  className="w-10 h-10 rounded-xl object-cover border border-nx-border-strong shrink-0 bg-nx-surface-2"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 shrink-0">
+                                <div className="w-10 h-10 rounded-xl bg-nx-surface-2 border border-nx-border-strong flex items-center justify-center text-nx-ink-3 shrink-0">
                                   <Package size={20} />
                                 </div>
                               )}
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="font-bold text-gray-900">
+                                  <span className="font-bold text-nx-ink">
                                     {p.name}
                                   </span>
+                                  {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60">
+                                      Compartido
+                                    </span>
+                                  )}
+                                  {hasSharedCatalog &&
+                                    Boolean(p.isShared || p.sharedProductId) &&
+                                    Boolean(p.priceOverridden) && (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                                        Precio propio
+                                      </span>
+                                    )}
                                   {isVariantParent && (
                                     <button
                                       type="button"
                                       onClick={() => toggleExpandVariants(p.id)}
-                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 transition-colors cursor-pointer"
                                       title={
                                         isExpanded
                                           ? "Ocultar variantes"
@@ -943,7 +1016,7 @@ export const PosInventoryPage: React.FC = () => {
                                       return (
                                         <span
                                           title={`${activeFormsCount} ${activeFormsCount === 1 ? "forma de venta" : "formas de venta"}`}
-                                          className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                                          className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
                                         >
                                           {activeFormsCount}{" "}
                                           {activeFormsCount === 1
@@ -955,7 +1028,7 @@ export const PosInventoryPage: React.FC = () => {
                                   {wp && wmq && wmq >= 2 && (
                                     <span
                                       title={`Precio mayorista ${formatCurrency(wp, currency)} a partir de ${wmq} unidades`}
-                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200"
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60"
                                     >
                                       Mayor ≥ {wmq}
                                     </span>
@@ -964,7 +1037,7 @@ export const PosInventoryPage: React.FC = () => {
                                   {hasComponents && (
                                     <span
                                       title="Contiene receta de insumos"
-                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
                                     >
                                       <Info size={12} weight="bold" />
                                       <span>Receta</span>
@@ -976,18 +1049,18 @@ export const PosInventoryPage: React.FC = () => {
                           </td>
 
                           {/* Categoría */}
-                          <td className="px-4 py-3.5 text-gray-600 whitespace-nowrap">
+                          <td className="px-4 py-3.5 text-nx-ink-2 whitespace-nowrap">
                             {p.category?.name || "Sin categoría"}
                           </td>
 
                           {/* SKU / Barcode */}
-                          <td className="px-4 py-3.5 font-mono text-xs text-gray-500 whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-mono text-xs text-nx-ink-2 whitespace-nowrap">
                             {p.sku || p.barcode || "—"}
                           </td>
 
                           {/* Costo (solo Encargado/Superadmin) */}
                           {canManageCatalog && (
-                            <td className="px-4 py-3.5 text-right whitespace-nowrap text-gray-600">
+                            <td className="px-4 py-3.5 text-right whitespace-nowrap text-nx-ink-2">
                               {p.cost != null && p.cost > 0
                                 ? formatCurrency(p.cost, currency)
                                 : "—"}
@@ -996,11 +1069,11 @@ export const PosInventoryPage: React.FC = () => {
 
                           {/* Precio */}
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div className="font-bold text-gray-900">
+                            <div className="font-bold text-nx-ink">
                               {priceDisplay}
                             </div>
                             {wp && wmq && (
-                              <div className="text-xs text-purple-700">
+                              <div className="text-xs text-purple-700 dark:text-purple-300">
                                 Mayor: {formatCurrency(wp, currency)}
                               </div>
                             )}
@@ -1009,7 +1082,7 @@ export const PosInventoryPage: React.FC = () => {
                           {/* Existencia */}
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
                             {isService ? (
-                              <span className="text-gray-400 font-medium">
+                              <span className="text-nx-ink-3 font-medium">
                                 Ilimitado
                               </span>
                             ) : (
@@ -1017,10 +1090,10 @@ export const PosInventoryPage: React.FC = () => {
                                 <span
                                   className={`font-bold ${
                                     effectiveStock <= 0
-                                      ? "text-red-700"
+                                      ? "text-red-700 dark:text-red-300"
                                       : effectiveStock <= (p.minStock ?? 0)
-                                        ? "text-amber-800"
-                                        : "text-gray-900"
+                                        ? "text-amber-800 dark:text-amber-200"
+                                        : "text-nx-ink"
                                   }`}
                                 >
                                   {hasPresentations
@@ -1031,12 +1104,12 @@ export const PosInventoryPage: React.FC = () => {
                                     : formatQuantity(effectiveStock, p.unit)}
                                 </span>
                                 {!hasPresentations && (
-                                  <div className="text-xs text-gray-500 font-normal">
+                                  <div className="text-xs text-nx-ink-2 font-normal">
                                     {formatUnitLabel(p.unit)}
                                   </div>
                                 )}
                                 {p.minStock != null && p.minStock > 0 && (
-                                  <div className="text-xs text-gray-400">
+                                  <div className="text-xs text-nx-ink-3">
                                     Mín: {formatQuantity(p.minStock, p.unit)}
                                   </div>
                                 )}
@@ -1061,7 +1134,7 @@ export const PosInventoryPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenAdjust(p)}
-                                    className="min-h-[38px] px-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition-colors shadow-2xs flex items-center gap-1"
+                                    className="min-h-[38px] px-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-medium transition-colors shadow-2xs flex items-center gap-1"
                                     title="Ajustar existencia"
                                   >
                                     <ArrowsDownUp size={15} />
@@ -1072,7 +1145,7 @@ export const PosInventoryPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEdit(p)}
-                                  className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-600 hover:text-purple-600 hover:bg-purple-50 transition-colors"
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors"
                                   title="Editar producto"
                                   aria-label="Editar"
                                 >
@@ -1082,7 +1155,7 @@ export const PosInventoryPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenDelete(p)}
-                                  className="w-10 h-10 flex items-center justify-center rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  className="w-10 h-10 flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
                                   title="Desactivar producto"
                                   aria-label="Desactivar"
                                 >
@@ -1093,7 +1166,7 @@ export const PosInventoryPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenEdit(p)}
-                                className="min-h-[38px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1"
+                                className="min-h-[38px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1"
                                 title="Ver detalle del producto"
                               >
                                 <MagnifyingGlass size={15} />
@@ -1110,7 +1183,7 @@ export const PosInventoryPage: React.FC = () => {
                           p.variants.map((v) => (
                             <tr
                               key={v.id}
-                              className="bg-indigo-50/25 border-b border-indigo-100/60 hover:bg-indigo-50/45 transition-colors"
+                              className="bg-indigo-50/25 dark:bg-indigo-950/40 border-b border-indigo-100/60 dark:border-indigo-800/60 hover:bg-indigo-50/45 dark:hover:bg-indigo-950/60 transition-colors"
                             >
                               <td className="px-4 py-2.5 pl-14">
                                 <div className="flex items-center gap-2">
@@ -1121,48 +1194,48 @@ export const PosInventoryPage: React.FC = () => {
                                     <img
                                       src={v.imageUrl}
                                       alt={v.name}
-                                      className="w-7 h-7 rounded-lg object-cover border border-gray-200 shrink-0"
+                                      className="w-7 h-7 rounded-lg object-cover border border-nx-border-strong shrink-0"
                                     />
                                   ) : (
-                                    <div className="w-7 h-7 rounded-lg bg-indigo-100/70 border border-indigo-200 flex items-center justify-center text-indigo-600 text-xs font-bold shrink-0">
+                                    <div className="w-7 h-7 rounded-lg bg-indigo-100/70 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-300 text-xs font-bold shrink-0">
                                       V
                                     </div>
                                   )}
-                                  <span className="font-semibold text-gray-800 text-xs">
+                                  <span className="font-semibold text-nx-ink text-xs">
                                     {v.name}
                                   </span>
                                   {!v.isActive && (
-                                    <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-gray-100 text-gray-500 border border-gray-200">
+                                    <span className="px-1.5 py-0.2 rounded text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                                       Inactiva
                                     </span>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-xs text-gray-500 whitespace-nowrap">
+                              <td className="px-4 py-2.5 text-xs text-nx-ink-2 whitespace-nowrap">
                                 {p.category?.name || "—"}
                               </td>
-                              <td className="px-4 py-2.5 font-mono text-xs text-gray-500 whitespace-nowrap">
+                              <td className="px-4 py-2.5 font-mono text-xs text-nx-ink-2 whitespace-nowrap">
                                 {v.sku || v.barcode || "—"}
                               </td>
                               {canManageCatalog && (
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs text-gray-600">
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs text-nx-ink-2">
                                   {v.cost != null && v.cost > 0
                                     ? formatCurrency(v.cost, currency)
                                     : "—"}
                                 </td>
                               )}
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-bold text-gray-900">
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-bold text-nx-ink">
                                 {formatCurrency(v.price, currency)}
                               </td>
-                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-semibold text-gray-800">
+                              <td className="px-4 py-2.5 text-right whitespace-nowrap text-xs font-semibold text-nx-ink">
                                 {formatQuantity(v.stock, p.unit)}
                               </td>
                               <td className="px-4 py-2.5 text-center whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
                                     v.isActive
-                                      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                                      : "bg-gray-100 text-gray-600 border-gray-200"
+                                      ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60"
+                                      : "bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong"
                                   }`}
                                 >
                                   {v.isActive ? "Activa" : "Inactiva"}
@@ -1173,7 +1246,7 @@ export const PosInventoryPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEdit(p)}
-                                    className="min-h-[30px] px-2.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-medium transition-colors shadow-2xs inline-flex items-center gap-1"
+                                    className="min-h-[30px] px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 text-xs font-medium transition-colors shadow-2xs inline-flex items-center gap-1"
                                     title="Editar variantes en el producto"
                                   >
                                     <PencilSimple size={13} />
@@ -1244,7 +1317,7 @@ export const PosInventoryPage: React.FC = () => {
               return (
                 <div
                   key={p.id}
-                  className="bg-white border border-gray-200/80 rounded-2xl p-4 shadow-2xs space-y-3"
+                  className="bg-nx-surface border border-nx-border rounded-2xl p-4 shadow-2xs space-y-3"
                 >
                   {/* Encabezado de tarjeta con foto y datos */}
                   <div className="flex items-start gap-3">
@@ -1252,16 +1325,16 @@ export const PosInventoryPage: React.FC = () => {
                       <img
                         src={p.imageUrl}
                         alt={p.name}
-                        className="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0 bg-gray-50"
+                        className="w-12 h-12 rounded-xl object-cover border border-nx-border-strong shrink-0 bg-nx-surface-2"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-nx-surface-2 border border-nx-border-strong flex items-center justify-center text-nx-ink-3 shrink-0">
                         <Package size={22} />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-1.5">
-                        <h2 className="font-bold text-xs sm:text-sm text-gray-900 leading-snug">
+                        <h2 className="font-bold text-xs sm:text-sm text-nx-ink leading-snug">
                           {p.name}
                         </h2>
                         <span
@@ -1270,7 +1343,7 @@ export const PosInventoryPage: React.FC = () => {
                           {status.label}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-nx-ink-2 mt-0.5">
                         {p.category?.name || "Sin categoría"}
                         {p.sku && ` · SKU: ${p.sku}`}
                         {p.barcode && ` · ${p.barcode}`}
@@ -1280,11 +1353,23 @@ export const PosInventoryPage: React.FC = () => {
 
                   {/* Pills de Variantes / Presentaciones / Mayoreo / Lotes / Receta */}
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60">
+                        Compartido
+                      </span>
+                    )}
+                    {hasSharedCatalog &&
+                      Boolean(p.isShared || p.sharedProductId) &&
+                      Boolean(p.priceOverridden) && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                          Precio propio
+                        </span>
+                      )}
                     {isVariantParent && (
                       <button
                         type="button"
                         onClick={() => toggleExpandVariants(p.id)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/60 transition-colors"
                       >
                         <span>{variantsCount} variantes</span>
                         <CaretDown
@@ -1307,7 +1392,7 @@ export const PosInventoryPage: React.FC = () => {
                         return (
                           <span
                             title={`${activeFormsCount} ${activeFormsCount === 1 ? "forma de venta" : "formas de venta"}`}
-                            className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                            className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60"
                           >
                             {activeFormsCount}{" "}
                             {activeFormsCount === 1 ? "forma" : "formas"}
@@ -1315,13 +1400,13 @@ export const PosInventoryPage: React.FC = () => {
                         );
                       })()}
                     {wp && wmq && wmq >= 2 && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
                         Mayor: {formatCurrency(wp, currency)} (≥ {wmq})
                       </span>
                     )}
                     {hasBatches && renderBatchPill(p)}
                     {hasComponents && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
                         <Info size={12} weight="bold" />
                         <span>Receta</span>
                       </span>
@@ -1332,29 +1417,29 @@ export const PosInventoryPage: React.FC = () => {
                   {isVariantParent &&
                     isExpanded &&
                     Array.isArray(p.variants) && (
-                      <div className="p-2.5 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-2">
-                        <p className="text-xs font-bold text-indigo-900">
+                      <div className="p-2.5 rounded-xl bg-indigo-50/40 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 space-y-2">
+                        <p className="text-xs font-bold text-indigo-900 dark:text-indigo-200">
                           Variantes ({p.variants.length})
                         </p>
-                        <div className="space-y-1.5 divide-y divide-indigo-100/70">
+                        <div className="space-y-1.5 divide-y divide-indigo-100/70 dark:divide-indigo-900/50">
                           {p.variants.map((v) => (
                             <div
                               key={v.id}
                               className="pt-1.5 first:pt-0 flex items-center justify-between text-xs gap-2"
                             >
                               <div className="min-w-0">
-                                <span className="font-semibold text-gray-900 block truncate">
+                                <span className="font-semibold text-nx-ink block truncate">
                                   {v.name}
                                 </span>
-                                <span className="text-xs text-gray-500 font-mono">
+                                <span className="text-xs text-nx-ink-2 font-mono">
                                   {v.barcode || v.sku || "Sin código"}
                                 </span>
                               </div>
                               <div className="text-right shrink-0">
-                                <span className="font-bold text-gray-900 block">
+                                <span className="font-bold text-nx-ink block">
                                   {formatCurrency(v.price, currency)}
                                 </span>
-                                <span className="text-xs text-gray-600 font-medium">
+                                <span className="text-xs text-nx-ink-2 font-medium">
                                   {formatQuantity(v.stock, p.unit)}
                                 </span>
                               </div>
@@ -1365,13 +1450,13 @@ export const PosInventoryPage: React.FC = () => {
                     )}
 
                   {/* Datos numéricos: Existencia y Precio */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-nx-border text-xs">
                     <div>
-                      <span className="text-gray-400 block font-medium">
+                      <span className="text-nx-ink-3 block font-medium">
                         Existencia
                       </span>
                       {isService ? (
-                        <span className="font-semibold text-gray-600">
+                        <span className="font-semibold text-nx-ink-2">
                           Servicio
                         </span>
                       ) : (
@@ -1379,19 +1464,19 @@ export const PosInventoryPage: React.FC = () => {
                           <span
                             className={`font-bold ${
                               effectiveStock <= 0
-                                ? "text-red-700"
+                                ? "text-red-700 dark:text-red-300"
                                 : effectiveStock <= (p.minStock ?? 0)
-                                  ? "text-amber-800"
-                                  : "text-gray-900"
+                                  ? "text-amber-800 dark:text-amber-200"
+                                  : "text-nx-ink"
                             }`}
                           >
                             {formatQuantity(effectiveStock, p.unit)}
                           </span>
-                          <span className="text-xs text-gray-500 block">
+                          <span className="text-xs text-nx-ink-2 block">
                             {formatUnitLabel(p.unit)}
                           </span>
                           {p.minStock != null && p.minStock > 0 && (
-                            <span className="text-gray-400 text-xs block">
+                            <span className="text-nx-ink-3 text-xs block">
                               Mínimo: {formatQuantity(p.minStock, p.unit)}
                             </span>
                           )}
@@ -1400,14 +1485,14 @@ export const PosInventoryPage: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-gray-400 block font-medium">
+                      <span className="text-nx-ink-3 block font-medium">
                         Precio
                       </span>
-                      <span className="font-bold text-gray-900 text-xs sm:text-sm">
+                      <span className="font-bold text-nx-ink text-xs sm:text-sm">
                         {priceDisplay}
                       </span>
                       {canManageCatalog && p.cost != null && p.cost > 0 && (
-                        <span className="text-gray-500 text-xs block">
+                        <span className="text-nx-ink-2 text-xs block">
                           Costo: {formatCurrency(p.cost, currency)}
                         </span>
                       )}
@@ -1416,12 +1501,12 @@ export const PosInventoryPage: React.FC = () => {
 
                   {/* Botones de acción móvil (mínimo 44px) */}
                   {canManageCatalog ? (
-                    <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+                    <div className="flex items-center gap-2 pt-2 border-t border-nx-border">
                       {!isService && !isVariantParent && (
                         <button
                           type="button"
                           onClick={() => handleOpenAdjust(p)}
-                          className="flex-1 min-h-[44px] rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                          className="flex-1 min-h-[44px] rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
                         >
                           <ArrowsDownUp size={16} />
                           <span>Ajustar stock</span>
@@ -1431,7 +1516,7 @@ export const PosInventoryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(p)}
-                        className="flex-1 min-h-[44px] rounded-xl bg-purple-50 text-purple-700 hover:bg-purple-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-purple-200"
+                        className="flex-1 min-h-[44px] rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border border-purple-200 dark:border-purple-800/60"
                       >
                         <PencilSimple size={16} />
                         <span>Editar</span>
@@ -1440,7 +1525,7 @@ export const PosInventoryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenDelete(p)}
-                        className="w-11 h-11 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center shrink-0 transition-colors"
+                        className="w-11 h-11 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/60 flex items-center justify-center shrink-0 transition-colors"
                         title="Desactivar producto"
                         aria-label="Desactivar"
                       >
@@ -1448,11 +1533,11 @@ export const PosInventoryPage: React.FC = () => {
                       </button>
                     </div>
                   ) : (
-                    <div className="pt-2 border-t border-gray-100">
+                    <div className="pt-2 border-t border-nx-border">
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(p)}
-                        className="w-full min-h-[44px] rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full min-h-[44px] rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 flex items-center justify-center gap-1.5 transition-colors"
                       >
                         <MagnifyingGlass size={16} />
                         <span>Ver detalle</span>
@@ -1466,21 +1551,21 @@ export const PosInventoryPage: React.FC = () => {
 
           {/* Paginación */}
           {sortedProducts.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl border border-gray-200/80 shadow-2xs text-xs">
-              <div className="text-gray-500 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-nx-surface px-4 py-3.5 rounded-2xl border border-nx-border shadow-2xs text-xs">
+              <div className="text-nx-ink-2 text-center sm:text-left">
                 Mostrando{" "}
-                <span className="font-semibold text-gray-900">
+                <span className="font-semibold text-nx-ink">
                   {Math.min(
                     (currentPage - 1) * pageSize + 1,
                     sortedProducts.length,
                   )}
                 </span>{" "}
                 a{" "}
-                <span className="font-semibold text-gray-900">
+                <span className="font-semibold text-nx-ink">
                   {Math.min(currentPage * pageSize, sortedProducts.length)}
                 </span>{" "}
                 de{" "}
-                <span className="font-semibold text-gray-900">
+                <span className="font-semibold text-nx-ink">
                   {sortedProducts.length}
                 </span>{" "}
                 productos
@@ -1488,7 +1573,7 @@ export const PosInventoryPage: React.FC = () => {
 
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {/* Selector de cantidad por página */}
-                <div className="flex items-center gap-1.5 text-gray-500">
+                <div className="flex items-center gap-1.5 text-nx-ink-2">
                   <span className="hidden sm:inline">Por página:</span>
                   <select
                     value={pageSize}
@@ -1496,7 +1581,7 @@ export const PosInventoryPage: React.FC = () => {
                       setPageSize(Number(e.target.value));
                       setPage(1);
                     }}
-                    className="h-9 px-2 rounded-xl border border-gray-200 bg-gray-50/50 text-xs font-medium text-gray-700 focus:outline-none focus:border-purple-600 cursor-pointer"
+                    className="h-9 px-2 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 text-xs font-medium text-nx-ink-2 focus:outline-none focus:border-purple-600 cursor-pointer"
                   >
                     <option value={10}>10</option>
                     <option value={15}>15</option>
@@ -1511,14 +1596,14 @@ export const PosInventoryPage: React.FC = () => {
                     type="button"
                     disabled={currentPage <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="min-h-[44px] px-3 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-semibold shadow-2xs flex items-center gap-1"
+                    className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-semibold shadow-2xs flex items-center gap-1"
                     title="Página anterior"
                   >
                     <CaretLeft size={16} weight="bold" />
                     <span className="hidden sm:inline">Anterior</span>
                   </button>
 
-                  <span className="px-2 font-bold text-gray-900 text-xs">
+                  <span className="px-2 font-bold text-nx-ink text-xs">
                     {currentPage} / {totalPages}
                   </span>
 
@@ -1526,7 +1611,7 @@ export const PosInventoryPage: React.FC = () => {
                     type="button"
                     disabled={currentPage >= totalPages}
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="min-h-[44px] px-3 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-semibold shadow-2xs flex items-center gap-1"
+                    className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors text-xs font-semibold shadow-2xs flex items-center gap-1"
                     title="Página siguiente"
                   >
                     <span className="hidden sm:inline">Siguiente</span>
@@ -1548,6 +1633,10 @@ export const PosInventoryPage: React.FC = () => {
           business={business}
           posSettings={posSettings}
           currency={currency}
+          hasSharedCatalog={hasSharedCatalog}
+          onSharedCatalogWarnings={(warnings) =>
+            setSharedCatalogWarnings(warnings)
+          }
           onClose={() => setIsProductModalOpen(false)}
           onSaved={() => {
             loadData();

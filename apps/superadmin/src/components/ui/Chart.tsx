@@ -20,14 +20,14 @@ interface ChartProps {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-white border border-gray-100 p-3 rounded-xl shadow-lg text-xs space-y-1">
-        <p className="font-medium text-gray-900 mb-1">{label}</p>
-        <div className="flex items-center gap-2 text-blue-600">
+      <div className="bg-nx-surface border border-nx-border p-3 rounded-xl shadow-lg text-xs space-y-1">
+        <p className="font-medium text-nx-ink mb-1">{label}</p>
+        <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
           <span className="w-2 h-2 rounded-full bg-blue-500" />
           <span>Creados: {payload[0]?.value ?? 0}</span>
         </div>
-        <div className="flex items-center gap-2 text-brand-700">
-          <span className="w-2 h-2 rounded-full bg-brand-500" />
+        <div className="flex items-center gap-2 text-nx-accent-ink">
+          <span className="w-2 h-2 rounded-full bg-nx-accent" />
           <span>Entregados: {payload[1]?.value ?? 0}</span>
         </div>
       </div>
@@ -53,17 +53,17 @@ export const OrdersChart = ({ data }: ChartProps) => {
           data={formattedData}
           margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
         >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5F5F5" />
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgb(var(--nx-border))" />
           <XAxis
             dataKey="displayDate"
-            stroke="#ADADAD"
-            fontSize={11}
+            stroke="rgb(var(--nx-ink-3))"
+            tick={{ fill: 'rgb(var(--nx-ink-3))', fontSize: 12 }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            stroke="#ADADAD"
-            fontSize={11}
+            stroke="rgb(var(--nx-ink-3))"
+            tick={{ fill: 'rgb(var(--nx-ink-3))', fontSize: 12 }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
@@ -73,7 +73,11 @@ export const OrdersChart = ({ data }: ChartProps) => {
             verticalAlign="top"
             align="right"
             iconType="circle"
-            wrapperStyle={{ paddingBottom: '12px', fontSize: '12px' }}
+            wrapperStyle={{
+              paddingBottom: '12px',
+              fontSize: '12px',
+              color: 'rgb(var(--nx-ink-2))',
+            }}
           />
           <Line
             type="monotone"
@@ -88,7 +92,7 @@ export const OrdersChart = ({ data }: ChartProps) => {
             type="monotone"
             name="Entregados"
             dataKey="delivered"
-            stroke="#22C55E"
+            stroke="rgb(var(--nx-accent))"
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4, strokeWidth: 0 }}

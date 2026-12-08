@@ -35,12 +35,12 @@ export const DeactivateUserModal: React.FC<DeactivateUserModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+      <div className="bg-nx-surface rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between border-b border-nx-border pb-3">
           <div className="flex items-center gap-2">
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                willDeactivate ? 'bg-amber-50 text-amber-600' : 'bg-green-50 text-green-600'
+                willDeactivate ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300' : 'bg-green-50 dark:bg-emerald-950/40 text-green-600 dark:text-emerald-400'
               }`}
             >
               {willDeactivate ? (
@@ -50,16 +50,16 @@ export const DeactivateUserModal: React.FC<DeactivateUserModalProps> = ({
               )}
             </div>
             <div>
-              <h3 className="text-base font-semibold text-gray-900">
+              <h3 className="text-base font-semibold text-nx-ink">
                 {willDeactivate ? '¿Desactivar Usuario?' : '¿Activar Usuario?'}
               </h3>
-              <p className="text-xs text-gray-500">{user.name}</p>
+              <p className="text-xs text-nx-ink-2">{user.name}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             disabled={statusMutation.isPending}
-            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+            className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
             aria-label="Cerrar"
           >
             <X size={18} />
@@ -67,21 +67,21 @@ export const DeactivateUserModal: React.FC<DeactivateUserModalProps> = ({
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
             {willDeactivate ? (
               <>
                 ¿Estás seguro de que deseas desactivar a{' '}
-                <span className="font-semibold text-gray-900">{user.name}</span> (
-                <span className="font-mono text-gray-700">{user.email}</span>)?
+                <span className="font-semibold text-nx-ink">{user.name}</span> (
+                <span className="font-mono text-nx-ink-2">{user.email}</span>)?
                 <br />
-                <span className="text-gray-500 mt-1 block">
+                <span className="text-nx-ink-2 mt-1 block">
                   El usuario no podrá iniciar sesión en la plataforma mientras permanezca inactivo.
                 </span>
               </>
             ) : (
               <>
                 ¿Deseas reactivar a{' '}
-                <span className="font-semibold text-gray-900">{user.name}</span>?
+                <span className="font-semibold text-nx-ink">{user.name}</span>?
                 <br />
                 Podrá volver a iniciar sesión con sus credenciales habituales.
               </>
@@ -89,24 +89,24 @@ export const DeactivateUserModal: React.FC<DeactivateUserModalProps> = ({
           </p>
 
           {willDeactivate && isOnlyActiveEncargado && (
-            <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl p-3.5 space-y-1.5 text-xs">
-              <div className="flex items-center gap-1.5 font-bold text-red-900">
-                <Warning size={16} weight="fill" className="text-red-600 shrink-0" />
+            <div className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+              <div className="flex items-center gap-1.5 font-bold text-red-900 dark:text-red-200">
+                <Warning size={16} weight="fill" className="text-red-600 dark:text-red-400 shrink-0" />
                 <span>Advertencia preventiva crítica</span>
               </div>
-              <p className="leading-relaxed text-red-800">
+              <p className="leading-relaxed text-red-800 dark:text-red-200">
                 Este usuario es el <strong>único Encargado activo</strong> registrado para este negocio. Si lo desactivas, el negocio se quedará sin nadie con acceso administrativo a su panel.
               </p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
             disabled={statusMutation.isPending}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="px-4 py-2 border border-nx-border-strong rounded-lg text-sm text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>

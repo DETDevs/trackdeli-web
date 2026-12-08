@@ -836,6 +836,8 @@ function buildIsolatedReportDom(html: string, targetPx: number): {
   // Contenedor anclado dentro del viewport (nunca left:-9999px, porque html2canvas clona
   // estilos computados del nodo y desplazaría todo el contenido fuera del lienzo -> PDF blanco).
   const wrapper = document.createElement('div');
+  wrapper.setAttribute('data-print-light', 'true');
+  wrapper.className = 'paper-surface';
   wrapper.style.position = 'fixed';
   wrapper.style.left = '0';
   wrapper.style.top = '0';
@@ -845,9 +847,12 @@ function buildIsolatedReportDom(html: string, targetPx: number): {
   wrapper.style.pointerEvents = 'none';
   wrapper.style.zIndex = '-1';
   wrapper.style.background = '#FFFFFF';
+  wrapper.style.colorScheme = 'light';
 
   const container = document.createElement('div');
-  container.className = 'report-pdf-root';
+  container.setAttribute('data-print-light', 'true');
+  container.className = 'report-pdf-root paper-surface';
+  container.style.colorScheme = 'light';
   container.innerHTML = `<style>${scopedCss}</style>${parsed.body.innerHTML}`;
 
   wrapper.appendChild(container);
@@ -940,6 +945,10 @@ export async function generateReportPdfBlob(doc: ReportDocument): Promise<Blob> 
           allowTaint: false,
           backgroundColor: '#FFFFFF',
           logging: false,
+          onclone: (clonedDoc: Document) => {
+            clonedDoc.documentElement.classList.remove('dark');
+            clonedDoc.documentElement.style.colorScheme = 'light';
+          },
         },
         callback: (generatedPdf) => {
           try {

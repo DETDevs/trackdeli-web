@@ -16,10 +16,12 @@ export interface Repartidor {
 interface MapState {
   repartidoresActivos: Repartidor[];
   updateRepartidorLocation: (data: { orderId: string; userId: string; lat: number; lng: number }) => void;
+  clear: () => void;
 }
 
 export const useMapStore = create<MapState>((set) => ({
   repartidoresActivos: [],
+  clear: () => set({ repartidoresActivos: [] }),
   updateRepartidorLocation: (data) => set((state) => {
     const existing = state.repartidoresActivos.findIndex(r => r.orderId === data.orderId);
     if (existing >= 0) {

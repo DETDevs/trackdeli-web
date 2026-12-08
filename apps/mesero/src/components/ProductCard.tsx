@@ -27,10 +27,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div
       onClick={handleTap}
-      className={`group relative p-3 rounded-2xl bg-white border transition-all duration-150 active:scale-[0.97] cursor-pointer touch-manipulation flex flex-col justify-between select-none shadow-xs ${
+      className={`group relative p-3 rounded-2xl bg-nx-surface border transition-all duration-150 active:scale-[0.97] cursor-pointer touch-manipulation flex flex-col justify-between select-none shadow-xs ${
         quantityInCart > 0
           ? 'border-brand-500 ring-2 ring-brand-500/20 shadow-sm'
-          : 'border-gray-200 hover:border-gray-300'
+          : 'border-nx-border hover:border-nx-border-strong'
       }`}
     >
       {/* Badge de cantidad activa en comanda */}
@@ -41,7 +41,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       )}
 
       {/* Imagen o Placeholder */}
-      <div className="w-full aspect-4/3 rounded-xl bg-gray-50 border border-gray-100 overflow-hidden mb-2.5 flex items-center justify-center text-gray-400">
+      <div className="w-full aspect-4/3 rounded-xl bg-nx-surface-2 border border-nx-border overflow-hidden mb-2.5 flex items-center justify-center text-nx-ink-3">
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
@@ -50,25 +50,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             loading="lazy"
           />
         ) : (
-          <ForkKnife size={26} weight="duotone" className="text-gray-300" />
+          <ForkKnife size={26} weight="duotone" className="text-nx-ink-3" />
         )}
       </div>
 
       {/* Info */}
       <div className="space-y-1 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="text-xs font-bold text-gray-900 line-clamp-2 leading-snug">
+          <h3 className="text-xs font-bold text-nx-ink line-clamp-2 leading-snug">
             {product.name}
           </h3>
           {product.description && (
-            <p className="text-[10px] text-gray-500 line-clamp-1 mt-0.5">
+            <p className="text-xs text-nx-ink-2 line-clamp-1 mt-0.5">
               {product.description}
             </p>
           )}
         </div>
 
         <div className="pt-2 flex items-center justify-between">
-          <span className="text-xs font-black text-emerald-700 font-mono">
+          <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 font-mono">
             C$ {product.price.toFixed(2)}
           </span>
 
@@ -80,13 +80,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   e.stopPropagation();
                   onEditNotes();
                 }}
-                className="p-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 cursor-pointer"
+                className="p-1 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 cursor-pointer"
                 title="Nota especial"
               >
                 <NotePencil size={13} weight="bold" />
               </button>
             )}
-            <div className="w-6 h-6 rounded-lg bg-gray-100 group-hover:bg-brand-50 group-hover:text-brand-700 flex items-center justify-center text-gray-700 transition-colors">
+            <div className="w-6 h-6 rounded-lg bg-nx-surface-2 group-hover:bg-brand-50 dark:group-hover:bg-brand-950/60 group-hover:text-brand-700 dark:group-hover:text-brand-300 flex items-center justify-center text-nx-ink-2 transition-colors">
               <Plus size={13} weight="bold" />
             </div>
           </div>

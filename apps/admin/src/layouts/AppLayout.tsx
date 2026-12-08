@@ -7,7 +7,7 @@ import { useAuthStore } from '../store/auth.store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrderNotifications } from '../hooks/useOrderNotifications';
 import { useQuery } from '@tanstack/react-query';
-import { getMyBusiness } from 'api-client';
+import { getMyBusiness, getPosTransferPendingCount } from 'api-client';
 import { useState, useEffect } from 'react';
 import { useMyProducts } from '../hooks/useMyProducts';
 import { usePosWebAccess } from '../hooks/usePosWebAccess';
@@ -70,6 +70,19 @@ export const AppLayout = () => {
     retry: false,
   });
 
+  useEffect(() => {
+    if (
+      business &&
+      business.id === user?.businessId &&
+      business.sharedCatalogEnabled !== undefined
+    ) {
+      useAuthStore.getState().syncBusinessFlags({
+        id: business.id,
+        sharedCatalogEnabled: Boolean(business.sharedCatalogEnabled),
+      });
+    }
+  }, [business?.id, business?.sharedCatalogEnabled, user?.businessId]);
+
   const isRestaurant = isRestaurantSalonBusiness(business, (user as any)?.business);
 
   useEffect(() => {
@@ -77,15 +90,24 @@ export const AppLayout = () => {
   }, [location.pathname]);
 
   useEffect(() => {
+    setPaymentRequiredMessage(null);
+  }, [user?.businessId]);
+
+  useEffect(() => {
     const handlePaymentRequired = (e: Event) => {
       const customEvent = e as CustomEvent;
       const msg = customEvent.detail?.message || 'Tu membresía está vencida o requiere pago.';
       setPaymentRequiredMessage(msg);
     };
+    const handleBranchSwitched = () => {
+      setPaymentRequiredMessage(null);
+    };
 
     window.addEventListener('trackdeli:payment_required', handlePaymentRequired);
+    window.addEventListener('trackdeli:branch_switched', handleBranchSwitched);
     return () => {
       window.removeEventListener('trackdeli:payment_required', handlePaymentRequired);
+      window.removeEventListener('trackdeli:branch_switched', handleBranchSwitched);
     };
   }, []);
 
@@ -238,7 +260,32 @@ export const AppLayout = () => {
     SUPERADMIN: 'Super Admin',
   };
 
-  const roleLabel = user?.role ? (roleLabels[user.role] || user.role) : 'Usuario';
+  const isOrgOwner = Boolean(user?.isOrgOwner || activeBranch?.isOwner);
+  const hasOrganization = Boolean(
+    user?.organizationId || activeBranch?.organizationId,
+  );
+  const canSeeTransfers = Boolean(
+    isPosActive &&
+      webAdminEnabled &&
+      (isPosManager || isOrgOwner) &&
+      hasOrganization,
+  );
+
+  const { data: pendingTransfersData } = useQuery({
+    queryKey: ['pos', 'transfers', 'pending-count', user?.businessId],
+    queryFn: () => getPosTransferPendingCount(),
+    enabled: canSeeTransfers,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+  const pendingTransfersCount = pendingTransfersData?.pendingCount ?? 0;
+
+  const roleLabel = isOrgOwner
+    ? 'Dueño'
+    : user?.role
+      ? (roleLabels[user.role] || user.role)
+      : 'Usuario';
 
   const handleLogout = () => {
     logout();
@@ -255,7 +302,7 @@ export const AppLayout = () => {
       return <Navigate to="/preventa/inicio" replace />;
     }
     return (
-      <div className="min-h-[100dvh] w-full bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
+      <div className="min-h-[100dvh] w-full bg-nx-bg font-sans antialiased text-nx-ink">
         <Outlet />
       </div>
     );
@@ -263,9 +310,9 @@ export const AppLayout = () => {
 
   if (!isSuperAdmin && (isLoadingProducts || (isPosActive && isLoadingPosAccess))) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-[#FAFAFA]">
-        <div className="w-8 h-8 border-2 border-gray-900 border-t-transparent rounded-full animate-spin mb-3" />
-        <p className="text-xs text-gray-500 font-medium tracking-tight">
+      <div className="flex flex-col items-center justify-center min-h-screen bg-nx-bg">
+        <div className="w-8 h-8 border-2 border-nx-ink border-t-transparent rounded-full animate-spin mb-3" />
+        <p className="text-xs text-nx-ink-2 font-medium tracking-tight">
           Verificando suscripciones del negocio...
         </p>
       </div>
@@ -324,10 +371,15 @@ export const AppLayout = () => {
     return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
   }
 
+  // Traslados (/pos/transfers) solo para negocios de grupo y rol ENCARGADO/dueño/SUPERADMIN
+  if (location.pathname.startsWith('/pos/transfers') && !canSeeTransfers) {
+    return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
+  }
+
   // 2. Modo pantalla completa para POS en Cobrar
   if (isPosCobrar && isFullscreen) {
     return (
-      <div className="h-[100dvh] w-full bg-[#FAFAFA] overflow-hidden">
+      <div className="h-[100dvh] w-full bg-nx-bg overflow-hidden">
         <Outlet />
       </div>
     );
@@ -365,7 +417,7 @@ export const AppLayout = () => {
   const pageMotionKey = isPreventaAdminRoute ? 'preventa-admin' : location.pathname;
 
   return (
-    <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-[#FAFAFA] font-sans antialiased text-[#0F0F0F]">
+    <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-nx-bg font-sans antialiased text-nx-ink">
       {/* 1. Barra superior fija estilo POS desktop (oculta en celular/tablet cuando está en /pos/cobrar para evitar encabezados apilados) */}
       <div className={isPosCobrar ? 'hidden lg:block shrink-0' : 'shrink-0'}>
         <Header
@@ -384,12 +436,12 @@ export const AppLayout = () => {
 
       {/* Banner de advertencia si la membresía está inactiva */}
       {isMembershipInactive && !membershipAlert?.shouldShowTopBanner && (
-        <div className="bg-amber-50 border-b border-amber-200/80 px-4 lg:px-6 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-amber-900 z-20 shrink-0">
+        <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-800/60 px-4 lg:px-6 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs text-amber-900 dark:text-amber-200 z-20 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <WarningCircle size={18} weight="fill" className="text-amber-600 shrink-0" />
+            <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
             <div className="truncate">
               <span className="font-semibold">Membresía inactiva o pago pendiente: </span>
-              <span className="text-amber-800">
+              <span className="text-amber-800 dark:text-amber-200">
                 {paymentRequiredMessage || 'Tu suscripción ha vencido. Contacta al soporte para renovar y habilitar todas las operaciones.'}
               </span>
             </div>
@@ -415,6 +467,7 @@ export const AppLayout = () => {
           onCloseMobile={() => setSidebarOpen(false)}
           onLogout={handleLogout}
           user={user}
+          roleLabel={roleLabel}
           business={business}
           businessName={businessName}
           isPosActive={isPosActive}
@@ -430,10 +483,12 @@ export const AppLayout = () => {
           canSeePreventa={canSeePreventaMenu}
           canSeePreventaEntregas={canCajeroSeePreventaEntregas}
           isPreventista={isPreventista}
+          canSeeTransfers={canSeeTransfers}
+          pendingTransfersCount={pendingTransfersCount}
         />
 
         <main
-          className={`flex-1 overflow-x-hidden min-w-0 bg-[#FAFAFA] ${
+          className={`flex-1 overflow-x-hidden min-w-0 bg-nx-bg ${
             isPosCobrar ? 'overflow-hidden' : 'overflow-y-auto'
           }`}
         >

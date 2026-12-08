@@ -22,17 +22,17 @@ export const UnsentItemsConfirmModal: React.FC<UnsentItemsConfirmModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-2xs p-4 animate-fadeIn">
-      <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4 border border-gray-100">
+      <div className="w-full max-w-sm bg-nx-surface rounded-3xl p-5 shadow-2xl space-y-4 border border-nx-border">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
-              <WarningCircle size={24} weight="fill" className="text-amber-600" />
+            <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
+              <WarningCircle size={24} weight="fill" className="text-amber-600 dark:text-amber-400" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-gray-900">
+              <h3 className="text-sm font-extrabold text-nx-ink">
                 Productos sin enviar a cocina
               </h3>
-              <p className="text-xs text-amber-800 font-semibold">
+              <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
                 {unsentCount} {unsentCount === 1 ? 'producto pendiente' : 'productos pendientes'}
               </p>
             </div>
@@ -41,13 +41,13 @@ export const UnsentItemsConfirmModal: React.FC<UnsentItemsConfirmModalProps> = (
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1.5 text-gray-400 hover:text-gray-600 rounded-xl"
+            className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-xl"
           >
             <X size={18} />
           </button>
         </div>
 
-        <p className="text-xs text-gray-700 leading-relaxed">
+        <p className="text-xs text-nx-ink-2 leading-relaxed">
           Tenés productos sin enviar a cocina. ¿Querés enviarlos antes de pedir la cuenta?
         </p>
 
@@ -68,7 +68,7 @@ export const UnsentItemsConfirmModal: React.FC<UnsentItemsConfirmModalProps> = (
             type="button"
             onClick={onContinueWithoutSending}
             disabled={isSubmitting}
-            className="w-full py-2.5 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-800 font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation disabled:opacity-50"
+            className="w-full py-2.5 px-3.5 rounded-2xl bg-nx-surface-2 hover:bg-nx-border active:bg-nx-border-strong text-nx-ink font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation disabled:opacity-50"
           >
             <ArrowRight size={15} weight="bold" />
             <span>Continuar igual</span>
@@ -79,7 +79,7 @@ export const UnsentItemsConfirmModal: React.FC<UnsentItemsConfirmModalProps> = (
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors cursor-pointer touch-manipulation"
+            className="w-full py-2 rounded-xl text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors cursor-pointer touch-manipulation"
           >
             Volver a la comanda
           </button>

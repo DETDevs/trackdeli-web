@@ -131,16 +131,16 @@ export const DynamicIslandToaster: React.FC = () => {
   const renderIcon = (type: ToastType) => {
     switch (type) {
       case 'success':
-        return <CheckCircle size={17} weight="regular" className="text-[#22C55E] shrink-0" />;
+        return <CheckCircle size={17} weight="regular" className="text-nx-accent shrink-0" />;
       case 'error':
-        return <WarningCircle size={17} weight="regular" className="text-[#EF4444] shrink-0" />;
+        return <WarningCircle size={17} weight="regular" className="text-red-500 shrink-0" />;
       case 'warning':
-        return <Warning size={17} weight="regular" className="text-[#F59E0B] shrink-0" />;
+        return <Warning size={17} weight="regular" className="text-amber-500 shrink-0" />;
       case 'loading':
-        return <CircleNotch size={17} weight="regular" className="animate-spin text-white/70 shrink-0" />;
+        return <CircleNotch size={17} weight="regular" className="animate-spin opacity-75 shrink-0" />;
       case 'info':
       default:
-        return <Info size={17} weight="regular" className="text-[#6B7280] shrink-0" />;
+        return <Info size={17} weight="regular" className="text-nx-ink-3 shrink-0" />;
     }
   };
 
@@ -163,11 +163,11 @@ export const DynamicIslandToaster: React.FC = () => {
               mass: 0.6,
             }}
             onClick={handleDismissActive}
-            className="pointer-events-auto cursor-pointer flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#0F0F0F] text-white border border-white/10 shadow-sm max-w-[90vw] sm:max-w-md select-none transition-colors hover:border-white/20 active:scale-[0.98]"
+            className="pointer-events-auto cursor-pointer flex items-center gap-2.5 px-4 py-2 rounded-full bg-nx-btn-primary-bg text-nx-btn-primary-ink border border-nx-border shadow-md max-w-[90vw] sm:max-w-md select-none transition-colors hover:opacity-95 active:scale-[0.98]"
             title="Tocar para cerrar"
           >
             {renderIcon(activeToast.type)}
-            <span className="text-xs sm:text-[13px] font-normal text-white/95 truncate">
+            <span className="text-xs sm:text-[13px] font-normal truncate">
               {activeToast.message}
             </span>
           </motion.div>

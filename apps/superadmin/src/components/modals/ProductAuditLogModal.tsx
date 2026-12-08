@@ -127,7 +127,7 @@ export const ProductAuditLogModal: React.FC<ProductAuditLogModalProps> = ({
         {details.map((d, i) => (
           <span
             key={i}
-            className="inline-block px-1.5 py-0.5 rounded text-[10px] font-mono bg-gray-100 text-gray-700"
+            className="inline-block px-1.5 py-0.5 rounded text-xs font-mono bg-nx-surface-2 text-nx-ink-2"
           >
             {d}
           </span>
@@ -146,42 +146,42 @@ export const ProductAuditLogModal: React.FC<ProductAuditLogModalProps> = ({
     >
       <div className="space-y-4">
         {isLoading ? (
-          <div className="py-12 flex flex-col items-center justify-center text-xs text-gray-400 gap-2">
-            <div className="animate-spin rounded-full h-5 w-5 border-2 border-brand-500 border-t-transparent" />
+          <div className="py-12 flex flex-col items-center justify-center text-xs text-nx-ink-3 gap-2">
+            <div className="animate-spin rounded-full h-5 w-5 border-2 border-nx-accent border-t-transparent" />
             <span>Cargando registros de auditoría...</span>
           </div>
         ) : logs.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-400">
-            <ClockCounterClockwise size={28} className="mx-auto mb-2 text-gray-300" />
+          <div className="py-12 text-center text-xs text-nx-ink-3">
+            <ClockCounterClockwise size={28} className="mx-auto mb-2 text-nx-ink-3" />
             No hay eventos de auditoría registrados para este producto.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-gray-100 rounded-xl">
+          <div className="overflow-x-auto border border-nx-border rounded-xl">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-gray-100 text-gray-400 uppercase tracking-wider font-medium bg-gray-50/60">
+                <tr className="border-b border-nx-border text-nx-ink-3 uppercase tracking-wider font-medium bg-nx-surface-2/60">
                   <th className="py-2.5 px-3">Fecha / Hora</th>
                   <th className="py-2.5 px-3">Acción</th>
                   <th className="py-2.5 px-3">Responsable</th>
                   <th className="py-2.5 px-3">Motivo / Detalles</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
+              <tbody className="divide-y divide-nx-border text-nx-ink-2">
                 {logs.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="py-3 px-3 font-mono text-[11px] text-gray-500 whitespace-nowrap">
+                  <tr key={item.id} className="hover:bg-nx-surface-2/50 transition-colors">
+                    <td className="py-3 px-3 font-mono text-xs text-nx-ink-2 whitespace-nowrap">
                       {formatDateTime(item.createdAt)}
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       {getActionBadge(item.action)}
                     </td>
-                    <td className="py-3 px-3 text-gray-600 whitespace-nowrap">
+                    <td className="py-3 px-3 text-nx-ink-2 whitespace-nowrap">
                       {item.performedBy === 'system-migration'
                         ? 'Migración Sistema'
                         : item.performedBy}
                     </td>
                     <td className="py-3 px-3">
-                      <p className="text-gray-900 font-medium">
+                      <p className="text-nx-ink font-medium">
                         {item.reason || 'Sin motivo especificado'}
                       </p>
                       {renderMetadata(item)}
@@ -197,7 +197,7 @@ export const ProductAuditLogModal: React.FC<ProductAuditLogModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="px-4 py-2 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors"
           >
             Cerrar
           </button>

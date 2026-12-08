@@ -96,10 +96,10 @@ export const OrderDetailPage = () => {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-6 w-40 bg-gray-100 rounded animate-pulse" />
+        <div className="h-6 w-40 bg-nx-surface-2 rounded animate-pulse" />
         <div className="grid grid-cols-2 gap-6">
-          <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />
-          <div className="h-64 bg-gray-100 rounded-xl animate-pulse" />
+          <div className="h-64 bg-nx-surface-2 rounded-xl animate-pulse" />
+          <div className="h-64 bg-nx-surface-2 rounded-xl animate-pulse" />
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ export const OrderDetailPage = () => {
 
   if (isError || !order) {
     return (
-      <div className="bg-red-50 border border-red-100 rounded-xl p-4 text-sm text-red-700">
+      <div className="bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 rounded-xl p-4 text-sm text-red-700 dark:text-red-300">
         No se pudo cargar el pedido. <button onClick={() => navigate('/orders')} className="underline">Volver a pedidos</button>
       </div>
     );
@@ -170,7 +170,7 @@ export const OrderDetailPage = () => {
     <div className="space-y-6 max-w-5xl">
       <button
         onClick={() => navigate('/orders')}
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        className="flex items-center gap-2 text-sm text-nx-ink-2 hover:text-nx-ink transition-colors"
       >
         <ArrowLeft size={16} />
         Volver a pedidos
@@ -178,8 +178,8 @@ export const OrderDetailPage = () => {
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">{order.customerName}</h1>
-          <p className="text-sm text-gray-400 mt-0.5">Pedido #{order.id.slice(0, 8)}...</p>
+          <h1 className="text-xl font-semibold text-nx-ink">{order.customerName}</h1>
+          <p className="text-sm text-nx-ink-3 mt-0.5">Pedido #{order.id.slice(0, 8)}...</p>
         </div>
         <StatusBadge status={order.status} />
       </div>
@@ -203,66 +203,66 @@ export const OrderDetailPage = () => {
             <OrderQuotesPanel orderId={order.id} orderStatus={order.status} />
           )}
 
-          <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-5 space-y-4">
-            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">Información</div>
+          <div className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-5 space-y-4">
+            <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider">Información</div>
             <dl className="space-y-3">
               {(order.originBusinessName || order.originBusinessClient?.name) && (
-                <div className="flex justify-between items-center bg-gray-50/80 -mx-2 px-2.5 py-1.5 rounded-lg border border-gray-100">
-                  <dt className="text-xs font-semibold text-gray-600 uppercase tracking-wider flex items-center gap-1.5">
-                    <Buildings size={14} className="text-gray-500" />
+                <div className="flex justify-between items-center bg-nx-surface-2/80 -mx-2 px-2.5 py-1.5 rounded-lg border border-nx-border">
+                  <dt className="text-xs font-semibold text-nx-ink-2 uppercase tracking-wider flex items-center gap-1.5">
+                    <Buildings size={14} className="text-nx-ink-2" />
                     <span>Negocio Origen</span>
                   </dt>
-                  <dd className="text-sm font-bold text-gray-900">
+                  <dd className="text-sm font-bold text-nx-ink">
                     {order.originBusinessName || order.originBusinessClient?.name}
                   </dd>
                 </div>
               )}
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Cliente</dt>
-                <dd className="text-sm font-medium text-gray-900">{order.customerName}</dd>
+                <dt className="text-sm text-nx-ink-2">Cliente</dt>
+                <dd className="text-sm font-medium text-nx-ink">{order.customerName}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">WhatsApp</dt>
-                <dd className="text-sm font-medium text-gray-900">{order.customerPhone}</dd>
+                <dt className="text-sm text-nx-ink-2">WhatsApp</dt>
+                <dd className="text-sm font-medium text-nx-ink">{order.customerPhone}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-sm text-gray-500 shrink-0">Dirección</dt>
-                <dd className="text-sm font-medium text-gray-900 text-right">{order.destinationAddress}</dd>
+                <dt className="text-sm text-nx-ink-2 shrink-0">Dirección</dt>
+                <dd className="text-sm font-medium text-nx-ink text-right">{order.destinationAddress}</dd>
               </div>
               {order.description && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-sm text-gray-500 shrink-0">Descripción</dt>
-                  <dd className="text-sm font-medium text-gray-900 text-right">{order.description}</dd>
+                  <dt className="text-sm text-nx-ink-2 shrink-0">Descripción</dt>
+                  <dd className="text-sm font-medium text-nx-ink text-right">{order.description}</dd>
                 </div>
               )}
               {order.distanceKm && order.distanceKm > 0 ? (
                 <div className="flex justify-between">
-                  <dt className="text-sm text-gray-500">Distancia</dt>
-                  <dd className="text-sm font-medium text-gray-900">{order.distanceKm} km</dd>
+                  <dt className="text-sm text-nx-ink-2">Distancia</dt>
+                  <dd className="text-sm font-medium text-nx-ink">{order.distanceKm} km</dd>
                 </div>
               ) : null}
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Pago</dt>
-                <dd className="text-sm font-medium text-gray-900">
+                <dt className="text-sm text-nx-ink-2">Pago</dt>
+                <dd className="text-sm font-medium text-nx-ink">
                   {paymentLabel[order.deliveryPaymentStatus] ?? order.deliveryPaymentStatus}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Tarifa de envío</dt>
-                <dd className="text-sm font-semibold text-gray-900 font-mono">
+                <dt className="text-sm text-nx-ink-2">Tarifa de envío</dt>
+                <dd className="text-sm font-semibold text-nx-ink font-mono">
                   {order.deliveryPaymentStatus === 'GRATIS'
                     ? 'Gratis'
                     : `C$ ${Number(order.deliveryFee).toFixed(2)}`}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-sm text-gray-500">Creado</dt>
-                <dd className="text-sm font-medium text-gray-900">{formatDateTime(order.createdAt)}</dd>
+                <dt className="text-sm text-nx-ink-2">Creado</dt>
+                <dd className="text-sm font-medium text-nx-ink">{formatDateTime(order.createdAt)}</dd>
               </div>
             </dl>
 
             {canSendTracking ? (
-              <div className="flex gap-2 pt-2 border-t border-gray-100">
+              <div className="flex gap-2 pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   onClick={() => sendTrackingLink(order)}
@@ -274,18 +274,18 @@ export const OrderDetailPage = () => {
                 <button
                   type="button"
                   onClick={() => copyTrackingLink(order)}
-                  className="px-3 py-3 border border-gray-200 hover:bg-gray-50 text-gray-600 rounded-lg transition-colors shadow-xs cursor-pointer"
+                  className="px-3 py-3 border border-nx-border-strong hover:bg-nx-surface-2 text-nx-ink-2 rounded-lg transition-colors shadow-xs cursor-pointer"
                   title="Copiar link de tracking"
                 >
                   <Copy size={16} />
                 </button>
               </div>
             ) : (
-              <div className="pt-2 border-t border-gray-100">
+              <div className="pt-2 border-t border-nx-border">
                 <button
                   type="button"
                   disabled
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-100 text-gray-400 text-sm font-medium rounded-lg cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-nx-surface-2 text-nx-ink-3 text-sm font-medium rounded-lg cursor-not-allowed"
                   title="El link de tracking se genera automáticamente cuando el repartidor toma el pedido."
                 >
                   <WhatsappLogo size={18} weight="fill" className="opacity-40" />
@@ -295,10 +295,10 @@ export const OrderDetailPage = () => {
             )}
           </div>
 
-          <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-5">
+          <div className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-5">
             {fotosArmado.length > 0 ? (
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                <p className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider mb-2">
                   Fotos del pedido armado
                 </p>
                 <div className="flex gap-2 flex-wrap">
@@ -313,19 +313,19 @@ export const OrderDetailPage = () => {
                       <img
                         src={foto.photoUrl}
                         alt="Foto del pedido"
-                        className="w-24 h-24 object-cover rounded-lg border border-gray-100 hover:opacity-90 transition-opacity cursor-pointer"
+                        className="w-24 h-24 object-cover rounded-lg border border-nx-border hover:opacity-90 transition-opacity cursor-pointer"
                       />
                     </a>
                   ))}
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-gray-400">Sin fotos de armado</p>
+              <p className="text-sm text-nx-ink-3">Sin fotos de armado</p>
             )}
 
             {fotosEntrega.length > 0 && (
               <div className="mt-4">
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                <p className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider mb-2">
                   Fotos de entrega
                 </p>
                 <div className="flex gap-2 flex-wrap">
@@ -334,7 +334,7 @@ export const OrderDetailPage = () => {
                       <img
                         src={foto.photoUrl}
                         alt="Foto de entrega"
-                        className="w-24 h-24 object-cover rounded-lg border border-gray-100 hover:opacity-90 transition-opacity cursor-pointer"
+                        className="w-24 h-24 object-cover rounded-lg border border-nx-border hover:opacity-90 transition-opacity cursor-pointer"
                       />
                     </a>
                   ))}
@@ -345,8 +345,8 @@ export const OrderDetailPage = () => {
         </div>
 
         <div className="space-y-4">
-          <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-5">
-            <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-5">Timeline de estados</div>
+          <div className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-5">
+            <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider mb-5">Timeline de estados</div>
             <div className="space-y-0">
               {timeline.map((item, idx) => (
                 <div key={item.status} className="flex gap-3">
@@ -354,23 +354,23 @@ export const OrderDetailPage = () => {
                     <div 
                       className={`rounded-full mt-0.5 shrink-0 transition-all duration-300
                         ${item.isCompleted ? 'w-3 h-3 bg-[#22C55E]' : ''}
-                        ${item.isCurrent && !item.isErrorState ? 'w-3.5 h-3.5 bg-white border-[3px] border-[#22C55E] ring-4 ring-[#22C55E]/10' : ''}
-                        ${item.isCurrent && item.isErrorState ? 'w-3.5 h-3.5 bg-white border-[3px] border-red-500 ring-4 ring-red-500/10' : ''}
-                        ${item.isFuture ? 'w-3 h-3 bg-gray-200' : ''}
+                        ${item.isCurrent && !item.isErrorState ? 'w-3.5 h-3.5 bg-nx-surface border-[3px] border-[#22C55E] ring-4 ring-[#22C55E]/10' : ''}
+                        ${item.isCurrent && item.isErrorState ? 'w-3.5 h-3.5 bg-nx-surface border-[3px] border-red-500 ring-4 ring-red-500/10' : ''}
+                        ${item.isFuture ? 'w-3 h-3 bg-nx-border-strong' : ''}
                       `} 
                     />
                     {idx < timeline.length - 1 && (
                       <div 
-                        className={`w-0.5 flex-1 my-1 transition-colors duration-300 ${item.isCompleted ? 'bg-[#22C55E]/30' : 'bg-gray-100'}`} 
+                        className={`w-0.5 flex-1 my-1 transition-colors duration-300 ${item.isCompleted ? 'bg-[#22C55E]/30' : 'bg-nx-surface-2'}`} 
                         style={{ minHeight: '24px' }} 
                       />
                     )}
                   </div>
                   <div className="pb-4 pt-0.5">
-                    <p className={`text-sm font-medium ${item.isCompleted || item.isCurrent ? 'text-gray-900' : 'text-gray-400'} ${item.isErrorState ? '!text-red-600' : ''}`}>
+                    <p className={`text-sm font-medium ${item.isCompleted || item.isCurrent ? 'text-nx-ink' : 'text-nx-ink-3'} ${item.isErrorState ? '!text-red-600' : ''}`}>
                       {statusLabel[item.status] ?? item.status}
                     </p>
-                    <p className={`text-xs ${item.isFuture ? 'text-gray-300' : 'text-gray-400'} ${item.isErrorState ? '!text-red-400' : ''}`}>
+                    <p className={`text-xs ${item.isFuture ? 'text-nx-ink-3' : 'text-nx-ink-3'} ${item.isErrorState ? '!text-red-400' : ''}`}>
                       {item.label}
                     </p>
                   </div>
@@ -380,22 +380,22 @@ export const OrderDetailPage = () => {
           </div>
 
           {order.deliveryUser && (
-            <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-5">
-              <div className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-4">Repartidor asignado</div>
+            <div className="bg-nx-surface border border-nx-border rounded-xl shadow-sm p-5">
+              <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider mb-4">Repartidor asignado</div>
               <div className="flex items-center gap-3">
                 {(order.deliveryUser as any).profilePhotoUrl ? (
-                  <img src={(order.deliveryUser as any).profilePhotoUrl} className="w-12 h-12 rounded-full object-cover shrink-0 border border-gray-100" alt="Foto perfil" />
+                  <img src={(order.deliveryUser as any).profilePhotoUrl} className="w-12 h-12 rounded-full object-cover shrink-0 border border-nx-border" alt="Foto perfil" />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-base font-medium text-gray-600 shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-nx-surface-2 flex items-center justify-center text-base font-medium text-nx-ink-2 shrink-0">
                     {initials(order.deliveryUser.name)}
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900">{order.deliveryUser.name}</p>
-                  <p className="text-xs text-gray-400">Repartidor</p>
+                  <p className="text-sm font-medium text-nx-ink">{order.deliveryUser.name}</p>
+                  <p className="text-xs text-nx-ink-3">Repartidor</p>
                   {((order.deliveryUser as any).vehicleType) && (
-                    <p className="text-xs text-gray-500 mt-1.5 flex items-center gap-1.5">
-                      <span className="text-gray-600">
+                    <p className="text-xs text-nx-ink-2 mt-1.5 flex items-center gap-1.5">
+                      <span className="text-nx-ink-2">
                         {((order.deliveryUser as any).vehicleType === 'MOTO' ? (
                           <Motorcycle size={14} />
                         ) : (order.deliveryUser as any).vehicleType === 'BICICLETA' ? (
@@ -414,8 +414,8 @@ export const OrderDetailPage = () => {
                     </p>
                   )}
                   {((order.deliveryUser as any).phone) && (
-                    <p className="text-xs text-gray-500 mt-1 flex items-center gap-1.5">
-                      <Phone size={13} className="text-gray-400" />
+                    <p className="text-xs text-nx-ink-2 mt-1 flex items-center gap-1.5">
+                      <Phone size={13} className="text-nx-ink-3" />
                       <span>{((order.deliveryUser as any).phone)}</span>
                     </p>
                   )}
@@ -425,9 +425,9 @@ export const OrderDetailPage = () => {
           )}
 
           {['EN_CAMINO_AL_NEGOCIO', 'EN_EL_NEGOCIO', 'EN_CAMINO', 'CERCA_DEL_DESTINO'].includes(order.status) && (
-            <div className="bg-white border border-gray-100 rounded-xl shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-gray-100">
-                <div className="text-xs font-medium text-gray-400 uppercase tracking-wider">Ubicación en tiempo real</div>
+            <div className="bg-nx-surface border border-nx-border rounded-xl shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-nx-border">
+                <div className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider">Ubicación en tiempo real</div>
               </div>
               <LiveMap 
                 repartidores={repList}

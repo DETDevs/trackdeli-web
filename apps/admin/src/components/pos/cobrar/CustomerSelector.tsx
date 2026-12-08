@@ -238,17 +238,17 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
   return (
     <div className="space-y-2">
       {/* Tarjeta de cliente seleccionado */}
-      <div className="p-3 bg-gray-50 border border-gray-200 rounded-2xl flex flex-col gap-2">
+      <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-2xl flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-700 shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-nx-surface border border-nx-border-strong flex items-center justify-center text-nx-ink-2 shrink-0">
               <User size={16} weight={isFinalConsumer ? 'regular' : 'bold'} />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-gray-900 leading-snug break-words">
+              <div className="text-xs font-bold text-nx-ink leading-snug break-words">
                 {selectedCustomer.name}
               </div>
-              <div className="text-xs text-gray-600 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
+              <div className="text-xs text-nx-ink-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
                 {isFinalConsumer ? (
                   <span>Venta al contado por defecto</span>
                 ) : (
@@ -266,7 +266,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
               <button
                 type="button"
                 onClick={handleResetToFinalConsumer}
-                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                className="p-1.5 text-nx-ink-3 hover:text-nx-ink hover:bg-nx-border rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                 title="Quitar cliente y usar Consumidor final"
               >
                 <X size={16} />
@@ -276,7 +276,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             <button
               type="button"
               onClick={() => setIsSearchOpen((prev) => !prev)}
-              className="px-2.5 py-1.5 bg-white hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 transition-colors flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+              className="px-2.5 py-1.5 bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs font-bold text-nx-ink-2 transition-colors flex items-center gap-1.5 cursor-pointer min-h-[44px]"
             >
               <MagnifyingGlass size={14} weight="bold" />
               <span>{isFinalConsumer ? 'Buscar cliente' : 'Cambiar'}</span>
@@ -286,35 +286,35 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
 
         {/* Resumen de crédito si el cliente seleccionado tiene cuenta o límite */}
         {carteraActive && !isFinalConsumer && (
-          <div className="pt-2 border-t border-gray-200/70 text-xs">
+          <div className="pt-2 border-t border-nx-border text-xs">
             {isLoadingCredit ? (
-              <div className="flex items-center gap-2 text-gray-500 py-1">
+              <div className="flex items-center gap-2 text-nx-ink-2 py-1">
                 <CircleNotch size={14} className="animate-spin" />
                 <span>Consultando estado de crédito...</span>
               </div>
             ) : selectedCustomer.creditSummary ? (
-              <div className="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-xl border border-gray-100 text-center">
+              <div className="grid grid-cols-3 gap-2 bg-nx-surface p-2.5 rounded-xl border border-nx-border text-center">
                 <div>
-                  <span className="block text-xs text-gray-500 font-medium">Límite</span>
-                  <span className="font-bold text-gray-900">
+                  <span className="block text-xs text-nx-ink-2 font-medium">Límite</span>
+                  <span className="font-bold text-nx-ink">
                     {selectedCustomer.creditSummary.creditLimit != null
                       ? formatCurrency(selectedCustomer.creditSummary.creditLimit)
                       : 'Sin límite'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-xs text-gray-500 font-medium">Deuda actual</span>
-                  <span className="font-bold text-amber-700">
+                  <span className="block text-xs text-nx-ink-2 font-medium">Deuda actual</span>
+                  <span className="font-bold text-amber-700 dark:text-amber-300">
                     {formatCurrency(selectedCustomer.creditSummary.totalDebt || 0)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-xs text-gray-500 font-medium">Disponible</span>
+                  <span className="block text-xs text-nx-ink-2 font-medium">Disponible</span>
                   <span
                     className={`font-black ${
                       (selectedCustomer.creditSummary.availableCredit ?? 0) > 0
-                        ? 'text-emerald-700'
-                        : 'text-red-700'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-red-700 dark:text-red-300'
                     }`}
                   >
                     {selectedCustomer.creditSummary.availableCredit != null
@@ -324,7 +324,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-gray-500 italic py-0.5">
+              <div className="text-xs text-nx-ink-2 italic py-0.5">
                 Este cliente no tiene cuenta de crédito configurada en el sistema.
               </div>
             )}
@@ -334,10 +334,10 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
 
       {/* Panel desplegable de búsqueda */}
       {isSearchOpen && (
-        <div className="p-3 bg-white border border-gray-200 rounded-2xl shadow-lg space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
+        <div className="p-3 bg-nx-surface border border-nx-border-strong rounded-2xl shadow-lg space-y-2.5 animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3">
                 <MagnifyingGlass size={15} />
               </span>
               <input
@@ -346,13 +346,13 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar por nombre, teléfono o cédula..."
-                className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                className="w-full pl-9 pr-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
               />
             </div>
             <button
               type="button"
               onClick={() => openQuickCreateModal()}
-              className="px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[44px]"
+              className="px-3 py-2 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[44px]"
               title="Registrar nuevo cliente"
             >
               <UserPlus size={16} weight="bold" />
@@ -361,21 +361,21 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
           </div>
 
           {/* Opciones directas */}
-          <div className="flex items-center justify-between text-xs px-1 text-gray-500">
+          <div className="flex items-center justify-between text-xs px-1 text-nx-ink-2">
             <span>Resultados de búsqueda</span>
             <button
               type="button"
               onClick={handleResetToFinalConsumer}
-              className="text-emerald-700 hover:underline font-bold cursor-pointer min-h-[44px] flex items-center"
+              className="text-emerald-700 dark:text-emerald-300 hover:underline font-bold cursor-pointer min-h-[44px] flex items-center"
             >
               Usar Consumidor final
             </button>
           </div>
 
           {/* Lista de resultados */}
-          <div className="max-h-48 overflow-y-auto space-y-1 divide-y divide-gray-100">
+          <div className="max-h-48 overflow-y-auto space-y-1 divide-y divide-nx-border">
             {isSearching ? (
-              <div className="flex items-center justify-center py-4 text-gray-500 text-xs gap-2">
+              <div className="flex items-center justify-center py-4 text-nx-ink-2 text-xs gap-2">
                 <CircleNotch size={16} className="animate-spin" />
                 <span>Buscando clientes...</span>
               </div>
@@ -385,35 +385,35 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                   key={c.id}
                   type="button"
                   onClick={() => handleSelectCustomer(c)}
-                  className="w-full text-left p-2.5 hover:bg-gray-50 rounded-xl transition-colors flex items-center justify-between gap-2 min-h-[44px] cursor-pointer"
+                  className="w-full text-left p-2.5 hover:bg-nx-surface-2 rounded-xl transition-colors flex items-center justify-between gap-2 min-h-[44px] cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-gray-900 truncate">{c.name}</div>
-                    <div className="text-xs text-gray-500 truncate flex items-center gap-2">
+                    <div className="text-xs font-bold text-nx-ink truncate">{c.name}</div>
+                    <div className="text-xs text-nx-ink-2 truncate flex items-center gap-2">
                       {c.phone && <span>Tel: {c.phone}</span>}
                       {c.ruc && <span>Cédula: {c.ruc}</span>}
                     </div>
                   </div>
                   {c.creditLimit != null && c.creditLimit > 0 && (
-                    <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 shrink-0">
+                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60 shrink-0">
                       Crédito C$ {c.creditLimit}
                     </span>
                   )}
                 </button>
               ))
             ) : query.trim().length >= 2 ? (
-              <div className="text-center py-4 text-xs text-gray-500">
+              <div className="text-center py-4 text-xs text-nx-ink-2">
                 No encontramos clientes con ese nombre o número.{' '}
                 <button
                   type="button"
                   onClick={() => openQuickCreateModal(query.trim())}
-                  className="text-emerald-700 font-bold underline cursor-pointer"
+                  className="text-emerald-700 dark:text-emerald-300 font-bold underline cursor-pointer"
                 >
                   ¿Deseás registrarlo ahora?
                 </button>
               </div>
             ) : (
-              <div className="text-center py-3 text-xs text-gray-400">
+              <div className="text-center py-3 text-xs text-nx-ink-3">
                 Escribí al menos 2 letras o dígitos para buscar
               </div>
             )}
@@ -426,13 +426,13 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4 select-none">
-          <div className="bg-white rounded-3xl w-full max-w-sm max-h-[90vh] flex flex-col shadow-2xl border border-gray-200 overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="px-4 sm:px-5 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0">
+          <div className="bg-nx-surface rounded-3xl w-full max-w-sm max-h-[90vh] flex flex-col shadow-2xl border border-nx-border-strong overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-nx-border flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-300 shrink-0">
                   <UserPlus size={18} weight="bold" />
                 </div>
-                <h3 className="font-bold text-sm text-gray-900 leading-tight truncate">
+                <h3 className="font-bold text-sm text-nx-ink leading-tight truncate">
                   Registrar cliente rápido
                 </h3>
               </div>
@@ -440,7 +440,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 type="button"
                 onClick={() => setIsQuickCreateOpen(false)}
                 aria-label="Cerrar modal de cliente"
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
+                className="p-1 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X size={20} />
               </button>
@@ -448,14 +448,14 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
 
             <form onSubmit={handleQuickCreate} className="p-4 sm:p-5 space-y-3 overflow-y-auto">
               {quickCreateError && (
-                <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-1.5">
+                <div className="p-2.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-start gap-1.5">
                   <WarningCircle size={15} className="shrink-0 mt-0.5" weight="fill" />
                   <span className="break-words">{quickCreateError}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Nombre completo *
                 </label>
                 <input
@@ -465,16 +465,16 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                   value={quickName}
                   onChange={(e) => setQuickName(e.target.value)}
                   placeholder="Ej: Marvin Gómez"
-                  className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                  className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Teléfono *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3">
                     <Phone size={14} />
                   </span>
                   <input
@@ -483,17 +483,17 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                     value={quickPhone}
                     onChange={(e) => setQuickPhone(e.target.value)}
                     placeholder="Ej: 8888-1234"
-                    className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                    className="w-full pl-9 pr-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                   Cédula o RUC (opcional)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3">
                     <IdentificationCard size={14} />
                   </span>
                   <input
@@ -501,34 +501,34 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                     value={quickRuc}
                     onChange={(e) => setQuickRuc(e.target.value)}
                     placeholder="Ej: 001-010190-0000A"
-                    className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                    className="w-full pl-9 pr-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                   />
                 </div>
               </div>
 
               {showDeliveryAddressSection && (
-                <div className="border border-gray-200 rounded-2xl bg-gray-50/70 overflow-hidden">
+                <div className="border border-nx-border-strong rounded-2xl bg-nx-surface-2/70 overflow-hidden">
                   <button
                     type="button"
                     aria-expanded={isAddressSectionOpen}
                     onClick={() => setIsAddressSectionOpen((prev) => !prev)}
-                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold text-gray-800 hover:bg-gray-100/70 transition-colors min-h-[44px] cursor-pointer"
+                    className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold text-nx-ink hover:bg-nx-surface-2/70 transition-colors min-h-[44px] cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5 min-w-0">
-                      <MapPin size={15} className="text-emerald-700 shrink-0" />
+                      <MapPin size={15} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
                       <span>Dirección de entrega (opcional)</span>
                     </span>
                     {isAddressSectionOpen ? (
-                      <CaretUp size={14} className="text-gray-500 shrink-0" />
+                      <CaretUp size={14} className="text-nx-ink-2 shrink-0" />
                     ) : (
-                      <CaretDown size={14} className="text-gray-500 shrink-0" />
+                      <CaretDown size={14} className="text-nx-ink-2 shrink-0" />
                     )}
                   </button>
 
                   {isAddressSectionOpen && (
-                    <div className="px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-gray-200/80 bg-white">
+                    <div className="px-3.5 pb-3.5 pt-1 space-y-2.5 border-t border-nx-border bg-nx-surface">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           Dirección habitual
                         </label>
                         <textarea
@@ -537,12 +537,12 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                           value={quickAddress}
                           onChange={(e) => setQuickAddress(e.target.value)}
                           placeholder="Ej: Del parque 2c al sur, casa verde"
-                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 resize-none"
+                          className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink resize-none"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           Punto de referencia
                         </label>
                         <input
@@ -551,7 +551,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                           value={quickDeliveryReference}
                           onChange={(e) => setQuickDeliveryReference(e.target.value)}
                           placeholder="Ej: Portón negro frente al súper"
-                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                          className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                         />
                       </div>
                     </div>
@@ -561,7 +561,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
 
               {canAssignCreditLimit && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                     Límite de crédito inicial (C$, opcional)
                   </label>
                   <input
@@ -571,7 +571,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                     value={quickCreditLimit}
                     onChange={(e) => setQuickCreditLimit(e.target.value)}
                     placeholder="Ej: 1500.00"
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                    className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                   />
                 </div>
               )}
@@ -581,14 +581,14 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                   type="button"
                   onClick={() => setIsQuickCreateOpen(false)}
                   disabled={isSubmittingQuick}
-                  className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 min-h-[44px] cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-nx-border-strong text-xs font-bold text-nx-ink-2 hover:bg-nx-surface-2 min-h-[44px] cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingQuick}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer shadow-xs"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer shadow-xs"
                 >
                   {isSubmittingQuick ? (
                     <>

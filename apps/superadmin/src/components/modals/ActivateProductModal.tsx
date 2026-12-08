@@ -463,10 +463,10 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
         maxWidth="max-w-lg"
       >
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
-            <CheckCircle size={22} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
-            <div className="space-y-1 text-xs text-emerald-950">
-              <p className="text-sm font-semibold text-emerald-900">
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-3">
+            <CheckCircle size={22} weight="fill" className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="space-y-1 text-xs text-emerald-950 dark:text-emerald-200">
+              <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
                 {shortLabel} ya está activo con su propia fecha de cobro
               </p>
               {startStr && endStr && (
@@ -477,7 +477,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 </p>
               )}
               {fee !== null && fee !== undefined && (
-                <p className="text-emerald-800">
+                <p className="text-emerald-800 dark:text-emerald-200">
                   Tarifa mensual: <strong className="font-mono">${Number(fee).toFixed(2)}</strong>.
                   La fecha de la membresía del negocio no cambió.
                 </p>
@@ -485,16 +485,16 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             </div>
           </div>
 
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
             Si el cliente ya pagó este primer período de {shortLabel}, podés registrarlo ahora mismo
             sin tocar la membresía del negocio.
           </p>
 
-          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               Listo
             </button>
@@ -504,7 +504,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 onClose();
                 onOfferFirstPayment?.(productType);
               }}
-              className="h-10 px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CreditCard size={15} weight="bold" />
               <span>Registrar el primer pago</span>
@@ -524,8 +524,8 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-gray-900 text-white flex items-center justify-center shrink-0">
+        <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center shrink-0">
             {isDelivery ? (
               <Motorcycle size={18} />
             ) : isPos ? (
@@ -539,7 +539,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             )}
           </div>
           <div>
-            <p className="text-xs font-semibold text-gray-900">
+            <p className="text-xs font-semibold text-nx-ink">
               {isDelivery
                 ? 'Despacho y asignación de repartidores'
                 : isPos
@@ -550,7 +550,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 ? 'Preventa y levantamiento de pedidos en ruta'
                 : 'Reservas en línea y gestión de citas'}
             </p>
-            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+            <p className="text-xs text-nx-ink-2 mt-0.5 leading-relaxed">
               {isDelivery
                 ? 'Permite a los repartidores recibir órdenes, calcular comisiones y gestionar rutas.'
                 : isPos
@@ -567,9 +567,9 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
         {formError && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-2"
+            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 text-xs flex items-start gap-2"
           >
-            <WarningCircle size={16} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <WarningCircle size={16} weight="fill" className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
             <p className="leading-relaxed">{formError}</p>
           </div>
         )}
@@ -578,7 +578,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           <div className="space-y-3.5">
             {!isCurrentlyActive && (
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-2">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                   Modelo operativo de Delivery
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -587,23 +587,23 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     onClick={() => setBusinessType('NEGOCIO')}
                     className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                       businessType === 'NEGOCIO'
-                        ? 'border-gray-900 bg-gray-50/70'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-nx-ink bg-nx-surface-2/70'
+                        : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <div
                         className={`p-1.5 rounded-lg ${
                           businessType === 'NEGOCIO'
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-600'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                            : 'bg-nx-surface-2 text-nx-ink-2'
                         }`}
                       >
                         <Storefront size={16} />
                       </div>
                       <div>
-                        <p className="font-semibold text-xs text-gray-900">Comercio común</p>
-                        <p className="text-xs text-gray-500">Tarifa mensual</p>
+                        <p className="font-semibold text-xs text-nx-ink">Comercio común</p>
+                        <p className="text-xs text-nx-ink-2">Tarifa mensual</p>
                       </div>
                     </div>
                   </button>
@@ -613,23 +613,23 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     onClick={() => setBusinessType('EMPRESA_RIDERS')}
                     className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                       businessType === 'EMPRESA_RIDERS'
-                        ? 'border-gray-900 bg-gray-50/70'
-                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                        ? 'border-nx-ink bg-nx-surface-2/70'
+                        : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                     }`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <div
                         className={`p-1.5 rounded-lg ${
                           businessType === 'EMPRESA_RIDERS'
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-600'
+                            ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                            : 'bg-nx-surface-2 text-nx-ink-2'
                         }`}
                       >
                         <Motorcycle size={16} />
                       </div>
                       <div>
-                        <p className="font-semibold text-xs text-gray-900">Empresa de riders</p>
-                        <p className="text-xs text-gray-500">Comisión por envío</p>
+                        <p className="font-semibold text-xs text-nx-ink">Empresa de riders</p>
+                        <p className="text-xs text-nx-ink-2">Comisión por envío</p>
                       </div>
                     </div>
                   </button>
@@ -638,15 +638,15 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             )}
 
             {businessType === 'EMPRESA_RIDERS' && (
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 space-y-3">
-                <p className="text-xs font-semibold text-amber-900 flex items-center gap-1.5">
-                  <Coins size={15} className="text-amber-700" />
+              <div className="bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-xl p-3.5 space-y-3">
+                <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <Coins size={15} className="text-amber-700 dark:text-amber-300" />
                   <span>Tasas y tiempos</span>
                 </p>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Comisión base (%)
                     </label>
                     <input
@@ -657,12 +657,12 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={commissionRate}
                       onChange={(e) => setCommissionRate(e.target.value)}
                       placeholder="15"
-                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Distancia larga (%)
                     </label>
                     <input
@@ -673,12 +673,12 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={altCommissionRate}
                       onChange={(e) => setAltCommissionRate(e.target.value)}
                       placeholder="12"
-                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Umbral distancia (km)
                     </label>
                     <input
@@ -688,12 +688,12 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={altCommissionDistanceKm}
                       onChange={(e) => setAltCommissionDistanceKm(e.target.value)}
                       placeholder="40"
-                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Tiempo de despacho (min)
                     </label>
                     <input
@@ -704,7 +704,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       value={dispatchTimeoutMin}
                       onChange={(e) => setDispatchTimeoutMin(e.target.value)}
                       placeholder="3"
-                      className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                     />
                   </div>
                 </div>
@@ -713,11 +713,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
             {businessType === 'NEGOCIO' && (
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                   Tarifa mensual en USD
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-2 font-mono">
                     $
                   </span>
                   <input
@@ -727,7 +727,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     value={deliveryMonthlyFee}
                     onChange={(e) => setDeliveryMonthlyFee(e.target.value)}
                     placeholder="35.00"
-                    className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-10 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
               </div>
@@ -738,7 +738,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
         {isPos && (
           <div className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Vertical de punto de venta
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -747,23 +747,23 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   onClick={() => setPosVertical('RESTAURANTE')}
                   className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                     posVertical === 'RESTAURANTE'
-                      ? 'border-gray-900 bg-gray-50/70'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
+                      ? 'border-nx-ink bg-nx-surface-2/70'
+                      : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <div
                       className={`p-1.5 rounded-lg ${
                         posVertical === 'RESTAURANTE'
-                          ? 'bg-gray-900 text-white'
-                          : 'bg-gray-100 text-gray-600'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                          : 'bg-nx-surface-2 text-nx-ink-2'
                       }`}
                     >
                       <ForkKnife size={16} />
                     </div>
-                    <p className="font-semibold text-xs text-gray-900">Restaurante</p>
+                    <p className="font-semibold text-xs text-nx-ink">Restaurante</p>
                   </div>
-                  <p className="text-xs text-gray-500 leading-snug">
+                  <p className="text-xs text-nx-ink-2 leading-snug">
                     Mesas, comanderas de cocina y cuentas divididas.
                   </p>
                 </button>
@@ -773,23 +773,23 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   onClick={() => setPosVertical('RETAIL')}
                   className={`p-3.5 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between text-left ${
                     posVertical === 'RETAIL'
-                      ? 'border-gray-900 bg-gray-50/70'
-                      : 'border-gray-200 hover:border-gray-300 bg-white'
+                      ? 'border-nx-ink bg-nx-surface-2/70'
+                      : 'border-nx-border-strong hover:border-nx-border-strong bg-nx-surface'
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1">
                     <div
                       className={`p-1.5 rounded-lg ${
                         posVertical === 'RETAIL'
-                          ? 'bg-gray-900 text-white'
-                          : 'bg-gray-100 text-gray-600'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                          : 'bg-nx-surface-2 text-nx-ink-2'
                       }`}
                     >
                       <ShoppingBag size={16} />
                     </div>
-                    <p className="font-semibold text-xs text-gray-900">Retail</p>
+                    <p className="font-semibold text-xs text-nx-ink">Retail</p>
                   </div>
-                  <p className="text-xs text-gray-500 leading-snug">
+                  <p className="text-xs text-nx-ink-2 leading-snug">
                     Código de barras, control de stock y caja rápida.
                   </p>
                 </button>
@@ -797,11 +797,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                 Tarifa mensual en USD
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-2 font-mono">
                   $
                 </span>
                 <input
@@ -811,7 +811,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   value={posMonthlyFee}
                   onChange={(e) => setPosMonthlyFee(e.target.value)}
                   placeholder="40.00"
-                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                 />
               </div>
             </div>
@@ -820,11 +820,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
         {isCartera && (
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Tarifa mensual en USD
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-2 font-mono">
                 $
               </span>
               <input
@@ -834,7 +834,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 value={carteraMonthlyFee}
                 onChange={(e) => setCarteraMonthlyFee(e.target.value)}
                 placeholder="30.00"
-                className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
           </div>
@@ -842,11 +842,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
         {isCitas && (
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Tarifa mensual en USD
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-2 font-mono">
                 $
               </span>
               <input
@@ -856,7 +856,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 value={citasMonthlyFee}
                 onChange={(e) => setCitasMonthlyFee(e.target.value)}
                 placeholder="25.00"
-                className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
           </div>
@@ -865,11 +865,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
         {isPreventa && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                 Tarifa mensual (USD)
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 font-mono">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-2 font-mono">
                   $
                 </span>
                 <input
@@ -879,16 +879,16 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                   value={preventaMonthlyFee}
                   onChange={(e) => setPreventaMonthlyFee(e.target.value)}
                   placeholder="30.00"
-                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                  className="w-full h-10 pl-7 pr-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-nx-ink-2 mt-1">
                 Por defecto $30.00 al mes.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                 Cupo de vendedores (1 a 4)
               </label>
               <input
@@ -899,9 +899,9 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 value={maxRouteSellers}
                 onChange={(e) => setMaxRouteSellers(e.target.value)}
                 placeholder="4"
-                className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-nx-ink-2 mt-1">
                 Vendedores de ruta activos permitidos (por defecto 4).
               </p>
             </div>
@@ -910,14 +910,14 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
         {/* Prueba gratis del producto (solo al agregar en cuentas CLIENTE para productos que no sean POS ni Riders) */}
         {!isCurrentlyActive && supportsOwnPeriod && (
-          <div className="space-y-3 pt-2 border-t border-gray-100">
-            <div className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/70 space-y-3">
+          <div className="space-y-3 pt-2 border-t border-nx-border">
+            <div className="p-3.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/70 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-xs font-semibold text-gray-900 block">
+                  <span className="text-xs font-semibold text-nx-ink block">
                     Empezar con prueba gratis
                   </span>
-                  <span className="text-xs text-gray-500 block mt-0.5 leading-relaxed">
+                  <span className="text-xs text-nx-ink-2 block mt-0.5 leading-relaxed">
                     No se cobra. Al terminar, si no paga, el producto se desactiva solo.
                   </span>
                 </div>
@@ -937,11 +937,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                     }
                   }}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    startWithTrial ? 'bg-gray-900' : 'bg-gray-300'
+                    startWithTrial ? 'bg-nx-btn-primary-bg' : 'bg-nx-border-strong'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                       startWithTrial ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
@@ -949,11 +949,11 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
               </div>
 
               {startWithTrial && (
-                <div className="space-y-2.5 pt-2 border-t border-gray-200/80">
+                <div className="space-y-2.5 pt-2 border-t border-nx-border">
                   <div className="flex flex-wrap items-center gap-3">
                     <label
                       htmlFor="activate-product-trial-days"
-                      className="text-xs font-medium text-gray-700"
+                      className="text-xs font-medium text-nx-ink-2"
                     >
                       Días de prueba (1 a 30)
                     </label>
@@ -965,19 +965,19 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                       max="30"
                       value={trialDays}
                       onChange={(e) => setTrialDays(e.target.value)}
-                      className="w-24 h-9 px-3 rounded-lg border border-gray-300 text-xs font-semibold text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                      className="w-24 h-9 px-3 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                     />
                   </div>
 
                   {trialEndPreview && (
-                    <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                    <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200">
                       Prueba gratis por <strong>{trialEndPreview.days} {trialEndPreview.days === 1 ? 'día' : 'días'}</strong>{' '}
                       (hasta el <strong>{trialEndPreview.endText}</strong>). No afecta la membresía del negocio.
                     </div>
                   )}
 
                   {trialAlreadyUsedError && (
-                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2.5">
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 space-y-2.5">
                       <label className="flex items-start gap-2 cursor-pointer">
                         <input
                           type="checkbox"
@@ -986,9 +986,9 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                             setGrantAnotherTrial(e.target.checked);
                             setFormError(null);
                           }}
-                          className="mt-0.5 rounded border-amber-400 text-gray-900 focus:ring-gray-900 w-4 h-4"
+                          className="mt-0.5 rounded border-amber-400 text-nx-ink focus:ring-nx-ink w-4 h-4"
                         />
-                        <span className="text-xs font-semibold text-amber-950">
+                        <span className="text-xs font-semibold text-amber-950 dark:text-amber-200">
                           Dar otra prueba
                         </span>
                       </label>
@@ -997,7 +997,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                         <div>
                           <label
                             htmlFor="activate-product-force-reason"
-                            className="block text-xs font-medium text-amber-950 mb-1"
+                            className="block text-xs font-medium text-amber-950 dark:text-amber-200 mb-1"
                           >
                             Motivo para dar otra prueba *
                           </label>
@@ -1010,7 +1010,7 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                               setFormError(null);
                             }}
                             placeholder="Ej. El cliente no pudo probarlo la primera vez"
-                            className="w-full h-9 px-3 rounded-lg border border-amber-300 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                            className="w-full h-9 px-3 rounded-lg border border-amber-300 dark:border-amber-800/60 text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                           />
                         </div>
                       )}
@@ -1024,8 +1024,8 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
 
         {/* Cómo se cobra (solo al agregar en cuentas CLIENTE para productos que admiten OWN_PERIOD) */}
         {!isCurrentlyActive && supportsOwnPeriod && (
-          <div className="space-y-2.5 pt-2 border-t border-gray-100">
-            <label className="block text-xs font-semibold text-gray-800">
+          <div className="space-y-2.5 pt-2 border-t border-nx-border">
+            <label className="block text-xs font-semibold text-nx-ink">
               {startWithTrial ? 'Al terminar la prueba, cómo se cobra' : 'Cómo se cobra'}
             </label>
 
@@ -1037,24 +1037,24 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 onClick={() => setBillingMode('OWN_PERIOD')}
                 className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
                   billingMode === 'OWN_PERIOD'
-                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
+                    ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2'
+                    : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                 }`}
               >
                 <span
                   className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
-                    billingMode === 'OWN_PERIOD' ? 'border-gray-900' : 'border-gray-300'
+                    billingMode === 'OWN_PERIOD' ? 'border-nx-ink' : 'border-nx-border-strong'
                   }`}
                 >
                   {billingMode === 'OWN_PERIOD' && (
-                    <span className="w-2 h-2 rounded-full bg-gray-900" />
+                    <span className="w-2 h-2 rounded-full bg-nx-btn-primary-bg" />
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-gray-900">
+                  <span className="block text-xs font-semibold text-nx-ink">
                     Con su propia fecha
                   </span>
-                  <span className="block text-xs text-gray-600 leading-relaxed mt-0.5">
+                  <span className="block text-xs text-nx-ink-2 leading-relaxed mt-0.5">
                     Se cobra cada mes desde la fecha de inicio. No cambia la fecha de la membresía.
                   </span>
                 </span>
@@ -1067,24 +1067,24 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 onClick={() => setBillingMode('WITH_MEMBERSHIP')}
                 className={`w-full p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
                   billingMode === 'WITH_MEMBERSHIP'
-                    ? 'border-gray-900 ring-1 ring-gray-900 bg-gray-50'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
+                    ? 'border-nx-ink ring-1 ring-nx-ink bg-nx-surface-2'
+                    : 'border-nx-border-strong bg-nx-surface hover:border-nx-border-strong'
                 }`}
               >
                 <span
                   className={`mt-0.5 w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${
-                    billingMode === 'WITH_MEMBERSHIP' ? 'border-gray-900' : 'border-gray-300'
+                    billingMode === 'WITH_MEMBERSHIP' ? 'border-nx-ink' : 'border-nx-border-strong'
                   }`}
                 >
                   {billingMode === 'WITH_MEMBERSHIP' && (
-                    <span className="w-2 h-2 rounded-full bg-gray-900" />
+                    <span className="w-2 h-2 rounded-full bg-nx-btn-primary-bg" />
                   )}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-xs font-semibold text-gray-900">
+                  <span className="block text-xs font-semibold text-nx-ink">
                     Junto con la membresía
                   </span>
-                  <span className="block text-xs text-gray-600 leading-relaxed mt-0.5">
+                  <span className="block text-xs text-nx-ink-2 leading-relaxed mt-0.5">
                     {businessAnchorDay
                       ? `Se suma al cobro del día ${businessAnchorDay}.`
                       : 'Se suma al cobro de la membresía del negocio.'}
@@ -1096,19 +1096,19 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
             {!startWithTrial && billingMode === 'OWN_PERIOD' && (
               <div className="space-y-2 pt-1">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Fecha de inicio
                   </label>
                   <input
                     type="date"
                     value={startsAt}
                     onChange={(e) => setStartsAt(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
                   />
                 </div>
 
                 {ownPeriodPreview && (
-                  <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950">
+                  <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-950 dark:text-emerald-200">
                     Primer período: del <strong>{ownPeriodPreview.startText}</strong> al{' '}
                     <strong>{ownPeriodPreview.endText}</strong>. Día de cobro:{' '}
                     <strong>{ownPeriodPreview.anchorDay}</strong>.
@@ -1119,8 +1119,8 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
           </div>
         )}
 
-        <div className="pt-2 border-t border-gray-100">
-          <label className="block text-xs font-medium text-gray-700 mb-1">
+        <div className="pt-2 border-t border-nx-border">
+          <label className="block text-xs font-medium text-nx-ink-2 mb-1">
             Motivo del cambio (opcional, para auditoría)
           </label>
           <input
@@ -1132,22 +1132,22 @@ export const ActivateProductModal: React.FC<ActivateProductModalProps> = ({
                 ? 'Ej. Ajuste de tarifa o cupo acordado con el negocio'
                 : 'Ej. Activación solicitada por el cliente'
             }
-            className="w-full h-10 px-3 rounded-lg border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+            className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-nx-border">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+            className="h-10 px-4 rounded-xl border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="h-10 flex items-center gap-1.5 px-4 rounded-xl bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 disabled:opacity-50 transition-colors cursor-pointer"
+            className="h-10 flex items-center gap-1.5 px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Sparkle size={14} />
             <span>

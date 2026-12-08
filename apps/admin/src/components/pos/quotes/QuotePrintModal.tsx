@@ -150,21 +150,21 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
-      <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-nx-border-strong overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-slate-50/70">
+        <div className="px-4 sm:px-6 py-4 border-b border-nx-border-strong flex items-center justify-between gap-3 shrink-0 bg-nx-surface-2/70">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-slate-900 truncate">
+            <h3 className="text-base font-bold text-nx-ink truncate">
               Imprimir proforma {quote?.quoteNumber || ''}
             </h3>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Vista previa del documento comercial en formato Carta o Ticket térmico
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-border transition-colors cursor-pointer shrink-0"
             aria-label="Cerrar vista previa"
           >
             <X size={20} />
@@ -172,16 +172,16 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
         </div>
 
         {/* Barra de opciones de formato */}
-        <div className="px-4 sm:px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-b border-nx-border-strong flex flex-wrap items-center justify-between gap-3 bg-nx-surface shrink-0">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+            <div className="inline-flex rounded-xl bg-nx-surface-2 p-1 border border-nx-border-strong">
               <button
                 type="button"
                 onClick={() => setFormat('carta')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   format === 'carta'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-nx-surface text-nx-ink shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <FileText size={15} />
@@ -192,8 +192,8 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                 onClick={() => setFormat('ticket')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                   format === 'ticket'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-nx-surface text-nx-ink shadow-xs'
+                    : 'text-nx-ink-2 hover:text-nx-ink'
                 }`}
               >
                 <Receipt size={15} />
@@ -202,14 +202,14 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
             </div>
 
             {format === 'ticket' && (
-              <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+              <div className="inline-flex rounded-xl bg-nx-surface-2 p-1 border border-nx-border-strong">
                 <button
                   type="button"
                   onClick={() => setPaperWidthMm(80)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     paperWidthMm === 80
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-nx-surface text-nx-ink shadow-xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   80 mm
@@ -219,8 +219,8 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
                   onClick={() => setPaperWidthMm(58)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     paperWidthMm === 58
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-nx-surface text-nx-ink shadow-xs'
+                      : 'text-nx-ink-2 hover:text-nx-ink'
                   }`}
                 >
                   58 mm
@@ -234,7 +234,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
               type="button"
               onClick={handlePrint}
               disabled={!printable || isLoading || isPrinting || !htmlContent}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-nx-btn-primary-ink text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
             >
               {isPrinting ? <CircleNotch size={16} className="animate-spin" /> : <Printer size={16} />}
               Imprimir
@@ -243,7 +243,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={!printable || isLoading || isSavingPdf || !htmlContent}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed min-h-[38px]"
             >
               {isSavingPdf ? (
                 <CircleNotch size={16} className="animate-spin" />
@@ -260,8 +260,8 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
           <div
             className={`mx-4 sm:mx-6 mt-3 px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 shrink-0 ${
               feedback.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+                : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200'
             }`}
           >
             {feedback.type === 'success' ? (
@@ -274,30 +274,31 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
         )}
 
         {/* Área de vista previa */}
-        <div className="flex-1 overflow-auto bg-slate-200/70 p-3 sm:p-6 flex justify-center">
+        <div className="flex-1 overflow-auto bg-nx-border-strong/70 p-3 sm:p-6 flex justify-center">
           {isLoading && !quote ? (
-            <div className="flex flex-col items-center justify-center py-16 text-slate-600 gap-2">
-              <CircleNotch size={28} className="animate-spin text-emerald-600" />
+            <div className="flex flex-col items-center justify-center py-16 text-nx-ink-2 gap-2">
+              <CircleNotch size={28} className="animate-spin text-emerald-600 dark:text-emerald-300" />
               <span className="text-sm font-medium">Cargando documento de proforma...</span>
             </div>
           ) : loadError ? (
-            <div className="max-w-md my-auto bg-white border border-rose-200 rounded-2xl p-5 text-center shadow-xs">
-              <WarningCircle size={28} className="text-rose-600 mx-auto mb-2" weight="fill" />
-              <p className="text-sm font-semibold text-slate-900">No se pudo cargar</p>
-              <p className="text-xs text-slate-600 mt-1">{loadError}</p>
+            <div className="max-w-md my-auto bg-nx-surface border border-rose-200 dark:border-rose-800/60 rounded-2xl p-5 text-center shadow-xs">
+              <WarningCircle size={28} className="text-rose-600 dark:text-rose-300 mx-auto mb-2" weight="fill" />
+              <p className="text-sm font-semibold text-nx-ink">No se pudo cargar</p>
+              <p className="text-xs text-nx-ink-2 mt-1">{loadError}</p>
             </div>
           ) : quote && !printable ? (
-            <div className="max-w-md my-auto bg-white border border-amber-200 rounded-2xl p-5 text-center shadow-xs">
-              <WarningCircle size={28} className="text-amber-600 mx-auto mb-2" weight="fill" />
-              <p className="text-sm font-semibold text-slate-900">Proforma no imprimible</p>
-              <p className="text-xs text-slate-600 mt-1">
+            <div className="max-w-md my-auto bg-nx-surface border border-amber-200 dark:border-amber-800/60 rounded-2xl p-5 text-center shadow-xs">
+              <WarningCircle size={28} className="text-amber-600 dark:text-amber-300 mx-auto mb-2" weight="fill" />
+              <p className="text-sm font-semibold text-nx-ink">Proforma no imprimible</p>
+              <p className="text-xs text-nx-ink-2 mt-1">
                 Solo podés imprimir proformas emitidas, aceptadas, vencidas o convertidas. Emití la
                 proforma primero si está en borrador.
               </p>
             </div>
           ) : (
             <div
-              className={`bg-white shadow-lg border border-slate-300 rounded-lg overflow-hidden shrink-0 ${
+              data-print-light="true"
+              className={`paper-surface bg-white shadow-lg border border-slate-300 rounded-lg overflow-hidden shrink-0 ${
                 format === 'carta'
                   ? 'w-full max-w-[794px]'
                   : paperWidthMm === 58
@@ -308,7 +309,7 @@ export const QuotePrintModal: React.FC<QuotePrintModalProps> = ({
               <iframe
                 title={`Vista previa Proforma ${quote?.quoteNumber || ''}`}
                 srcDoc={htmlContent}
-                className="w-full min-h-[600px] border-0 bg-white"
+                className="w-full min-h-[600px] border-0 bg-nx-surface"
                 style={{ height: format === 'carta' ? '760px' : '640px' }}
               />
             </div>

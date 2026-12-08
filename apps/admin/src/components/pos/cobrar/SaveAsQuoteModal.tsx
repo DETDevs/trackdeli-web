@@ -187,13 +187,13 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4">
-        <div className="bg-white rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-slate-50/70">
+        <div className="bg-nx-surface rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl border border-nx-border-strong overflow-hidden">
+          <div className="px-5 py-4 border-b border-nx-border-strong flex items-center justify-between gap-3 shrink-0 bg-nx-surface-2/70">
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-bold text-nx-ink">
                 {savedQuote ? `Proforma ${savedQuote.quoteNumber}` : 'Guardar como proforma'}
               </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 {savedQuote
                   ? 'Documento generado sin afectar inventario ni caja'
                   : 'Generá una cotización con los productos del carrito actual'}
@@ -203,7 +203,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
               type="button"
               disabled={Boolean(savingTarget)}
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-border transition-colors cursor-pointer disabled:opacity-50"
               aria-label="Cerrar"
             >
               <X size={20} />
@@ -212,15 +212,15 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
 
           {savedQuote ? (
             <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
-                <CheckCircle size={24} weight="fill" className="text-emerald-600 shrink-0 mt-0.5" />
+              <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 p-4 flex items-start gap-3">
+                <CheckCircle size={24} weight="fill" className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5" />
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-bold text-emerald-950">
+                  <p className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
                     {savedQuote.status === 'SENT'
                       ? `Proforma ${savedQuote.quoteNumber} emitida`
                       : `Borrador ${savedQuote.quoteNumber} guardado`}
                   </p>
-                  <p className="text-xs text-emerald-800">
+                  <p className="text-xs text-emerald-800 dark:text-emerald-200">
                     Total oficial:{' '}
                     <strong className="whitespace-nowrap">
                       {formatQuoteMoney(savedQuote.total, savedQuote.currency)}
@@ -228,7 +228,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     · Válida hasta {savedQuote.validUntilLabel}
                   </p>
                   {savedQuote.customerName && (
-                    <p className="text-xs text-emerald-800">Cliente: {savedQuote.customerName}</p>
+                    <p className="text-xs text-emerald-800 dark:text-emerald-200">Cliente: {savedQuote.customerName}</p>
                   )}
                 </div>
               </div>
@@ -238,7 +238,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenPrint(savedQuote)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Printer size={16} />
                     Imprimir o guardar PDF
@@ -263,7 +263,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     onClose();
                     onGoToQuotes();
                   }}
-                  className="w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ArrowSquareOut size={15} />
                   Vaciar carrito e ir a Proformas
@@ -272,7 +272,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-full py-2 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  className="w-full py-2 text-xs font-medium text-nx-ink-2 hover:text-nx-ink cursor-pointer"
                 >
                   Cerrar y mantener carrito
                 </button>
@@ -280,19 +280,19 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
             </div>
           ) : (
             <div className="p-5 space-y-4 overflow-y-auto">
-              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
-                <span className="text-slate-600">
+              <div className="rounded-xl bg-nx-surface-2 border border-nx-border-strong px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                <span className="text-nx-ink-2">
                   {cartItems.length}{' '}
                   {cartItems.length === 1 ? 'producto en carrito' : 'productos en carrito'} · Sin
                   mover stock ni caja
                 </span>
-                <span className="font-bold text-slate-900 whitespace-nowrap">
+                <span className="font-bold text-nx-ink whitespace-nowrap">
                   {formatQuoteMoney(estimatedTotal, currency)}
                 </span>
               </div>
 
               {error && (
-                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 flex items-start gap-2">
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
                   <WarningCircle size={16} className="shrink-0 mt-0.5" weight="fill" />
                   <span>{error}</span>
                 </div>
@@ -301,7 +301,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
               {/* Buscar cliente o ingresar libre */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-semibold text-nx-ink-2">
                     Cliente (opcional)
                   </label>
                   {(customerId || customerName || customerPhone || customerRuc) && (
@@ -314,7 +314,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                         setCustomerRuc('');
                         setCustomerAddress('');
                       }}
-                      className="text-xs font-semibold text-rose-600 cursor-pointer"
+                      className="text-xs font-semibold text-rose-600 dark:text-rose-300 cursor-pointer"
                     >
                       Limpiar
                     </button>
@@ -324,32 +324,32 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                 <div className="relative">
                   <MagnifyingGlass
                     size={15}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                   />
                   <input
                     type="text"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Buscá un cliente por nombre o teléfono..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink"
                   />
                   {searchingCustomers && (
                     <CircleNotch
                       size={15}
-                      className="animate-spin text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"
+                      className="animate-spin text-nx-ink-3 absolute right-3 top-1/2 -translate-y-1/2"
                     />
                   )}
                   {customerResults.length > 0 && (
-                    <div className="mt-1 rounded-xl border border-slate-200 bg-white shadow-lg max-h-40 overflow-y-auto divide-y divide-slate-100">
+                    <div className="mt-1 rounded-xl border border-nx-border-strong bg-nx-surface shadow-lg max-h-40 overflow-y-auto divide-y divide-nx-border">
                       {customerResults.map((c) => (
                         <button
                           key={c.id}
                           type="button"
                           onClick={() => handleSelectCustomer(c)}
-                          className="w-full px-3 py-2 text-left hover:bg-emerald-50 cursor-pointer"
+                          className="w-full px-3 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/60 cursor-pointer"
                         >
-                          <p className="text-xs font-semibold text-slate-900">{c.name}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs font-semibold text-nx-ink">{c.name}</p>
+                          <p className="text-xs text-nx-ink-2">
                             {[c.phone, c.ruc].filter(Boolean).join(' · ') || 'Sin datos extras'}
                           </p>
                         </button>
@@ -365,7 +365,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Nombre completo o negocio"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink"
                   />
                   <input
                     type="text"
@@ -373,7 +373,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="Teléfono (opcional)"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink"
                   />
                   <input
                     type="text"
@@ -381,7 +381,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     value={customerRuc}
                     onChange={(e) => setCustomerRuc(e.target.value)}
                     placeholder="RUC / Cédula (opcional)"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink"
                   />
                   <input
                     type="number"
@@ -390,11 +390,11 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     value={validityDays}
                     onChange={(e) => setValidityDays(e.target.value)}
                     placeholder="Vigencia en días (15)"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink"
                     aria-label="Vigencia en días"
                   />
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-nx-ink-2">
                   Vigencia por defecto: {Math.min(90, Math.max(1, Number(validityDays) || 15))} días
                   calendario.
                 </p>
@@ -402,7 +402,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
 
               {isTaller && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-semibold text-nx-ink-2 mb-1 flex items-center gap-1">
                     <Car size={14} />
                     Vehículo (opcional)
                   </label>
@@ -412,7 +412,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                     value={vehicleInfo}
                     onChange={(e) => setVehicleInfo(e.target.value)}
                     placeholder="Ej.: Kia Rio 2019 · Placa M-45120"
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
+                    className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink"
                   />
                 </div>
               )}
@@ -421,7 +421,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowOptionalNotes((v) => !v)}
-                  className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-nx-ink-2 hover:text-nx-ink flex items-center gap-1 cursor-pointer"
                 >
                   {showOptionalNotes ? <CaretUp size={14} /> : <CaretDown size={14} />}
                   Notas y condiciones (opcional)
@@ -435,7 +435,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Notas para el cliente..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 resize-none"
+                      className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink resize-none"
                     />
                     <textarea
                       rows={2}
@@ -443,7 +443,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                       value={conditions}
                       onChange={(e) => setConditions(e.target.value)}
                       placeholder="Condiciones comerciales..."
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 resize-none"
+                      className="w-full rounded-xl border border-nx-border-strong px-3 py-2 text-sm text-nx-ink resize-none"
                     />
                   </div>
                 )}
@@ -454,7 +454,7 @@ export const SaveAsQuoteModal: React.FC<SaveAsQuoteModalProps> = ({
                   type="button"
                   disabled={cartItems.length === 0 || Boolean(savingTarget)}
                   onClick={() => handleSave('DRAFT')}
-                  className="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="flex-1 py-2.5 px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-bold text-nx-ink flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {savingTarget === 'DRAFT' ? (
                     <CircleNotch size={15} className="animate-spin" />

@@ -55,18 +55,18 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs select-none">
-      <div className="bg-white rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-gray-200 flex flex-col max-h-[90vh]">
+      <div className="bg-nx-surface rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-nx-border-strong flex flex-col max-h-[90vh]">
         {/* Header con advertencia */}
-        <div className="p-5 bg-amber-50/90 border-b border-amber-200/80 flex items-start justify-between gap-3">
+        <div className="p-5 bg-amber-50/90 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-800/60 flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
               <WarningCircle size={24} weight="fill" />
             </div>
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-amber-950 leading-tight">
+              <h3 className="font-bold text-sm sm:text-base text-amber-950 dark:text-amber-200 leading-tight">
                 Falla de conexión al cobrar
               </h3>
-              <p className="text-xs text-amber-800 mt-1 leading-snug">
+              <p className="text-xs text-amber-800 dark:text-amber-200 mt-1 leading-snug">
                 No sabemos si la venta se registró. Revisá las últimas ventas antes de volver a cobrar para no duplicarla.
               </p>
             </div>
@@ -74,7 +74,7 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-amber-700 hover:bg-amber-200/60 transition-colors"
+            className="p-1 rounded-lg text-amber-700 dark:text-amber-300 hover:bg-amber-200/60 dark:hover:bg-amber-950/60 transition-colors"
           >
             <X size={18} />
           </button>
@@ -82,7 +82,7 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
 
         {/* Últimas ventas */}
         <div className="p-5 overflow-y-auto flex-1 space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-gray-700">
+          <div className="flex items-center justify-between text-xs font-bold text-nx-ink-2">
             <span className="flex items-center gap-1.5">
               <Clock size={15} />
               Últimas 5 ventas registradas
@@ -91,7 +91,7 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
               type="button"
               onClick={fetchSales}
               disabled={isLoadingSales}
-              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-gray-900 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs text-nx-ink-2 hover:text-nx-ink cursor-pointer"
             >
               <ArrowClockwise size={12} className={isLoadingSales ? 'animate-spin' : ''} />
               <span>Actualizar</span>
@@ -99,39 +99,39 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
           </div>
 
           {isLoadingSales ? (
-            <div className="py-8 flex flex-col items-center justify-center text-gray-400 text-xs">
+            <div className="py-8 flex flex-col items-center justify-center text-nx-ink-3 text-xs">
               <CircleNotch size={20} className="animate-spin mb-2" />
               <span>Consultando últimas ventas...</span>
             </div>
           ) : salesError ? (
-            <div className="p-3 bg-red-50 text-red-700 text-xs rounded-xl">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 text-xs rounded-xl">
               {salesError}
             </div>
           ) : sales.length === 0 ? (
-            <div className="py-6 text-center text-gray-400 text-xs bg-gray-50 rounded-xl">
+            <div className="py-6 text-center text-nx-ink-3 text-xs bg-nx-surface-2 rounded-xl">
               No hay ventas registradas recientemente en este turno.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100 border border-gray-200/80 rounded-2xl overflow-hidden bg-gray-50/50">
+            <div className="divide-y divide-nx-border border border-nx-border rounded-2xl overflow-hidden bg-nx-surface-2/50">
               {sales.map((s) => (
-                <div key={s.id} className="p-3 flex items-center justify-between text-xs hover:bg-white transition-colors gap-2">
+                <div key={s.id} className="p-3 flex items-center justify-between text-xs hover:bg-nx-surface transition-colors gap-2">
                   <div className="min-w-0">
-                    <div className="font-mono font-bold text-gray-900">
+                    <div className="font-mono font-bold text-nx-ink">
                       {s.invoiceNumber || s.id.slice(-6).toUpperCase()}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-nx-ink-2">
                       {formatManaguaTime(s.createdAt)} · {s.paymentMethod || 'Efectivo'}
                       {s.customerName ? ` · ${s.customerName}` : ''}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="font-bold text-emerald-800 text-sm">
+                    <div className="font-bold text-emerald-800 dark:text-emerald-200 text-sm">
                       {formatCurrency(s.total)}
                     </div>
                     <button
                       type="button"
                       onClick={() => downloadReceiptPdf(s, businessInfo, cashierName)}
-                      className="px-2 py-1 bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 font-bold text-xs rounded-lg shadow-2xs transition-colors cursor-pointer"
+                      className="px-2 py-1 bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-nx-ink-2 font-bold text-xs rounded-lg shadow-2xs transition-colors cursor-pointer"
                       title="Descargar recibo PDF"
                     >
                       Recibo
@@ -144,7 +144,7 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
         </div>
 
         {/* Acciones */}
-        <div className="p-4 bg-gray-50 border-t border-gray-100 space-y-2 shrink-0">
+        <div className="p-4 bg-nx-surface-2 border-t border-nx-border space-y-2 shrink-0">
           <button
             type="button"
             onClick={onDiscardAndClean}
@@ -156,7 +156,7 @@ export const NetworkErrorModal: React.FC<NetworkErrorModalProps> = ({
           <button
             type="button"
             onClick={onRetryCobro}
-            className="w-full py-2.5 px-4 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+            className="w-full py-2.5 px-4 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong font-semibold text-xs rounded-xl transition-colors cursor-pointer"
           >
             No se registró: volver a intentar cobrar
           </button>

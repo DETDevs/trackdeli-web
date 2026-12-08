@@ -718,13 +718,13 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
   return (
     <div className="space-y-6">
       {/* Encabezado */}
-      <div className="bg-white rounded-xl border border-gray-200/80 p-5 space-y-5">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-5 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-[15px] font-semibold text-gray-900">
+          <h3 className="text-[15px] font-semibold text-nx-ink">
             Cupos de equipos y accesos
           </h3>
-          <p className="text-[13px] text-gray-500 mt-0.5">
+          <p className="text-[13px] text-nx-ink-2 mt-0.5">
             Computadoras, navegadores y teléfonos autorizados para este negocio
           </p>
         </div>
@@ -734,7 +734,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             <button
               type="button"
               onClick={() => setIsEditingConfig(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               <PencilSimple size={14} />
               <span>Editar configuración POS</span>
@@ -743,7 +743,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             <button
               type="button"
               onClick={() => setIsEditingConfig(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               <X size={14} />
               <span>Cancelar edición</span>
@@ -756,19 +756,19 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {isEditingConfig && (
         <form
           onSubmit={handleSaveConfig}
-          className="pt-4 border-t border-gray-100 space-y-4"
+          className="pt-4 border-t border-nx-border space-y-4"
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-900">
+            <span className="text-sm font-semibold text-nx-ink">
               Ajustes de configuración POS
             </span>
-            <span className="text-xs text-gray-500">Edición en progreso</span>
+            <span className="text-xs text-nx-ink-2">Edición en progreso</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {/* Campo 1: Perfil del salón */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Perfil del salón *
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -777,11 +777,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   onClick={() => setSalonProfile('RESTAURANTE')}
                   className={`p-2.5 rounded-lg border text-left flex items-center gap-2 transition-all cursor-pointer ${
                     salonProfile === 'RESTAURANTE'
-                      ? 'border-purple-600 bg-white ring-1 ring-purple-600 text-purple-950 font-bold'
-                      : 'border-gray-200 bg-white/70 text-gray-600 hover:bg-white'
+                      ? 'border-purple-600 bg-nx-surface ring-1 ring-purple-600 text-purple-950 dark:text-purple-200 font-bold'
+                      : 'border-nx-border-strong bg-nx-surface/70 text-nx-ink-2 hover:bg-nx-surface'
                   }`}
                 >
-                  <Desktop size={16} className="text-purple-600 shrink-0" />
+                  <Desktop size={16} className="text-purple-600 dark:text-purple-300 shrink-0" />
                   <span className="text-xs">Restaurante / mesas</span>
                 </button>
                 <button
@@ -789,11 +789,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   onClick={() => setSalonProfile('TALLER')}
                   className={`p-2.5 rounded-lg border text-left flex items-center gap-2 transition-all cursor-pointer ${
                     salonProfile === 'TALLER'
-                      ? 'border-purple-600 bg-white ring-1 ring-purple-600 text-purple-950 font-bold'
-                      : 'border-gray-200 bg-white/70 text-gray-600 hover:bg-white'
+                      ? 'border-purple-600 bg-nx-surface ring-1 ring-purple-600 text-purple-950 dark:text-purple-200 font-bold'
+                      : 'border-nx-border-strong bg-nx-surface/70 text-nx-ink-2 hover:bg-nx-surface'
                   }`}
                 >
-                  <Desktop size={16} className="text-amber-600 shrink-0" />
+                  <Desktop size={16} className="text-amber-600 dark:text-amber-300 shrink-0" />
                   <span className="text-xs">Taller / órdenes</span>
                 </button>
               </div>
@@ -802,17 +802,17 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             {/* Campo 2: Cupo de computadoras */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-semibold text-gray-700">
+                <label className="block text-xs font-semibold text-nx-ink-2">
                   Cupo de computadoras *
                 </label>
-                <label className="flex items-center gap-1.5 text-xs select-none cursor-pointer text-gray-700">
+                <label className="flex items-center gap-1.5 text-xs select-none cursor-pointer text-nx-ink-2">
                   <input
                     type="checkbox"
                     checked={isUnlimitedComputers}
                     onChange={(e) => setIsUnlimitedComputers(e.target.checked)}
-                    className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-3.5 h-3.5"
+                    className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-3.5 h-3.5"
                   />
-                  <span className="font-semibold text-purple-950">Ilimitado</span>
+                  <span className="font-semibold text-purple-950 dark:text-purple-200">Ilimitado</span>
                 </label>
               </div>
               <input
@@ -823,17 +823,17 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 value={isUnlimitedComputers ? '' : maxDevicesInput}
                 onChange={(e) => setMaxDevicesInput(e.target.value)}
                 placeholder={isUnlimitedComputers ? 'Sin límite' : '1'}
-                className={`w-full h-10 px-3 rounded-lg border text-xs bg-white focus:outline-none focus:border-purple-600 ${
+                className={`w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface focus:outline-none focus:border-purple-600 ${
                   isUnlimitedComputers
-                    ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                    : 'text-gray-900 border-gray-300'
+                    ? 'bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong cursor-not-allowed'
+                    : 'text-nx-ink border-nx-border-strong'
                 }`}
               />
             </div>
 
             {/* Campo 3: Teléfonos (app móvil) */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Teléfonos (app móvil) *
               </label>
               <input
@@ -844,16 +844,16 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 value={maxMobileDevicesInput}
                 onChange={(e) => setMaxMobileDevicesInput(e.target.value)}
                 placeholder="0"
-                className="w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 border-gray-300 focus:outline-none focus:border-purple-600"
+                className="w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink border-nx-border-strong focus:outline-none focus:border-purple-600"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-nx-ink-2 mt-1">
                 Con 0, la app móvil queda apagada para este negocio.
               </p>
             </div>
 
             {/* Campo 4: Horas de prueba */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Horas de prueba (opcional)
               </label>
               <input
@@ -863,13 +863,13 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 value={formTrialHours}
                 onChange={(e) => setFormTrialHours(e.target.value)}
                 placeholder="Ej. 24"
-                className="w-full h-10 px-3 rounded-lg border text-xs bg-white text-gray-900 border-gray-300 focus:outline-none focus:border-purple-600"
+                className="w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface text-nx-ink border-nx-border-strong focus:outline-none focus:border-purple-600"
               />
             </div>
 
             {/* Campo 5: Web admin básico */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Web admin básico
               </label>
               <div className="flex items-center gap-3 h-10">
@@ -883,16 +883,16 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     if (!next) setWebBillingEnabledForm(false);
                   }}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                    webAdminEnabledForm ? 'bg-purple-600' : 'bg-gray-200'
+                    webAdminEnabledForm ? 'bg-purple-600' : 'bg-nx-border-strong'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                       webAdminEnabledForm ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
                 </button>
-                <span className="text-xs text-gray-700">
+                <span className="text-xs text-nx-ink-2">
                   {webAdminEnabledForm ? 'Habilitado' : 'Deshabilitado'}
                 </span>
               </div>
@@ -900,7 +900,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
             {/* Campo 6: Facturación web */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
                 Facturación web
               </label>
               <div className="flex items-center gap-3 h-10">
@@ -911,16 +911,16 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   disabled={!webAdminEnabledForm}
                   onClick={() => setWebBillingEnabledForm(!webBillingEnabledForm)}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                    webBillingEnabledForm ? 'bg-purple-600' : 'bg-gray-200'
+                    webBillingEnabledForm ? 'bg-purple-600' : 'bg-nx-border-strong'
                   }`}
                 >
                   <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                       webBillingEnabledForm ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
                 </button>
-                <span className="text-xs text-gray-700">
+                <span className="text-xs text-nx-ink-2">
                   {webBillingEnabledForm ? 'Habilitada' : 'Deshabilitada'}
                 </span>
               </div>
@@ -929,20 +929,20 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
           {/* Subcampos de facturación web */}
           {webBillingEnabledForm && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-white rounded-xl border border-purple-200/60">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-nx-surface rounded-xl border border-purple-200/60 dark:border-purple-800/60">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-gray-700">
+                  <label className="block text-xs font-semibold text-nx-ink-2">
                     Dispositivos web autorizados *
                   </label>
-                  <label className="flex items-center gap-1.5 text-xs select-none cursor-pointer text-gray-700">
+                  <label className="flex items-center gap-1.5 text-xs select-none cursor-pointer text-nx-ink-2">
                     <input
                       type="checkbox"
                       checked={isUnlimitedWeb}
                       onChange={(e) => setIsUnlimitedWeb(e.target.checked)}
-                      className="rounded border-gray-300 text-purple-600 focus:ring-purple-500 w-3.5 h-3.5"
+                      className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-3.5 h-3.5"
                     />
-                    <span className="font-semibold text-purple-950">Ilimitado</span>
+                    <span className="font-semibold text-purple-950 dark:text-purple-200">Ilimitado</span>
                   </label>
                 </div>
                 <input
@@ -953,20 +953,20 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   value={isUnlimitedWeb ? '' : maxWebDevicesInput}
                   onChange={(e) => setMaxWebDevicesInput(e.target.value)}
                   placeholder={isUnlimitedWeb ? 'Sin límite' : '2'}
-                  className={`w-full h-10 px-3 rounded-lg border text-xs bg-white focus:outline-none focus:border-purple-600 ${
+                  className={`w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface focus:outline-none focus:border-purple-600 ${
                     isUnlimitedWeb
-                      ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                      : 'text-gray-900 border-gray-300'
+                      ? 'bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong cursor-not-allowed'
+                      : 'text-nx-ink border-nx-border-strong'
                   }`}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                   Tarifa mensual en USD (opcional)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 font-mono">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-nx-ink-3 font-mono">
                     $
                   </span>
                   <input
@@ -976,18 +976,18 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     value={webBillingMonthlyUsdInput}
                     onChange={(e) => setWebBillingMonthlyUsdInput(e.target.value)}
                     placeholder="Ej. 15.00"
-                    className="w-full h-10 pl-7 pr-3 rounded-lg border text-xs bg-white text-gray-900 border-gray-300 focus:outline-none focus:border-purple-600"
+                    className="w-full h-10 pl-7 pr-3 rounded-lg border text-xs bg-nx-surface text-nx-ink border-nx-border-strong focus:outline-none focus:border-purple-600"
                   />
                 </div>
               </div>
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-purple-200/60">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-purple-200/60 dark:border-purple-800/60">
             <button
               type="button"
               onClick={() => setIsEditingConfig(false)}
-              className="px-3.5 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -1003,35 +1003,35 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       )}
 
       {/* 1. Cupos (franja dividida limpia dentro de la tarjeta) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-200/70 pt-4 border-t border-gray-100">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-nx-border pt-4 border-t border-nx-border">
         {/* Computadoras */}
         <div className="py-2 md:py-0 md:pr-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <Desktop size={16} className="text-gray-500 shrink-0" />
-              <span className="text-[13px] font-medium text-gray-500">
+              <Desktop size={16} className="text-nx-ink-2 shrink-0" />
+              <span className="text-[13px] font-medium text-nx-ink-2">
                 Computadoras
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+            <div className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight">
               {activeComputersCount} de {isComputersUnlimited ? 'Ilimitado' : computersAllowed}
             </div>
 
-            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden my-2">
+            <div className="w-full h-1.5 bg-nx-surface-2 rounded-full overflow-hidden my-2">
               <div
                 className={`h-full transition-all duration-300 ${
-                  isComputersFull ? 'bg-amber-500' : 'bg-gray-700'
+                  isComputersFull ? 'bg-amber-500' : 'bg-nx-surface-2'
                 }`}
                 style={{ width: `${computersPercent}%` }}
               />
             </div>
           </div>
 
-          <div className="text-xs font-medium text-gray-500">
+          <div className="text-xs font-medium text-nx-ink-2">
             {isComputersUnlimited ? (
               <span>Disponible: ilimitado</span>
             ) : isComputersFull ? (
-              <span className="text-amber-700 font-semibold">Cupo lleno</span>
+              <span className="text-amber-700 dark:text-amber-300 font-semibold">Cupo lleno</span>
             ) : (
               <span>Disponible: {(computersAllowed ?? 0) - activeComputersCount}</span>
             )}
@@ -1042,30 +1042,30 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
         <div className="py-3 md:py-0 md:px-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <Globe size={16} className="text-gray-500 shrink-0" />
-              <span className="text-[13px] font-medium text-gray-500">
+              <Globe size={16} className="text-nx-ink-2 shrink-0" />
+              <span className="text-[13px] font-medium text-nx-ink-2">
                 Navegadores
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+            <div className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight">
               {activeWebDevicesCount} de {isWebUnlimited ? 'Ilimitado' : webAllowed}
             </div>
 
-            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden my-2">
+            <div className="w-full h-1.5 bg-nx-surface-2 rounded-full overflow-hidden my-2">
               <div
                 className={`h-full transition-all duration-300 ${
-                  isWebFull ? 'bg-amber-500' : 'bg-gray-700'
+                  isWebFull ? 'bg-amber-500' : 'bg-nx-surface-2'
                 }`}
                 style={{ width: `${webPercent}%` }}
               />
             </div>
           </div>
 
-          <div className="text-xs font-medium text-gray-500">
+          <div className="text-xs font-medium text-nx-ink-2">
             {isWebUnlimited ? (
               <span>Disponible: ilimitado</span>
             ) : isWebFull ? (
-              <span className="text-amber-700 font-semibold">Cupo lleno</span>
+              <span className="text-amber-700 dark:text-amber-300 font-semibold">Cupo lleno</span>
             ) : (
               <span>Disponible: {(webAllowed ?? 0) - activeWebDevicesCount}</span>
             )}
@@ -1076,19 +1076,19 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
         <div className="pt-3 md:pt-0 md:pl-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <DeviceMobile size={16} className="text-gray-500 shrink-0" />
-              <span className="text-[13px] font-medium text-gray-500">
+              <DeviceMobile size={16} className="text-nx-ink-2 shrink-0" />
+              <span className="text-[13px] font-medium text-nx-ink-2">
                 Teléfonos (app)
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+            <div className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight">
               {isMobileDisabled ? '0 de 0' : `${activeMobileDevicesCount} de ${mobileAllowed}`}
             </div>
 
-            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden my-2">
+            <div className="w-full h-1.5 bg-nx-surface-2 rounded-full overflow-hidden my-2">
               <div
                 className={`h-full transition-all duration-300 ${
-                  isMobileFull ? 'bg-amber-500' : 'bg-gray-700'
+                  isMobileFull ? 'bg-amber-500' : 'bg-nx-surface-2'
                 }`}
                 style={{ width: `${mobilePercent}%` }}
               />
@@ -1096,11 +1096,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-medium text-gray-500">
+            <div className="text-xs font-medium text-nx-ink-2">
               {isMobileDisabled ? (
-                <span className="text-gray-400">Apagada</span>
+                <span className="text-nx-ink-3">Apagada</span>
               ) : isMobileFull ? (
-                <span className="text-amber-700 font-semibold">Cupo lleno</span>
+                <span className="text-amber-700 dark:text-amber-300 font-semibold">Cupo lleno</span>
               ) : (
                 <span>Disponible: {mobileAllowed - activeMobileDevicesCount}</span>
               )}
@@ -1111,7 +1111,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 type="button"
                 onClick={handleGeneratePairingCode}
                 disabled={createPairingCodeMutation.isPending}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface text-nx-ink hover:bg-nx-surface-2 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Key size={13} weight="bold" />
                 <span>Generar código</span>
@@ -1123,14 +1123,14 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       </div>
 
       {/* 2. Accesos web y prueba */}
-      <div className="bg-white rounded-xl border border-gray-200/80 divide-y divide-gray-100 overflow-hidden">
+      <div className="bg-nx-surface rounded-xl border border-nx-border divide-y divide-nx-border overflow-hidden">
         {/* Web admin básico */}
         <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-[15px] font-semibold text-gray-900 block">
+            <span className="text-[15px] font-semibold text-nx-ink block">
               Web admin básico
             </span>
-            <p className="text-[13px] text-gray-500 mt-0.5">
+            <p className="text-[13px] text-nx-ink-2 mt-0.5">
               Acceso al panel web de administración para encargados y administradores.
             </p>
           </div>
@@ -1142,11 +1142,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               disabled={isTogglingWebAdmin}
               onClick={handleToggleWebAdminDirect}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                currentWebAdmin ? 'bg-emerald-600' : 'bg-gray-200'
+                currentWebAdmin ? 'bg-emerald-600' : 'bg-nx-border-strong'
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                   currentWebAdmin ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -1157,16 +1157,16 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
         {/* Facturación web */}
         <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-[15px] font-semibold text-gray-900 block">
+            <span className="text-[15px] font-semibold text-nx-ink block">
               Facturación web
             </span>
-            <p className="text-[13px] text-gray-500 mt-0.5">
+            <p className="text-[13px] text-nx-ink-2 mt-0.5">
               Emisión de comprobantes y cobro directo desde navegadores autorizados.
             </p>
           </div>
           <div className="flex items-center gap-3 self-end sm:self-auto">
             {currentWebBilling && (
-              <span className="text-xs font-medium text-gray-600">
+              <span className="text-xs font-medium text-nx-ink-2">
                 {currentMaxWebDevices === null
                   ? 'Disponibles: ilimitado'
                   : `${Math.max(0, currentMaxWebDevices - activeWebDevicesCount)} de ${currentMaxWebDevices} disponibles`}
@@ -1179,11 +1179,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               disabled={isTogglingWebBilling}
               onClick={handleToggleWebBillingDirect}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                currentWebBilling ? 'bg-emerald-600' : 'bg-gray-200'
+                currentWebBilling ? 'bg-emerald-600' : 'bg-nx-border-strong'
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
                   currentWebBilling ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
@@ -1195,10 +1195,10 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
         <div className="p-4 sm:px-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[15px] font-semibold text-gray-900 block">
+              <span className="text-[15px] font-semibold text-nx-ink block">
                 Prueba
               </span>
-              <span className="text-[13px] text-gray-500 block mt-0.5">
+              <span className="text-[13px] text-nx-ink-2 block mt-0.5">
                 {trialState === 'SIN_PRUEBA' && 'Sin prueba configurada'}
                 {trialState === 'SIN_INICIAR' && `Prueba sin iniciar (${trialHours} h)`}
                 {trialState === 'EN_CURSO' && `Termina el ${formatNicaraguaTrialDate(trialEndsAt)}`}
@@ -1213,7 +1213,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   setTrialHoursInput(trialHours ? String(trialHours) : '24');
                   setIsEditingTrialHours(!isEditingTrialHours);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-xs font-semibold text-gray-800 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 <PencilSimple size={13} />
                 <span>{trialHours ? 'Cambiar horas de prueba' : 'Fijar horas de prueba'}</span>
@@ -1222,9 +1222,9 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
           </div>
 
           {isEditingTrialHours && (
-            <div className="mt-4 pt-3 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="mt-4 pt-3 border-t border-nx-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-700 font-semibold">Horas:</span>
+                <span className="text-xs text-nx-ink-2 font-semibold">Horas:</span>
                 <input
                   type="number"
                   min="1"
@@ -1232,20 +1232,20 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   placeholder="Ej. 24"
                   value={trialHoursInput}
                   onChange={(e) => setTrialHoursInput(e.target.value)}
-                  className="w-24 h-8 px-2.5 rounded-lg border border-gray-300 text-xs bg-white font-semibold focus:outline-none focus:border-gray-900"
+                  className="w-24 h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs bg-nx-surface font-semibold focus:outline-none focus:border-nx-ink"
                 />
                 <button
                   type="button"
                   disabled={isActionPending}
                   onClick={handleSaveTrialHours}
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Guardar
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsEditingTrialHours(false)}
-                  className="px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-medium text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
                 >
                   Cerrar
                 </button>
@@ -1253,14 +1253,14 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
               {trialHours && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-gray-200">
-                    <span className="text-xs text-gray-500 font-medium pl-1">Extender:</span>
+                  <div className="inline-flex items-center gap-1 bg-nx-surface p-1 rounded-lg border border-nx-border-strong">
+                    <span className="text-xs text-nx-ink-2 font-medium pl-1">Extender:</span>
                     <select
                       value={extendHours}
                       onChange={(e) => setExtendHours(Number(e.target.value))}
                       disabled={isActionPending}
                       aria-label="Horas para extender la prueba"
-                      className="h-7 px-1.5 bg-gray-50 border border-gray-200 rounded text-xs font-semibold text-gray-800 focus:outline-none"
+                      className="h-7 px-1.5 bg-nx-surface-2 border border-nx-border-strong rounded text-xs font-semibold text-nx-ink focus:outline-none"
                     >
                       <option value={1}>1 h</option>
                       <option value={6}>6 h</option>
@@ -1271,7 +1271,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                       type="button"
                       disabled={isActionPending}
                       onClick={handleExtendTrial}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <PlusCircle size={13} weight="bold" />
                       <span>Extender</span>
@@ -1282,7 +1282,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     type="button"
                     disabled={isActionPending}
                     onClick={handleResetTrial}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <ArrowCounterClockwise size={13} weight="bold" />
                     <span>Reiniciar reloj</span>
@@ -1293,7 +1293,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                       type="button"
                       disabled={isActionPending}
                       onClick={handleTerminateTrial}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 bg-white text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 dark:border-red-800/60 bg-nx-surface text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       <StopCircle size={13} weight="bold" />
                       <span>Terminar ahora</span>
@@ -1304,7 +1304,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     type="button"
                     disabled={isActionPending}
                     onClick={handleRemoveTrial}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash size={13} />
                     <span>Quitar prueba</span>
@@ -1317,18 +1317,18 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       </div>
 
       {/* 4. Equipos */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-2xs p-4 space-y-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border shadow-2xs p-4 space-y-4">
         {/* Pestañas con conteo del API y botón Archivar todos */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-nx-border pb-3">
           {/* Pestañas */}
-          <div className="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-nx-surface-2/80 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setActiveTab('active')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'active'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Activos ({summary?.active ?? 0})
@@ -1338,8 +1338,8 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               onClick={() => setActiveTab('revoked')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'revoked'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Revocados ({summary?.revoked ?? 0})
@@ -1349,8 +1349,8 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               onClick={() => setActiveTab('archived')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'archived'
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-2xs'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Archivados ({summary?.archived ?? 0})
@@ -1362,9 +1362,9 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             <button
               type="button"
               onClick={() => setArchiveAllModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-2xs cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors shadow-2xs cursor-pointer self-start sm:self-auto"
             >
-              <Archive size={14} className="text-gray-500" />
+              <Archive size={14} className="text-nx-ink-2" />
               <span>Archivar todos</span>
             </button>
           )}
@@ -1372,7 +1372,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
         {/* Filtro por tipo */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-semibold text-gray-400 mr-1">Filtrar por tipo:</span>
+          <span className="text-xs font-semibold text-nx-ink-3 mr-1">Filtrar por tipo:</span>
           {(
             [
               { key: 'all', label: 'Todos' },
@@ -1389,8 +1389,8 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 onClick={() => setTypeFilter(item.key)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-purple-100 text-purple-900 border border-purple-200'
-                    : 'bg-gray-50 hover:bg-gray-100 text-gray-600 border border-gray-200/60'
+                    ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60'
+                    : 'bg-nx-surface-2 hover:bg-nx-surface-2 text-nx-ink-2 border border-nx-border'
                 }`}
               >
                 {item.label}
@@ -1401,12 +1401,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
         {/* Listado de equipos */}
         {isLoadingDevices ? (
-          <div className="p-8 text-center bg-gray-50/50 rounded-xl border border-gray-100 text-xs text-gray-500">
+          <div className="p-8 text-center bg-nx-surface-2/50 rounded-xl border border-nx-border text-xs text-nx-ink-2">
             Cargando equipos...
           </div>
         ) : filteredDevices.length === 0 ? (
-          <div className="p-8 text-center bg-gray-50/50 rounded-xl border border-gray-100">
-            <p className="text-xs font-semibold text-gray-500">
+          <div className="p-8 text-center bg-nx-surface-2/50 rounded-xl border border-nx-border">
+            <p className="text-xs font-semibold text-nx-ink-2">
               {typeFilter !== 'all'
                 ? 'No hay equipos de este tipo en esta pestaña.'
                 : activeTab === 'active'
@@ -1419,10 +1419,10 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
         ) : (
           <>
             {/* Vista desktop: tabla */}
-            <div className="hidden lg:block rounded-xl border border-gray-100 overflow-hidden bg-white">
+            <div className="hidden lg:block rounded-xl border border-nx-border overflow-hidden bg-nx-surface">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-gray-50/80 border-b border-gray-100 text-xs font-semibold text-gray-500">
+                  <tr className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
                     <th className="py-2.5 px-3 min-w-[200px]">Equipo</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">Última conexión</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">Registrado</th>
@@ -1430,26 +1430,26 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     <th className="py-2.5 px-3 text-right whitespace-nowrap">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-nx-border">
                   {filteredDevices.map((device) => {
                     const { type, platform, icon } = getDeviceTypeAndPlatform(device);
                     const isArchived = !!device.archivedAt;
 
                     return (
-                      <tr key={device.id} className="hover:bg-gray-50/50 transition-colors">
+                      <tr key={device.id} className="hover:bg-nx-surface-2/50 transition-colors">
                         {/* Columna Equipo */}
                         <td className="py-3 px-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200/80 flex items-center justify-center shrink-0">
-                              {icon === 'desktop' && <Desktop size={16} className="text-gray-600" />}
-                              {icon === 'web' && <Globe size={16} className="text-gray-600" />}
-                              {icon === 'mobile' && <DeviceMobile size={16} className="text-gray-600" />}
+                            <div className="w-8 h-8 rounded-lg bg-nx-surface-2 border border-nx-border flex items-center justify-center shrink-0">
+                              {icon === 'desktop' && <Desktop size={16} className="text-nx-ink-2" />}
+                              {icon === 'web' && <Globe size={16} className="text-nx-ink-2" />}
+                              {icon === 'mobile' && <DeviceMobile size={16} className="text-nx-ink-2" />}
                             </div>
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-gray-900 truncate">
+                              <div className="text-xs font-bold text-nx-ink truncate">
                                 {device.name || 'Sin nombre'}
                               </div>
-                              <div className="text-xs text-gray-500 truncate">
+                              <div className="text-xs text-nx-ink-2 truncate">
                                 {type} · {platform}
                               </div>
                             </div>
@@ -1458,32 +1458,32 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
                         {/* Columna Última conexión */}
                         <td
-                          className="py-3 px-3 text-xs text-gray-700 whitespace-nowrap cursor-help"
+                          className="py-3 px-3 text-xs text-nx-ink-2 whitespace-nowrap cursor-help"
                           title={device.lastSeenAt ? formatDateTime(device.lastSeenAt) : undefined}
                         >
                           {device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : 'Nunca'}
                         </td>
 
                         {/* Columna Registrado */}
-                        <td className="py-3 px-3 text-xs text-gray-500 whitespace-nowrap">
+                        <td className="py-3 px-3 text-xs text-nx-ink-2 whitespace-nowrap">
                           {formatDateShort(device.createdAt)}
                         </td>
 
                         {/* Columna Estado */}
-                        <td className="py-3 px-3 whitespace-nowrap text-xs font-medium text-gray-700">
+                        <td className="py-3 px-3 whitespace-nowrap text-xs font-medium text-nx-ink-2">
                           {isArchived ? (
                             <span className="inline-flex items-center">
-                              <span className="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1.5 shrink-0" />
+                              <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                               Archivado
                             </span>
                           ) : device.status === 'ACTIVE' ? (
-                            <span className="inline-flex items-center text-emerald-700">
+                            <span className="inline-flex items-center text-emerald-700 dark:text-emerald-400">
                               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0" />
                               Activo
                             </span>
                           ) : (
-                            <span className="inline-flex items-center text-gray-500">
-                              <span className="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1.5 shrink-0" />
+                            <span className="inline-flex items-center text-nx-ink-2">
+                              <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                               Revocado
                             </span>
                           )}
@@ -1494,7 +1494,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                           <button
                             type="button"
                             onClick={(e) => handleOpenDeviceMenu(e, device)}
-                            className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                            className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
                             title="Acciones"
                             aria-label="Acciones"
                           >
@@ -1518,21 +1518,21 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 return (
                   <div
                     key={device.id}
-                    className="p-3 bg-white rounded-xl border border-gray-100 shadow-2xs space-y-2"
+                    className="p-3 bg-nx-surface rounded-xl border border-nx-border shadow-2xs space-y-2"
                   >
                     {/* Línea 1: Nombre y tipo arriba + Estado y Menú ⋯ a la derecha */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-200/80 flex items-center justify-center shrink-0">
-                          {icon === 'desktop' && <Desktop size={15} className="text-gray-600" />}
-                          {icon === 'web' && <Globe size={15} className="text-gray-600" />}
-                          {icon === 'mobile' && <DeviceMobile size={15} className="text-gray-600" />}
+                        <div className="w-8 h-8 rounded-lg bg-nx-surface-2 border border-nx-border flex items-center justify-center shrink-0">
+                          {icon === 'desktop' && <Desktop size={15} className="text-nx-ink-2" />}
+                          {icon === 'web' && <Globe size={15} className="text-nx-ink-2" />}
+                          {icon === 'mobile' && <DeviceMobile size={15} className="text-nx-ink-2" />}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-gray-900 truncate">
+                          <div className="text-xs font-bold text-nx-ink truncate">
                             {device.name || 'Sin nombre'}
                           </div>
-                          <div className="text-xs text-gray-500 truncate">
+                          <div className="text-xs text-nx-ink-2 truncate">
                             {type} · {platform}
                           </div>
                         </div>
@@ -1540,18 +1540,18 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isArchived ? (
-                          <span className="inline-flex items-center text-xs font-medium text-gray-500">
-                            <span className="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1.5 shrink-0" />
+                          <span className="inline-flex items-center text-xs font-medium text-nx-ink-2">
+                            <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                             Archivado
                           </span>
                         ) : device.status === 'ACTIVE' ? (
-                          <span className="inline-flex items-center text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center text-xs font-medium text-emerald-700 dark:text-emerald-400">
                             <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0" />
                             Activo
                           </span>
                         ) : (
-                          <span className="inline-flex items-center text-xs font-medium text-gray-500">
-                            <span className="inline-block w-2 h-2 rounded-full bg-gray-400 mr-1.5 shrink-0" />
+                          <span className="inline-flex items-center text-xs font-medium text-nx-ink-2">
+                            <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                             Revocado
                           </span>
                         )}
@@ -1559,7 +1559,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                         <button
                           type="button"
                           onClick={(e) => handleOpenDeviceMenu(e, device)}
-                          className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                          className="p-1.5 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
                           title="Acciones"
                           aria-label="Acciones"
                         >
@@ -1569,11 +1569,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     </div>
 
                     {/* Línea 2: Conexión y ID */}
-                    <div className="flex items-center justify-between text-xs text-gray-500 pt-1.5 border-t border-gray-50">
+                    <div className="flex items-center justify-between text-xs text-nx-ink-2 pt-1.5 border-t border-nx-border">
                       <span title={device.lastSeenAt ? formatDateTime(device.lastSeenAt) : undefined}>
                         Última conexión: {device.lastSeenAt ? formatRelativeTime(device.lastSeenAt) : 'Nunca'}
                       </span>
-                      <span className="font-mono text-xs text-gray-400">
+                      <span className="font-mono text-xs text-nx-ink-3">
                         {shortenId(devId)}
                       </span>
                     </div>
@@ -1596,21 +1596,21 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   />
                   <div
                     style={{ top: deviceMenu.top, right: deviceMenu.right }}
-                    className="fixed w-52 rounded-xl bg-white border border-gray-200 shadow-xl py-1 z-50 flex flex-col text-left text-xs divide-y divide-gray-100"
+                    className="fixed w-52 rounded-xl bg-nx-surface border border-nx-border-strong shadow-xl py-1 z-50 flex flex-col text-left text-xs divide-y divide-nx-border"
                   >
                     {/* Encabezado con ID abreviado y botón Copiar */}
                     <div className="px-3 py-2 flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs text-gray-500 truncate" title={devId}>
+                      <span className="font-mono text-xs text-nx-ink-2 truncate" title={devId}>
                         {shortenId(devId)}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyId(devId)}
-                        className="inline-flex items-center gap-1 text-xs text-purple-700 hover:text-purple-900 font-semibold cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 text-xs text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 font-semibold cursor-pointer shrink-0"
                       >
                         {copiedIdDeviceId === devId ? (
                           <>
-                            <Check size={12} className="text-emerald-600" />
+                            <Check size={12} className="text-emerald-600 dark:text-emerald-400" />
                             <span>Copiado</span>
                           </>
                         ) : (
@@ -1634,7 +1634,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                           });
                           setDeviceMenu(null);
                         }}
-                        className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium cursor-pointer"
+                        className="w-full text-left px-3 py-2 text-xs text-nx-ink-2 hover:bg-nx-surface-2 font-medium cursor-pointer"
                       >
                         Renombrar
                       </button>
@@ -1646,7 +1646,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                             setRevokeModal({ isOpen: true, device });
                             setDeviceMenu(null);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 font-medium cursor-pointer"
+                          className="w-full text-left px-3 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 font-medium cursor-pointer"
                         >
                           Revocar
                         </button>
@@ -1660,7 +1660,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                               handleConfirmReactivate(device);
                               setDeviceMenu(null);
                             }}
-                            className="w-full text-left px-3 py-2 text-xs text-emerald-700 hover:bg-emerald-50 font-medium cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 font-medium cursor-pointer"
                           >
                             Reactivar
                           </button>
@@ -1670,7 +1670,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                               setArchiveModal({ isOpen: true, device });
                               setDeviceMenu(null);
                             }}
-                            className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium cursor-pointer"
+                            className="w-full text-left px-3 py-2 text-xs text-nx-ink-2 hover:bg-nx-surface-2 font-medium cursor-pointer"
                           >
                             Archivar
                           </button>
@@ -1684,7 +1684,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                             handleConfirmUnarchive(device);
                             setDeviceMenu(null);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 font-medium cursor-pointer"
+                          className="w-full text-left px-3 py-2 text-xs text-nx-ink-2 hover:bg-nx-surface-2 font-medium cursor-pointer"
                         >
                           Desarchivar
                         </button>
@@ -1701,20 +1701,20 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {/* Modal: Renombrar equipo */}
       {renameModal.isOpen && renameModal.device && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900">Renombrar equipo</h3>
+              <h3 className="text-sm font-bold text-nx-ink">Renombrar equipo</h3>
               <button
                 type="button"
                 onClick={() => setRenameModal({ isOpen: false, device: null, newName: '' })}
-                className="text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="text-nx-ink-3 hover:text-nx-ink cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
             <form onSubmit={handleConfirmRename} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                   Nombre del equipo
                 </label>
                 <input
@@ -1724,7 +1724,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     setRenameModal((prev) => ({ ...prev, newName: e.target.value }))
                   }
                   placeholder="Ej. Caja Principal"
-                  className="w-full h-10 px-3 rounded-lg border border-gray-300 text-xs bg-white text-gray-900 focus:outline-none focus:border-purple-600"
+                  className="w-full h-10 px-3 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
                   autoFocus
                 />
               </div>
@@ -1732,7 +1732,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 <button
                   type="button"
                   onClick={() => setRenameModal({ isOpen: false, device: null, newName: '' })}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1752,12 +1752,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {/* Modal: Confirmación de revocar equipo (con botón rojo) */}
       {revokeModal.isOpen && revokeModal.device && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
-            <div className="flex items-center gap-2 text-rose-600">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
               <WarningCircle size={22} weight="fill" />
-              <h3 className="text-sm font-bold text-gray-900">Revocar equipo</h3>
+              <h3 className="text-sm font-bold text-nx-ink">Revocar equipo</h3>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               ¿Confirmás revocar el acceso al equipo{' '}
               <strong>"{revokeModal.device.name || revokeModal.device.deviceId}"</strong>? Dejará de
               poder operar en el punto de venta.
@@ -1766,7 +1766,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               <button
                 type="button"
                 onClick={() => setRevokeModal({ isOpen: false, device: null })}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1786,12 +1786,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {/* Modal: Confirmación de archivar equipo individual */}
       {archiveModal.isOpen && archiveModal.device && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
-            <div className="flex items-center gap-2 text-gray-700">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+            <div className="flex items-center gap-2 text-nx-ink-2">
               <Archive size={20} weight="bold" />
-              <h3 className="text-sm font-bold text-gray-900">Archivar equipo</h3>
+              <h3 className="text-sm font-bold text-nx-ink">Archivar equipo</h3>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               ¿Confirmás archivar el equipo{' '}
               <strong>"{archiveModal.device.name || archiveModal.device.deviceId}"</strong>? Se
               moverá a la pestaña de archivados.
@@ -1800,7 +1800,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               <button
                 type="button"
                 onClick={() => setArchiveModal({ isOpen: false, device: null })}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1808,7 +1808,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 type="button"
                 disabled={archiveDeviceMutation.isPending}
                 onClick={handleConfirmArchive}
-                className="px-4 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-1.5 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink hover:opacity-90 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {archiveDeviceMutation.isPending ? 'Archivando...' : 'Archivar equipo'}
               </button>
@@ -1820,12 +1820,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {/* Modal: Confirmación de archivar todos los revocados */}
       {archiveAllModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
-            <div className="flex items-center gap-2 text-gray-700">
+          <div className="bg-nx-surface rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-nx-border">
+            <div className="flex items-center gap-2 text-nx-ink-2">
               <Archive size={20} weight="bold" />
-              <h3 className="text-sm font-bold text-gray-900">Archivar equipos revocados</h3>
+              <h3 className="text-sm font-bold text-nx-ink">Archivar equipos revocados</h3>
             </div>
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-nx-ink-2">
               ¿Confirmás archivar los <strong>{summary?.revoked ?? 0}</strong> equipos revocados de
               este negocio? Se moverán a la pestaña de archivados.
             </p>
@@ -1833,7 +1833,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               <button
                 type="button"
                 onClick={() => setArchiveAllModalOpen(false)}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-nx-border-strong text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1841,7 +1841,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 type="button"
                 disabled={archiveRevokedDevicesMutation.isPending}
                 onClick={handleConfirmArchiveAll}
-                className="px-4 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-900 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-1.5 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink hover:opacity-90 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {archiveRevokedDevicesMutation.isPending ? 'Archivando...' : 'Archivar todos'}
               </button>
@@ -1853,42 +1853,42 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       {/* Modal de vinculación móvil */}
       {pairingModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+          <div className="bg-nx-surface rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-nx-border">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center">
                   <DeviceMobile size={22} weight="duotone" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">Vincular un teléfono</h3>
-                  <p className="text-xs text-gray-500">App móvil NEXOL POS</p>
+                  <h3 className="text-base font-bold text-nx-ink">Vincular un teléfono</h3>
+                  <p className="text-xs text-nx-ink-2">App móvil NEXOL POS</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setPairingModalOpen(false)}
-                className="p-1 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                className="p-1 text-nx-ink-3 hover:text-nx-ink rounded-lg hover:bg-nx-surface-2 transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="bg-purple-50/60 border border-purple-200 rounded-xl p-5 text-center space-y-2">
-              <span className="text-xs font-semibold text-purple-900 block">
+            <div className="bg-purple-50/60 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 rounded-xl p-5 text-center space-y-2">
+              <span className="text-xs font-semibold text-purple-900 dark:text-purple-200 block">
                 Código de vinculación
               </span>
-              <div className="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-purple-950 py-1 select-all">
+              <div className="font-mono text-3xl sm:text-4xl font-extrabold tracking-widest text-purple-950 dark:text-purple-200 py-1 select-all">
                 {pairingCode}
               </div>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleCopyPairingCode}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-purple-200 text-xs font-semibold text-purple-800 hover:bg-purple-50 transition-colors shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-nx-surface border border-purple-200 dark:border-purple-800/60 text-xs font-semibold text-purple-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors shadow-2xs cursor-pointer"
                 >
                   {codeCopied ? (
                     <>
-                      <Check size={14} className="text-emerald-600" weight="bold" />
+                      <Check size={14} className="text-emerald-600 dark:text-emerald-400" weight="bold" />
                       <span>Copiado</span>
                     </>
                   ) : (
@@ -1904,10 +1904,10 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             <div className="flex items-center justify-center gap-2 text-xs font-medium">
               <Clock
                 size={16}
-                className={pairingSecondsLeft < 60 ? 'text-rose-600 animate-pulse' : 'text-amber-600'}
+                className={pairingSecondsLeft < 60 ? 'text-rose-600 dark:text-rose-400 animate-pulse' : 'text-amber-600 dark:text-amber-300'}
                 weight="fill"
               />
-              <span className={pairingSecondsLeft < 60 ? 'text-rose-600 font-bold' : 'text-gray-600'}>
+              <span className={pairingSecondsLeft < 60 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-nx-ink-2'}>
                 {pairingSecondsLeft > 0 ? (
                   <>
                     Vence en:{' '}
@@ -1917,18 +1917,18 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     </span>
                   </>
                 ) : (
-                  <span className="text-rose-600 font-bold">Código vencido</span>
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">Código vencido</span>
                 )}
               </span>
             </div>
 
-            <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2.5">
-              <span className="text-xs font-bold text-gray-700 block">
+            <div className="bg-nx-surface-2 rounded-xl p-4 border border-nx-border space-y-2.5">
+              <span className="text-xs font-bold text-nx-ink-2 block">
                 Pasos para vincular
               </span>
-              <ol className="text-xs text-gray-600 space-y-2 list-none">
+              <ol className="text-xs text-nx-ink-2 space-y-2 list-none">
                 <li className="flex items-start gap-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     1
                   </span>
                   <span>
@@ -1936,13 +1936,13 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     2
                   </span>
                   <span>Escribí este código.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 text-purple-800 text-xs font-bold shrink-0 mt-0.5">
+                  <span className="flex items-center justify-center w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-bold shrink-0 mt-0.5">
                     3
                   </span>
                   <span>Iniciá sesión con tu usuario.</span>
@@ -1950,11 +1950,11 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               </ol>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-nx-border">
               <button
                 type="button"
                 onClick={() => setPairingModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 text-xs font-semibold transition-colors cursor-pointer"
               >
                 Cerrar
               </button>

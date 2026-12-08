@@ -155,9 +155,9 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
   if (isLoadingBusiness) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-28 bg-gray-100 rounded-2xl" />
-        <div className="h-40 bg-gray-100 rounded-2xl" />
-        <div className="h-64 bg-gray-100 rounded-2xl" />
+        <div className="h-28 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-40 bg-nx-surface-2 rounded-2xl" />
+        <div className="h-64 bg-nx-surface-2 rounded-2xl" />
       </div>
     );
   }
@@ -165,58 +165,58 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold text-gray-900">Configuración general</h2>
-        <p className="text-xs text-gray-500 mt-0.5">
+        <h2 className="text-base font-semibold text-nx-ink">Configuración general</h2>
+        <p className="text-xs text-nx-ink-2 mt-0.5">
           Modalidad de negocio, venta por mayor, ubicación de tu local y contacto oficial.
         </p>
       </div>
 
       {/* 1. Modalidad del Negocio (Solo lectura, asignada al crear negocio) */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+      <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
+        <div className="flex items-center justify-between pb-3 border-b border-nx-border">
           <div className="flex items-center gap-2">
-            <Storefront size={20} className="text-gray-700" />
+            <Storefront size={20} className="text-nx-ink-2" />
             <div>
-              <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                 Modalidad del Negocio (Rubro)
               </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Define las funciones activas y los campos personalizados del catálogo.
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">
+          <span className="text-xs font-semibold text-nx-ink-2 bg-nx-surface-2 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">
             {vertical}
           </span>
         </div>
 
-        <div className="p-4 bg-gray-50/70 rounded-xl border border-gray-100 flex items-start justify-between gap-4">
+        <div className="p-4 bg-nx-surface-2/70 rounded-xl border border-nx-border flex items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-gray-900">{verticalInfo.label}</span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+              <span className="text-sm font-semibold text-nx-ink">{verticalInfo.label}</span>
+              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200">
                 Activa
               </span>
             </div>
-            <p className="text-xs text-gray-600 leading-relaxed">{verticalInfo.desc}</p>
+            <p className="text-xs text-nx-ink-2 leading-relaxed">{verticalInfo.desc}</p>
           </div>
         </div>
-        <p className="text-xs text-gray-600">
+        <p className="text-xs text-nx-ink-2">
           La modalidad del negocio fue asignada al crearse la cuenta. Para modificarla, contactá al soporte técnico.
         </p>
       </div>
 
       {/* 2. Venta por mayor (Oculta en Restaurante y Taller) */}
       {!isWholesaleHidden && (
-        <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-3">
-          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-nx-border">
             <div className="flex items-center gap-2">
-              <Tag size={20} className="text-gray-700" />
+              <Tag size={20} className="text-nx-ink-2" />
               <div>
-                <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+                <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
                   Venta por mayor
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-nx-ink-2 mt-0.5">
                   Habilita precios especiales a partir de una cantidad mínima en productos.
                 </p>
               </div>
@@ -232,25 +232,25 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
                 }
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+              <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
             </label>
           </div>
 
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
             Al activar esta opción, podés definir un precio por mayor y una cantidad mínima en cada producto. En el cobro del punto de venta se aplicará automáticamente cuando el cliente alcance la cantidad indicada.
           </p>
         </div>
       )}
 
       {/* 3. Contacto del Negocio (WhatsApp) */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <WhatsappLogo size={20} className="text-emerald-600" weight="fill" />
+      <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+          <WhatsappLogo size={20} className="text-emerald-600 dark:text-emerald-300" weight="fill" />
           <div>
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Contacto del negocio (WhatsApp)
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Número utilizado para notificaciones a clientes y comprobantes digitales.
             </p>
           </div>
@@ -258,11 +258,11 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
 
         <form onSubmit={handleSaveWhatsapp} className="space-y-4">
           <div className="max-w-md">
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-nx-ink-2 mb-1">
               Número de teléfono (Nicaragua)
             </label>
             <div className="relative flex rounded-xl shadow-xs">
-              <span className="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-gray-200 bg-gray-50 text-gray-500 text-xs font-mono">
+              <span className="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-nx-border-strong bg-nx-surface-2 text-nx-ink-2 text-xs font-mono">
                 +505
               </span>
               <input
@@ -272,10 +272,10 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
                 onChange={(e) => setWhatsappDigits(e.target.value.replace(/\D/g, ''))}
                 placeholder="88888888"
                 maxLength={8}
-                className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-xl border border-gray-200 focus:outline-none focus:ring-1 focus:ring-gray-900 text-xs font-mono"
+                className="flex-1 min-w-0 block w-full px-3 py-2 rounded-none rounded-r-xl border border-nx-border-strong focus:outline-none focus:ring-1 focus:ring-nx-ink text-xs font-mono"
               />
             </div>
-            <p className="text-xs text-gray-600 mt-1">
+            <p className="text-xs text-nx-ink-2 mt-1">
               Ingresá los 8 dígitos de tu número móvil.
             </p>
           </div>
@@ -284,7 +284,7 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
             <button
               type="submit"
               disabled={whatsappMutation.isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-gray-900 hover:bg-black text-white rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               {whatsappMutation.isPending ? (
                 <CircleNotch size={14} className="animate-spin" />
@@ -298,25 +298,25 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
       </div>
 
       {/* 4. Ubicación Principal del Negocio (Mapa) */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
-        <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <MapPin size={20} className="text-gray-700" />
+      <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+          <MapPin size={20} className="text-nx-ink-2" />
           <div>
-            <h3 className="text-xs font-semibold text-gray-800 uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
               Ubicación principal del negocio
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Punto de referencia geográfico de tu local para cálculo de entregas y órdenes.
             </p>
           </div>
         </div>
 
         <div className="space-y-3">
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-nx-ink-2">
             Mové el pin en el mapa para fijar la ubicación exacta de tu negocio.
           </p>
 
-          <div className="rounded-xl overflow-hidden border border-gray-200">
+          <div className="rounded-xl overflow-hidden border border-nx-border-strong">
             <PinPicker
               initialLat={business?.latitude || 12.1364}
               initialLng={business?.longitude || -86.2514}
@@ -325,7 +325,7 @@ export const GeneralSettingsTab: React.FC<GeneralSettingsTabProps> = ({ isReadOn
           </div>
 
           {business?.latitude && business?.longitude && (
-            <p className="text-xs text-gray-600 font-mono">
+            <p className="text-xs text-nx-ink-2 font-mono">
               Coordenadas actuales: {Number(business.latitude).toFixed(6)}, {Number(business.longitude).toFixed(6)}
             </p>
           )}

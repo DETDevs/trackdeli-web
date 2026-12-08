@@ -17,7 +17,7 @@ const CompactStatusBadge = ({ status }: { status: string }) => {
   switch (status) {
     case 'COTIZANDO':
       return (
-        <div className="flex items-center gap-1.5 text-violet-700 font-medium text-xs">
+        <div className="flex items-center gap-1.5 text-violet-700 dark:text-violet-300 font-medium text-xs">
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-500 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-violet-600"></span>
@@ -49,8 +49,8 @@ const CompactStatusBadge = ({ status }: { status: string }) => {
       );
     case 'CANCELADO':
       return (
-        <div className="flex items-center gap-1.5 text-[#6B7280] font-medium text-xs">
-          <span className="w-2 h-2 rounded-full bg-[#6B7280]"></span>
+        <div className="flex items-center gap-1.5 text-nx-ink-2 font-medium text-xs">
+          <span className="w-2 h-2 rounded-full bg-nx-ink-3"></span>
           Cancelado
         </div>
       );
@@ -237,14 +237,14 @@ export const DashboardPage = () => {
   return (
     <div className="space-y-6">
       {(business?.isActive === false || business?.membership?.status === 'EXPIRED') && (
-        <div className="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <WarningCircle size={22} weight="fill" className="text-amber-600 shrink-0 mt-0.5" />
+            <WarningCircle size={22} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
             <div>
-              <h4 className="text-xs font-bold text-amber-900 uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wider">
                 Membresía Vencida o Pendiente de Activación
               </h4>
-              <p className="text-xs text-amber-800 mt-0.5">
+              <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
                 Tu negocio no cuenta con una membresía activa en este momento. Las funciones de creación de pedidos y cambios de configuración están deshabilitadas hasta registrar tu pago.
               </p>
             </div>
@@ -264,7 +264,7 @@ export const DashboardPage = () => {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         {ordersLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white border border-gray-100 rounded-xl h-24 animate-pulse" />
+            <div key={i} className="bg-nx-surface border border-nx-border rounded-xl h-24 animate-pulse" />
           ))
         ) : (
           <>
@@ -296,28 +296,28 @@ export const DashboardPage = () => {
         )}
       </div>
 
-      <div className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-2xs">
-        <div className="px-4 lg:px-5 py-3.5 lg:py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-nx-surface border border-nx-border rounded-xl overflow-hidden shadow-2xs">
+        <div className="px-4 lg:px-5 py-3.5 lg:py-4 border-b border-nx-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-gray-900">Repartidores y Rutas en Vivo</h3>
+              <h3 className="text-sm font-semibold text-nx-ink">Repartidores y Rutas en Vivo</h3>
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
             </div>
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="text-xs text-nx-ink-3 mt-0.5">
               {enrichedRepartidores.length} repartidor{enrichedRepartidores.length === 1 ? '' : 'es'} transmitiendo GPS · {enCamino} pedido{enCamino === 1 ? '' : 's'} en curso
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-gray-50/90 p-1 rounded-xl border border-gray-100 text-xs self-start sm:self-auto">
+          <div className="flex items-center gap-1.5 bg-nx-surface-2/90 p-1 rounded-xl border border-nx-border text-xs self-start sm:self-auto">
             <button
               onClick={() => setRiderFilter('ALL')}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all ${
                 riderFilter === 'ALL'
-                  ? 'bg-white text-gray-900 shadow-2xs font-semibold'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-nx-surface text-nx-ink shadow-2xs font-semibold'
+                  : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Todos ({enCamino})
@@ -326,8 +326,8 @@ export const DashboardPage = () => {
               onClick={() => setRiderFilter('TO_BUSINESS')}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
                 riderFilter === 'TO_BUSINESS'
-                  ? 'bg-sky-50 text-sky-700 border border-sky-200/60 shadow-2xs font-semibold'
-                  : 'text-gray-500 hover:text-sky-600'
+                  ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200/60 dark:border-sky-800/60 shadow-2xs font-semibold'
+                  : 'text-nx-ink-2 hover:text-sky-600'
               }`}
               title="Riders y pedidos en camino al negocio a recoger"
             >
@@ -338,8 +338,8 @@ export const DashboardPage = () => {
               onClick={() => setRiderFilter('TO_CUSTOMER')}
               className={`px-3 py-1.5 rounded-lg font-medium transition-all flex items-center gap-1.5 ${
                 riderFilter === 'TO_CUSTOMER'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/60 shadow-2xs font-semibold'
-                  : 'text-gray-500 hover:text-emerald-600'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 shadow-2xs font-semibold'
+                  : 'text-nx-ink-2 hover:text-emerald-600'
               }`}
               title="Riders y pedidos en camino al cliente a entregar"
             >
@@ -362,12 +362,12 @@ export const DashboardPage = () => {
       <div>
         <div className="flex items-center justify-between mb-3 lg:mb-4">
           <div>
-            <h2 className="text-sm font-medium text-[#0F0F0F] uppercase tracking-wider">Pedidos Recientes</h2>
-            <p className="text-xs text-[#6B7280] mt-0.5">{enCamino} en camino · {entregadosHoy} entregados hoy</p>
+            <h2 className="text-sm font-medium text-nx-ink uppercase tracking-wider">Pedidos Recientes</h2>
+            <p className="text-xs text-nx-ink-2 mt-0.5">{enCamino} en camino · {entregadosHoy} entregados hoy</p>
           </div>
           <button
             onClick={() => navigate('/orders')}
-            className="text-xs font-medium text-[#6B7280] hover:text-[#0F0F0F] transition-colors"
+            className="text-xs font-medium text-nx-ink-2 hover:text-nx-ink transition-colors"
           >
             Ver todos →
           </button>
@@ -376,10 +376,10 @@ export const DashboardPage = () => {
         <div className="hidden md:block space-y-3">
           {ordersLoading ? (
             Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="bg-white p-3 rounded-lg border border-gray-100 animate-pulse h-20" />
+              <div key={i} className="bg-nx-surface p-3 rounded-lg border border-nx-border animate-pulse h-20" />
             ))
           ) : recientes.length === 0 ? (
-            <div className="bg-white rounded-lg border border-gray-100 px-5 py-10 text-center text-sm text-[#9CA3AF]">
+            <div className="bg-nx-surface rounded-lg border border-nx-border px-5 py-10 text-center text-sm text-nx-ink-3">
               No hay pedidos aún.
             </div>
           ) : (
@@ -387,21 +387,21 @@ export const DashboardPage = () => {
               <div
                 key={order.id}
                 onClick={() => setFocusedOrderId(order.id)}
-                className={`bg-white rounded-lg border p-3 cursor-pointer transition-all ${
+                className={`bg-nx-surface rounded-lg border p-3 cursor-pointer transition-all ${
                   focusedOrderId === order.id 
-                    ? 'border-brand-500 ring-1 ring-brand-500/20 shadow-sm' 
-                    : 'border-gray-100 hover:border-gray-200'
+                    ? 'border-nx-accent ring-1 ring-brand-500/20 shadow-sm' 
+                    : 'border-nx-border hover:border-nx-border-strong'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <CompactStatusBadge status={order.status} />
-                  <span className="text-xs text-gray-600 font-normal">{formatRelativeCompact(order.createdAt)}</span>
+                  <span className="text-xs text-nx-ink-2 font-normal">{formatRelativeCompact(order.createdAt)}</span>
                 </div>
                 
                 <div className="flex items-end justify-between gap-2">
                   <div className="flex-1 min-w-0 pr-2">
-                    <p className="text-[13px] font-medium text-[#0F0F0F] leading-snug break-words">{order.customerName}</p>
-                    <p className="text-xs text-[#6B7280] leading-snug break-words mt-0.5">
+                    <p className="text-[13px] font-medium text-nx-ink leading-snug break-words">{order.customerName}</p>
+                    <p className="text-xs text-nx-ink-2 leading-snug break-words mt-0.5">
                       {order.destinationAddress}
                       {order.distanceKm && order.distanceKm > 0 ? ` · ${order.distanceKm} km` : ''}
                     </p>
@@ -409,18 +409,18 @@ export const DashboardPage = () => {
                   
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <div className="text-xs font-semibold text-gray-900 font-mono whitespace-nowrap tabular-nums">
+                      <div className="text-xs font-semibold text-nx-ink font-mono whitespace-nowrap tabular-nums">
                         {order.deliveryPaymentStatus === 'GRATIS'
                           ? 'Gratis'
                           : `C$ ${Number(order.deliveryFee).toFixed(2)}`}
                       </div>
-                      <div className="text-xs text-[#6B7280]">
-                        {order.deliveryUser?.name ?? <span className="text-gray-500">Sin asignar</span>}
+                      <div className="text-xs text-nx-ink-2">
+                        {order.deliveryUser?.name ?? <span className="text-nx-ink-2">Sin asignar</span>}
                       </div>
                     </div>
                     <button 
                       onClick={(e) => { e.stopPropagation(); navigate(`/orders/${order.id}`); }}
-                      className="flex items-center gap-1.5 text-xs font-medium text-[#0F0F0F] hover:bg-gray-50 px-2.5 min-h-[44px] rounded transition-colors border border-transparent hover:border-gray-200"
+                      className="flex items-center gap-1.5 text-xs font-medium text-nx-ink hover:bg-nx-surface-2 px-2.5 min-h-[44px] rounded transition-colors border border-transparent hover:border-nx-border-strong"
                     >
                       Ver <ArrowRight size={12} weight="bold" />
                     </button>
@@ -434,10 +434,10 @@ export const DashboardPage = () => {
         <div className="md:hidden space-y-2.5">
           {ordersLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="bg-white p-3.5 rounded-xl border border-gray-100 animate-pulse h-24" />
+              <div key={i} className="bg-nx-surface p-3.5 rounded-xl border border-nx-border animate-pulse h-24" />
             ))
           ) : recientes.length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-100 px-5 py-8 text-center text-sm text-[#9CA3AF]">
+            <div className="bg-nx-surface rounded-xl border border-nx-border px-5 py-8 text-center text-sm text-[#9CA3AF]">
               No hay pedidos aún.
             </div>
           ) : (

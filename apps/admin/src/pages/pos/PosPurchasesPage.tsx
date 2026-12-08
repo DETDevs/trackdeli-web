@@ -214,16 +214,16 @@ export const PosPurchasesPage: React.FC = () => {
   return (
     <div className="space-y-4 pb-10 max-w-7xl mx-auto px-2 sm:px-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-nx-surface p-4 sm:p-5 rounded-2xl border border-nx-border shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0 shadow-2xs">
             <Truck size={22} weight="duotone" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 tracking-tight truncate">
+            <h1 className="text-base sm:text-lg font-bold text-nx-ink tracking-tight truncate">
               Compras
             </h1>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Historial de ingresos a inventario, comprobantes de proveedores y anulaciones
             </p>
           </div>
@@ -234,7 +234,7 @@ export const PosPurchasesPage: React.FC = () => {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <ArrowsClockwise size={16} className={isFetching ? 'animate-spin' : ''} />
             <span className="hidden sm:inline">Actualizar</span>
@@ -243,7 +243,7 @@ export const PosPurchasesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSuppliersModalOpen(true)}
-            className="min-h-[44px] px-3.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <Truck size={16} weight="bold" />
             <span>Proveedores</span>
@@ -252,7 +252,7 @@ export const PosPurchasesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#0F0F0F] hover:bg-gray-800 text-white text-xs font-semibold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <Plus size={16} weight="bold" />
             <span>Registrar compra</span>
@@ -261,10 +261,10 @@ export const PosPurchasesPage: React.FC = () => {
       </div>
 
       {/* Filtros */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200/80 shadow-2xs space-y-3">
+      <div className="bg-nx-surface p-4 rounded-2xl border border-nx-border shadow-2xs space-y-3">
         {/* Pills de fecha */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-gray-600 flex items-center gap-1 mr-1">
+          <span className="text-xs font-semibold text-nx-ink-2 flex items-center gap-1 mr-1">
             <CalendarBlank size={15} />
             <span>Período:</span>
           </span>
@@ -283,8 +283,8 @@ export const PosPurchasesPage: React.FC = () => {
               onClick={() => handlePresetChange(opt.id)}
               className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 datePreset === opt.id
-                  ? 'bg-[#0F0F0F] text-white'
-                  : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                  : 'bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong'
               }`}
             >
               {opt.label}
@@ -295,7 +295,7 @@ export const PosPurchasesPage: React.FC = () => {
         {datePreset === 'custom' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Desde</label>
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">Desde</label>
               <input
                 type="date"
                 value={customFrom}
@@ -303,11 +303,11 @@ export const PosPurchasesPage: React.FC = () => {
                   setCustomFrom(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Hasta</label>
+              <label className="block text-xs font-semibold text-nx-ink-2 mb-1">Hasta</label>
               <input
                 type="date"
                 value={customTo}
@@ -315,25 +315,25 @@ export const PosPurchasesPage: React.FC = () => {
                   setCustomTo(e.target.value);
                   setPage(1);
                 }}
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 text-xs text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
           </div>
         )}
 
         {/* Buscador, proveedor y estado */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-gray-100">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 pt-2 border-t border-nx-border">
           <div className="relative md:col-span-2">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
             />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por n.º de comprobante o proveedor..."
-              className="w-full h-11 pl-9 pr-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-gray-900"
+              className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 focus:bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink"
             />
           </div>
 
@@ -343,7 +343,7 @@ export const PosPurchasesPage: React.FC = () => {
               setSupplierFilter(e.target.value);
               setPage(1);
             }}
-            className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white text-xs text-gray-800 focus:outline-none focus:border-gray-900 cursor-pointer"
+            className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 focus:bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink cursor-pointer"
           >
             <option value="ALL">Todos los proveedores</option>
             <option value="NONE">Sin proveedor</option>
@@ -360,7 +360,7 @@ export const PosPurchasesPage: React.FC = () => {
               setStatusFilter(e.target.value as 'ALL' | 'RECEIVED' | 'VOIDED');
               setPage(1);
             }}
-            className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white text-xs text-gray-800 focus:outline-none focus:border-gray-900 cursor-pointer"
+            className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 focus:bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink cursor-pointer"
           >
             <option value="ALL">Todos los estados</option>
             <option value="RECEIVED">Recibidas</option>
@@ -371,9 +371,9 @@ export const PosPurchasesPage: React.FC = () => {
 
       {/* Error */}
       {isError && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-2xl flex items-start justify-between gap-2 text-xs text-red-800">
+        <div className="p-4 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-2xl flex items-start justify-between gap-2 text-xs text-red-800 dark:text-red-200">
           <div className="flex items-start gap-2">
-            <WarningCircle size={18} weight="fill" className="text-red-600 shrink-0 mt-0.5" />
+            <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
             <span>
               {extractApiErrorMessage(error, 'No se pudo cargar el listado de compras.')}
             </span>
@@ -389,16 +389,16 @@ export const PosPurchasesPage: React.FC = () => {
       )}
 
       {/* Listado */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 shadow-2xs overflow-hidden">
+      <div className="bg-nx-surface rounded-2xl border border-nx-border shadow-2xs overflow-hidden">
         {isLoading ? (
-          <div className="p-12 text-center text-xs text-gray-500">
+          <div className="p-12 text-center text-xs text-nx-ink-2">
             Cargando historial de compras...
           </div>
         ) : visiblePurchases.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <Truck size={36} className="text-gray-300 mx-auto" />
-            <p className="text-sm font-semibold text-gray-700">No se encontraron compras</p>
-            <p className="text-xs text-gray-500">
+            <Truck size={36} className="text-nx-ink-3 mx-auto" />
+            <p className="text-sm font-semibold text-nx-ink-2">No se encontraron compras</p>
+            <p className="text-xs text-nx-ink-2">
               {searchQuery.trim() || supplierFilter !== 'ALL' || statusFilter !== 'ALL'
                 ? 'Probá cambiando los filtros o el término de búsqueda.'
                 : 'Registrá tus compras a proveedores para abastecer tu inventario.'}
@@ -407,7 +407,7 @@ export const PosPurchasesPage: React.FC = () => {
         ) : (
           <>
             {/* Tarjetas móvil (< md, seguro en 375 px) */}
-            <div className="md:hidden divide-y divide-gray-100">
+            <div className="md:hidden divide-y divide-nx-border">
               {visiblePurchases.map((purchase) => {
                 const isVoided = purchase.status === 'VOIDED';
                 const itemsCount = purchase.items?.length || 0;
@@ -415,34 +415,34 @@ export const PosPurchasesPage: React.FC = () => {
                   <div key={purchase.id} className="p-4 space-y-2.5 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
-                        <p className="font-mono font-bold text-gray-900 break-all">
+                        <p className="font-mono font-bold text-nx-ink break-all">
                           {purchase.invoiceNumber || `Compra #${purchase.id.slice(0, 8)}`}
                         </p>
-                        <p className="text-gray-700 font-medium break-words">
+                        <p className="text-nx-ink-2 font-medium break-words">
                           {purchase.supplier?.name || 'Sin proveedor asignado'}
                         </p>
-                        <p className="text-gray-500">
+                        <p className="text-nx-ink-2">
                           {formatDateOnly(purchase.purchaseDate)} ·{' '}
                           {itemsCount} {itemsCount === 1 ? 'producto' : 'productos'}
                         </p>
                       </div>
 
                       <div className="text-right shrink-0 space-y-1">
-                        <p className="font-mono font-bold text-sm text-gray-900">
+                        <p className="font-mono font-bold text-sm text-nx-ink">
                           {formatCurrency(Number(purchase.total), currency)}
                         </p>
                         <div className="flex items-center justify-end gap-1 flex-wrap">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
                               isVoided
-                                ? 'bg-red-50 text-red-700 border-red-200'
-                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
                             }`}
                           >
                             {isVoided ? 'Anulada' : 'Recibida'}
                           </span>
                           {purchase.payableAccount && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
                               Crédito
                             </span>
                           )}
@@ -451,14 +451,14 @@ export const PosPurchasesPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <span className="text-gray-500 truncate">
+                      <span className="text-nx-ink-2 truncate">
                         Por: {purchase.createdBy?.name || 'Usuario'}
                       </span>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           onClick={() => setDetailTarget(purchase)}
-                          className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Eye size={15} weight="bold" />
                           <span>Ver detalle</span>
@@ -467,7 +467,7 @@ export const PosPurchasesPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setVoidTarget(purchase)}
-                            className="min-h-[44px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[44px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Trash size={15} weight="bold" />
                             <span>Anular</span>
@@ -482,8 +482,8 @@ export const PosPurchasesPage: React.FC = () => {
 
             {/* Tabla escritorio (>= md) */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs text-gray-700">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 font-semibold">
+              <table className="w-full text-left text-xs text-nx-ink-2">
+                <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Fecha</th>
                     <th className="py-3 px-4">N.º de comprobante</th>
@@ -495,28 +495,28 @@ export const PosPurchasesPage: React.FC = () => {
                     <th className="py-3 px-4 text-right">Acciones</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 bg-white">
+                <tbody className="divide-y divide-nx-border bg-nx-surface">
                   {visiblePurchases.map((purchase) => {
                     const isVoided = purchase.status === 'VOIDED';
                     return (
-                      <tr key={purchase.id} className="hover:bg-gray-50/70 transition-colors">
-                        <td className="py-3 px-4 whitespace-nowrap text-gray-600">
+                      <tr key={purchase.id} className="hover:bg-nx-surface-2/70 transition-colors">
+                        <td className="py-3 px-4 whitespace-nowrap text-nx-ink-2">
                           {formatDateOnly(purchase.purchaseDate)}
                         </td>
-                        <td className="py-3 px-4 font-mono font-semibold text-gray-900">
+                        <td className="py-3 px-4 font-mono font-semibold text-nx-ink">
                           {purchase.invoiceNumber || (
-                            <span className="text-gray-400 font-normal">Sin número</span>
+                            <span className="text-nx-ink-3 font-normal">Sin número</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 font-medium text-gray-900">
+                        <td className="py-3 px-4 font-medium text-nx-ink">
                           {purchase.supplier?.name || (
-                            <span className="text-gray-400 font-normal">Sin proveedor</span>
+                            <span className="text-nx-ink-3 font-normal">Sin proveedor</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-center font-mono">
                           {purchase.items?.length || 0}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-gray-900 whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-bold text-nx-ink whitespace-nowrap">
                           {formatCurrency(Number(purchase.total), currency)}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
@@ -524,20 +524,20 @@ export const PosPurchasesPage: React.FC = () => {
                             <span
                               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                                 isVoided
-                                  ? 'bg-red-50 text-red-700 border-red-200'
-                                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
                               }`}
                             >
                               {isVoided ? 'Anulada' : 'Recibida'}
                             </span>
                             {purchase.payableAccount && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
                                 Crédito
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-gray-600">
+                        <td className="py-3 px-4 text-nx-ink-2">
                           {purchase.createdBy?.name || 'Usuario'}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -545,7 +545,7 @@ export const PosPurchasesPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setDetailTarget(purchase)}
-                              className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1.5 cursor-pointer"
+                              className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Eye size={15} weight="bold" />
                               <span>Ver</span>
@@ -554,7 +554,7 @@ export const PosPurchasesPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setVoidTarget(purchase)}
-                                className="min-h-[44px] px-3 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 cursor-pointer"
+                                className="min-h-[44px] px-3 rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/60 text-xs font-semibold text-red-700 dark:text-red-300 inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Trash size={15} weight="bold" />
                                 <span>Anular</span>
@@ -573,7 +573,7 @@ export const PosPurchasesPage: React.FC = () => {
 
         {/* Paginación del servidor */}
         {pagination.totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-600">
+          <div className="px-4 py-3 border-t border-nx-border bg-nx-surface-2/50 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-nx-ink-2">
             <span>
               Total de compras registradas: <strong>{pagination.total}</strong>
             </span>
@@ -582,19 +582,19 @@ export const PosPurchasesPage: React.FC = () => {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
               >
                 <CaretLeft size={14} weight="bold" />
                 <span>Anterior</span>
               </button>
-              <span className="px-2 font-semibold text-gray-900">
+              <span className="px-2 font-semibold text-nx-ink">
                 {pagination.page} / {pagination.totalPages}
               </span>
               <button
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800 inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
               >
                 <span>Siguiente</span>
                 <CaretRight size={14} weight="bold" />

@@ -474,14 +474,14 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-2 sm:p-4">
-        <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-nx-surface rounded-2xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl border border-nx-border-strong overflow-hidden">
           {/* Header */}
-          <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0 bg-slate-50/70">
+          <div className="px-4 sm:px-6 py-4 border-b border-nx-border-strong flex items-center justify-between gap-3 shrink-0 bg-nx-surface-2/70">
             <div className="min-w-0">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 truncate">
+              <h3 className="text-base sm:text-lg font-bold text-nx-ink truncate">
                 {isEditing ? `Editar borrador ${editingQuote?.quoteNumber}` : 'Nueva proforma'}
               </h3>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-nx-ink-2 mt-0.5">
                 Cotizá productos o servicios sin afectar inventario ni registrar venta
               </p>
             </div>
@@ -489,7 +489,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               type="button"
               disabled={Boolean(savingTarget)}
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition-colors cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-xl text-nx-ink-2 hover:text-nx-ink hover:bg-nx-border transition-colors cursor-pointer disabled:opacity-50"
               aria-label="Cerrar editor"
             >
               <X size={20} />
@@ -499,16 +499,16 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
           {/* Body */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
             {error && (
-              <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs text-rose-700 flex items-start gap-2">
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
                 <WarningCircle size={16} className="shrink-0 mt-0.5" weight="fill" />
                 <span>{error}</span>
               </div>
             )}
 
             {/* Sección Cliente */}
-            <section className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/40">
+            <section className="rounded-xl border border-nx-border-strong p-4 space-y-3 bg-nx-surface-2/40">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-nx-ink-2 flex items-center gap-1.5">
                   <User size={15} />
                   Cliente (opcional)
                 </h4>
@@ -516,7 +516,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                   <button
                     type="button"
                     onClick={handleClearCustomer}
-                    className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                    className="text-xs font-semibold text-rose-600 dark:text-rose-300 hover:text-rose-700 dark:hover:text-rose-200 cursor-pointer"
                   >
                     Limpiar cliente
                   </button>
@@ -526,32 +526,32 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               <div className="relative">
                 <MagnifyingGlass
                   size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                 />
                 <input
                   type="text"
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                   placeholder="Buscá un cliente registrado por nombre o teléfono..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                 />
                 {searchingCustomers && (
                   <CircleNotch
                     size={16}
-                    className="animate-spin text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"
+                    className="animate-spin text-nx-ink-3 absolute right-3 top-1/2 -translate-y-1/2"
                   />
                 )}
                 {customerResults.length > 0 && (
-                  <div className="mt-1 rounded-xl border border-slate-200 bg-white shadow-lg max-h-44 overflow-y-auto divide-y divide-slate-100">
+                  <div className="mt-1 rounded-xl border border-nx-border-strong bg-nx-surface shadow-lg max-h-44 overflow-y-auto divide-y divide-nx-border">
                     {customerResults.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleSelectCustomer(c)}
-                        className="w-full px-3 py-2 text-left hover:bg-emerald-50 transition-colors cursor-pointer"
+                        className="w-full px-3 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer"
                       >
-                        <p className="text-xs font-semibold text-slate-900">{c.name}</p>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs font-semibold text-nx-ink">{c.name}</p>
+                        <p className="text-xs text-nx-ink-2">
                           {[c.phone, c.ruc].filter(Boolean).join(' · ') || 'Sin teléfono/RUC'}
                         </p>
                       </button>
@@ -562,7 +562,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Nombre del cliente
                   </label>
                   <input
@@ -571,22 +571,22 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Consumidor final o razón social"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Teléfono</label>
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">Teléfono</label>
                   <input
                     type="text"
                     maxLength={40}
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="Ej.: 8888-0000"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     RUC / Cédula
                   </label>
                   <input
@@ -595,23 +595,23 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                     value={customerRuc}
                     onChange={(e) => setCustomerRuc(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Dirección</label>
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">Dirección</label>
                   <input
                     type="text"
                     maxLength={200}
                     value={customerAddress}
                     onChange={(e) => setCustomerAddress(e.target.value)}
                     placeholder="Opcional"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
                 {isTaller && (
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1 flex items-center gap-1">
                       <Car size={14} />
                       Vehículo (opcional)
                     </label>
@@ -621,7 +621,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                       value={vehicleInfo}
                       onChange={(e) => setVehicleInfo(e.target.value)}
                       placeholder="Ej.: Toyota Hilux 2020 · Placa M-12345"
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                      className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                     />
                   </div>
                 )}
@@ -631,14 +631,14 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
             {/* Sección Catálogo y líneas */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+                <h4 className="text-xs font-bold uppercase tracking-wide text-nx-ink-2">
                   Productos y líneas de la proforma
                 </h4>
                 {canAddCustomLine && (
                   <button
                     type="button"
                     onClick={() => setShowCustomForm((prev) => !prev)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink flex items-center gap-1 cursor-pointer"
                   >
                     <Plus size={14} weight="bold" />
                     {showCustomForm ? 'Ocultar línea libre' : 'Agregar línea libre'}
@@ -647,28 +647,28 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               </div>
 
               {/* Buscador catálogo */}
-              <div className="rounded-xl border border-slate-200 p-3 bg-slate-50/40 space-y-2.5">
+              <div className="rounded-xl border border-nx-border-strong p-3 bg-nx-surface-2/40 space-y-2.5">
                 <div className="relative">
                   <MagnifyingGlass
                     size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
                   />
                   <input
                     type="text"
                     value={productQuery}
                     onChange={(e) => setProductQuery(e.target.value)}
                     placeholder="Buscá en el catálogo por nombre o código de barras..."
-                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                    className="w-full pl-9 pr-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-sm text-nx-ink focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                   />
                 </div>
 
                 {loadingProducts ? (
-                  <div className="py-4 flex items-center justify-center gap-2 text-xs text-slate-500">
-                    <CircleNotch size={16} className="animate-spin text-emerald-600" />
+                  <div className="py-4 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
+                    <CircleNotch size={16} className="animate-spin text-emerald-600 dark:text-emerald-300" />
                     Cargando catálogo...
                   </div>
                 ) : filteredProducts.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-2 text-center">
+                  <p className="text-xs text-nx-ink-2 py-2 text-center">
                     No hay productos que coincidan con tu búsqueda.
                   </p>
                 ) : (
@@ -684,18 +684,18 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                           key={prod.id}
                           type="button"
                           onClick={() => handleAddProduct(prod)}
-                          className="text-left p-2.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors cursor-pointer flex items-center justify-between gap-2"
+                          className="text-left p-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:border-emerald-500 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/60 transition-colors cursor-pointer flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-slate-900 truncate">
+                            <p className="text-xs font-semibold text-nx-ink truncate">
                               {prod.name}
                             </p>
-                            <p className="text-xs text-slate-500 truncate">
+                            <p className="text-xs text-nx-ink-2 truncate">
                               {prod.unit || 'UND'}
                               {prod.barcode ? ` · ${prod.barcode}` : ''}
                             </p>
                           </div>
-                          <span className="text-xs font-bold text-emerald-700 whitespace-nowrap shrink-0">
+                          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
                             {formatQuoteMoney(initial.unitPrice, currency)}
                           </span>
                         </button>
@@ -707,11 +707,11 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
 
               {/* Formulario línea libre */}
               {canAddCustomLine && showCustomForm && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-3">
-                  <p className="text-xs font-bold text-emerald-900">Nueva línea libre</p>
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/40 p-3.5 space-y-3">
+                  <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">Nueva línea libre</p>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Descripción *
                       </label>
                       <input
@@ -720,22 +720,22 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                         value={customName}
                         onChange={(e) => setCustomName(e.target.value)}
                         placeholder="Ej.: Mano de obra, instalación o repuesto especial"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                        className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">Unidad</label>
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">Unidad</label>
                       <input
                         type="text"
                         maxLength={20}
                         value={customUnit}
                         onChange={(e) => setCustomUnit(e.target.value)}
                         placeholder="UND / SERV"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                        className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Cantidad *
                       </label>
                       <input
@@ -744,11 +744,11 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                         min="0.001"
                         value={customQty}
                         onChange={(e) => setCustomQty(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                        className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Precio unit. ({currencySymbol}) *
                       </label>
                       <input
@@ -758,11 +758,11 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                         value={customPrice}
                         onChange={(e) => setCustomPrice(e.target.value)}
                         placeholder="0.00"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                        className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                         Nota de la línea
                       </label>
                       <input
@@ -771,17 +771,17 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                         value={customNotes}
                         onChange={(e) => setCustomNotes(e.target.value)}
                         placeholder="Opcional"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                        className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                       />
                     </div>
                     <div className="flex items-end">
                       {businessContext.taxEnabled !== false && (
-                        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer pb-2">
+                        <label className="inline-flex items-center gap-2 text-xs font-medium text-nx-ink cursor-pointer pb-2">
                           <input
                             type="checkbox"
                             checked={customTaxable}
                             onChange={(e) => setCustomTaxable(e.target.checked)}
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            className="rounded border-nx-border-strong text-emerald-600 dark:text-emerald-300 focus:ring-emerald-500"
                           />
                           Grava IVA
                         </label>
@@ -792,7 +792,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowCustomForm(false)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -809,12 +809,12 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
 
               {/* Lista de líneas */}
               {lines.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 py-8 px-4 text-center text-xs text-slate-500">
+                <div className="rounded-xl border border-dashed border-nx-border-strong py-8 px-4 text-center text-xs text-nx-ink-2">
                   Todavía no agregaste líneas a esta proforma. Seleccioná productos arriba
                   {canAddCustomLine ? ' o creá una línea libre.' : '.'}
                 </div>
               ) : (
-                <div className="rounded-xl border border-slate-200 divide-y divide-slate-200 overflow-hidden">
+                <div className="rounded-xl border border-nx-border-strong divide-y divide-nx-border overflow-hidden">
                   {lines.map((line) => {
                     const resolved = resolveCatalogLinePricing(
                       line,
@@ -829,20 +829,20 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                       line.itemType === 'CUSTOM' || canEditCatalogPrice;
 
                     return (
-                      <div key={line.key} className="p-3 bg-white space-y-2">
+                      <div key={line.key} className="p-3 bg-nx-surface space-y-2">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-sm font-semibold text-slate-900">
+                              <span className="text-sm font-semibold text-nx-ink">
                                 {line.productName}
                               </span>
                               {line.itemType === 'CUSTOM' && (
-                                <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-xs font-medium text-slate-700">
+                                <span className="px-1.5 py-0.5 rounded bg-nx-surface-2 border border-nx-border-strong text-xs font-medium text-nx-ink-2">
                                   Libre
                                 </span>
                               )}
                               {resolved.priceTier === 'WHOLESALE' && (
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-700">
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                                   Mayoreo
                                 </span>
                               )}
@@ -851,7 +851,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
 
                           <div className="flex flex-wrap items-center gap-2">
                             <div className="flex items-center gap-1">
-                              <span className="text-xs text-slate-500">Cant.:</span>
+                              <span className="text-xs text-nx-ink-2">Cant.:</span>
                               <input
                                 type="number"
                                 step="any"
@@ -865,13 +865,13 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                                     ),
                                   );
                                 }}
-                                className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-900 text-right"
+                                className="w-20 rounded-lg border border-nx-border-strong px-2 py-1 text-xs font-semibold text-nx-ink text-right"
                               />
-                              <span className="text-xs text-slate-500">{line.unit}</span>
+                              <span className="text-xs text-nx-ink-2">{line.unit}</span>
                             </div>
 
                             <div className="flex items-center gap-1">
-                              <span className="text-xs text-slate-500">Precio:</span>
+                              <span className="text-xs text-nx-ink-2">Precio:</span>
                               {editablePrice ? (
                                 <input
                                   type="number"
@@ -892,16 +892,16 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                                       ),
                                     );
                                   }}
-                                  className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold text-slate-900 text-right"
+                                  className="w-24 rounded-lg border border-nx-border-strong px-2 py-1 text-xs font-semibold text-nx-ink text-right"
                                 />
                               ) : (
-                                <span className="text-xs font-semibold text-slate-800 whitespace-nowrap">
+                                <span className="text-xs font-semibold text-nx-ink whitespace-nowrap">
                                   {formatQuoteMoney(resolved.unitPrice, currency)}
                                 </span>
                               )}
                             </div>
 
-                            <span className="text-sm font-bold text-slate-900 whitespace-nowrap min-w-[84px] text-right">
+                            <span className="text-sm font-bold text-nx-ink whitespace-nowrap min-w-[84px] text-right">
                               {formatQuoteMoney(lineNet, currency)}
                             </span>
 
@@ -910,7 +910,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                               onClick={() =>
                                 setLines((prev) => prev.filter((item) => item.key !== line.key))
                               }
-                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                               aria-label={`Quitar ${line.productName}`}
                             >
                               <Trash size={16} />
@@ -933,7 +933,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                               )
                             }
                             placeholder="Nota opcional para esta línea..."
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-emerald-500"
+                            className="w-full rounded-lg border border-nx-border-strong bg-nx-surface-2/70 px-2.5 py-1.5 text-xs text-nx-ink-2 focus:outline-none focus:border-emerald-500"
                           />
                         </div>
                       </div>
@@ -948,7 +948,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">
+                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                       Vigencia (días) *
                     </label>
                     <input
@@ -957,13 +957,13 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                       max="90"
                       value={validityDays}
                       onChange={(e) => setValidityDays(e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                      className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                     />
                   </div>
 
                   {discountsEnabled && (
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center gap-1">
+                      <label className="block text-xs font-medium text-nx-ink-2 mb-1 flex items-center gap-1">
                         <Tag size={14} />
                         Descuento global
                       </label>
@@ -973,7 +973,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                           onChange={(e) =>
                             setDiscountType(e.target.value === 'PERCENT' ? 'PERCENT' : 'AMOUNT')
                           }
-                          className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800"
+                          className="rounded-xl border border-nx-border-strong bg-nx-surface px-2.5 py-2 text-xs font-semibold text-nx-ink"
                         >
                           <option value="AMOUNT">{currencySymbol}</option>
                           <option value="PERCENT">%</option>
@@ -985,7 +985,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                           value={discountValue}
                           onChange={(e) => setDiscountValue(e.target.value)}
                           placeholder="0.00"
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                          className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink"
                         />
                       </div>
                     </div>
@@ -993,7 +993,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Notas (opcional)
                   </label>
                   <textarea
@@ -1002,12 +1002,12 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Observaciones para el cliente o el pedido..."
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 resize-none"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink resize-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                     Condiciones comerciales (opcional)
                   </label>
                   <textarea
@@ -1016,23 +1016,23 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                     value={conditions}
                     onChange={(e) => setConditions(e.target.value)}
                     placeholder="Ej.: Tiempo de entrega, forma de pago aceptada, garantía..."
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 resize-none"
+                    className="w-full rounded-xl border border-nx-border-strong bg-nx-surface px-3 py-2 text-sm text-nx-ink resize-none"
                   />
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-2 text-xs">
-                <p className="font-bold uppercase tracking-wide text-slate-700">
+              <div className="rounded-xl border border-nx-border-strong p-4 bg-nx-surface-2/70 space-y-2 text-xs">
+                <p className="font-bold uppercase tracking-wide text-nx-ink-2">
                   Resumen estimado
                 </p>
-                <div className="flex justify-between text-slate-600">
+                <div className="flex justify-between text-nx-ink-2">
                   <span>Subtotal estimado</span>
-                  <span className="font-semibold text-slate-900 whitespace-nowrap">
+                  <span className="font-semibold text-nx-ink whitespace-nowrap">
                     {formatQuoteMoney(summary.subtotal, currency)}
                   </span>
                 </div>
                 {summary.listDiscountTotal > 0 && (
-                  <div className="flex justify-between text-emerald-700">
+                  <div className="flex justify-between text-emerald-700 dark:text-emerald-300">
                     <span>Ahorro por tarifa / lista</span>
                     <span className="font-semibold whitespace-nowrap">
                       -{formatQuoteMoney(summary.listDiscountTotal, currency)}
@@ -1040,7 +1040,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                   </div>
                 )}
                 {summary.discountAmount > 0 && (
-                  <div className="flex justify-between text-amber-700">
+                  <div className="flex justify-between text-amber-700 dark:text-amber-300">
                     <span>Descuento global</span>
                     <span className="font-semibold whitespace-nowrap">
                       -{formatQuoteMoney(summary.discountAmount, currency)}
@@ -1048,22 +1048,22 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
                   </div>
                 )}
                 {summary.taxEnabled && (
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex justify-between text-nx-ink-2">
                     <span>
                       IVA ({summary.taxRate}%){summary.taxIncluded ? ' (incluido)' : ''}
                     </span>
-                    <span className="font-semibold text-slate-900 whitespace-nowrap">
+                    <span className="font-semibold text-nx-ink whitespace-nowrap">
                       {formatQuoteMoney(summary.taxAmount, currency)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between items-center pt-2 border-t border-slate-300 text-sm font-bold text-slate-900">
+                <div className="flex justify-between items-center pt-2 border-t border-nx-border-strong text-sm font-bold text-nx-ink">
                   <span>Total estimado</span>
                   <span className="text-lg whitespace-nowrap">
                     {formatQuoteMoney(summary.total, currency)}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 pt-1">
+                <p className="text-xs text-nx-ink-2 pt-1">
                   El monto final lo confirma el servidor al guardar la proforma.
                 </p>
               </div>
@@ -1071,12 +1071,12 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
+          <div className="px-4 sm:px-6 py-3.5 border-t border-nx-border-strong bg-nx-surface-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
             <button
               type="button"
               disabled={Boolean(savingTarget)}
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancelar
             </button>
@@ -1084,7 +1084,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               type="button"
               disabled={lines.length === 0 || Boolean(savingTarget)}
               onClick={() => submitQuote('DRAFT')}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:bg-slate-100 disabled:text-slate-400 text-xs font-bold text-slate-900 flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 text-xs font-bold text-nx-ink flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               {savingTarget === 'DRAFT' ? (
                 <CircleNotch size={15} className="animate-spin" />
@@ -1097,7 +1097,7 @@ export const QuoteEditorModal: React.FC<QuoteEditorModalProps> = ({
               type="button"
               disabled={lines.length === 0 || Boolean(savingTarget)}
               onClick={() => submitQuote('SENT')}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed"
             >
               {savingTarget === 'SENT' ? (
                 <CircleNotch size={15} className="animate-spin" />

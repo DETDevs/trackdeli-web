@@ -49,7 +49,7 @@ const METHOD_LABELS: Record<string, string> = {
 };
 
 const btnSecondary =
-  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer whitespace-nowrap';
+  'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-nx-ink-2 bg-nx-surface border border-nx-border-strong hover:bg-nx-surface-2 transition-colors cursor-pointer whitespace-nowrap';
 
 export const BusinessCommercialSection: React.FC<Props> = ({ businessId, businessName }) => {
   const { data: statement, isLoading, isError } = useAccountStatement(businessId);
@@ -96,14 +96,14 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
   };
 
   const header = (actions?: React.ReactNode) => (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-nx-border">
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
           <Handshake size={18} weight="duotone" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-gray-900">Cuenta del cliente</h3>
-          <p className="text-xs text-gray-500">Forma de venta, estado de pagos, cuotas y equipos entregados</p>
+          <h3 className="text-sm font-bold text-nx-ink">Cuenta del cliente</h3>
+          <p className="text-xs text-nx-ink-2">Forma de venta, estado de pagos, cuotas y equipos entregados</p>
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -112,18 +112,18 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 p-4 sm:p-6 shadow-2xs space-y-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-4 sm:p-6 shadow-2xs space-y-4">
         {header()}
-        <p className="text-xs text-gray-500">Cargando estado de cuenta del cliente…</p>
+        <p className="text-xs text-nx-ink-2">Cargando estado de cuenta del cliente…</p>
       </div>
     );
   }
 
   if (isError || !statement) {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 p-4 sm:p-6 shadow-2xs space-y-4">
+      <div className="bg-nx-surface rounded-xl border border-nx-border p-4 sm:p-6 shadow-2xs space-y-4">
         {header()}
-        <p className="text-xs text-rose-700">No se pudo cargar el estado de cuenta.</p>
+        <p className="text-xs text-rose-700 dark:text-rose-400">No se pudo cargar el estado de cuenta.</p>
       </div>
     );
   }
@@ -156,7 +156,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
       : statement.saleModality;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 sm:p-6 shadow-2xs space-y-5">
+    <div className="bg-nx-surface rounded-xl border border-nx-border p-4 sm:p-6 shadow-2xs space-y-5">
       {header(
         <>
           {statement.agreementId && (
@@ -183,8 +183,8 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
 
       {/* Alerta de bloqueo comercial o vencimiento */}
       {isBlocked && (
-        <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
-          <WarningOctagon size={20} weight="fill" className="shrink-0 text-rose-600 mt-0.5" />
+        <div className="flex items-start gap-3 p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-900 dark:text-rose-200">
+          <WarningOctagon size={20} weight="fill" className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
           <div className="text-xs space-y-0.5">
             <p className="font-bold text-sm">Negocio bloqueado</p>
             <p>
@@ -210,7 +210,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
         <StatCard
           title="Pagado"
           value={
-            <span className={statement.totalPaid > 0 ? 'text-emerald-700' : 'text-gray-900'}>
+            <span className={statement.totalPaid > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-nx-ink'}>
               {formatCurrency(statement.totalPaid, statement.currency)}
             </span>
           }
@@ -219,7 +219,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
         <StatCard
           title="Saldo pendiente"
           value={
-            <span className={statement.balance > 0 ? 'text-gray-900 font-bold' : 'text-emerald-700'}>
+            <span className={statement.balance > 0 ? 'text-nx-ink font-bold' : 'text-emerald-700 dark:text-emerald-400'}>
               {formatCurrency(statement.balance, statement.currency)}
             </span>
           }
@@ -234,14 +234,14 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
       </div>
 
       {/* Detalles del contrato */}
-      <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-gray-50/60 border border-gray-100 text-xs">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-nx-surface-2/60 border border-nx-border text-xs">
         <div>
-          <dt className="text-gray-500 font-medium">Forma de venta</dt>
-          <dd className="font-bold text-gray-900 mt-0.5">{saleModalityDisplay}</dd>
+          <dt className="text-nx-ink-2 font-medium">Forma de venta</dt>
+          <dd className="font-bold text-nx-ink mt-0.5">{saleModalityDisplay}</dd>
         </div>
         <div>
-          <dt className="text-gray-500 font-medium">Modalidad de pago</dt>
-          <dd className="font-bold text-gray-900 mt-0.5">
+          <dt className="text-nx-ink-2 font-medium">Modalidad de pago</dt>
+          <dd className="font-bold text-nx-ink mt-0.5">
             {isCredit
               ? `Crédito: prima ${formatCurrency(statement.downPayment, statement.currency)} y ${installments.length} cuotas`
               : isMembership
@@ -250,15 +250,15 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
           </dd>
         </div>
         <div>
-          <dt className="text-gray-500 font-medium">Fecha de registro</dt>
-          <dd className="font-bold text-gray-900 mt-0.5">{statement.saleDate || '—'}</dd>
+          <dt className="text-nx-ink-2 font-medium">Fecha de registro</dt>
+          <dd className="font-bold text-nx-ink mt-0.5">{statement.saleDate || '—'}</dd>
         </div>
         <div>
-          <dt className="text-gray-500 font-medium flex items-center gap-1">
+          <dt className="text-nx-ink-2 font-medium flex items-center gap-1">
             <Wrench size={13} />
             <span>Mantenimiento</span>
           </dt>
-          <dd className={`font-bold mt-0.5 ${m.status === 'EN_COBRO' ? 'text-amber-800' : 'text-gray-900'}`}>
+          <dd className={`font-bold mt-0.5 ${m.status === 'EN_COBRO' ? 'text-amber-800 dark:text-amber-200' : 'text-nx-ink'}`}>
             {maintenanceText}
           </dd>
         </div>
@@ -268,19 +268,19 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
       {isCredit && installments.length > 0 && (
         <div className="space-y-2 pt-2">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
               Plan de cuotas ({installments.length})
             </h4>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-nx-ink-2">
               {pendingInstallments.length === 0
                 ? 'Todas las cuotas pagadas'
                 : `${pendingInstallments.length} cuota(s) pendiente(s)`}
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-nx-border">
             <table className="w-full text-xs text-left min-w-[540px]">
-              <thead className="bg-gray-50/80 text-gray-500 border-b border-gray-100">
+              <thead className="bg-nx-surface-2/80 text-nx-ink-2 border-b border-nx-border">
                 <tr>
                   <th className="py-2.5 px-3 font-semibold">Cuota</th>
                   <th className="py-2.5 px-3 font-semibold">Vencimiento</th>
@@ -291,23 +291,23 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                   <th className="py-2.5 px-3 font-semibold text-right">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-nx-border bg-nx-surface">
                 {installments.map((inst) => {
                   const b = INSTALLMENT_BADGE[inst.status] || { label: inst.status, variant: 'neutral' };
                   const isPaid = inst.status === 'PAGADA';
                   return (
-                    <tr key={inst.id} className={inst.status === 'VENCIDA' ? 'bg-rose-50/40' : ''}>
-                      <td className="py-2.5 px-3 font-bold text-gray-900">Cuota #{inst.installmentNumber}</td>
-                      <td className={`py-2.5 px-3 ${inst.status === 'VENCIDA' ? 'text-rose-700 font-bold' : 'text-gray-700'}`}>
+                    <tr key={inst.id} className={inst.status === 'VENCIDA' ? 'bg-rose-50/40 dark:bg-rose-950/40' : ''}>
+                      <td className="py-2.5 px-3 font-bold text-nx-ink">Cuota #{inst.installmentNumber}</td>
+                      <td className={`py-2.5 px-3 ${inst.status === 'VENCIDA' ? 'text-rose-700 dark:text-rose-400 font-bold' : 'text-nx-ink-2'}`}>
                         {formatDateShort(inst.dueDate)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-gray-900">
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-nx-ink">
                         {formatCurrency(inst.amount, statement.currency)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                      <td className="py-2.5 px-3 text-right font-mono text-emerald-700 dark:text-emerald-400 font-semibold">
                         {formatCurrency(inst.paidAmount, statement.currency)}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-gray-900">
+                      <td className="py-2.5 px-3 text-right font-mono text-nx-ink">
                         {formatCurrency(inst.pendingAmount, statement.currency)}
                       </td>
                       <td className="py-2.5 px-3 text-center">
@@ -324,7 +324,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                                 initialInstallmentId: inst.id,
                               })
                             }
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-900 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 cursor-pointer"
                           >
                             <span>Pagar</span>
                           </button>
@@ -343,7 +343,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+            <h4 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
               Equipo entregado ({equipment.length})
             </h4>
           </div>
@@ -351,7 +351,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
             <button
               type="button"
               onClick={() => setEquipmentModal({ open: true, item: null })}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 hover:text-purple-900 cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 cursor-pointer"
             >
               <Plus size={13} weight="bold" />
               <span>Agregar pieza</span>
@@ -360,13 +360,13 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
         </div>
 
         {equipment.length === 0 ? (
-          <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 text-center text-xs text-gray-500">
+          <div className="p-4 rounded-xl border border-nx-border bg-nx-surface-2/50 text-center text-xs text-nx-ink-2">
             No hay equipos entregados registrados para este negocio.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-nx-border">
             <table className="w-full text-xs text-left min-w-[560px]">
-              <thead className="bg-gray-50/80 text-gray-500 border-b border-gray-100">
+              <thead className="bg-nx-surface-2/80 text-nx-ink-2 border-b border-nx-border">
                 <tr>
                   <th className="py-2.5 px-3 font-semibold">Pieza</th>
                   <th className="py-2.5 px-3 font-semibold">Marca / Modelo</th>
@@ -375,16 +375,16 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                   <th className="py-2.5 px-3 font-semibold text-right">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-nx-border bg-nx-surface">
                 {equipment.map((eq) => {
                   const isEditingSerial = editingSerialId === eq.id;
                   const typeLabel = EQUIPMENT_TYPE_LABELS[eq.equipmentType] || eq.equipmentType;
                   return (
-                    <tr key={eq.id} className="hover:bg-gray-50/40 transition-colors">
+                    <tr key={eq.id} className="hover:bg-nx-surface-2/40 transition-colors">
                       <td className="py-2.5 px-3">
-                        <span className="font-bold text-gray-900 block">{eq.description || typeLabel}</span>
+                        <span className="font-bold text-nx-ink block">{eq.description || typeLabel}</span>
                       </td>
-                      <td className="py-2.5 px-3 text-gray-700">
+                      <td className="py-2.5 px-3 text-nx-ink-2">
                         {eq.brand} {eq.model ? `· ${eq.model}` : ''}
                       </td>
                       <td className="py-2.5 px-3 font-mono">
@@ -395,7 +395,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                               value={serialInput}
                               onChange={(e) => setSerialInput(e.target.value)}
                               placeholder="N.º de serie"
-                              className="h-7 px-2 border border-purple-300 rounded text-xs bg-white text-gray-900 w-36 font-mono"
+                              className="h-7 px-2 border border-purple-300 dark:border-purple-800/60 rounded text-xs bg-nx-surface text-nx-ink w-36 font-mono"
                               autoFocus
                             />
                             <button
@@ -410,7 +410,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                             <button
                               type="button"
                               onClick={() => setEditingSerialId(null)}
-                              className="p-1 rounded text-gray-400 hover:text-gray-600 cursor-pointer"
+                              className="p-1 rounded text-nx-ink-3 hover:text-nx-ink cursor-pointer"
                               title="Cancelar"
                             >
                               <X size={12} />
@@ -418,13 +418,13 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5 group">
-                            <span className={eq.serialNumber ? 'text-gray-900 font-semibold' : 'text-gray-400 italic'}>
+                            <span className={eq.serialNumber ? 'text-nx-ink font-semibold' : 'text-nx-ink-3 italic'}>
                               {eq.serialNumber || 'Sin serie registrada'}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleStartEditSerial(eq)}
-                              className="opacity-0 group-hover:opacity-100 text-purple-700 hover:text-purple-900 p-0.5 cursor-pointer transition-opacity"
+                              className="opacity-0 group-hover:opacity-100 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 p-0.5 cursor-pointer transition-opacity"
                               title="Editar número de serie"
                             >
                               <PencilSimple size={12} />
@@ -434,12 +434,12 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                       </td>
                       <td className="py-2.5 px-3 text-center">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                             eq.status === 'ENTREGADO'
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
                               : eq.status === 'RETIRADO'
-                              ? 'bg-gray-100 text-gray-600 border border-gray-200'
-                              : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              ? 'bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong'
+                              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60'
                           }`}
                         >
                           <span
@@ -447,7 +447,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                               eq.status === 'ENTREGADO'
                                 ? 'bg-emerald-500'
                                 : eq.status === 'RETIRADO'
-                                ? 'bg-gray-400'
+                                ? 'bg-nx-ink-3'
                                 : 'bg-amber-500'
                             }`}
                           />
@@ -458,7 +458,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                         <button
                           type="button"
                           onClick={() => setEquipmentModal({ open: true, item: eq })}
-                          className="p-1 text-gray-400 hover:text-gray-700 rounded cursor-pointer"
+                          className="p-1 text-nx-ink-3 hover:text-nx-ink rounded cursor-pointer"
                           title="Editar detalles del equipo"
                         >
                           <PencilSimple size={14} />
@@ -476,19 +476,19 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
       {/* Historial de pagos */}
       <div className="space-y-2 pt-2">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+          <h4 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
             Historial de pagos ({payments.length})
           </h4>
         </div>
 
         {payments.length === 0 ? (
-          <div className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 text-center text-xs text-gray-500">
+          <div className="p-4 rounded-xl border border-nx-border bg-nx-surface-2/50 text-center text-xs text-nx-ink-2">
             No hay pagos registrados para este negocio.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-gray-100">
+          <div className="overflow-x-auto rounded-xl border border-nx-border">
             <table className="w-full text-xs text-left min-w-[540px]">
-              <thead className="bg-gray-50/80 text-gray-500 border-b border-gray-100">
+              <thead className="bg-nx-surface-2/80 text-nx-ink-2 border-b border-nx-border">
                 <tr>
                   <th className="py-2.5 px-3 font-semibold">Fecha</th>
                   <th className="py-2.5 px-3 font-semibold">Concepto</th>
@@ -498,7 +498,7 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                   <th className="py-2.5 px-3 font-semibold text-right">Acción</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <tbody className="divide-y divide-nx-border bg-nx-surface">
                 {payments.map((p) => {
                   const voided = !!p.voidedAt;
                   const kindLabel =
@@ -510,22 +510,22 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                       : p.kind);
 
                   return (
-                    <tr key={p.id} className={voided ? 'bg-gray-50/60 opacity-60' : 'hover:bg-gray-50/40 transition-colors'}>
-                      <td className="py-2.5 px-3 font-medium text-gray-700 whitespace-nowrap">
+                    <tr key={p.id} className={voided ? 'bg-nx-surface-2/60 opacity-60' : 'hover:bg-nx-surface-2/40 transition-colors'}>
+                      <td className="py-2.5 px-3 font-medium text-nx-ink-2 whitespace-nowrap">
                         {p.paidAt ? formatDateShort(p.paidAt) : '—'}
                       </td>
                       <td className="py-2.5 px-3">
-                        <span className={`font-semibold text-gray-900 block ${voided ? 'line-through' : ''}`}>
+                        <span className={`font-semibold text-nx-ink block ${voided ? 'line-through' : ''}`}>
                           {kindLabel}
                         </span>
-                        {p.notes && <span className="text-[11px] text-gray-500 block truncate max-w-xs">{p.notes}</span>}
+                        {p.notes && <span className="text-xs text-nx-ink-2 block truncate max-w-xs">{p.notes}</span>}
                       </td>
-                      <td className="py-2.5 px-3 text-gray-700">
+                      <td className="py-2.5 px-3 text-nx-ink-2">
                         {METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
-                        {p.referenceNumber && <span className="text-[11px] text-gray-400 block font-mono">Ref: {p.referenceNumber}</span>}
+                        {p.referenceNumber && <span className="text-xs text-nx-ink-3 block font-mono">Ref: {p.referenceNumber}</span>}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono font-bold text-gray-900 whitespace-nowrap">
-                        <span className={voided ? 'line-through text-gray-400' : 'text-emerald-700'}>
+                      <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink whitespace-nowrap">
+                        <span className={voided ? 'line-through text-nx-ink-3' : 'text-emerald-700 dark:text-emerald-400'}>
                           {formatCurrency(p.amount, p.currency)}
                         </span>
                       </td>
@@ -535,23 +535,23 @@ export const BusinessCommercialSection: React.FC<Props> = ({ businessId, busines
                             href={p.paymentProofUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 hover:text-purple-900"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200"
                           >
                             <Paperclip size={13} />
                             <span>Ver</span>
                           </a>
                         ) : (
-                          <span className="text-gray-400 text-[11px]">—</span>
+                          <span className="text-nx-ink-3 text-xs">—</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         {voided ? (
-                          <span className="text-[11px] text-rose-600 font-semibold">Anulado</span>
+                          <span className="text-xs text-rose-600 dark:text-rose-400 font-semibold">Anulado</span>
                         ) : p.source === 'COMMERCIAL' ? (
                           <button
                             type="button"
                             onClick={() => setVoidTarget(p)}
-                            className="text-[11px] text-gray-400 hover:text-rose-600 cursor-pointer"
+                            className="text-xs text-nx-ink-3 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                           >
                             Anular
                           </button>

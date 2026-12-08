@@ -13,6 +13,7 @@ import {
   deletePosPresentation,
   generateNextPosBarcode,
   type PosProductPresentation,
+  type SharedCatalogWarning,
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
 import {
@@ -31,7 +32,14 @@ export interface SaleFormDraftRow {
   factorText: string;
   priceText: string;
   barcode: string;
-  original?: { name: string; factor: number; price: number; barcode: string };
+  priceOverridden?: boolean;
+  original?: {
+    name: string;
+    factor: number;
+    price: number;
+    barcode: string;
+    priceOverridden?: boolean;
+  };
   error?: string | null;
   inUse?: boolean;
   busy?: boolean;
@@ -59,11 +67,13 @@ export function draftRowFromPresentation(p: PosProductPresentation): SaleFormDra
     factorText: String(Number(p.factor)),
     priceText: String(Number(p.price)),
     barcode: p.barcode || '',
+    priceOverridden: Boolean(p.priceOverridden),
     original: {
       name: p.name,
       factor: Number(p.factor),
       price: Number(p.price),
       barcode: p.barcode || '',
+      priceOverridden: Boolean(p.priceOverridden),
     },
   };
 }
@@ -110,9 +120,11 @@ export async function syncSaleFormRows(
   productId: string,
   rows: SaleFormDraftRow[],
   businessId?: string,
-): Promise<{ rows: SaleFormDraftRow[]; failures: number }> {
+  isSharedCatalog: boolean = false,
+): Promise<{ rows: SaleFormDraftRow[]; failures: number; warnings: SharedCatalogWarning[] }> {
   let failures = 0;
   const out: SaleFormDraftRow[] = [];
+  const warnings: SharedCatalogWarning[] = [];
   const activeRows = rows.filter((r) => !isBlankSaleFormRow(r));
 
   for (let i = 0; i < activeRows.length; i++) {
@@ -121,6 +133,7 @@ export async function syncSaleFormRows(
     const factor = parseNum(r.factorText);
     const price = parseNum(r.priceText);
     const barcode = r.barcode.trim();
+    const nextPriceOverridden = Boolean(r.priceOverridden);
 
     try {
       if (!r.existingId) {
@@ -132,17 +145,28 @@ export async function syncSaleFormRows(
             price,
             barcode: barcode || null,
             sortOrder: i + 1,
+            ...(isSharedCatalog && nextPriceOverridden ? { priceOverridden: true } : {}),
           },
           businessId,
         );
+        if (Array.isArray(created.sharedCatalogWarnings)) {
+          warnings.push(...created.sharedCatalogWarnings);
+        }
         out.push({ ...draftRowFromPresentation(created), key: r.key });
       } else {
         const o = r.original;
         const patch: Record<string, any> = {};
+        const priceChanged = !o || o.price !== price;
+        const overrideChanged =
+          isSharedCatalog && Boolean(o?.priceOverridden) !== nextPriceOverridden;
+
         if (!o || o.name !== name) patch.name = name;
         if (!o || o.factor !== factor) patch.factor = factor;
-        if (!o || o.price !== price) patch.price = price;
+        if (priceChanged) patch.price = price;
         if (!o || o.barcode !== barcode) patch.barcode = barcode || null;
+        if (overrideChanged) {
+          patch.priceOverridden = nextPriceOverridden;
+        }
 
         if (Object.keys(patch).length > 0) {
           const updated = await updatePosPresentation(
@@ -151,6 +175,9 @@ export async function syncSaleFormRows(
             patch,
             businessId,
           );
+          if (Array.isArray(updated.sharedCatalogWarnings)) {
+            warnings.push(...updated.sharedCatalogWarnings);
+          }
           out.push({ ...draftRowFromPresentation(updated), key: r.key });
         } else {
           out.push({ ...r, error: null });
@@ -166,7 +193,7 @@ export async function syncSaleFormRows(
     }
   }
 
-  return { rows: out, failures };
+  return { rows: out, failures, warnings };
 }
 
 interface ProductPresentationsSectionProps {
@@ -184,6 +211,7 @@ interface ProductPresentationsSectionProps {
   currency?: string;
   isReadOnly?: boolean;
   isLoading?: boolean;
+  isSharedCatalog?: boolean;
   businessId?: string;
   error?: string | null;
 }
@@ -203,6 +231,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
   currency = 'NIO',
   isReadOnly = false,
   isLoading = false,
+  isSharedCatalog = false,
   businessId,
   error,
 }) => {
@@ -381,7 +410,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
       {/* Sugeridas rápidas dinámicas según la medida (paridad Desktop) */}
       {!isReadOnly && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-gray-600 mr-1">Sugeridas:</span>
+          <span className="text-xs font-medium text-nx-ink-2 mr-1">Sugeridas:</span>
           {suggestions.map((s) => {
             const label =
               s.factor != null && s.factor > 0
@@ -395,7 +424,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                 type="button"
                 disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
                 onClick={() => handlePickSuggestion(s)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-purple-50 text-gray-800 hover:text-purple-800 border border-gray-200 hover:border-purple-300 transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-purple-50 dark:hover:bg-purple-950/60 text-nx-ink hover:text-purple-800 dark:hover:text-purple-200 border border-nx-border-strong hover:border-purple-300 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {label}
               </button>
@@ -405,7 +434,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
             type="button"
             disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
             onClick={handleAddEmptyRow}
-            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-white hover:bg-gray-50 text-gray-800 border border-dashed border-gray-300 hover:border-gray-500 transition-colors cursor-pointer disabled:opacity-50"
+            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border border-dashed border-nx-border-strong hover:border-nx-ink-2 transition-colors cursor-pointer disabled:opacity-50"
           >
             + Otra
           </button>
@@ -413,9 +442,9 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
       )}
 
       {/* Tabla inline de formas de venta (sin modal anidado, paridad Desktop) */}
-      <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
+      <div className="border border-nx-border-strong rounded-xl overflow-hidden bg-nx-surface">
         {/* Encabezado de columnas en pantallas medianas/grandes */}
-        <div className="hidden sm:grid sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2 bg-gray-100/90 text-xs font-semibold text-gray-700 border-b border-gray-200 items-center">
+        <div className="hidden sm:grid sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2 bg-nx-surface-2/90 text-xs font-semibold text-nx-ink-2 border-b border-nx-border-strong items-center">
           <span>Nombre</span>
           <span>Contiene ({measurePlural})</span>
           <span>Precio ({currencyLabel})</span>
@@ -424,21 +453,21 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
         </div>
 
         {/* Fila base fija */}
-        <div className="grid grid-cols-2 sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2.5 items-center bg-gray-50/70 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 px-3 py-2.5 items-center bg-nx-surface-2/70 text-xs">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-semibold text-gray-900 truncate">{displayBaseUnit}</span>
-            <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-200 text-gray-700 shrink-0">
+            <span className="font-semibold text-nx-ink truncate">{displayBaseUnit}</span>
+            <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-nx-border-strong text-nx-ink-2 shrink-0">
               Base
             </span>
           </div>
-          <span className="font-mono text-gray-700 tabular-nums text-right sm:text-left">
-            <span className="sm:hidden text-gray-500 font-sans mr-1">Contiene:</span>1
+          <span className="font-mono text-nx-ink-2 tabular-nums text-right sm:text-left">
+            <span className="sm:hidden text-nx-ink-2 font-sans mr-1">Contiene:</span>1
           </span>
-          <span className="font-mono font-semibold text-gray-900 tabular-nums">
+          <span className="font-mono font-semibold text-nx-ink tabular-nums">
             {formatCurrency(basePrice || 0, currency)}
           </span>
           <span
-            className="font-mono text-gray-500 truncate text-right sm:text-left"
+            className="font-mono text-nx-ink-2 truncate text-right sm:text-left"
             title="Usa el código de barras del producto"
           >
             {baseBarcode?.trim() || 'Usa el código del producto'}
@@ -448,7 +477,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
 
         {/* Estado cargando */}
         {isLoading && (
-          <div className="px-3 py-3 border-t border-gray-200 text-xs text-gray-500 text-center">
+          <div className="px-3 py-3 border-t border-nx-border-strong text-xs text-nx-ink-2 text-center">
             Cargando formas de venta...
           </div>
         )}
@@ -504,11 +533,11 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
             return (
               <div
                 key={row.key}
-                className="px-3 py-2.5 border-t border-gray-200 space-y-2 bg-white"
+                className="px-3 py-2.5 border-t border-nx-border-strong space-y-2 bg-nx-surface"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-[1.35fr_0.95fr_1.05fr_1.75fr_auto] gap-2 items-start">
                   <div>
-                    <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="sm:hidden block text-xs font-semibold text-nx-ink-2 mb-1">
                       Nombre
                     </label>
                     <input
@@ -526,13 +555,13 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                         suggestions[0]?.name ? `Ej. ${suggestions[0].name}` : 'Ej. Caja'
                       }
                       maxLength={100}
-                      className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                      className="w-full h-10 border border-nx-border-strong rounded-lg px-2.5 text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 sm:contents gap-2">
                     <div>
-                      <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="sm:hidden block text-xs font-semibold text-nx-ink-2 mb-1">
                         Contiene ({measurePlural})
                       </label>
                       <input
@@ -553,12 +582,12 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                         placeholder={
                           suggestions[0]?.factor ? String(suggestions[0].factor) : '10'
                         }
-                        className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs font-mono tabular-nums text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                        className="w-full h-10 border border-nx-border-strong rounded-lg px-2.5 text-xs font-mono tabular-nums text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                     </div>
 
                     <div>
-                      <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="sm:hidden block text-xs font-semibold text-nx-ink-2 mb-1">
                         Precio ({currencyLabel})
                       </label>
                       <input
@@ -577,13 +606,13 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                           }
                         }}
                         placeholder={suggested != null ? String(suggested) : '0.00'}
-                        className="w-full h-10 border border-gray-200 rounded-lg px-2.5 text-xs font-mono font-semibold tabular-nums text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                        className="w-full h-10 border border-nx-border-strong rounded-lg px-2.5 text-xs font-mono font-semibold tabular-nums text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="sm:hidden block text-xs font-semibold text-nx-ink-2 mb-1">
                       Código de barras (opcional)
                     </label>
                     <div className="flex items-center gap-1">
@@ -597,7 +626,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                         }
                         placeholder="Opcional"
                         maxLength={50}
-                        className="w-full min-w-0 h-10 border border-gray-200 rounded-lg px-2 text-xs font-mono text-gray-900 focus:outline-none focus:border-purple-600 disabled:bg-gray-50"
+                        className="w-full min-w-0 h-10 border border-nx-border-strong rounded-lg px-2 text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                       {!isReadOnly && (
                         <button
@@ -605,7 +634,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                           disabled={row.busy || generatingKey === row.key}
                           onClick={() => handleGenerateBarcode(row)}
                           title="Generar código de barras"
-                          className="h-10 px-2 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-300 rounded-lg text-xs font-medium text-gray-700 hover:text-purple-800 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+                          className="h-10 px-2 bg-nx-surface-2 hover:bg-purple-50 dark:hover:bg-purple-950/60 border border-nx-border-strong hover:border-purple-300 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-purple-800 dark:hover:text-purple-200 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
                         >
                           {generatingKey === row.key ? (
                             <CircleNotch size={13} className="animate-spin" />
@@ -621,7 +650,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                           disabled={row.busy}
                           onClick={() => handleRemove(row)}
                           title="Quitar esta forma"
-                          className="sm:hidden w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg shrink-0 cursor-pointer disabled:opacity-50"
+                          className="sm:hidden w-10 h-10 flex items-center justify-center text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg shrink-0 cursor-pointer disabled:opacity-50"
                         >
                           {row.busy ? (
                             <CircleNotch size={15} className="animate-spin" />
@@ -639,7 +668,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                       disabled={row.busy}
                       onClick={() => handleRemove(row)}
                       title="Quitar esta forma"
-                      className="hidden sm:flex w-8 h-10 items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer disabled:opacity-50"
+                      className="hidden sm:flex w-8 h-10 items-center justify-center text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg cursor-pointer disabled:opacity-50"
                     >
                       {row.busy ? (
                         <CircleNotch size={14} className="animate-spin" />
@@ -651,14 +680,42 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                 </div>
 
                 {summaryParts.length > 0 && (
-                  <p className="text-xs text-gray-600 tabular-nums">
+                  <p className="text-xs text-nx-ink-2 tabular-nums">
                     {summaryParts.join(' · ')}
                   </p>
                 )}
 
+                {isSharedCatalog && (
+                  <label className="inline-flex items-start gap-2 pt-0.5 text-xs text-nx-ink-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      disabled={isReadOnly || row.busy}
+                      checked={Boolean(row.priceOverridden)}
+                      onChange={(e) =>
+                        updateRow(row.key, {
+                          priceOverridden: e.target.checked,
+                          error: null,
+                        })
+                      }
+                      className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 disabled:opacity-60"
+                    />
+                    <span>
+                      <span className="font-medium text-nx-ink">
+                        Usar precio propio en esta sucursal
+                      </span>
+                      <span className="text-nx-ink-2">
+                        {' '}
+                        {row.priceOverridden
+                          ? '(no cambia al editar en otras sucursales)'
+                          : '(se copia a sucursales sin precio propio)'}
+                      </span>
+                    </span>
+                  </label>
+                )}
+
                 {warnContainsOne && (
-                  <p className="text-xs text-amber-800 font-medium flex items-center gap-1.5">
-                    <WarningCircle size={14} weight="fill" className="text-amber-600 shrink-0" />
+                  <p className="text-xs text-amber-800 dark:text-amber-200 font-medium flex items-center gap-1.5">
+                    <WarningCircle size={14} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                     <span>
                       Esta forma es igual a la medida base. Usala solo si trae más de 1{' '}
                       {measureSingular}.
@@ -667,8 +724,8 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                 )}
 
                 {warnLossAmount !== null && (
-                  <p className="text-xs text-amber-800 font-medium flex items-center gap-1.5">
-                    <WarningCircle size={14} weight="fill" className="text-amber-600 shrink-0" />
+                  <p className="text-xs text-amber-800 dark:text-amber-200 font-medium flex items-center gap-1.5">
+                    <WarningCircle size={14} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
                     <span>
                       Con este precio perdés {formatCurrency(warnLossAmount, currency)} por{' '}
                       {rowNameLower}.
@@ -677,9 +734,9 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                 )}
 
                 {row.error && (
-                  <div className="flex items-center justify-between gap-2 text-xs text-red-700 font-medium bg-red-50/70 px-2.5 py-2 rounded-lg border border-red-200">
+                  <div className="flex items-center justify-between gap-2 text-xs text-red-700 dark:text-red-300 font-medium bg-red-50/70 dark:bg-red-950/40 px-2.5 py-2 rounded-lg border border-red-200 dark:border-red-800/60">
                     <span className="flex items-center gap-1.5">
-                      <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600" />
+                      <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600 dark:text-red-300" />
                       <span>{row.error}</span>
                     </span>
                     {row.inUse && (
@@ -705,13 +762,13 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
             type="button"
             disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
             onClick={handleAddEmptyRow}
-            className="min-h-[34px] px-2.5 rounded-lg text-xs font-semibold text-purple-700 hover:text-purple-900 hover:bg-purple-50 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-[34px] px-2.5 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={13} weight="bold" />
             <span>Agregar forma de venta</span>
           </button>
           {rows.length >= MAX_ACTIVE_PRESENTATIONS && (
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-nx-ink-2">
               Máximo {MAX_ACTIVE_PRESENTATIONS} formas activas.
             </span>
           )}
@@ -719,14 +776,14 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
       )}
 
       {/* Ayuda dinámica (paridad Desktop) */}
-      <div className="p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl flex items-start gap-2 text-xs text-blue-900">
-        <Package size={15} className="shrink-0 mt-0.5 text-blue-700" />
+      <div className="p-2.5 bg-blue-50/70 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 rounded-xl flex items-start gap-2 text-xs text-blue-900 dark:text-blue-200">
+        <Package size={15} className="shrink-0 mt-0.5 text-blue-700 dark:text-blue-300" />
         <span>{helpBoxText}</span>
       </div>
 
       {error && (
-        <p className="text-xs text-red-700 font-medium flex items-center gap-1.5">
-          <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600" />
+        <p className="text-xs text-red-700 dark:text-red-300 font-medium flex items-center gap-1.5">
+          <WarningCircle size={14} weight="fill" className="shrink-0 text-red-600 dark:text-red-300" />
           <span>{error}</span>
         </p>
       )}

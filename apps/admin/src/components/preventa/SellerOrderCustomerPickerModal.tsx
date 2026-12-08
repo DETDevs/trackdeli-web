@@ -123,31 +123,31 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
       key={row.id}
       type="button"
       onClick={() => onSelectCustomer(row.id)}
-      className="w-full text-left bg-white rounded-2xl border border-gray-200/90 p-3.5 hover:border-gray-400 active:bg-gray-50 transition-colors cursor-pointer flex items-start justify-between gap-2.5 min-h-[56px]"
+      className="w-full text-left bg-nx-surface rounded-2xl border border-nx-border p-3.5 hover:border-nx-border-strong active:bg-nx-surface-2 transition-colors cursor-pointer flex items-start justify-between gap-2.5 min-h-[56px]"
     >
       <div className="min-w-0 space-y-0.5">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="text-sm font-semibold text-gray-900 leading-snug">{row.name}</p>
+          <p className="text-sm font-semibold text-nx-ink leading-snug">{row.name}</p>
           {row.isToday && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60">
               Hoy
             </span>
           )}
         </div>
-        {row.contactName && <p className="text-xs text-gray-600 truncate">{row.contactName}</p>}
+        {row.contactName && <p className="text-xs text-nx-ink-2 truncate">{row.contactName}</p>}
         {(row.address || row.reference || row.routeName) && (
-          <p className="text-xs text-gray-500 truncate">
+          <p className="text-xs text-nx-ink-2 truncate">
             {row.routeName ? `${row.routeName} · ` : ''}
             {row.address || row.reference || ''}
           </p>
         )}
         {row.balance !== null && (
           <div className="flex items-center gap-2 flex-wrap pt-0.5">
-            <span className="text-xs font-medium text-gray-700">
+            <span className="text-xs font-medium text-nx-ink-2">
               Saldo: {formatCordobas(row.balance)}
             </span>
             {row.overdueCount > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                 <WarningCircle size={12} weight="fill" />
                 <span>
                   {row.overdueCount} vencida{row.overdueCount === 1 ? '' : 's'}
@@ -157,7 +157,7 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
           </div>
         )}
       </div>
-      <CaretRight size={16} className="text-gray-400 shrink-0 mt-1" />
+      <CaretRight size={16} className="text-nx-ink-3 shrink-0 mt-1" />
     </button>
   );
 
@@ -168,12 +168,12 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
       aria-modal="true"
       aria-label="Elegir cliente para nuevo pedido"
     >
-      <div className="bg-[#FAFAFA] w-full sm:max-w-md h-[88dvh] sm:h-auto sm:max-h-[85dvh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+      <div className="bg-nx-bg w-full sm:max-w-md h-[88dvh] sm:h-auto sm:max-h-[85dvh] rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
         {/* Cabecera */}
-        <div className="bg-white px-4 py-3.5 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="bg-nx-surface px-4 py-3.5 border-b border-nx-border-strong flex items-center justify-between gap-2 shrink-0">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Nuevo pedido</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="text-base font-semibold text-nx-ink">Nuevo pedido</h2>
+            <p className="text-xs text-nx-ink-2 mt-0.5">
               Tocá una pulpería o cliente para empezar
             </p>
           </div>
@@ -181,18 +181,18 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
             type="button"
             onClick={onClose}
             aria-label="Cerrar buscador de clientes"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer"
           >
             <X size={20} />
           </button>
         </div>
 
         {/* Buscador y acción Cliente nuevo */}
-        <div className="bg-white px-4 py-3 border-b border-gray-100 space-y-2.5 shrink-0">
+        <div className="bg-nx-surface px-4 py-3 border-b border-nx-border space-y-2.5 shrink-0">
           <div className="relative">
             <MagnifyingGlass
               size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none"
             />
             <input
               type="text"
@@ -201,14 +201,14 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
               placeholder="Buscar por nombre, contacto o teléfono…"
               aria-label="Buscar cliente para nuevo pedido"
               autoFocus
-              className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+              className="w-full min-h-[44px] pl-9 pr-9 rounded-xl border border-nx-border-strong bg-nx-surface-2 focus:bg-nx-surface text-sm text-nx-ink focus:outline-none focus:border-nx-ink"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpiar búsqueda"
-                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[36px] flex items-center justify-center text-nx-ink-3 hover:text-nx-ink cursor-pointer"
               >
                 <X size={15} />
               </button>
@@ -219,7 +219,7 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
             <button
               type="button"
               onClick={onCreateCustomer}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Plus size={15} weight="bold" />
               <span>Cliente nuevo</span>
@@ -230,20 +230,20 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
         {/* Lista de clientes */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {isLoading && mergedList.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-8 flex items-center justify-center gap-2 text-xs text-gray-500">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-8 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
               <CircleNotch size={16} className="animate-spin" />
               <span>Cargando tus clientes…</span>
             </div>
           ) : mergedList.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 text-center space-y-2">
-              <MapPinLine size={24} className="text-gray-400 mx-auto" />
-              <p className="text-sm font-medium text-gray-800">
+            <div className="bg-nx-surface rounded-2xl border border-nx-border-strong p-6 text-center space-y-2">
+              <MapPinLine size={24} className="text-nx-ink-3 mx-auto" />
+              <p className="text-sm font-medium text-nx-ink">
                 {search.trim()
                   ? 'No encontramos clientes tuyos con ese dato.'
                   : 'Todavía no tenés clientes asignados.'}
               </p>
               {allowCreateCustomer && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-nx-ink-2">
                   Podés tocar &ldquo;Cliente nuevo&rdquo; arriba para registrarlo ahora mismo.
                 </p>
               )}
@@ -252,7 +252,7 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
             <>
               {todayRows.length > 0 && (
                 <section className="space-y-2">
-                  <p className="text-xs font-semibold text-gray-600 px-1">
+                  <p className="text-xs font-semibold text-nx-ink-2 px-1">
                     En tu ruta de hoy ({todayRows.length})
                   </p>
                   <div className="space-y-2">{todayRows.map(renderCustomerRow)}</div>
@@ -261,7 +261,7 @@ export const SellerOrderCustomerPickerModal: React.FC<SellerOrderCustomerPickerM
 
               {otherRows.length > 0 && (
                 <section className="space-y-2">
-                  <p className="text-xs font-semibold text-gray-600 px-1">
+                  <p className="text-xs font-semibold text-nx-ink-2 px-1">
                     {todayRows.length > 0
                       ? `Otros clientes tuyos (${otherRows.length})`
                       : `Tus clientes (${otherRows.length})`}

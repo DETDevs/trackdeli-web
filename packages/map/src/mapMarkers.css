@@ -157,15 +157,15 @@
 }
 
 .marker-destination__label {
-  background: white;
-  color: #0F0F0F;
-  font-size: 10px;
+  background: rgb(var(--nx-surface, 255 255 255));
+  color: rgb(var(--nx-ink, 15 15 15));
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 6px;
   white-space: nowrap;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  border: 1px solid rgb(var(--nx-border-strong, 214 214 214));
+  box-shadow: 0 2px 4px rgba(0,0,0,0.12);
 }
 
 .marker-destination__circle {

@@ -276,23 +276,23 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
             openDropdown();
           }
         }}
-        className={`w-full min-h-[44px] flex items-center justify-between border rounded-xl px-3 py-2.5 text-xs bg-white cursor-pointer transition-colors shadow-2xs ${
+        className={`w-full min-h-[44px] flex items-center justify-between border rounded-xl px-3 py-2.5 text-xs bg-nx-surface cursor-pointer transition-colors shadow-2xs ${
           disabled
-            ? 'bg-gray-50 cursor-not-allowed opacity-75 border-gray-200'
+            ? 'bg-nx-surface-2 cursor-not-allowed opacity-75 border-nx-border-strong'
             : hasError
-            ? 'border-red-500 bg-red-50/20 focus:border-red-600'
-            : 'border-gray-200 hover:border-gray-300 focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600'
+            ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40 focus:border-red-600'
+            : 'border-nx-border-strong hover:border-nx-border-strong focus:border-purple-600 focus:outline-none focus:ring-1 focus:ring-purple-600'
         } ${isOpen ? 'border-purple-600 ring-1 ring-purple-600' : ''}`}
       >
-        <span className={`truncate mr-2 ${value ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+        <span className={`truncate mr-2 ${value ? 'text-nx-ink font-medium' : 'text-nx-ink-3'}`}>
           {value || `Seleccionar ${field.label.toLowerCase()}...`}
         </span>
-        <div className="flex items-center space-x-1 shrink-0 text-gray-400">
+        <div className="flex items-center space-x-1 shrink-0 text-nx-ink-3">
           {value && !disabled && (
             <button
               type="button"
               onClick={handleClear}
-              className="p-1 hover:text-gray-700 rounded-md hover:bg-gray-100 transition-colors"
+              className="p-1 hover:text-nx-ink rounded-md hover:bg-nx-surface-2 transition-colors"
               title="Borrar selección"
               aria-label={`Borrar selección de ${field.label}`}
             >
@@ -305,9 +305,9 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
 
       {/* Panel desplegable con buscador y opciones */}
       {isOpen && (
-        <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden flex flex-col max-h-64 animate-in fade-in slide-in-from-top-1 duration-100">
+        <div className="absolute z-50 left-0 right-0 mt-1 bg-nx-surface border border-nx-border-strong rounded-xl shadow-lg overflow-hidden flex flex-col max-h-64 animate-in fade-in slide-in-from-top-1 duration-100">
           {/* Caja de búsqueda interna */}
-          <div className="p-2 border-b border-gray-100 bg-gray-50/50">
+          <div className="p-2 border-b border-nx-border bg-nx-surface-2/50">
             <div className="relative">
               <input
                 ref={inputRef}
@@ -324,16 +324,16 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
                 }}
                 onKeyDown={handleKeyDownInput}
                 placeholder="Escribir para filtrar o crear..."
-                className="w-full text-xs bg-white border border-gray-200 rounded-lg pl-8 pr-3 py-2 outline-none text-gray-900 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 placeholder:text-gray-400"
+                className="w-full text-xs bg-nx-surface border border-nx-border-strong rounded-lg pl-8 pr-3 py-2 outline-none text-nx-ink focus:border-purple-600 focus:ring-1 focus:ring-purple-600 placeholder:text-nx-ink-3"
               />
-              <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none" />
             </div>
           </div>
 
           {/* Aviso de error al crear o consultar */}
           {errorMessage && (
-            <div className="px-3 py-2 bg-red-50 border-b border-red-100 flex items-center space-x-2 text-xs text-red-700">
-              <WarningCircle size={16} className="shrink-0 text-red-600" />
+            <div className="px-3 py-2 bg-red-50 dark:bg-red-950/40 border-b border-red-100 dark:border-red-800/60 flex items-center space-x-2 text-xs text-red-700 dark:text-red-300">
+              <WarningCircle size={16} className="shrink-0 text-red-600 dark:text-red-300" />
               <span className="truncate">{errorMessage}</span>
             </div>
           )}
@@ -347,14 +347,14 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
             className="overflow-y-auto flex-1 divide-y divide-gray-50 py-1"
           >
             {isLoadingOptions && options.length === 0 && (
-              <div className="px-3 py-4 text-center text-xs text-gray-500 font-medium flex items-center justify-center space-x-2">
-                <SpinnerGap size={14} className="animate-spin text-purple-600" />
+              <div className="px-3 py-4 text-center text-xs text-nx-ink-2 font-medium flex items-center justify-center space-x-2">
+                <SpinnerGap size={14} className="animate-spin text-purple-600 dark:text-purple-300" />
                 <span>Cargando catálogo...</span>
               </div>
             )}
 
             {!isLoadingOptions && filteredOptions.length === 0 && !canCreate && (
-              <div className="px-3 py-3 text-center text-xs text-gray-500 font-medium">
+              <div className="px-3 py-3 text-center text-xs text-nx-ink-2 font-medium">
                 No hay opciones que coincidan
               </div>
             )}
@@ -375,15 +375,15 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
                   onMouseEnter={() => setHighlightedIndex(index)}
                   className={`w-full text-left px-3 py-2.5 text-xs flex items-center justify-between transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-purple-50 text-purple-900 font-semibold'
+                      ? 'bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 font-semibold'
                       : isHighlighted
-                      ? 'bg-gray-100 text-gray-900 font-medium'
-                      : 'hover:bg-gray-50 text-gray-700'
+                      ? 'bg-nx-surface-2 text-nx-ink font-medium'
+                      : 'hover:bg-nx-surface-2 text-nx-ink-2'
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>
                   {isSelected && (
-                    <Check size={14} weight="bold" className="text-purple-600 shrink-0 ml-2" />
+                    <Check size={14} weight="bold" className="text-purple-600 dark:text-purple-300 shrink-0 ml-2" />
                   )}
                 </button>
               );
@@ -398,14 +398,14 @@ export const ListFieldSelect: React.FC<ListFieldSelectProps> = ({
                 onClick={handleCreateOption}
                 disabled={isCreating}
                 onMouseEnter={() => setHighlightedIndex(filteredOptions.length)}
-                className={`w-full text-left px-3 py-2.5 text-xs text-purple-600 hover:bg-purple-50 font-semibold flex items-center space-x-2 border-t border-gray-100 transition-colors disabled:opacity-50 cursor-pointer ${
-                  highlightedIndex === filteredOptions.length ? 'bg-purple-50 ring-1 ring-purple-500' : ''
+                className={`w-full text-left px-3 py-2.5 text-xs text-purple-600 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/60 font-semibold flex items-center space-x-2 border-t border-nx-border transition-colors disabled:opacity-50 cursor-pointer ${
+                  highlightedIndex === filteredOptions.length ? 'bg-purple-50 dark:bg-purple-950/40 ring-1 ring-purple-500' : ''
                 }`}
               >
                 {isCreating ? (
-                  <SpinnerGap size={14} className="animate-spin text-purple-600 shrink-0" />
+                  <SpinnerGap size={14} className="animate-spin text-purple-600 dark:text-purple-300 shrink-0" />
                 ) : (
-                  <Plus size={14} weight="bold" className="text-purple-600 shrink-0" />
+                  <Plus size={14} weight="bold" className="text-purple-600 dark:text-purple-300 shrink-0" />
                 )}
                 <span className="truncate">
                   {isCreating ? 'Guardando opción...' : `+ Crear «${trimmedQuery}»`}

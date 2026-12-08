@@ -168,5 +168,5 @@ export function useOrderNotifications(enabled: boolean = true) {
       socketRef.current = null;
       useSocketStore.getState().setSocket(null);
     };
-  }, [accessToken, user?.businessId, queryClient]);
+  }, [enabled, accessToken, user?.businessId, queryClient]);
 }

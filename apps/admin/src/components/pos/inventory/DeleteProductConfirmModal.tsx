@@ -39,18 +39,18 @@ export const DeleteProductConfirmModal: React.FC<DeleteProductConfirmModalProps>
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="relative bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md overflow-hidden">
+      <div className="relative bg-nx-surface rounded-2xl shadow-xl border border-nx-border w-full max-w-md overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center">
               <Trash size={20} weight="duotone" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-gray-900">
+              <h2 className="text-sm sm:text-base font-bold text-nx-ink">
                 Desactivar producto
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Confirmación de retiro de catálogo
               </p>
             </div>
@@ -58,7 +58,7 @@ export const DeleteProductConfirmModal: React.FC<DeleteProductConfirmModalProps>
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             aria-label="Cerrar modal"
           >
             <X size={20} />
@@ -68,17 +68,17 @@ export const DeleteProductConfirmModal: React.FC<DeleteProductConfirmModalProps>
         {/* Body */}
         <div className="p-5 space-y-3">
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-800">
-              <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2 text-xs text-red-800 dark:text-red-200">
+              <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
             ¿Estás seguro de que deseas desactivar{' '}
-            <strong className="text-gray-900 font-semibold">{product.name}</strong>?
+            <strong className="text-nx-ink font-semibold">{product.name}</strong>?
           </p>
-          <div className="p-3 bg-gray-50 rounded-xl border border-gray-200/80 text-xs text-gray-500 space-y-1">
+          <div className="p-3 bg-nx-surface-2 rounded-xl border border-nx-border text-xs text-nx-ink-2 space-y-1">
             <p>
               • El producto ya no aparecerá disponible para ventas en el punto de venta.
             </p>
@@ -89,12 +89,12 @@ export const DeleteProductConfirmModal: React.FC<DeleteProductConfirmModalProps>
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-100 flex items-center justify-end gap-2 bg-gray-50/50">
+        <div className="p-4 border-t border-nx-border flex items-center justify-end gap-2 bg-nx-surface-2/50">
           <button
             type="button"
             onClick={onClose}
             disabled={isDeleting}
-            className="min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-2xs"
+            className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors shadow-2xs"
           >
             Cancelar
           </button>

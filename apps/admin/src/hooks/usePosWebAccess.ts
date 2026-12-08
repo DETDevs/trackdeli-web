@@ -29,13 +29,22 @@ export function usePosWebAccess() {
   const [isAccessDisabledByEvent, setIsAccessDisabledByEvent] = useState(false);
 
   useEffect(() => {
+    setIsAccessDisabledByEvent(false);
+  }, [user?.businessId]);
+
+  useEffect(() => {
     const handleDisabled = () => {
       setIsAccessDisabledByEvent(true);
     };
+    const handleBranchSwitched = () => {
+      setIsAccessDisabledByEvent(false);
+    };
 
     window.addEventListener('trackdeli:web_access_disabled', handleDisabled);
+    window.addEventListener('trackdeli:branch_switched', handleBranchSwitched);
     return () => {
       window.removeEventListener('trackdeli:web_access_disabled', handleDisabled);
+      window.removeEventListener('trackdeli:branch_switched', handleBranchSwitched);
     };
   }, []);
 

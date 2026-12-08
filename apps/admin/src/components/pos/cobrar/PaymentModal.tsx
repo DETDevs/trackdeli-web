@@ -986,22 +986,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs select-none p-0 sm:p-4">
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[94vh] flex flex-col shadow-2xl border border-gray-200 overflow-hidden animate-in slide-in-from-bottom duration-200">
+      <div className="bg-nx-surface rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[94vh] flex flex-col shadow-2xl border border-nx-border-strong overflow-hidden animate-in slide-in-from-bottom duration-200">
         {/* Encabezado */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0 bg-white">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-nx-border flex items-center justify-between shrink-0 bg-nx-surface">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-gray-900 text-white flex items-center justify-center font-black text-xs">
+            <div className="w-8 h-8 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink flex items-center justify-center font-black text-xs">
               POS
             </div>
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-gray-900 leading-tight">
+              <h3 className="font-bold text-sm sm:text-base text-nx-ink leading-tight">
                 {isTableMode
                   ? targetSubAccount
                     ? `Cobrar ${targetSubAccount.label}`
                     : 'Cobrar mesa'
                   : 'Cobrar venta'}
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 {isTableMode && tableContext
                   ? `${/^mesa\s+/i.test(tableContext.tableNumber) ? tableContext.tableNumber : `Mesa ${tableContext.tableNumber}`}${tableContext.zoneName ? ` · ${tableContext.zoneName}` : ''}`
                   : sourceQuoteNumber
@@ -1014,7 +1014,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
+            className="p-1 rounded-lg text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
           >
             <X size={20} />
           </button>
@@ -1023,53 +1023,53 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
         {/* Formulario scrolleable */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* Display de Total */}
-          <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 text-center">
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-0.5">
+          <div className="bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl p-4 text-center">
+            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-200 uppercase tracking-wider block mb-0.5">
               {calcSummary && calcSummary.taxAmount > 0
                 ? 'Total de la venta (con IVA)'
                 : 'Total de la venta'}
             </span>
-            <div className="text-3xl sm:text-4xl font-black text-emerald-950 tracking-tight tabular-nums whitespace-nowrap">
+            <div className="text-3xl sm:text-4xl font-black text-emerald-950 dark:text-emerald-200 tracking-tight tabular-nums whitespace-nowrap">
               {formatCurrency(total)}
             </div>
             {calcSummary && (calcSummary.lineDiscountTotal > 0 || calcSummary.discountAmount > 0 || (calcSummary.promoDiscountTotal ?? 0) > 0) && (
-              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-emerald-900">
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                 {(calcSummary.promoDiscountTotal ?? 0) > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 border border-emerald-200/80">
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60">
                     Ahorro en promociones: -{formatCurrency(calcSummary.promoDiscountTotal)}
                   </span>
                 )}
                 {calcSummary.lineDiscountTotal > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 border border-emerald-200/80">
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60">
                     Desc. por producto: -{formatCurrency(calcSummary.lineDiscountTotal)}
                   </span>
                 )}
                 {calcSummary.discountAmount > 0 && (
-                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 border border-emerald-200/80">
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60">
                     Desc. general: -{formatCurrency(calcSummary.discountAmount)}
                   </span>
                 )}
               </div>
             )}
             {effectiveChannel === 'DOMICILIO' && (
-              <div className="mt-1 text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1.5 tabular-nums">
+              <div className="mt-1 text-xs font-semibold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/60 px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1.5 tabular-nums">
                 <span>A domicilio · Envío: {formatCurrency(deliveryFee)}</span>
               </div>
             )}
             {tipPreviewNio > 0 && (
-              <div className="mt-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-lg inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 tabular-nums">
+              <div className="mt-1.5 text-xs font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1 rounded-lg inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 tabular-nums">
                 <span>+ Propina: {formatCurrency(tipPreviewNio)}</span>
                 <span className="text-amber-500">•</span>
-                <span className="text-emerald-950 font-black">
+                <span className="text-emerald-950 dark:text-emerald-200 font-black">
                   Total a cobrar: {formatCurrency(totalWithTip)}
                 </span>
               </div>
             )}
             {multiCurrencyEnabled && (
-              <div className="text-xs text-emerald-900/80 font-bold mt-1.5 inline-flex items-center gap-1.5 bg-emerald-100/60 px-2.5 py-0.5 rounded-lg border border-emerald-200/60">
+              <div className="text-xs text-emerald-900/80 dark:text-emerald-200 font-bold mt-1.5 inline-flex items-center gap-1.5 bg-emerald-100/60 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-lg border border-emerald-200/60 dark:border-emerald-800/60">
                 <span>Equivalente venta: US$ {totalInUsd.toFixed(2)}</span>
-                <span className="text-gray-400">•</span>
-                <span className="text-xs font-medium text-emerald-800">
+                <span className="text-nx-ink-3">•</span>
+                <span className="text-xs font-medium text-emerald-800 dark:text-emerald-200">
                   Tasa: C$ {exchangeRate.toFixed(2)}
                 </span>
               </div>
@@ -1078,15 +1078,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* Aviso cuando las promociones no pudieron aplicarse (fallback) */}
           {fallbackNotice && (
-            <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-900 flex items-start gap-2">
-              <WarningCircle size={17} className="shrink-0 mt-0.5 text-amber-600" weight="fill" />
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+              <WarningCircle size={17} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-300" weight="fill" />
               <span className="font-semibold leading-relaxed">{fallbackNotice}</span>
             </div>
           )}
 
           {/* Errores del API o de validación local */}
           {(isQuoteOfflineBlocked || localError || errorMessage) && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
               <WarningCircle size={17} className="shrink-0 mt-0.5" weight="fill" />
               <div className="flex-1">
                 <span>
@@ -1098,7 +1098,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={onReloadProducts}
-                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg font-bold text-xs cursor-pointer min-h-[44px]"
+                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 dark:bg-red-950/60 hover:bg-red-200 dark:hover:bg-red-950/60 text-red-800 dark:text-red-200 rounded-lg font-bold text-xs cursor-pointer min-h-[44px]"
                   >
                     <ArrowsClockwise size={15} />
                     <span>Recargar catálogo y actualizar</span>
@@ -1111,11 +1111,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           {/* 1. Selector de Cliente */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-gray-700">
+              <label className="block text-xs font-bold text-nx-ink-2">
                 Cliente de la venta {effectiveChannel === 'DOMICILIO' && <span className="text-red-500">*</span>}
               </label>
               {effectiveChannel === 'DOMICILIO' && (!selectedCustomer.id && selectedCustomer.name === 'Consumidor final') && (
-                <span className="text-xs font-bold text-red-600">Obligatorio para envío</span>
+                <span className="text-xs font-bold text-red-600 dark:text-red-300">Obligatorio para envío</span>
               )}
             </div>
             <CustomerSelector
@@ -1192,12 +1192,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           )}
 
           {/* 2. Modalidad: Simple vs Mixto */}
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 border border-gray-200 text-xs font-bold">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-nx-surface-2 p-1 border border-nx-border-strong text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab('SIMPLE')}
               className={`px-3 py-2 rounded-lg transition-all min-h-[44px] flex items-center justify-center text-center leading-tight whitespace-normal cursor-pointer ${
-                activeTab === 'SIMPLE' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                activeTab === 'SIMPLE' ? 'bg-nx-surface text-nx-ink shadow-xs' : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Pago único
@@ -1206,7 +1206,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               type="button"
               onClick={() => setActiveTab('MIXTO')}
               className={`px-3 py-2 rounded-lg transition-all min-h-[44px] flex items-center justify-center text-center leading-tight whitespace-normal cursor-pointer ${
-                activeTab === 'MIXTO' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-600 hover:text-gray-900'
+                activeTab === 'MIXTO' ? 'bg-nx-surface text-nx-ink shadow-xs' : 'text-nx-ink-2 hover:text-nx-ink'
               }`}
             >
               Pago mixto (combinar)
@@ -1218,7 +1218,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             <div className="space-y-3.5">
               {/* Selector de Métodos de Pago */}
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1.5">
+                <label className="block text-xs font-bold text-nx-ink-2 mb-1.5">
                   Método de pago
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1228,8 +1228,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       onClick={() => setSingleMethod('EFECTIVO')}
                       className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] cursor-pointer transition-all ${
                         singleMethod === 'EFECTIVO'
-                          ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink shadow-sm'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <Money size={18} weight={singleMethod === 'EFECTIVO' ? 'fill' : 'regular'} />
@@ -1243,8 +1243,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       onClick={() => setSingleMethod('TARJETA')}
                       className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] cursor-pointer transition-all ${
                         singleMethod === 'TARJETA'
-                          ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink shadow-sm'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <CreditCard size={18} weight={singleMethod === 'TARJETA' ? 'fill' : 'regular'} />
@@ -1258,8 +1258,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       onClick={() => setSingleMethod('TRANSFERENCIA')}
                       className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] cursor-pointer transition-all ${
                         singleMethod === 'TRANSFERENCIA'
-                          ? 'bg-gray-900 text-white border-gray-900 shadow-sm'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink shadow-sm'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <ArrowsLeftRight size={18} weight={singleMethod === 'TRANSFERENCIA' ? 'bold' : 'regular'} />
@@ -1274,7 +1274,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       className={`py-2.5 px-2 rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1 min-h-[52px] cursor-pointer transition-all ${
                         singleMethod === 'CREDITO'
                           ? 'bg-emerald-900 text-white border-emerald-900 shadow-sm'
-                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                       }`}
                     >
                       <Receipt size={18} weight={singleMethod === 'CREDITO' ? 'fill' : 'regular'} />
@@ -1286,12 +1286,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
               {/* OPCIONES DE EFECTIVO */}
               {singleMethod === 'EFECTIVO' && (
-                <div className="space-y-3 bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200">
+                <div className="space-y-3 bg-nx-surface-2/80 p-3.5 rounded-2xl border border-nx-border-strong">
                   {/* Selector Córdobas / Dólares */}
                   {multiCurrencyEnabled && (
-                    <div className="flex items-center justify-between pb-2 border-b border-gray-200/60">
-                      <span className="text-xs font-semibold text-gray-700">Moneda del cobro</span>
-                      <div className="flex rounded-lg bg-gray-200 p-0.5 text-xs font-bold">
+                    <div className="flex items-center justify-between pb-2 border-b border-nx-border">
+                      <span className="text-xs font-semibold text-nx-ink-2">Moneda del cobro</span>
+                      <div className="flex rounded-lg bg-nx-border-strong p-0.5 text-xs font-bold">
                         <button
                           type="button"
                           onClick={() => {
@@ -1299,7 +1299,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             setAmountTenderedStr(total.toFixed(2));
                           }}
                           className={`px-3 py-1 rounded-md transition-colors cursor-pointer min-h-[36px] ${
-                            currency === 'NIO' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-600'
+                            currency === 'NIO' ? 'bg-nx-surface text-nx-ink shadow-2xs' : 'text-nx-ink-2'
                           }`}
                         >
                           C$ Córdobas
@@ -1311,7 +1311,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             setAmountTenderedStr(totalInUsd.toFixed(2));
                           }}
                           className={`px-3 py-1 rounded-md transition-colors cursor-pointer min-h-[36px] ${
-                            currency === 'USD' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-600'
+                            currency === 'USD' ? 'bg-nx-surface text-nx-ink shadow-2xs' : 'text-nx-ink-2'
                           }`}
                         >
                           US$ Dólares
@@ -1322,11 +1322,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                   {/* Input de monto recibido */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                       Monto recibido {currency === 'USD' ? '(US$)' : '(C$)'}
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-nx-ink-3">
                         {currency === 'USD' ? 'US$' : 'C$'}
                       </span>
                       <input
@@ -1335,7 +1335,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         min="0"
                         value={amountTenderedStr}
                         onChange={(e) => setAmountTenderedStr(e.target.value)}
-                        className="w-full pl-11 pr-3 py-2.5 bg-white border border-gray-200 rounded-xl text-base font-black text-gray-900 focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+                        className="w-full pl-11 pr-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-base font-black text-nx-ink focus:outline-hidden focus:border-nx-ink min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -1347,7 +1347,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       onClick={() =>
                         setAmountTenderedStr(currency === 'USD' ? totalInUsd.toFixed(2) : total.toFixed(2))
                       }
-                      className="px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-800 text-xs font-bold rounded-lg border border-gray-200 min-h-[40px] cursor-pointer"
+                      className="px-2.5 py-1.5 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-bold rounded-lg border border-nx-border-strong min-h-[40px] cursor-pointer"
                     >
                       Exacto ({currency === 'USD' ? `US$ ${totalInUsd.toFixed(2)}` : formatCurrency(total)})
                     </button>
@@ -1356,7 +1356,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         key={b}
                         type="button"
                         onClick={() => setAmountTenderedStr(b.toFixed(2))}
-                        className="px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-800 text-xs font-bold rounded-lg border border-gray-200 min-h-[40px] cursor-pointer"
+                        className="px-2.5 py-1.5 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-bold rounded-lg border border-nx-border-strong min-h-[40px] cursor-pointer"
                       >
                         {currency === 'USD' ? `US$ ${b}` : `C$ ${b}`}
                       </button>
@@ -1367,8 +1367,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   <div
                     className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-colors ${
                       isSingleShort
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : 'bg-emerald-50 border-emerald-200 text-emerald-950 font-bold'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200 font-bold'
                     }`}
                   >
                     <div>
@@ -1376,7 +1376,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         {isSingleShort ? 'Faltan para completar el total' : 'Cambio / Vuelto a entregar'}
                       </span>
                       {currency === 'USD' && !isSingleShort && (
-                        <span className="text-xs text-emerald-800/80 font-normal">
+                        <span className="text-xs text-emerald-800/80 dark:text-emerald-200 font-normal">
                           El vuelto siempre se entrega en Córdobas (C$)
                         </span>
                       )}
@@ -1392,16 +1392,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
               {/* OPCIONES DE TARJETA */}
               {singleMethod === 'TARJETA' && (
-                <div className="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200 space-y-3">
+                <div className="bg-nx-surface-2/80 p-3.5 rounded-2xl border border-nx-border-strong space-y-3">
                   {requireBankCardTransfer && banks.length > 0 && (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Banco procesador *
                       </label>
                       <select
                         value={selectedBankId}
                         onChange={(e) => setSelectedBankId(e.target.value)}
-                        className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                        className="w-full px-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                       >
                         {banks.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -1413,7 +1413,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                       Número de autorización / voucher {requireReferenceCard && '*'}
                     </label>
                     <input
@@ -1422,7 +1422,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
                       placeholder="Ej: 123456"
-                      className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px] focus:outline-hidden focus:border-gray-900"
+                      className="w-full px-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px] focus:outline-hidden focus:border-nx-ink"
                     />
                   </div>
                 </div>
@@ -1430,16 +1430,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
               {/* OPCIONES DE TRANSFERENCIA */}
               {singleMethod === 'TRANSFERENCIA' && (
-                <div className="bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200 space-y-3">
+                <div className="bg-nx-surface-2/80 p-3.5 rounded-2xl border border-nx-border-strong space-y-3">
                   {requireBankCardTransfer && banks.length > 0 && (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Banco receptor *
                       </label>
                       <select
                         value={selectedBankId}
                         onChange={(e) => setSelectedBankId(e.target.value)}
-                        className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                        className="w-full px-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                       >
                         {banks.map((b) => (
                           <option key={b.id} value={b.id}>
@@ -1451,7 +1451,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                       Número de referencia o confirmación {requireReferenceTransfer && '*'}
                     </label>
                     <input
@@ -1460,7 +1460,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
                       placeholder="Ej: BAC-987654 / Banpro"
-                      className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px] focus:outline-hidden focus:border-gray-900"
+                      className="w-full px-3 py-2.5 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px] focus:outline-hidden focus:border-nx-ink"
                     />
                   </div>
                 </div>
@@ -1468,10 +1468,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
               {/* OPCIONES DE CRÉDITO */}
               {singleMethod === 'CREDITO' && (
-                <div className="bg-emerald-50/50 p-3.5 rounded-2xl border border-emerald-200 space-y-3">
+                <div className="bg-emerald-50/50 dark:bg-emerald-950/40 p-3.5 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 space-y-3">
                   {/* Validación de cliente identificado */}
                   {(!selectedCustomer.id || selectedCustomer.name === 'Consumidor final') && (
-                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                    <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                       <WarningCircle size={16} className="shrink-0 mt-0.5" weight="fill" />
                       <span>
                         Debés buscar o registrar un cliente identificado para otorgar una venta al crédito.
@@ -1481,7 +1481,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                   {/* Alerta de Límite Superado */}
                   {creditValidation.isExceeded && (
-                    <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 space-y-2">
+                    <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-800 dark:text-red-200 space-y-2">
                       <div className="flex items-start gap-2">
                         <WarningCircle size={16} className="shrink-0 mt-0.5" weight="fill" />
                         <div>
@@ -1495,7 +1495,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setIsApprovalModalOpen(true)}
-                            className="px-3 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[44px]"
+                            className="px-3 py-1.5 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-lg font-bold text-xs flex items-center gap-1.5 cursor-pointer min-h-[44px]"
                           >
                             <ShieldCheck size={16} weight="bold" />
                             <span>Solicitar PIN o aprobación de encargado</span>
@@ -1504,7 +1504,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       )}
 
                       {approvalToken && (
-                        <div className="inline-flex items-center gap-1 text-emerald-800 font-bold bg-emerald-100/80 px-2 py-0.5 rounded-md">
+                        <div className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-200 font-bold bg-emerald-100/80 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
                           <CheckCircle size={14} weight="fill" />
                           <span>Autorización concedida por encargado</span>
                         </div>
@@ -1513,14 +1513,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   )}
 
                   {/* Selector modalidad de crédito: Un solo pago vs En cuotas */}
-                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 border border-emerald-200 text-xs font-bold">
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-nx-surface p-1 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold">
                     <button
                       type="button"
                       onClick={() => setCreditMode('SINGLE')}
                       className={`px-3 py-2 rounded-lg transition-colors cursor-pointer min-h-[44px] flex items-center justify-center text-center leading-tight whitespace-normal ${
                         creditMode === 'SINGLE'
                           ? 'bg-emerald-800 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-emerald-50'
+                          : 'text-nx-ink-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       Un solo pago
@@ -1531,7 +1531,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       className={`px-3 py-2 rounded-lg transition-colors cursor-pointer min-h-[44px] flex items-center justify-center text-center leading-tight whitespace-normal ${
                         creditMode === 'INSTALLMENTS'
                           ? 'bg-emerald-800 text-white shadow-xs'
-                          : 'text-gray-700 hover:bg-emerald-50'
+                          : 'text-nx-ink-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       En cuotas (plan de pagos)
@@ -1540,21 +1540,21 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                   {creditMode === 'SINGLE' ? (
                     <div>
-                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                         Fecha límite de vencimiento
                       </label>
                       <input
                         type="date"
                         value={singleDueDate}
                         onChange={(e) => setSingleDueDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                        className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                       />
                     </div>
                   ) : (
-                    <div className="space-y-3 bg-white p-3 rounded-xl border border-emerald-100">
+                    <div className="space-y-3 bg-nx-surface p-3 rounded-xl border border-emerald-100 dark:border-emerald-800/60">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Prima / Abono inicial (C$)
                           </label>
                           <input
@@ -1564,18 +1564,18 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             max={total}
                             value={creditPrimaStr}
                             onChange={(e) => setCreditPrimaStr(e.target.value)}
-                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                            className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Número de cuotas
                           </label>
                           <select
                             value={creditInstallmentsCount}
                             onChange={(e) => setCreditInstallmentsCount(parseInt(e.target.value, 10))}
-                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                            className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                           >
                             {[2, 3, 4, 5, 6, 8, 10, 12]
                               .filter((n) => n <= creditMaxInstallments)
@@ -1590,7 +1590,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Frecuencia de pago
                           </label>
                           <select
@@ -1598,7 +1598,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             onChange={(e) =>
                               setCreditFrequency(e.target.value as 'SEMANAL' | 'QUINCENAL' | 'MENSUAL')
                             }
-                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                            className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                           >
                             {creditAllowedFrequencies.includes('SEMANAL') && (
                               <option value="SEMANAL">Semanal (cada 7 días)</option>
@@ -1613,38 +1613,38 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Primera fecha de vencimiento
                           </label>
                           <input
                             type="date"
                             value={creditFirstDueDate}
                             onChange={(e) => setCreditFirstDueDate(e.target.value)}
-                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                            className="w-full px-3 py-2 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                           />
                         </div>
                       </div>
 
                       {/* Vista previa de cuotas */}
                       {creditPlanPreview && (
-                        <div className="pt-2 border-t border-gray-100 space-y-2">
+                        <div className="pt-2 border-t border-nx-border space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-gray-700">Monto por cuota:</span>
-                            <span className="font-black text-emerald-800 text-sm whitespace-nowrap tabular-nums shrink-0">
+                            <span className="font-semibold text-nx-ink-2">Monto por cuota:</span>
+                            <span className="font-black text-emerald-800 dark:text-emerald-200 text-sm whitespace-nowrap tabular-nums shrink-0">
                               {formatCurrency(creditPlanPreview.cuotas[0]?.amount || 0)}
                             </span>
                           </div>
 
-                          <div className="max-h-36 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100 text-xs">
+                          <div className="max-h-36 overflow-y-auto rounded-lg border border-nx-border-strong divide-y divide-nx-border text-xs">
                             {creditPlanPreview.cuotas.map((c) => (
                               <div
                                 key={c.installmentNumber}
-                                className="px-2.5 py-1.5 flex items-center justify-between gap-2 bg-white hover:bg-gray-50"
+                                className="px-2.5 py-1.5 flex items-center justify-between gap-2 bg-nx-surface hover:bg-nx-surface-2"
                               >
-                                <span className="font-medium text-gray-700 min-w-0">
+                                <span className="font-medium text-nx-ink-2 min-w-0">
                                   Cuota {c.installmentNumber} ({formatCalendarDate(c.dueDate)})
                                 </span>
-                                <span className="font-bold text-gray-900 whitespace-nowrap tabular-nums shrink-0">
+                                <span className="font-bold text-nx-ink whitespace-nowrap tabular-nums shrink-0">
                                   {formatCurrency(c.amount)}
                                 </span>
                               </div>
@@ -1661,9 +1661,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* VISTA 2: PAGO MIXTO */}
           {activeTab === 'MIXTO' && (
-            <div className="space-y-3 bg-gray-50/80 p-3.5 rounded-2xl border border-gray-200">
+            <div className="space-y-3 bg-nx-surface-2/80 p-3.5 rounded-2xl border border-nx-border-strong">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-gray-800">Líneas de pago</span>
+                <span className="text-xs font-bold text-nx-ink">Líneas de pago</span>
                 <button
                   type="button"
                   onClick={handleAddMixedLine}
@@ -1679,17 +1679,17 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 {mixedLines.map((line, idx) => (
                   <div
                     key={line.id}
-                    className="p-3 bg-white rounded-xl border border-gray-200 space-y-2 shadow-2xs"
+                    className="p-3 bg-nx-surface rounded-xl border border-nx-border-strong space-y-2 shadow-2xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-gray-500 uppercase">
+                      <span className="text-xs font-bold text-nx-ink-2 uppercase">
                         Línea {idx + 1}
                       </span>
                       {mixedLines.length > 1 && (
                         <button
                           type="button"
                           onClick={() => handleRemoveMixedLine(line.id)}
-                          className="p-1 text-red-500 hover:bg-red-50 rounded-lg min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer"
+                          className="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer"
                         >
                           <Trash size={16} />
                         </button>
@@ -1698,7 +1698,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-0.5">
+                        <label className="block text-xs font-medium text-nx-ink-2 mb-0.5">
                           Método
                         </label>
                         <select
@@ -1708,7 +1708,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                               method: e.target.value as 'EFECTIVO' | 'TARJETA' | 'TRANSFERENCIA',
                             })
                           }
-                          className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs min-h-[40px]"
+                          className="w-full px-2 py-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-lg text-xs min-h-[40px]"
                         >
                           <option value="EFECTIVO">Efectivo</option>
                           <option value="TARJETA">Tarjeta</option>
@@ -1717,7 +1717,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-0.5">
+                        <label className="block text-xs font-medium text-nx-ink-2 mb-0.5">
                           Moneda
                         </label>
                         <select
@@ -1727,7 +1727,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                               currency: e.target.value as 'NIO' | 'USD',
                             })
                           }
-                          className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs min-h-[40px]"
+                          className="w-full px-2 py-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-lg text-xs min-h-[40px]"
                         >
                           <option value="NIO">Córdobas (C$)</option>
                           {multiCurrencyEnabled && <option value="USD">Dólares (US$)</option>}
@@ -1735,7 +1735,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       </div>
 
                       <div className="col-span-2 sm:col-span-1">
-                        <label className="block text-xs font-medium text-gray-600 mb-0.5">
+                        <label className="block text-xs font-medium text-nx-ink-2 mb-0.5">
                           Monto {line.currency === 'USD' ? '(US$)' : '(C$)'}
                         </label>
                         <input
@@ -1749,22 +1749,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                               amountTenderedStr: e.target.value,
                             })
                           }
-                          className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-gray-900 min-h-[40px]"
+                          className="w-full px-2 py-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-lg text-xs font-bold text-nx-ink min-h-[40px]"
                         />
                       </div>
                     </div>
 
                     {(line.method === 'TARJETA' || line.method === 'TRANSFERENCIA') && (
-                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
+                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-nx-border">
                         {requireBankCardTransfer && banks.length > 0 && (
                           <div>
-                            <label className="block text-xs font-medium text-gray-600 mb-0.5">
+                            <label className="block text-xs font-medium text-nx-ink-2 mb-0.5">
                               Banco
                             </label>
                             <select
                               value={line.bankId}
                               onChange={(e) => handleUpdateMixedLine(line.id, { bankId: e.target.value })}
-                              className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs min-h-[40px]"
+                              className="w-full px-2 py-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-lg text-xs min-h-[40px]"
                             >
                               {banks.map((b) => (
                                 <option key={b.id} value={b.id}>
@@ -1775,7 +1775,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           </div>
                         )}
                         <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-0.5">
+                          <label className="block text-xs font-medium text-nx-ink-2 mb-0.5">
                             Referencia / Voucher
                           </label>
                           <input
@@ -1783,7 +1783,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             value={line.reference}
                             onChange={(e) => handleUpdateMixedLine(line.id, { reference: e.target.value })}
                             placeholder="Ej: Ref-001"
-                            className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-xs min-h-[40px]"
+                            className="w-full px-2 py-1.5 bg-nx-surface-2 border border-nx-border-strong rounded-lg text-xs min-h-[40px]"
                           />
                         </div>
                       </div>
@@ -1793,24 +1793,24 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
 
               {/* Resumen de cubierto vs pendiente */}
-              <div className="p-3 bg-white rounded-xl border border-gray-200 space-y-1.5 text-xs">
-                <div className="flex justify-between text-gray-600">
+              <div className="p-3 bg-nx-surface rounded-xl border border-nx-border-strong space-y-1.5 text-xs">
+                <div className="flex justify-between text-nx-ink-2">
                   <span>Total venta:</span>
-                  <span className="font-bold text-gray-900">{formatCurrency(total)}</span>
+                  <span className="font-bold text-nx-ink">{formatCurrency(total)}</span>
                 </div>
-                <div className="flex justify-between text-gray-600">
+                <div className="flex justify-between text-nx-ink-2">
                   <span>Cubierto con líneas:</span>
-                  <span className="font-bold text-emerald-800">
+                  <span className="font-bold text-emerald-800 dark:text-emerald-200">
                     {formatCurrency(mixedSummary.totalCoveredNio)}
                   </span>
                 </div>
                 {mixedSummary.remainingNio > 0 ? (
-                  <div className="flex justify-between text-amber-700 font-bold pt-1 border-t border-gray-100">
+                  <div className="flex justify-between text-amber-700 dark:text-amber-300 font-bold pt-1 border-t border-nx-border">
                     <span>Pendiente por cubrir:</span>
                     <span>{formatCurrency(mixedSummary.remainingNio)}</span>
                   </div>
                 ) : (
-                  <div className="flex justify-between text-emerald-800 font-black pt-1 border-t border-gray-100">
+                  <div className="flex justify-between text-emerald-800 dark:text-emerald-200 font-black pt-1 border-t border-nx-border">
                     <span>Cambio / Vuelto:</span>
                     <span>{formatCurrency(mixedSummary.changeNio)}</span>
                   </div>
@@ -1821,13 +1821,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* Sección Propina voluntaria (aparte del total de la venta) */}
           {canOfferTip && (
-            <div className="p-3.5 bg-amber-50/50 border border-amber-200/80 rounded-2xl space-y-3">
+            <div className="p-3.5 bg-amber-50/50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold text-gray-900">
+                <label className="text-xs font-bold text-nx-ink">
                   Propina (voluntaria)
                 </label>
                 {tipPreviewNio > 0 && (
-                  <span className="text-xs font-extrabold text-amber-800 tabular-nums whitespace-nowrap">
+                  <span className="text-xs font-extrabold text-amber-800 dark:text-amber-200 tabular-nums whitespace-nowrap">
                     + {formatCurrency(tipPreviewNio)}
                     {effectiveTipCurrency === 'USD' && parsedCustomTipAmount > 0
                       ? ` (US$ ${parsedCustomTipAmount.toFixed(2)})`
@@ -1842,8 +1842,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   onClick={() => setTipMode('NONE')}
                   className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                     tipMode === 'NONE'
-                      ? 'bg-gray-900 text-white border-gray-900 shadow-xs'
-                      : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink shadow-xs'
+                      : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                   }`}
                 >
                   Sin propina
@@ -1857,13 +1857,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex flex-col items-center justify-center leading-tight ${
                     tipMode === 'PERCENT'
                       ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                      : 'bg-white text-gray-800 border-gray-200 hover:bg-amber-50'
+                      : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-amber-50 dark:hover:bg-amber-950/60'
                   }`}
                 >
                   <span>{activeTipPercent} %</span>
                   <span
                     className={`text-xs font-medium tabular-nums whitespace-nowrap ${
-                      tipMode === 'PERCENT' ? 'text-amber-100' : 'text-gray-500'
+                      tipMode === 'PERCENT' ? 'text-amber-100' : 'text-nx-ink-2'
                     }`}
                   >
                     {formatCurrency(tipPercentAmountNio)}
@@ -1875,7 +1875,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`min-h-[44px] px-2.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                     tipMode === 'CUSTOM'
                       ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                      : 'bg-white text-gray-800 border-gray-200 hover:bg-amber-50'
+                      : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-amber-50 dark:hover:bg-amber-950/60'
                   }`}
                 >
                   Otro monto
@@ -1883,13 +1883,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               </div>
 
               {tipMode !== 'NONE' && (
-                <div className="space-y-2.5 pt-1 border-t border-amber-200/70">
+                <div className="space-y-2.5 pt-1 border-t border-amber-200/70 dark:border-amber-800/60">
                   {tipMode === 'CUSTOM' && (
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="flex-1 min-w-[140px]">
                         <label
                           htmlFor="tip-custom-amount"
-                          className="block text-xs font-semibold text-gray-700 mb-1"
+                          className="block text-xs font-semibold text-nx-ink-2 mb-1"
                         >
                           Monto de propina ({effectiveTipCurrency === 'USD' ? 'US$' : 'C$'})
                         </label>
@@ -1901,22 +1901,22 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           value={tipCustomAmountStr}
                           onChange={(e) => setTipCustomAmountStr(e.target.value)}
                           placeholder="0.00"
-                          className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-sm font-bold text-gray-900 tabular-nums focus:outline-hidden focus:border-amber-600 min-h-[44px]"
+                          className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-sm font-bold text-nx-ink tabular-nums focus:outline-hidden focus:border-amber-600 min-h-[44px]"
                         />
                       </div>
 
                       <div>
-                        <span className="block text-xs font-semibold text-gray-700 mb-1">
+                        <span className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           Moneda
                         </span>
-                        <div className="inline-flex rounded-xl border border-gray-300 bg-white overflow-hidden">
+                        <div className="inline-flex rounded-xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                           <button
                             type="button"
                             onClick={() => setTipCurrency('NIO')}
                             className={`min-h-[44px] px-3 text-xs font-bold cursor-pointer ${
                               effectiveTipCurrency === 'NIO'
-                                ? 'bg-gray-900 text-white'
-                                : 'text-gray-700 hover:bg-gray-50'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                                : 'text-nx-ink-2 hover:bg-nx-surface-2'
                             }`}
                           >
                             C$
@@ -1932,8 +1932,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                             }
                             className={`min-h-[44px] px-3 text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                               effectiveTipCurrency === 'USD'
-                                ? 'bg-gray-900 text-white'
-                                : 'text-gray-700 hover:bg-gray-50'
+                                ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink'
+                                : 'text-nx-ink-2 hover:bg-nx-surface-2'
                             }`}
                           >
                             US$
@@ -1944,13 +1944,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   )}
 
                   {effectiveTipCurrency === 'USD' && parsedCustomTipAmount > 0 && (
-                    <p className="text-xs text-gray-600 tabular-nums">
+                    <p className="text-xs text-nx-ink-2 tabular-nums">
                       Equivale a {formatCurrency(tipPreviewNio)} (tasa C$ {exchangeRate.toFixed(2)})
                     </p>
                   )}
 
                   <div>
-                    <span className="block text-xs font-semibold text-gray-700 mb-1">
+                    <span className="block text-xs font-semibold text-nx-ink-2 mb-1">
                       Método de pago de la propina
                     </span>
                     <div className="grid grid-cols-3 gap-2">
@@ -1972,8 +1972,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           }}
                           className={`min-h-[44px] px-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                             tipMethod === m.id
-                              ? 'bg-gray-900 text-white border-gray-900'
-                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-ink'
+                              : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2'
                           }`}
                         >
                           {m.label}
@@ -1986,13 +1986,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {banks.length > 0 && (
                         <div>
-                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                             Banco (opcional)
                           </label>
                           <select
                             value={tipBankId}
                             onChange={(e) => setTipBankId(e.target.value)}
-                            className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-medium text-gray-900 min-h-[44px]"
+                            className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs font-medium text-nx-ink min-h-[44px]"
                           >
                             <option value="">Sin especificar</option>
                             {banks.map((b) => (
@@ -2004,7 +2004,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         </div>
                       )}
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                           Referencia (opcional)
                         </label>
                         <input
@@ -2012,7 +2012,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           value={tipReference}
                           onChange={(e) => setTipReference(e.target.value)}
                           placeholder="Número de voucher o ref."
-                          className="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs text-gray-900 min-h-[44px]"
+                          className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink min-h-[44px]"
                         />
                       </div>
                     </div>
@@ -2024,9 +2024,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* Vendedor / Ruta (opcional) */}
           {!isTableMode && staffOptions.length > 0 && (
-            <div className="p-3 bg-gray-50 border border-gray-200 rounded-2xl flex flex-wrap items-center justify-between gap-2.5 text-xs">
-              <div className="flex items-center gap-2 text-gray-700 font-bold shrink-0">
-                <User size={16} className="text-gray-600" />
+            <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-2xl flex flex-wrap items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-center gap-2 text-nx-ink-2 font-bold shrink-0">
+                <User size={16} className="text-nx-ink-2" />
                 <span>Vendedor / Ruta (opcional)</span>
               </div>
               <div className="flex items-center gap-2 flex-1 justify-end min-w-[210px]">
@@ -2044,7 +2044,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       }
                     } catch {}
                   }}
-                  className="px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs font-semibold text-gray-900 focus:outline-hidden focus:border-gray-900 min-h-[40px] max-w-[220px]"
+                  className="px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs font-semibold text-nx-ink focus:outline-hidden focus:border-nx-ink min-h-[40px] max-w-[220px]"
                 >
                   <option value="">Sin asignar (cajero actual)</option>
                   {staffOptions.map((st) => (
@@ -2072,7 +2072,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap min-h-[40px] ${
                     pinDirectSeller && directSellerId
                       ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
-                      : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                      : 'bg-nx-surface border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2'
                   }`}
                 >
                   <PushPin size={14} weight={pinDirectSeller && directSellerId ? 'fill' : 'regular'} />
@@ -2084,7 +2084,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* Notas de la Venta */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
               Notas u observaciones (opcional)
             </label>
             <input
@@ -2092,26 +2092,26 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Instrucciones especiales o referencia adicional"
-              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-900 focus:bg-white focus:outline-hidden focus:border-gray-900 min-h-[44px]"
+              className="w-full px-3 py-2.5 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:bg-nx-surface focus:outline-hidden focus:border-nx-ink min-h-[44px]"
             />
           </div>
 
           {/* Resumen final cuando aplica propina */}
           {canOfferTip && (
-            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-1 text-xs">
-              <div className="flex items-center justify-between gap-2 text-gray-700">
+            <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl space-y-1 text-xs">
+              <div className="flex items-center justify-between gap-2 text-nx-ink-2">
                 <span>Total de la venta</span>
-                <span className="font-bold text-gray-900 tabular-nums whitespace-nowrap">
+                <span className="font-bold text-nx-ink tabular-nums whitespace-nowrap">
                   {formatCurrency(total)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 text-gray-700">
+              <div className="flex items-center justify-between gap-2 text-nx-ink-2">
                 <span>Propina (voluntaria)</span>
-                <span className="font-bold text-amber-800 tabular-nums whitespace-nowrap">
+                <span className="font-bold text-amber-800 dark:text-amber-200 tabular-nums whitespace-nowrap">
                   {formatCurrency(tipPreviewNio)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-200 text-sm font-black text-emerald-900">
+              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-nx-border-strong text-sm font-black text-emerald-900 dark:text-emerald-200">
                 <span>Total a cobrar</span>
                 <span className="tabular-nums whitespace-nowrap">
                   {formatCurrency(totalWithTip)}
@@ -2132,7 +2132,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 (activeTab === 'SIMPLE' && singleMethod === 'CREDITO' && !creditValidation.valid) ||
                 (activeTab === 'MIXTO' && !mixedSummary.isCovered)
               }
-              className="w-full py-4 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white text-sm sm:text-base font-bold rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[50px]"
+              className="w-full py-4 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-nx-border-strong disabled:text-nx-ink-3 disabled:cursor-not-allowed text-white text-sm sm:text-base font-bold rounded-2xl transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-emerald-600/20 active:scale-98 min-h-[50px]"
             >
               {isSubmitting ? (
                 <>

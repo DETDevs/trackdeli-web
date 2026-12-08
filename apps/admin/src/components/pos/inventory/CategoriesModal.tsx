@@ -158,18 +158,18 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[65] overflow-y-auto bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-      <div className="relative bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative bg-nx-surface rounded-2xl shadow-xl border border-nx-border w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-nx-border flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm">
+            <div className="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-sm">
               <Tag size={20} weight="duotone" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-gray-900">
+              <h2 className="text-sm sm:text-base font-bold text-nx-ink">
                 Administrar categorías
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-nx-ink-2">
                 Crea, edita o elimina las categorías de tus productos
               </p>
             </div>
@@ -177,7 +177,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors"
             aria-label="Cerrar modal"
           >
             <X size={20} />
@@ -186,14 +186,14 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
         {/* Mensajes de error o éxito */}
         {error && (
-          <div className="mx-5 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-800">
-            <WarningCircle size={18} className="shrink-0 text-red-600 mt-0.5" />
+          <div className="mx-5 mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200">
+            <WarningCircle size={18} className="shrink-0 text-red-600 dark:text-red-300 mt-0.5" />
             <p className="leading-snug">{error}</p>
           </div>
         )}
         {success && (
-          <div className="mx-5 mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-800">
-            <Check size={18} className="shrink-0 text-emerald-600 mt-0.5" />
+          <div className="mx-5 mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-start gap-2.5 text-xs text-emerald-800 dark:text-emerald-200">
+            <Check size={18} className="shrink-0 text-emerald-600 dark:text-emerald-300 mt-0.5" />
             <p className="leading-snug">{success}</p>
           </div>
         )}
@@ -201,13 +201,13 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
         {/* Body */}
         <div className="p-5 overflow-y-auto space-y-5 flex-1">
           {/* Formulario de creación / edición */}
-          <form onSubmit={handleSave} className="p-4 bg-gray-50/70 border border-gray-200/80 rounded-2xl space-y-3">
-            <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wider">
+          <form onSubmit={handleSave} className="p-4 bg-nx-surface-2/70 border border-nx-border rounded-2xl space-y-3">
+            <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
               {editingId ? 'Editar categoría' : 'Nueva categoría'}
             </h3>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1">
                 Nombre de la categoría <span className="text-red-500">*</span>
               </label>
               <input
@@ -215,7 +215,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej. Bebidas, Carnes, Abarrotes..."
-                className="w-full h-11 px-3 rounded-xl border border-gray-200 bg-white text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-purple-600 shadow-2xs"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 shadow-2xs"
                 maxLength={60}
                 required
               />
@@ -223,7 +223,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
             {/* Selector de color */}
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1.5">
+              <label className="block text-xs font-medium text-nx-ink-2 mb-1.5">
                 Color de identificación
               </label>
               <div className="flex items-center gap-2 flex-wrap">
@@ -234,7 +234,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                     onClick={() => setColor(c)}
                     className={`w-8 h-8 rounded-full border-2 transition-transform ${
                       color.toLowerCase() === c.toLowerCase()
-                        ? 'border-gray-900 scale-110 shadow-xs ring-2 ring-purple-400'
+                        ? 'border-nx-ink scale-110 shadow-xs ring-2 ring-purple-400'
                         : 'border-transparent hover:scale-105'
                     }`}
                     style={{ backgroundColor: c }}
@@ -267,7 +267,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-xs font-medium text-gray-700 transition-colors"
+                  className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-medium text-nx-ink-2 transition-colors"
                 >
                   Cancelar
                 </button>
@@ -277,17 +277,17 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
           {/* Listado de categorías */}
           <div>
-            <h3 className="text-xs font-bold text-gray-700 mb-2.5">
+            <h3 className="text-xs font-bold text-nx-ink-2 mb-2.5">
               Categorías registradas ({categories.length})
             </h3>
 
             {isLoading ? (
-              <div className="py-8 text-center text-xs text-gray-500">
+              <div className="py-8 text-center text-xs text-nx-ink-2">
                 <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
                 Cargando categorías...
               </div>
             ) : categories.length === 0 ? (
-              <p className="text-xs text-gray-500 italic py-4 text-center">
+              <p className="text-xs text-nx-ink-2 italic py-4 text-center">
                 No hay categorías creadas aún.
               </p>
             ) : (
@@ -295,14 +295,14 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                 {categories.map((cat) => (
                   <div
                     key={cat.id}
-                    className="flex items-center justify-between p-3 rounded-xl border border-gray-200/80 bg-white hover:bg-gray-50/50 transition-colors"
+                    className="flex items-center justify-between p-3 rounded-xl border border-nx-border bg-nx-surface hover:bg-nx-surface-2/50 transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className="w-3.5 h-3.5 rounded-full shrink-0"
                         style={{ backgroundColor: cat.color || '#94A3B8' }}
                       />
-                      <span className="text-xs font-semibold text-gray-900 truncate">
+                      <span className="text-xs font-semibold text-nx-ink truncate">
                         {cat.name}
                       </span>
                     </div>
@@ -311,7 +311,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleStartEdit(cat)}
-                        className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-500 hover:text-purple-600 hover:bg-purple-50 transition-colors"
+                        className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-2 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/60 transition-colors"
                         title="Editar nombre y color"
                         aria-label="Editar"
                       >
@@ -319,8 +319,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       </button>
 
                       {deletingId === cat.id ? (
-                        <div className="flex items-center gap-1 bg-red-50 p-1 rounded-xl border border-red-200">
-                          <span className="text-xs text-red-700 font-medium px-2">¿Eliminar?</span>
+                        <div className="flex items-center gap-1 bg-red-50 dark:bg-red-950/40 p-1 rounded-xl border border-red-200 dark:border-red-800/60">
+                          <span className="text-xs text-red-700 dark:text-red-300 font-medium px-2">¿Eliminar?</span>
                           <button
                             type="button"
                             onClick={() => handleDelete(cat.id)}
@@ -332,7 +332,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setDeletingId(null)}
-                            className="min-h-[36px] px-2 rounded-lg bg-white border border-gray-200 text-gray-600 text-xs font-medium hover:bg-gray-50"
+                            className="min-h-[36px] px-2 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs font-medium hover:bg-nx-surface-2"
                           >
                             No
                           </button>
@@ -344,7 +344,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                             setDeletingId(cat.id);
                             setError(null);
                           }}
-                          className="w-11 h-11 flex items-center justify-center rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          className="w-11 h-11 flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors"
                           title="Eliminar categoría"
                           aria-label="Eliminar"
                         >
@@ -360,11 +360,11 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-gray-100 flex justify-end bg-gray-50/50">
+        <div className="p-4 border-t border-nx-border flex justify-end bg-nx-surface-2/50">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-2xs"
+            className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 transition-colors shadow-2xs"
           >
             Cerrar
           </button>
