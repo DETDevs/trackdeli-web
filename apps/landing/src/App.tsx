@@ -9,19 +9,21 @@ import { useGSAP } from '@gsap/react';
 import { ReleaseInfo, FALLBACK_RELEASE, WHATSAPP_TEST_URL, WHATSAPP_QUOTE_URL, WHATSAPP_SUPPORT_URL, RubroKey, TICKETS } from './data/constants';
 import { SawtoothDivider, TicketReceiptBody } from './components/ui';
 import { ThemeToggle } from './components/ThemeToggle';
-import type { ThemePreference } from './hooks/useTheme';
+import type { ResolvedTheme, ThemePreference } from './hooks/useTheme';
 import { UnaVentaScenes } from './sections/UnaVentaScenes';
 import { RubrosSectionGSAP } from './sections/RubrosSectionGSAP';
+import { FuncionesSection } from './sections/FuncionesSection';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export interface AppProps {
   onNavigate?: (path: string) => void;
   theme: ThemePreference;
+  resolvedTheme: ResolvedTheme;
   onThemeChange: (next: ThemePreference) => void;
 }
 
-export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) => {
+export const App: React.FC<AppProps> = ({ onNavigate, theme, resolvedTheme, onThemeChange }) => {
   const [selectedRubro, setSelectedRubro] = useState<RubroKey>('ferreteria');
   const [release, setRelease] = useState<ReleaseInfo>(FALLBACK_RELEASE);
   const [isWindows, setIsWindows] = useState<boolean>(true);
@@ -448,7 +450,7 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
 
       {/* Header */}
       <header className="border-b border-[var(--lp-line)] bg-[var(--lp-bg)] sticky top-0 z-40">
-        <div className="max-w-[1120px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-[1120px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
           <a href="#" className="flex items-center gap-1.5 sm:gap-3 group text-[var(--lp-ink)] shrink-0">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--lp-btn-bg)] text-[var(--lp-btn-ink)] flex items-center justify-center font-serif text-lg sm:text-xl leading-none">
               N
@@ -466,15 +468,21 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
 
           <nav className="flex items-center gap-2 sm:gap-5 text-xs sm:text-sm">
             <a
+              href="#funciones"
+              className="hidden sm:inline-block text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors py-1.5 font-medium"
+            >
+              Funciones
+            </a>
+            <a
               href="#descargar"
-              className="text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors py-1.5 font-medium"
+              className="hidden sm:inline-block text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors py-1.5 font-medium"
             >
               Descargar
             </a>
             <a
               href="/manual"
               onClick={handleManualClick}
-              className="text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors py-1.5 font-medium"
+              className="hidden sm:inline-block text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors py-1.5 font-medium"
             >
               Manual
             </a>
@@ -484,13 +492,39 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
               target="_blank"
               rel="noopener noreferrer"
               whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 rounded-md bg-[var(--lp-btn-bg)] text-[var(--lp-btn-ink)] font-medium text-xs sm:text-sm hover:bg-[var(--lp-btn-hover)] transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-md bg-[var(--lp-btn-bg)] text-[var(--lp-btn-ink)] font-medium text-xs sm:text-sm hover:bg-[var(--lp-btn-hover)] transition-all cursor-pointer whitespace-nowrap"
             >
               <WhatsappLogo size={15} weight="fill" className="sm:w-4 sm:h-4" />
               <span>Pedir prueba</span>
             </motion.a>
           </nav>
         </div>
+
+        {/* Barra de enlaces compacta para móvil (< 640 px) */}
+        <nav
+          aria-label="Navegación principal móvil"
+          className="sm:hidden border-t border-[var(--lp-line)] px-4 py-2 flex items-center justify-center gap-6 text-xs font-medium"
+        >
+          <a
+            href="#funciones"
+            className="text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors"
+          >
+            Funciones
+          </a>
+          <a
+            href="#descargar"
+            className="text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors"
+          >
+            Descargar
+          </a>
+          <a
+            href="/manual"
+            onClick={handleManualClick}
+            className="text-[var(--lp-muted)] hover:text-[var(--lp-ink)] transition-colors"
+          >
+            Manual
+          </a>
+        </nav>
       </header>
 
       <main className="relative">
@@ -723,6 +757,8 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
           pinned={pinned}
         />
 
+        {/* 3.5. Section: Funciones reales y capturas de NEXOL POS */}
+        <FuncionesSection resolvedTheme={resolvedTheme} />
 
         {/* 4. Section: Precio ($45 gigante de fondo + contador) */}
         <section className="relative overflow-hidden py-20 sm:py-32 bg-[var(--lp-bg)]">
@@ -803,7 +839,7 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
               </h2>
             </div>
             <p className="mt-4 text-[18px] text-[var(--lp-scene-alt-muted)] max-w-[50ch] font-sans">
-              Instalá la aplicación en la computadora de tu negocio y comenzá a facturar.
+              Instalá la aplicación en la computadora de tu negocio y comenzá a vender.
             </p>
 
             {/* Mobile / Non-Windows Warning */}
@@ -977,7 +1013,7 @@ export const App: React.FC<AppProps> = ({ onNavigate, theme, onThemeChange }) =>
 
           <div className="pt-6 text-xs text-[var(--lp-muted)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>© {new Date().getFullYear()} NEXOL. Todos los derechos reservados.</div>
-            <div>Punto de venta y facturación para negocios locales.</div>
+            <div>Punto de venta y control para negocios locales.</div>
           </div>
         </div>
       </footer>
