@@ -4,6 +4,8 @@ import { toast } from 'react-hot-toast';
 import {
   getPosPolicies,
   updatePosPolicies,
+  getPosSettings,
+  updatePosSettings,
   getPosBanks,
   createPosBank,
   updatePosBank,
@@ -11,6 +13,8 @@ import {
   getMyBusiness,
   type PosPoliciesData,
   type PosBankItem,
+  type PosSettingsData,
+  type WarrantyReplacementPolicy,
 } from 'api-client';
 import {
   Receipt,
@@ -26,6 +30,7 @@ import {
   Warning,
   FloppyDisk,
   HandCoins,
+  ShieldCheck,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../../store/auth.store';
 import { useMyProducts } from '../../hooks/useMyProducts';
@@ -62,6 +67,51 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
     queryKey: ['business', 'me'],
     queryFn: getMyBusiness,
     staleTime: 60000,
+  });
+
+  const { data: posSettings } = useQuery<PosSettingsData>({
+    queryKey: ['pos', 'settings'],
+    queryFn: () => getPosSettings(),
+    staleTime: 60000,
+  });
+
+  const warrantiesEnabled = Boolean(
+    posSettings?.warrantiesEnabled ??
+      business?.warrantiesEnabled ??
+      (user as any)?.business?.warrantiesEnabled
+  );
+
+  const serverWarrantyPolicy: WarrantyReplacementPolicy =
+    posSettings?.warrantyReplacementPolicy === 'RESTART' ||
+    business?.warrantyReplacementPolicy === 'RESTART'
+      ? 'RESTART'
+      : 'CONTINUE_ORIGINAL';
+
+  const [warrantyPolicyDraft, setWarrantyPolicyDraft] =
+    useState<WarrantyReplacementPolicy>(serverWarrantyPolicy);
+
+  useEffect(() => {
+    setWarrantyPolicyDraft(serverWarrantyPolicy);
+  }, [serverWarrantyPolicy]);
+
+  const warrantyPolicyMutation = useMutation({
+    mutationFn: (policy: WarrantyReplacementPolicy) =>
+      updatePosSettings({ warrantyReplacementPolicy: policy }),
+    onSuccess: (saved) => {
+      const nextPolicy: WarrantyReplacementPolicy =
+        saved?.warrantyReplacementPolicy === 'RESTART'
+          ? 'RESTART'
+          : 'CONTINUE_ORIGINAL';
+      setWarrantyPolicyDraft(nextPolicy);
+      toast.success('Política de garantías guardada');
+      queryClient.invalidateQueries({ queryKey: ['pos', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['business', 'me'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || 'Error al guardar la política de garantías';
+      toast.error(Array.isArray(msg) ? msg.join(', ') : msg);
+      setWarrantyPolicyDraft(serverWarrantyPolicy);
+    },
   });
 
   const { data: serverPolicies, isLoading } = useQuery<PosPoliciesData>({
@@ -1086,6 +1136,104 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
           </div>
         )}
       </form>
+
+      {/* 9. Garantías (solo si el módulo está activo; guarda únicamente warrantyReplacementPolicy vía PUT /pos/settings) */}
+      {warrantiesEnabled && (
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
+            <ShieldCheck size={20} className="text-nx-ink-2" />
+            <div>
+              <h3 className="text-xs font-semibold text-nx-ink uppercase tracking-wider">
+                Garantías
+              </h3>
+              <p className="text-xs text-nx-ink-2 mt-0.5">
+                Definí cómo corre el plazo cuando entregás un producto de reemplazo por garantía.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-semibold text-nx-ink">
+              Al reemplazar por garantía
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Al reemplazar por garantía">
+              <label
+                className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                  warrantyPolicyDraft === 'CONTINUE_ORIGINAL'
+                    ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                    : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="warrantyReplacementPolicy"
+                  value="CONTINUE_ORIGINAL"
+                  disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                  checked={warrantyPolicyDraft === 'CONTINUE_ORIGINAL'}
+                  onChange={() => setWarrantyPolicyDraft('CONTINUE_ORIGINAL')}
+                  className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold text-nx-ink block">
+                    Continúa la garantía original
+                  </span>
+                  <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                    El reemplazo mantiene la fecha de vencimiento de la garantía inicial.
+                  </span>
+                </div>
+              </label>
+
+              <label
+                className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                  warrantyPolicyDraft === 'RESTART'
+                    ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                    : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="warrantyReplacementPolicy"
+                  value="RESTART"
+                  disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                  checked={warrantyPolicyDraft === 'RESTART'}
+                  onChange={() => setWarrantyPolicyDraft('RESTART')}
+                  className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <span className="text-xs font-semibold text-nx-ink block">
+                    Empieza una garantía nueva
+                  </span>
+                  <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                    Al entregar el reemplazo, corre un plazo completo nuevo desde esa fecha.
+                  </span>
+                </div>
+              </label>
+            </div>
+
+            {!isReadOnly && (
+              <div className="flex justify-end pt-1">
+                <button
+                  type="button"
+                  disabled={
+                    warrantyPolicyMutation.isPending ||
+                    warrantyPolicyDraft === serverWarrantyPolicy
+                  }
+                  onClick={() => warrantyPolicyMutation.mutate(warrantyPolicyDraft)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {warrantyPolicyMutation.isPending ? (
+                    <CircleNotch size={14} className="animate-spin" />
+                  ) : (
+                    <FloppyDisk size={14} weight="bold" />
+                  )}
+                  <span>Guardar política de garantías</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal: Advertencia de política sensible */}
       {pendingSensitiveChange && (

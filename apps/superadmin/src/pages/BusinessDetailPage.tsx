@@ -494,6 +494,24 @@ export const BusinessDetailPage = () => {
     );
   };
 
+  const handleToggleWarranties = () => {
+    if (!business) return;
+    const nextVal = !business.warrantiesEnabled;
+    updateMutation.mutate(
+      {
+        id: business.id,
+        data: { warrantiesEnabled: nextVal },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            nextVal ? 'Garantías activadas' : 'Garantías desactivadas'
+          );
+        },
+      }
+    );
+  };
+
   // Perfil del salón en Configuración -> Funciones
   const [isEditingSalonProfile, setIsEditingSalonProfile] = useState(false);
   const currentSalonProfile: 'RESTAURANTE' | 'TALLER' =
@@ -811,6 +829,9 @@ export const BusinessDetailPage = () => {
   if (business.pedidosYaChannelEnabled) activeFeatureTags.push('PedidosYa');
   if (business.distributorFeaturesEnabled) {
     activeFeatureTags.push('Funciones de distribuidor');
+  }
+  if (business.warrantiesEnabled) {
+    activeFeatureTags.push('Garantías');
   }
   if (business.hasPOS || productsData?.products?.POS?.status === 'ACTIVE') {
     activeFeatureTags.push(
@@ -2460,6 +2481,29 @@ export const BusinessDetailPage = () => {
                     disabled={updateMutation.isPending}
                     label="Funciones de distribuidor"
                     onChange={handleToggleDistributorFeatures}
+                  />
+                </div>
+
+                {/* Garantías */}
+                <div className="py-4 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-nx-ink">
+                      Garantías
+                    </p>
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
+                      Certificado de garantía al vender, reclamos, reemplazos y
+                      devoluciones al proveedor.
+                    </p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                      Activá solo cuando el cliente ya tenga la versión del POS
+                      con garantías.
+                    </p>
+                  </div>
+                  <SwitchButton
+                    checked={Boolean(business.warrantiesEnabled)}
+                    disabled={updateMutation.isPending}
+                    label="Garantías"
+                    onChange={handleToggleWarranties}
                   />
                 </div>
 

@@ -88,6 +88,8 @@ export interface Business {
   deliveryChannelEnabled?: boolean;
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
+  warrantiesEnabled?: boolean;
+  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -135,6 +137,8 @@ export interface UpdateBusinessInput {
   deliveryChannelEnabled?: boolean;
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
+  warrantiesEnabled?: boolean;
+  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
   maxMobileDevices?: number | null;
 }
 

@@ -81,12 +81,29 @@ export interface OpenCashRegisterDto {
   notes?: string;
 }
 
+export type WarrantyUnit = 'DAYS' | 'MONTHS';
+export type WarrantyReplacementPolicy = 'CONTINUE_ORIGINAL' | 'RESTART';
+
+export interface EffectiveWarranty {
+  enabled: boolean;
+  duration: number | null;
+  unit: WarrantyUnit | null;
+  terms: string | null;
+  requiresSerial: boolean;
+  inherited: boolean;
+}
+
 export interface PosCategory {
   id: string;
   name: string;
   sortOrder?: number;
   color?: string;
   icon?: string;
+  warrantyEnabled?: boolean;
+  warrantyDuration?: number | null;
+  warrantyUnit?: WarrantyUnit | null;
+  warrantyTerms?: string | null;
+  warrantyRequiresSerial?: boolean;
   _count?: {
     products: number;
   };
@@ -159,6 +176,12 @@ export interface PosProductItem {
   initialExpiryDate?: string;
   isVariantParent?: boolean;
   parentProductId?: string | null;
+  warrantyEnabled?: boolean | null;
+  warrantyDuration?: number | null;
+  warrantyUnit?: WarrantyUnit | null;
+  warrantyTerms?: string | null;
+  warrantyRequiresSerial?: boolean | null;
+  effectiveWarranty?: EffectiveWarranty;
   variantAxes?: string[];
   variantValues?: Record<string, string>;
   variants?: PosProductVariantSummary[];
@@ -928,12 +951,25 @@ export const adjustPosProductStock = async (
   return res.data;
 };
 
-export const createPosCategory = async (dto: { name: string; color?: string; icon?: string }): Promise<PosCategory> => {
+export interface PosCategoryWarrantyInput {
+  warrantyEnabled?: boolean;
+  warrantyDuration?: number | null;
+  warrantyUnit?: WarrantyUnit | null;
+  warrantyTerms?: string | null;
+  warrantyRequiresSerial?: boolean;
+}
+
+export const createPosCategory = async (
+  dto: { name: string; color?: string; icon?: string } & PosCategoryWarrantyInput,
+): Promise<PosCategory> => {
   const res = await apiClient.post<PosCategory>('/pos/categories', dto);
   return res.data;
 };
 
-export const updatePosCategory = async (id: string, dto: { name?: string; color?: string; icon?: string }): Promise<PosCategory> => {
+export const updatePosCategory = async (
+  id: string,
+  dto: { name?: string; color?: string; icon?: string } & PosCategoryWarrantyInput,
+): Promise<PosCategory> => {
   const res = await apiClient.patch<PosCategory>(`/pos/categories/${id}`, dto);
   return res.data;
 };
@@ -1396,6 +1432,8 @@ export interface PosSettingsData {
   hasCarteraCobro?: boolean;
   wholesale_enabled?: boolean;
   distributorFeaturesEnabled?: boolean;
+  warrantiesEnabled?: boolean;
+  warrantyReplacementPolicy?: WarrantyReplacementPolicy;
   channels?: {
     delivery?: {
       enabled?: boolean;

@@ -7,20 +7,24 @@ import {
   Trash,
   Check,
   WarningCircle,
+  ShieldCheck,
 } from '@phosphor-icons/react';
 import {
   PosCategory,
+  type WarrantyUnit,
   getPosCategories,
   createPosCategory,
   updatePosCategory,
   deletePosCategory,
 } from 'api-client';
+import { useAuthStore } from '../../../store/auth.store';
 
 interface CategoriesModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCategoriesChanged: () => void;
   onCategoryCreated?: (category: PosCategory) => void;
+  warrantiesEnabled?: boolean;
 }
 
 const PRESET_COLORS = [
@@ -39,7 +43,14 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   onClose,
   onCategoriesChanged,
   onCategoryCreated,
+  warrantiesEnabled,
 }) => {
+  const user = useAuthStore((s) => s.user);
+  const showWarranty =
+    warrantiesEnabled !== undefined
+      ? Boolean(warrantiesEnabled)
+      : Boolean(user?.business?.warrantiesEnabled);
+
   const [categories, setCategories] = useState<PosCategory[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +60,11 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState('#3B82F6');
+  const [warrantyEnabled, setWarrantyEnabled] = useState(false);
+  const [warrantyDuration, setWarrantyDuration] = useState('');
+  const [warrantyUnit, setWarrantyUnit] = useState<WarrantyUnit | ''>('MONTHS');
+  const [warrantyTerms, setWarrantyTerms] = useState('');
+  const [warrantyRequiresSerial, setWarrantyRequiresSerial] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Deletion confirm state
@@ -78,6 +94,11 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setEditingId(null);
     setName('');
     setColor('#3B82F6');
+    setWarrantyEnabled(false);
+    setWarrantyDuration('');
+    setWarrantyUnit('MONTHS');
+    setWarrantyTerms('');
+    setWarrantyRequiresSerial(false);
     setError(null);
     setSuccess(null);
     setDeletingId(null);
@@ -87,6 +108,15 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setEditingId(cat.id);
     setName(cat.name);
     setColor(cat.color || '#3B82F6');
+    setWarrantyEnabled(Boolean(cat.warrantyEnabled));
+    setWarrantyDuration(
+      cat.warrantyDuration !== undefined && cat.warrantyDuration !== null
+        ? String(cat.warrantyDuration)
+        : '',
+    );
+    setWarrantyUnit(cat.warrantyUnit || 'MONTHS');
+    setWarrantyTerms(cat.warrantyTerms || '');
+    setWarrantyRequiresSerial(Boolean(cat.warrantyRequiresSerial));
     setError(null);
     setSuccess(null);
   };
@@ -100,16 +130,53 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
       return;
     }
 
+    const payload: {
+      name: string;
+      color: string;
+      warrantyEnabled?: boolean;
+      warrantyDuration?: number | null;
+      warrantyUnit?: WarrantyUnit | null;
+      warrantyTerms?: string | null;
+      warrantyRequiresSerial?: boolean;
+    } = { name: trimmed, color };
+
+    // 358c: solo enviar campos de garantía cuando el módulo está activo
+    if (showWarranty) {
+      if (warrantyEnabled) {
+        const durStr = warrantyDuration.trim();
+        const durNum = Number(durStr);
+        if (!durStr || !Number.isInteger(durNum) || durNum <= 0) {
+          setError('Indicá un plazo de garantía entero mayor a 0.');
+          return;
+        }
+        if (warrantyUnit !== 'DAYS' && warrantyUnit !== 'MONTHS') {
+          setError('Seleccioná la unidad del plazo de garantía (días o meses).');
+          return;
+        }
+        payload.warrantyEnabled = true;
+        payload.warrantyDuration = durNum;
+        payload.warrantyUnit = warrantyUnit;
+        payload.warrantyTerms = warrantyTerms.trim() || null;
+        payload.warrantyRequiresSerial = warrantyRequiresSerial;
+      } else {
+        payload.warrantyEnabled = false;
+        payload.warrantyDuration = null;
+        payload.warrantyUnit = null;
+        payload.warrantyTerms = null;
+        payload.warrantyRequiresSerial = false;
+      }
+    }
+
     setIsSaving(true);
     setError(null);
     setSuccess(null);
 
     try {
       if (editingId) {
-        await updatePosCategory(editingId, { name: trimmed, color });
+        await updatePosCategory(editingId, payload);
         setSuccess('Categoría actualizada correctamente.');
       } else {
-        const created = await createPosCategory({ name: trimmed, color });
+        const created = await createPosCategory(payload);
         setSuccess('Categoría creada correctamente.');
         if (onCategoryCreated && created) {
           resetForm();
@@ -124,7 +191,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
       onCategoriesChanged();
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'No se pudo guardar la categoría.';
-      setError(msg);
+      setError(Array.isArray(msg) ? msg.join(', ') : msg);
     } finally {
       setIsSaving(false);
     }
@@ -244,6 +311,114 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
               </div>
             </div>
 
+            {/* Sección Garantía (solo si el módulo Garantías está activo) */}
+            {showWarranty && (
+              <div className="pt-2 border-t border-nx-border space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck size={16} className="text-purple-700 dark:text-purple-300 shrink-0" />
+                    <div>
+                      <p className="text-xs font-semibold text-nx-ink">Garantía</p>
+                      <p className="text-xs text-nx-ink-2">
+                        Aplica por defecto a los productos de esta categoría
+                      </p>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      aria-label="Activar garantía en categoría"
+                      checked={warrantyEnabled}
+                      onChange={(e) => {
+                        setWarrantyEnabled(e.target.checked);
+                        setError(null);
+                      }}
+                      className="sr-only peer"
+                    />
+                    <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
+                  </label>
+                </div>
+
+                {warrantyEnabled && (
+                  <div className="space-y-3 pl-0 sm:pl-2">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label
+                          htmlFor="cat-warranty-duration"
+                          className="block text-xs font-medium text-nx-ink-2 mb-1"
+                        >
+                          Plazo <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="cat-warranty-duration"
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={warrantyDuration}
+                          onChange={(e) => {
+                            setWarrantyDuration(e.target.value);
+                            setError(null);
+                          }}
+                          placeholder="Ej. 12"
+                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="cat-warranty-unit"
+                          className="block text-xs font-medium text-nx-ink-2 mb-1"
+                        >
+                          Unidad <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          id="cat-warranty-unit"
+                          value={warrantyUnit}
+                          onChange={(e) => {
+                            setWarrantyUnit(e.target.value as WarrantyUnit | '');
+                            setError(null);
+                          }}
+                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
+                        >
+                          <option value="">Elegí unidad</option>
+                          <option value="DAYS">Días</option>
+                          <option value="MONTHS">Meses</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="cat-warranty-terms"
+                        className="block text-xs font-medium text-nx-ink-2 mb-1"
+                      >
+                        Condiciones (opcional)
+                      </label>
+                      <textarea
+                        id="cat-warranty-terms"
+                        rows={2}
+                        value={warrantyTerms}
+                        onChange={(e) => setWarrantyTerms(e.target.value)}
+                        placeholder="Ej. Cubre defectos de fábrica. No aplica por mal uso o golpe."
+                        className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 resize-y"
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={warrantyRequiresSerial}
+                        onChange={(e) => setWarrantyRequiresSerial(e.target.checked)}
+                        className="w-4 h-4 text-purple-600 rounded border-nx-border-strong"
+                      />
+                      <span className="text-xs font-medium text-nx-ink">
+                        Pedir número de serie al vender
+                      </span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="submit"
@@ -297,7 +472,7 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                     key={cat.id}
                     className="flex items-center justify-between p-3 rounded-xl border border-nx-border bg-nx-surface hover:bg-nx-surface-2/50 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
                       <span
                         className="w-3.5 h-3.5 rounded-full shrink-0"
                         style={{ backgroundColor: cat.color || '#94A3B8' }}
@@ -305,6 +480,19 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       <span className="text-xs font-semibold text-nx-ink truncate">
                         {cat.name}
                       </span>
+                      {showWarranty && cat.warrantyEnabled && cat.warrantyDuration && cat.warrantyUnit && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-medium">
+                          Garantía: {cat.warrantyDuration}{' '}
+                          {cat.warrantyUnit === 'DAYS'
+                            ? cat.warrantyDuration === 1
+                              ? 'día'
+                              : 'días'
+                            : cat.warrantyDuration === 1
+                              ? 'mes'
+                              : 'meses'}
+                          {cat.warrantyRequiresSerial ? ' · Serie' : ''}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1 shrink-0">
