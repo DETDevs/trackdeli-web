@@ -1678,6 +1678,11 @@ export const PosInventoryPage: React.FC = () => {
       {isCategoriesModalOpen && (
         <CategoriesModal
           isOpen={isCategoriesModalOpen}
+          warrantiesEnabled={Boolean(
+            posSettings?.warrantiesEnabled ??
+              business?.warrantiesEnabled ??
+              (user as any)?.business?.warrantiesEnabled,
+          )}
           onClose={() => setIsCategoriesModalOpen(false)}
           onCategoriesChanged={() => {
             loadData();

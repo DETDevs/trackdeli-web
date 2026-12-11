@@ -23,6 +23,8 @@ export interface AuthUserBusiness {
   twoStepSaleEnabled?: boolean;
   twoStepTicketTtlHours?: number;
   distributorFeaturesEnabled?: boolean;
+  warrantiesEnabled?: boolean;
+  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
   salonProfile?: string | null;
   salonLabels?: Record<string, any> | null;
   [key: string]: any;

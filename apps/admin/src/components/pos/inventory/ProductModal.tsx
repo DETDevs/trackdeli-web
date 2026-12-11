@@ -27,10 +27,12 @@ import {
   Camera,
   Barcode,
   CircleNotch,
+  ShieldCheck,
 } from "@phosphor-icons/react";
 import {
   type PosProductItem,
   type PosCategory,
+  type WarrantyUnit,
   type PosProductBatchItem,
   type PosBatchStockBalance,
   type PosStockMovementItem,
@@ -162,6 +164,7 @@ type SectionKey =
   | "variants"
   | "batches"
   | "kardex"
+  | "warranty"
   | "operation";
 
 const KARDEX_TYPE_META: Record<string, { label: string; badgeClass: string }> =
@@ -305,6 +308,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   );
   const taxRate = Number(effectiveSettings?.taxRate ?? business?.taxRate ?? 0);
 
+  // 358c: Módulo Garantías (si falta o es false, no mostrar ni enviar campos)
+  const warrantiesEnabled = Boolean(
+    effectiveSettings?.warrantiesEnabled ??
+      business?.warrantiesEnabled ??
+      (user as any)?.business?.warrantiesEnabled,
+  );
+
   // Form States
   const [itemType, setItemType] = useState<"PRODUCT" | "SERVICE">("PRODUCT");
   const [name, setName] = useState("");
@@ -345,6 +355,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   // Batches states
   const [tracksBatches, setTracksBatches] = useState(false);
+
+  // Warranty states (358c)
+  const [warrantyUseCategory, setWarrantyUseCategory] = useState(true);
+  const [warrantyEnabled, setWarrantyEnabled] = useState(false);
+  const [warrantyDuration, setWarrantyDuration] = useState("");
+  const [warrantyUnit, setWarrantyUnit] = useState<WarrantyUnit | "">("MONTHS");
+  const [warrantyTerms, setWarrantyTerms] = useState("");
+  const [warrantyRequiresSerial, setWarrantyRequiresSerial] = useState(false);
   const [confirmedInitialBatch, setConfirmedInitialBatch] = useState(false);
   const [confirmedDisableBatches, setConfirmedDisableBatches] = useState(false);
   const [pendingEnableBatchesConfirm, setPendingEnableBatchesConfirm] =
@@ -439,6 +457,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       variants: false,
       batches: true,
       kardex: false,
+      warranty: false,
       operation: false,
     },
   );
@@ -454,6 +473,77 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   useEffect(() => {
     setLocalCategories(categories);
   }, [categories]);
+
+  const selectedCategoryObj = useMemo(
+    () => localCategories.find((c) => c.id === categoryId) || null,
+    [localCategories, categoryId],
+  );
+
+  const inheritedWarrantySummary = useMemo(() => {
+    if (selectedCategoryObj) {
+      if (
+        selectedCategoryObj.warrantyEnabled &&
+        selectedCategoryObj.warrantyDuration &&
+        selectedCategoryObj.warrantyUnit
+      ) {
+        return {
+          enabled: true,
+          duration: selectedCategoryObj.warrantyDuration,
+          unit: selectedCategoryObj.warrantyUnit,
+          terms: selectedCategoryObj.warrantyTerms || null,
+          requiresSerial: Boolean(selectedCategoryObj.warrantyRequiresSerial),
+        };
+      }
+      return {
+        enabled: false,
+        duration: null as number | null,
+        unit: null as WarrantyUnit | null,
+        terms: null as string | null,
+        requiresSerial: false,
+      };
+    }
+    if (
+      product?.effectiveWarranty?.enabled &&
+      product.effectiveWarranty.duration &&
+      product.effectiveWarranty.unit
+    ) {
+      return {
+        enabled: true,
+        duration: product.effectiveWarranty.duration,
+        unit: product.effectiveWarranty.unit,
+        terms: product.effectiveWarranty.terms || null,
+        requiresSerial: Boolean(product.effectiveWarranty.requiresSerial),
+      };
+    }
+    return {
+      enabled: false,
+      duration: null as number | null,
+      unit: null as WarrantyUnit | null,
+      terms: null as string | null,
+      requiresSerial: false,
+    };
+  }, [selectedCategoryObj, product?.effectiveWarranty]);
+
+  const handleToggleWarrantyUseCategory = (useCategory: boolean) => {
+    setWarrantyUseCategory(useCategory);
+    if (!useCategory) {
+      // Precargar con los valores efectivos actuales (de la categoría o efectivos del producto)
+      setWarrantyEnabled(inheritedWarrantySummary.enabled);
+      setWarrantyDuration(
+        inheritedWarrantySummary.duration
+          ? String(inheritedWarrantySummary.duration)
+          : "",
+      );
+      setWarrantyUnit(inheritedWarrantySummary.unit || "MONTHS");
+      setWarrantyTerms(inheritedWarrantySummary.terms || "");
+      setWarrantyRequiresSerial(inheritedWarrantySummary.requiresSerial);
+    }
+    setFieldErrors((prev) => ({
+      ...prev,
+      warrantyDuration: "",
+      warrantyUnit: "",
+    }));
+  };
 
   const isPharmacy = useMemo(
     () => isPharmacyIndustry(business, productFields),
@@ -849,6 +939,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       sendToKitchen: boolean;
       isActive: boolean;
       attributes: Record<string, any>;
+      warrantyUseCategory?: boolean;
+      warrantyEnabled?: boolean;
+      warrantyDuration?: string;
+      warrantyUnit?: string;
+      warrantyTerms?: string;
+      warrantyRequiresSerial?: boolean;
     }) => JSON.stringify(vals),
     [],
   );
@@ -950,6 +1046,41 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           ? Boolean(product.sendToKitchen)
           : true;
       const nextIsActive = product.isActive !== false;
+
+      // Garantía del producto (358c)
+      const hasProductWarrantyOverride =
+        (product.warrantyEnabled !== undefined &&
+          product.warrantyEnabled !== null) ||
+        (product.warrantyDuration !== undefined &&
+          product.warrantyDuration !== null) ||
+        (product.warrantyUnit !== undefined &&
+          product.warrantyUnit !== null) ||
+        (product.warrantyTerms !== undefined &&
+          product.warrantyTerms !== null) ||
+        (product.warrantyRequiresSerial !== undefined &&
+          product.warrantyRequiresSerial !== null);
+      const nextWarrantyUseCategory = !hasProductWarrantyOverride;
+      const effW = product.effectiveWarranty;
+      const nextWarrantyEnabled = hasProductWarrantyOverride
+        ? Boolean(product.warrantyEnabled ?? effW?.enabled ?? false)
+        : Boolean(effW?.enabled ?? false);
+      const nextWarrantyDurationRaw = hasProductWarrantyOverride
+        ? (product.warrantyDuration ?? effW?.duration ?? null)
+        : (effW?.duration ?? null);
+      const nextWarrantyDuration =
+        nextWarrantyDurationRaw !== null && nextWarrantyDurationRaw !== undefined
+          ? String(nextWarrantyDurationRaw)
+          : "";
+      const nextWarrantyUnit: WarrantyUnit | "" =
+        (hasProductWarrantyOverride
+          ? (product.warrantyUnit ?? effW?.unit)
+          : effW?.unit) || "MONTHS";
+      const nextWarrantyTerms = hasProductWarrantyOverride
+        ? (product.warrantyTerms ?? effW?.terms ?? "")
+        : (effW?.terms ?? "");
+      const nextWarrantyRequiresSerial = hasProductWarrantyOverride
+        ? Boolean(product.warrantyRequiresSerial ?? effW?.requiresSerial ?? false)
+        : Boolean(effW?.requiresSerial ?? false);
       const nextAttrs: Record<string, any> =
         product.attributes && typeof product.attributes === "object"
           ? { ...product.attributes }
@@ -994,6 +1125,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSendToKitchen(nextSendToKitchen);
       setIsActive(nextIsActive);
       setAttributes(nextAttrs);
+      setWarrantyUseCategory(nextWarrantyUseCategory);
+      setWarrantyEnabled(nextWarrantyEnabled);
+      setWarrantyDuration(nextWarrantyDuration);
+      setWarrantyUnit(nextWarrantyUnit);
+      setWarrantyTerms(nextWarrantyTerms);
+      setWarrantyRequiresSerial(nextWarrantyRequiresSerial);
       setKardexTypeFilter("");
       setKardexError(null);
       setOpenSections({
@@ -1004,6 +1141,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         variants: false,
         batches: Boolean(businessTracksBatches && nextTracksBatches),
         kardex: false,
+        warranty: Boolean(warrantiesEnabled && hasProductWarrantyOverride),
         operation: Boolean(isRestaurant),
       });
 
@@ -1040,6 +1178,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         sendToKitchen: nextSendToKitchen,
         isActive: nextIsActive,
         attributes: nextAttrs,
+        ...(warrantiesEnabled
+          ? {
+              warrantyUseCategory: nextWarrantyUseCategory,
+              warrantyEnabled: nextWarrantyEnabled,
+              warrantyDuration: nextWarrantyDuration,
+              warrantyUnit: nextWarrantyUnit,
+              warrantyTerms: nextWarrantyTerms,
+              warrantyRequiresSerial: nextWarrantyRequiresSerial,
+            }
+          : {}),
       });
 
       if (businessTracksBatches && nextTracksBatches && product.id) {
@@ -1199,6 +1347,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setSendToKitchen(true);
       setIsActive(true);
       setAttributes({});
+      setWarrantyUseCategory(true);
+      setWarrantyEnabled(false);
+      setWarrantyDuration("");
+      setWarrantyUnit("MONTHS");
+      setWarrantyTerms("");
+      setWarrantyRequiresSerial(false);
       setBatches([]);
       setBatchesStockBalance(null);
       setSingleBatchId(null);
@@ -1227,6 +1381,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         variants: false,
         batches: defaultTracksBatches,
         kardex: false,
+        warranty: false,
         operation: Boolean(isRestaurant),
       });
 
@@ -1263,6 +1418,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         sendToKitchen: true,
         isActive: true,
         attributes: {},
+        ...(warrantiesEnabled
+          ? {
+              warrantyUseCategory: true,
+              warrantyEnabled: false,
+              warrantyDuration: "",
+              warrantyUnit: "MONTHS",
+              warrantyTerms: "",
+              warrantyRequiresSerial: false,
+            }
+          : {}),
       });
     }
   }, [
@@ -1506,6 +1671,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     sendToKitchen,
     isActive,
     attributes,
+    ...(warrantiesEnabled
+      ? {
+          warrantyUseCategory,
+          warrantyEnabled,
+          warrantyDuration,
+          warrantyUnit,
+          warrantyTerms,
+          warrantyRequiresSerial,
+        }
+      : {}),
   });
 
   // Account for singleBatch initial snapshot load asynchronously
@@ -1761,6 +1936,20 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
+    // 358c: validar garantía del producto antes de llamar al API
+    if (warrantiesEnabled && !warrantyUseCategory && warrantyEnabled) {
+      const durStr = warrantyDuration.trim();
+      const durNum = Number(durStr);
+      if (!durStr || !Number.isInteger(durNum) || durNum <= 0) {
+        nextFieldErrors.warrantyDuration =
+          "Indicá un plazo entero mayor a 0.";
+      }
+      if (warrantyUnit !== "DAYS" && warrantyUnit !== "MONTHS") {
+        nextFieldErrors.warrantyUnit =
+          "Seleccioná la unidad del plazo (días o meses).";
+      }
+    }
+
     if (
       Object.keys(nextFieldErrors).length > 0 ||
       hasSaleFormsValidationError
@@ -1774,6 +1963,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         variants: false,
         batches: Boolean(canManageBatches && tracksBatches),
         kardex: prev.kardex,
+        warranty:
+          Boolean(nextFieldErrors.warrantyDuration || nextFieldErrors.warrantyUnit) ||
+          prev.warranty,
         operation: Boolean(isRestaurant),
       }));
       setError(
@@ -1945,6 +2137,29 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       payload.principio_activo =
         normalizeDynamicAttributeValue(cleanedAttributes.principio_activo) ||
         undefined;
+    }
+
+    // 358c: solo enviar los 5 campos de garantía cuando el módulo está activo
+    if (warrantiesEnabled) {
+      if (warrantyUseCategory) {
+        payload.warrantyEnabled = null;
+        payload.warrantyDuration = null;
+        payload.warrantyUnit = null;
+        payload.warrantyTerms = null;
+        payload.warrantyRequiresSerial = null;
+      } else if (warrantyEnabled) {
+        payload.warrantyEnabled = true;
+        payload.warrantyDuration = Number(warrantyDuration.trim());
+        payload.warrantyUnit = warrantyUnit;
+        payload.warrantyTerms = warrantyTerms.trim() || null;
+        payload.warrantyRequiresSerial = warrantyRequiresSerial;
+      } else {
+        payload.warrantyEnabled = false;
+        payload.warrantyDuration = null;
+        payload.warrantyUnit = null;
+        payload.warrantyTerms = null;
+        payload.warrantyRequiresSerial = false;
+      }
     }
 
     const targetProductId = product?.id || createdProductId;
@@ -5293,6 +5508,277 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </section>
               )}
 
+              {/* SECCIÓN 4B: GARANTÍA (358c, solo si el módulo Garantías está activo) */}
+              {warrantiesEnabled && (
+                <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection("warranty")}
+                    className="w-full px-4 py-3 bg-nx-surface-2/70 flex items-center justify-between text-left border-b border-nx-border"
+                  >
+                    <span className="text-xs font-bold text-nx-ink uppercase tracking-wider flex items-center gap-1.5">
+                      <ShieldCheck
+                        size={15}
+                        className="text-purple-700 dark:text-purple-300"
+                      />
+                      <span>Garantía</span>
+                      {warrantyUseCategory ? (
+                        <span className="ml-1 px-2 py-0.5 rounded-full bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs font-medium normal-case">
+                          {inheritedWarrantySummary.enabled &&
+                          inheritedWarrantySummary.duration &&
+                          inheritedWarrantySummary.unit
+                            ? `Categoría: ${inheritedWarrantySummary.duration} ${
+                                inheritedWarrantySummary.unit === "DAYS"
+                                  ? inheritedWarrantySummary.duration === 1
+                                    ? "día"
+                                    : "días"
+                                  : inheritedWarrantySummary.duration === 1
+                                    ? "mes"
+                                    : "meses"
+                              }`
+                            : "Sin garantía"}
+                        </span>
+                      ) : warrantyEnabled && warrantyDuration && warrantyUnit ? (
+                        <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-medium normal-case">
+                          Propia: {warrantyDuration}{" "}
+                          {warrantyUnit === "DAYS"
+                            ? Number(warrantyDuration) === 1
+                              ? "día"
+                              : "días"
+                            : Number(warrantyDuration) === 1
+                              ? "mes"
+                              : "meses"}
+                        </span>
+                      ) : (
+                        <span className="ml-1 px-2 py-0.5 rounded-full bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs font-medium normal-case">
+                          Sin garantía
+                        </span>
+                      )}
+                    </span>
+                    {openSections.warranty ? (
+                      <CaretUp size={16} className="text-nx-ink-2" />
+                    ) : (
+                      <CaretDown size={16} className="text-nx-ink-2" />
+                    )}
+                  </button>
+
+                  {openSections.warranty && (
+                    <div className="p-4 space-y-3.5">
+                      <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 cursor-pointer">
+                        <div className="space-y-0.5">
+                          <span className="text-xs font-semibold text-nx-ink block">
+                            Usar la de la categoría
+                          </span>
+                          <span className="text-xs text-nx-ink-2 block">
+                            {inheritedWarrantySummary.enabled &&
+                            inheritedWarrantySummary.duration &&
+                            inheritedWarrantySummary.unit ? (
+                              <>
+                                Hereda{" "}
+                                {selectedCategoryObj?.name
+                                  ? `de ${selectedCategoryObj.name}: `
+                                  : ": "}
+                                <strong>
+                                  {inheritedWarrantySummary.duration}{" "}
+                                  {inheritedWarrantySummary.unit === "DAYS"
+                                    ? inheritedWarrantySummary.duration === 1
+                                      ? "día"
+                                      : "días"
+                                    : inheritedWarrantySummary.duration === 1
+                                      ? "mes"
+                                      : "meses"}
+                                </strong>
+                                {inheritedWarrantySummary.requiresSerial
+                                  ? " · Pide número de serie"
+                                  : ""}
+                                {inheritedWarrantySummary.terms
+                                  ? ` · ${inheritedWarrantySummary.terms}`
+                                  : ""}
+                              </>
+                            ) : (
+                              <>
+                                {selectedCategoryObj?.name
+                                  ? `${selectedCategoryObj.name}: `
+                                  : ""}
+                                Sin garantía
+                              </>
+                            )}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          disabled={isReadOnly}
+                          checked={warrantyUseCategory}
+                          onChange={(e) =>
+                            handleToggleWarrantyUseCategory(e.target.checked)
+                          }
+                          className="w-5 h-5 mt-0.5 text-purple-600 rounded border-nx-border-strong shrink-0"
+                        />
+                      </label>
+
+                      {!warrantyUseCategory && (
+                        <div className="space-y-3 pt-1">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <span className="text-xs font-semibold text-nx-ink block">
+                                Activar garantía para este producto
+                              </span>
+                              <span className="text-xs text-nx-ink-2">
+                                Sobrescribe la configuración de su categoría.
+                              </span>
+                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                              <input
+                                type="checkbox"
+                                aria-label="Activar garantía en producto"
+                                disabled={isReadOnly}
+                                checked={warrantyEnabled}
+                                onChange={(e) => {
+                                  setWarrantyEnabled(e.target.checked);
+                                  setFieldErrors((prev) => ({
+                                    ...prev,
+                                    warrantyDuration: "",
+                                    warrantyUnit: "",
+                                  }));
+                                }}
+                                className="sr-only peer"
+                              />
+                              <div className="w-10 h-5 bg-nx-border-strong peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-nx-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600" />
+                            </label>
+                          </div>
+
+                          {warrantyEnabled && (
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                  <label
+                                    htmlFor="prod-warranty-duration"
+                                    className="block text-xs font-semibold text-nx-ink mb-1"
+                                  >
+                                    Plazo{" "}
+                                    <span className="text-red-600 dark:text-red-300">
+                                      *
+                                    </span>
+                                  </label>
+                                  <input
+                                    id="prod-warranty-duration"
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    disabled={isReadOnly}
+                                    value={warrantyDuration}
+                                    onChange={(e) => {
+                                      setWarrantyDuration(e.target.value);
+                                      if (fieldErrors.warrantyDuration) {
+                                        setFieldErrors((p) => ({
+                                          ...p,
+                                          warrantyDuration: "",
+                                        }));
+                                      }
+                                    }}
+                                    placeholder="Ej. 18"
+                                    className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                                      fieldErrors.warrantyDuration
+                                        ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
+                                        : "border-nx-border-strong bg-nx-surface focus:border-purple-600"
+                                    }`}
+                                  />
+                                  {fieldErrors.warrantyDuration && (
+                                    <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
+                                      {fieldErrors.warrantyDuration}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div>
+                                  <label
+                                    htmlFor="prod-warranty-unit"
+                                    className="block text-xs font-semibold text-nx-ink mb-1"
+                                  >
+                                    Unidad{" "}
+                                    <span className="text-red-600 dark:text-red-300">
+                                      *
+                                    </span>
+                                  </label>
+                                  <select
+                                    id="prod-warranty-unit"
+                                    disabled={isReadOnly}
+                                    value={warrantyUnit}
+                                    onChange={(e) => {
+                                      setWarrantyUnit(
+                                        e.target.value as WarrantyUnit | "",
+                                      );
+                                      if (fieldErrors.warrantyUnit) {
+                                        setFieldErrors((p) => ({
+                                          ...p,
+                                          warrantyUnit: "",
+                                        }));
+                                      }
+                                    }}
+                                    className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                                      fieldErrors.warrantyUnit
+                                        ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
+                                        : "border-nx-border-strong bg-nx-surface focus:border-purple-600"
+                                    }`}
+                                  >
+                                    <option value="">Elegí unidad</option>
+                                    <option value="DAYS">Días</option>
+                                    <option value="MONTHS">Meses</option>
+                                  </select>
+                                  {fieldErrors.warrantyUnit && (
+                                    <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
+                                      {fieldErrors.warrantyUnit}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div>
+                                <label
+                                  htmlFor="prod-warranty-terms"
+                                  className="block text-xs font-semibold text-nx-ink mb-1"
+                                >
+                                  Condiciones{" "}
+                                  <span className="font-normal text-nx-ink-2">
+                                    (opcional)
+                                  </span>
+                                </label>
+                                <textarea
+                                  id="prod-warranty-terms"
+                                  rows={2}
+                                  disabled={isReadOnly}
+                                  value={warrantyTerms}
+                                  onChange={(e) =>
+                                    setWarrantyTerms(e.target.value)
+                                  }
+                                  placeholder="Ej. Cubre defectos de fábrica. Presentar comprobante original."
+                                  className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 resize-y"
+                                />
+                              </div>
+
+                              <label className="flex items-center gap-2.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  disabled={isReadOnly}
+                                  checked={warrantyRequiresSerial}
+                                  onChange={(e) =>
+                                    setWarrantyRequiresSerial(e.target.checked)
+                                  }
+                                  className="w-4 h-4 text-purple-600 rounded border-nx-border-strong"
+                                />
+                                <span className="text-xs font-medium text-nx-ink">
+                                  Pedir número de serie al vender
+                                </span>
+                              </label>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+
               {/* SECCIÓN 5: OPERACIÓN Y ESTADO */}
               {(isRestaurant && !isService) || product ? (
                 <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
@@ -5434,6 +5920,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
       <CategoriesModal
         isOpen={isOpen && isCategoriesModalOpen}
+        warrantiesEnabled={warrantiesEnabled}
         onClose={() => setIsCategoriesModalOpen(false)}
         onCategoryCreated={(created) => {
           setLocalCategories((prev) =>
