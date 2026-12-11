@@ -1395,6 +1395,7 @@ export interface PosSettingsData {
   posVertical?: string;
   hasCarteraCobro?: boolean;
   wholesale_enabled?: boolean;
+  distributorFeaturesEnabled?: boolean;
   channels?: {
     delivery?: {
       enabled?: boolean;
