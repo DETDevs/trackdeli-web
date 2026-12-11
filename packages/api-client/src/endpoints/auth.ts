@@ -22,6 +22,7 @@ export interface AuthUserBusiness {
   autoUpdatePriceOnPurchase?: boolean;
   twoStepSaleEnabled?: boolean;
   twoStepTicketTtlHours?: number;
+  distributorFeaturesEnabled?: boolean;
   salonProfile?: string | null;
   salonLabels?: Record<string, any> | null;
   [key: string]: any;

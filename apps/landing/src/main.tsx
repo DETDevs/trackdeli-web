@@ -11,7 +11,7 @@ const isManualRoute = (pathname: string) => {
 
 const Root: React.FC = () => {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname);
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
 
   useEffect(() => {
     const handlePopState = () => {
@@ -35,7 +35,12 @@ const Root: React.FC = () => {
   return isManualRoute(pathname) ? (
     <ManualPage onNavigate={navigate} />
   ) : (
-    <App onNavigate={navigate} theme={theme} onThemeChange={setTheme} />
+    <App
+      onNavigate={navigate}
+      theme={theme}
+      resolvedTheme={resolvedTheme}
+      onThemeChange={setTheme}
+    />
   );
 };
 

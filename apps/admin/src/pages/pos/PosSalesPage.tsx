@@ -111,6 +111,19 @@ export const PosSalesPage: React.FC = () => {
     posSettingsData?.channels?.delivery?.enabled ?? (businessData as any)?.deliveryChannelEnabled,
   );
 
+  // 357b: degradar a true si el API todavía no envía el campo
+  const distributorFeaturesEnabled =
+    posSettingsData?.distributorFeaturesEnabled ??
+    businessData?.distributorFeaturesEnabled ??
+    user?.business?.distributorFeaturesEnabled ??
+    true;
+
+  useEffect(() => {
+    if (!distributorFeaturesEnabled && reportPrintMode !== 'detailed') {
+      setReportPrintMode('detailed');
+    }
+  }, [distributorFeaturesEnabled, reportPrintMode]);
+
   useEffect(() => {
     if (!deliveryChannelEnabled && channelFilter !== 'ALL') {
       setChannelFilter('ALL');
@@ -181,7 +194,8 @@ export const PosSalesPage: React.FC = () => {
               ? 'Este mes'
               : 'Personalizado'
       );
-      if (reportPrintMode === 'routeSheet') {
+      const effectiveMode = distributorFeaturesEnabled ? reportPrintMode : 'detailed';
+      if (effectiveMode === 'routeSheet') {
         const doc = buildClientRouteSheetReportDocument({
           sales: cachedSalesRef.current,
           period: periodInfo,
@@ -216,6 +230,7 @@ export const PosSalesPage: React.FC = () => {
     isPreparingReport,
     activeTab,
     reportPrintMode,
+    distributorFeaturesEnabled,
     includeItems,
     routeSheetTitle,
     routeDeductReturns,
@@ -225,7 +240,8 @@ export const PosSalesPage: React.FC = () => {
   ]);
 
   const handleOpenPrintModal = async (initialMode: 'detailed' | 'routeSheet' = 'detailed') => {
-    const resolvedMode = activeTab === 'RETURNS' ? 'detailed' : initialMode;
+    const resolvedMode =
+      activeTab === 'RETURNS' || !distributorFeaturesEnabled ? 'detailed' : initialMode;
     setReportPrintMode(resolvedMode);
     if (resolvedMode === 'routeSheet') {
       setRouteSheetTitle(buildSuggestedRouteTitle(selectedStaffName));
@@ -379,7 +395,7 @@ export const PosSalesPage: React.FC = () => {
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
           {/* Botón Hoja de Ruta */}
-          {activeTab === 'SALES' && (
+          {activeTab === 'SALES' && distributorFeaturesEnabled && (
             <button
               type="button"
               onClick={() => handleOpenPrintModal('routeSheet')}
@@ -1058,7 +1074,7 @@ export const PosSalesPage: React.FC = () => {
         document={reportDocument}
         isPreparing={isPreparingReport}
         headerContent={
-          activeTab === 'SALES' ? (
+          activeTab === 'SALES' && distributorFeaturesEnabled ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-1.5 bg-nx-surface-2 p-1 rounded-xl w-fit">
                 <button
@@ -1111,7 +1127,7 @@ export const PosSalesPage: React.FC = () => {
         }
         options={
           activeTab === 'SALES'
-            ? reportPrintMode === 'routeSheet'
+            ? distributorFeaturesEnabled && reportPrintMode === 'routeSheet'
               ? [
                   {
                     id: 'routeDeductReturns',

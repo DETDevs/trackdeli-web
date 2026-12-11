@@ -257,6 +257,7 @@ export interface BusinessItem {
   twoStepMinVersion?: string | null;
   deliveryChannelEnabled?: boolean;
   pedidosYaChannelEnabled?: boolean;
+  distributorFeaturesEnabled?: boolean;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -624,6 +625,7 @@ export interface UpdateBusinessInput {
   twoStepTicketTtlHours?: number;
   deliveryChannelEnabled?: boolean;
   pedidosYaChannelEnabled?: boolean;
+  distributorFeaturesEnabled?: boolean;
   confirm?: boolean;
 }
 

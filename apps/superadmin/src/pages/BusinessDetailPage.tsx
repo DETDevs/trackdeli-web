@@ -474,6 +474,26 @@ export const BusinessDetailPage = () => {
     );
   };
 
+  const handleToggleDistributorFeatures = () => {
+    if (!business) return;
+    const nextVal = !business.distributorFeaturesEnabled;
+    updateMutation.mutate(
+      {
+        id: business.id,
+        data: { distributorFeaturesEnabled: nextVal },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            nextVal
+              ? 'Funciones de distribuidor activadas'
+              : 'Funciones de distribuidor desactivadas'
+          );
+        },
+      }
+    );
+  };
+
   // Perfil del salón en Configuración -> Funciones
   const [isEditingSalonProfile, setIsEditingSalonProfile] = useState(false);
   const currentSalonProfile: 'RESTAURANTE' | 'TALLER' =
@@ -789,6 +809,9 @@ export const BusinessDetailPage = () => {
   }
   if (business.deliveryChannelEnabled) activeFeatureTags.push('Venta a domicilio');
   if (business.pedidosYaChannelEnabled) activeFeatureTags.push('PedidosYa');
+  if (business.distributorFeaturesEnabled) {
+    activeFeatureTags.push('Funciones de distribuidor');
+  }
   if (business.hasPOS || productsData?.products?.POS?.status === 'ACTIVE') {
     activeFeatureTags.push(
       `Perfil del salón: ${
@@ -2417,6 +2440,26 @@ export const BusinessDetailPage = () => {
                     disabled={updateMutation.isPending}
                     label="PedidosYa"
                     onChange={handleTogglePedidosYaChannel}
+                  />
+                </div>
+
+                {/* Funciones de distribuidor */}
+                <div className="py-4 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-nx-ink">
+                      Funciones de distribuidor
+                    </p>
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
+                      Hoja de ruta, cláusula de pagaré y firmas de despacho en
+                      el comprobante carta. Para distribuidoras y negocios con
+                      preventa.
+                    </p>
+                  </div>
+                  <SwitchButton
+                    checked={Boolean(business.distributorFeaturesEnabled)}
+                    disabled={updateMutation.isPending}
+                    label="Funciones de distribuidor"
+                    onChange={handleToggleDistributorFeatures}
                   />
                 </div>
 
