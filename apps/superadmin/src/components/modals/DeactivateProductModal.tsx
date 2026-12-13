@@ -55,6 +55,7 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
   const isPos = productType === 'POS';
   const isCartera = productType === 'CARTERA_COBRO';
   const isCitas = productType === 'CITAS';
+  const isCobros = productType === 'COBROS';
   const label = getProductLabel(productType);
 
   const isNameMatch = typedName.trim() === businessName.trim();
@@ -143,6 +144,11 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                   <li>No se permitirá agendar nuevas citas ni acceder a la página de reservas.</li>
                   <li>Se verificará que no existan citas pendientes o confirmadas programadas para el futuro.</li>
                   <li>El historial de citas pasadas se conservará intacto para consulta y reportes.</li>
+                </>
+              ) : isCobros ? (
+                <>
+                  <li>El negocio perderá el acceso al módulo NEXOL Cobros en el panel web y escritorio.</li>
+                  <li>Los alumnos, cargos y recibos existentes se conservarán intactos en el sistema.</li>
                 </>
               ) : null}
             </ul>
@@ -280,6 +286,10 @@ export const DeactivateProductModal: React.FC<DeactivateProductModalProps> = ({
                   <>
                     <li>Las citas pendientes o confirmadas NO se cancelarán automáticamente pero el portal quedará bloqueado.</li>
                     <li>Los clientes no podrán reagendar ni gestionar sus citas existentes en línea.</li>
+                  </>
+                ) : isCobros ? (
+                  <>
+                    <li>El acceso a NEXOL Cobros quedará bloqueado de inmediato para todos los usuarios.</li>
                   </>
                 ) : null}
               </ul>

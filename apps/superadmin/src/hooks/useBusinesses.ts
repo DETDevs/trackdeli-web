@@ -92,7 +92,7 @@ export interface BusinessAccountPaymentSummary {
 
 export interface UpcomingChargeItem {
   scope: 'MEMBERSHIP' | 'PRODUCT';
-  productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA' | null;
+  productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA' | 'COBROS' | null;
   label: string;
   amount: number;
   currency: 'USD' | 'NIO';
@@ -158,7 +158,7 @@ export interface BusinessItem {
   };
   productSubscriptions?: Array<{
     id?: string;
-    productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
+    productType: 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA' | 'COBROS';
     status: 'ACTIVE' | 'INACTIVE';
     deliveryMonthlyFee?: number | null;
     posVertical?: 'RESTAURANTE' | 'RETAIL' | null;
@@ -176,6 +176,10 @@ export interface BusinessItem {
     carteraMonthlyFee?: number | null;
     citasMonthlyFee?: number | null;
     preventaMonthlyFee?: number | null;
+    cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
+    cobrosMonthlyFee?: number | null;
+    offlineLoginEnabled?: boolean;
+    maxOfflineDays?: number | null;
     maxRouteSellers?: number | null;
     routeSellersUsed?: number;
     billingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';

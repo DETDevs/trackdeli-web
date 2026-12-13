@@ -43,6 +43,9 @@ import { PreventaEntregasPage } from "../pages/preventa/PreventaEntregasPage";
 import { PreventaReportesPage } from "../pages/preventa/PreventaReportesPage";
 import { PreventaSellersPage } from "../pages/preventa/PreventaSellersPage";
 import { PreventaSettingsPage } from "../pages/preventa/PreventaSettingsPage";
+import { CobrosLayout } from "../components/cobros/CobrosLayout";
+import { CobrosHomePage } from "../pages/cobros/CobrosHomePage";
+import { CobrosPoliciesPage } from "../pages/cobros/CobrosPoliciesPage";
 import { useMyProducts } from "../hooks/useMyProducts";
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
@@ -55,15 +58,30 @@ const PublicRoute = ({ children }: { children: React.ReactNode }) => {
 
 const RootIndex = () => {
   const user = useAuthStore((state) => state.user);
-  const { data: productsData, isLoading } = useMyProducts(user?.role !== 'PREVENTISTA');
+  const {
+    data: productsData,
+    isLoading,
+    isCobrosOnly,
+    hasSessionProducts,
+  } = useMyProducts(user?.role !== 'PREVENTISTA');
 
   // Preventista va directo a su pantalla móvil de preventa (Ticket 320b)
   if (user?.role === 'PREVENTISTA') {
     return <Navigate to="/preventa/inicio" replace />;
   }
 
-  if (isLoading) {
+  if (isLoading && !hasSessionProducts) {
     return null;
+  }
+
+  // Vendedor va directo a Proformas (VENDEDOR no ve NEXOL Cobros)
+  if (user?.role === 'VENDEDOR') {
+    return <Navigate to="/pos/quotes" replace />;
+  }
+
+  // Negocio solo NEXOL Cobros redirige a /cobros (encargado y cajero)
+  if (isCobrosOnly) {
+    return <Navigate to="/cobros" replace />;
   }
 
   // Cajero va directo al POS en pantalla completa (Ticket 251b)
@@ -71,9 +89,8 @@ const RootIndex = () => {
     return <Navigate to="/pos/cobrar" replace />;
   }
 
-  // Vendedor va directo a Proformas
-  if (user?.role === 'VENDEDOR') {
-    return <Navigate to="/pos/quotes" replace />;
+  if (isLoading) {
+    return null;
   }
 
   const isDeliveryActive = productsData?.products?.DELIVERY?.status === 'ACTIVE';
@@ -151,6 +168,15 @@ const router = createBrowserRouter([
           { path: "reportes", element: <PreventaReportesPage /> },
           { path: "vendedores", element: <PreventaSellersPage /> },
           { path: "configuracion", element: <PreventaSettingsPage /> },
+        ],
+      },
+      // Módulo NEXOL Cobros (Ticket 360b)
+      {
+        path: "cobros",
+        element: <CobrosLayout />,
+        children: [
+          { index: true, element: <CobrosHomePage /> },
+          { path: "configuracion", element: <CobrosPoliciesPage /> },
         ],
       },
     ],

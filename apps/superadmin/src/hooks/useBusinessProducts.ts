@@ -3,10 +3,24 @@ import apiClient from '../lib/apiClient';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage } from './useCommercial';
 
-export type BusinessProductType = 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA';
+export type BusinessProductType = 'DELIVERY' | 'POS' | 'CARTERA_COBRO' | 'CITAS' | 'PREVENTA' | 'COBROS';
 export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
 export type PosVertical = 'RESTAURANTE' | 'RETAIL';
+export type CobrosVertical = 'COLEGIO' | 'AGUA' | 'GENERICO';
 export type ProductBillingMode = 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
+
+export function getCobrosVerticalLabel(vertical?: CobrosVertical | string | null): string {
+  switch (vertical) {
+    case 'COLEGIO':
+      return 'Colegio';
+    case 'AGUA':
+      return 'Agua';
+    case 'GENERICO':
+      return 'Genérico';
+    default:
+      return 'Colegio';
+  }
+}
 
 export interface ProductBillingSummary {
   billingMode: ProductBillingMode;
@@ -39,6 +53,8 @@ export function getProductShortLabel(productType: BusinessProductType): string {
       return 'Citas';
     case 'PREVENTA':
       return 'Preventa';
+    case 'COBROS':
+      return 'NEXOL Cobros';
     default:
       return productType;
   }
@@ -56,6 +72,8 @@ export function getProductLabel(productType: BusinessProductType): string {
       return 'Citas';
     case 'PREVENTA':
       return 'Preventa';
+    case 'COBROS':
+      return 'NEXOL Cobros';
     default:
       return productType;
   }
@@ -207,6 +225,36 @@ export interface BusinessProductPreventaSub {
   updatedAt?: string;
 }
 
+export interface BusinessProductCobrosSub {
+  id?: string;
+  productType: 'COBROS';
+  status: BusinessProductStatus;
+  billingMode?: ProductBillingMode;
+  ownBillingAnchorDay?: number | null;
+  ownPeriodStart?: string | null;
+  ownPeriodEnd?: string | null;
+  billing?: ProductBillingSummary;
+  firstActivatedAt?: string | null;
+  isTrial?: boolean;
+  trialEndsAt?: string | null;
+  trialDaysLeft?: number | null;
+  postTrialBillingMode?: ProductBillingMode | null;
+  trialUsedAt?: string | null;
+  autoRenew?: boolean;
+  renewalCanceledAt?: string | null;
+  cobrosVertical?: CobrosVertical | null;
+  cobrosMonthlyFee?: number | null;
+  maxDevices?: number | null;
+  offlineLoginEnabled?: boolean;
+  maxOfflineDays?: number | null;
+  activatedAt?: string | null;
+  activatedBy?: string | null;
+  deactivatedAt?: string | null;
+  deactivatedBy?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface BusinessProductsResponse {
   businessId: string;
   businessName: string;
@@ -216,6 +264,7 @@ export interface BusinessProductsResponse {
     CARTERA_COBRO?: BusinessProductCarteraSub;
     CITAS?: BusinessProductCitasSub;
     PREVENTA?: BusinessProductPreventaSub;
+    COBROS?: BusinessProductCobrosSub;
   };
 }
 
@@ -234,6 +283,11 @@ export interface ActivateProductDto {
   maxRouteSellers?: number;
   billingMode?: ProductBillingMode;
   startsAt?: string;
+  cobrosVertical?: CobrosVertical;
+  cobrosMonthlyFee?: number;
+  maxDevices?: number;
+  offlineLoginEnabled?: boolean;
+  maxOfflineDays?: number;
   reason?: string;
 }
 
@@ -245,6 +299,11 @@ export interface AddProductDto {
   startsAt?: string;
   trialDays?: number;
   force?: boolean;
+  cobrosVertical?: CobrosVertical;
+  cobrosMonthlyFee?: number;
+  maxDevices?: number;
+  offlineLoginEnabled?: boolean;
+  maxOfflineDays?: number;
   reason?: string;
 }
 
@@ -279,6 +338,11 @@ export interface UpdateProductConfigDto {
   citasMonthlyFee?: number;
   preventaMonthlyFee?: number;
   maxRouteSellers?: number;
+  cobrosVertical?: CobrosVertical;
+  cobrosMonthlyFee?: number;
+  maxDevices?: number;
+  offlineLoginEnabled?: boolean;
+  maxOfflineDays?: number;
   reason?: string;
 }
 

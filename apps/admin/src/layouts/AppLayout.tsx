@@ -178,6 +178,7 @@ export const AppLayout = () => {
     isLoading: isLoadingProducts,
     hasPreventa: productHasPreventa,
     hasPreventaHistory,
+    hasCobros: productHasCobros,
   } = useMyProducts(!isSuperAdmin);
 
   const {
@@ -202,6 +203,11 @@ export const AppLayout = () => {
     productsData?.products?.POS?.status === 'ACTIVE' ||
     (business as any)?.hasPOS === true;
 
+  const isCobrosActive = isSuperAdmin || productHasCobros;
+  const isCobrosOnly = Boolean(
+    !isSuperAdmin && productHasCobros && !isPosActive && !isDeliveryActive,
+  );
+
   const hasCarteraCobro =
     isSuperAdmin ||
     productsData?.products?.CARTERA_COBRO?.status === 'ACTIVE' ||
@@ -213,7 +219,7 @@ export const AppLayout = () => {
   );
 
   useEffect(() => {
-    if (!user?.id || isPreventista) return;
+    if (!user?.id || isPreventista || isCobrosOnly) return;
     const notifCtx = {
       hasPos: isPosActive,
       hasCartera: hasCarteraCobro,
@@ -244,7 +250,7 @@ export const AppLayout = () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [user?.id, user?.businessId, isPosActive, hasCarteraCobro, tracksBatches]);
+  }, [user?.id, user?.businessId, isPreventista, isCobrosOnly, isPosActive, hasCarteraCobro, tracksBatches]);
 
   const activeBranch = branches?.find(b => b.id === user?.businessId);
   const businessName = activeBranch?.name || business?.name || productsData?.businessName;
@@ -319,8 +325,8 @@ export const AppLayout = () => {
     );
   }
 
-  // Si no tiene activo ni Delivery ni POS ni Preventa, bloquear acceso
-  if (!isDeliveryActive && !isPosActive && !hasPreventa && !hasPreventaHistory) {
+  // Si no tiene activo ni Delivery ni POS ni Preventa ni Cobros, bloquear acceso
+  if (!isDeliveryActive && !isPosActive && !hasPreventa && !hasPreventaHistory && !isCobrosActive) {
     return (
       <DeliveryAccessBlocked
         businessName={business?.name || productsData?.businessName}
@@ -338,6 +344,30 @@ export const AppLayout = () => {
       (new URLSearchParams(location.search).get('fullscreen') === 'true' ||
         localStorage.getItem('pos_fullscreen') === 'true'));
 
+  // 0.5. Aislamiento completo para negocios con solo NEXOL Cobros (Ticket 360b)
+  if (isCobrosOnly) {
+    // El rol VENDEDOR no tiene acceso a NEXOL Cobros
+    if (isVendedor) {
+      return (
+        <DeliveryAccessBlocked
+          businessName={business?.name || productsData?.businessName}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    const isAllowedCobrosRoute = isCajero
+      ? location.pathname === '/cobros' ||
+        location.pathname === '/cobros/configuracion'
+      : location.pathname === '/cobros' ||
+        location.pathname.startsWith('/cobros/') ||
+        location.pathname === '/team';
+
+    if (!isAllowedCobrosRoute) {
+      return <Navigate to="/cobros" replace />;
+    }
+  }
+
   // 1. Cajero solo puede acceder a rutas operativas del POS, Configuración restringida y Entregas de preventa (si Preventa está activo)
   const canCajeroSeePreventaEntregas = Boolean(isCajero && hasPreventa);
   const isAllowedCajeroPos =
@@ -349,12 +379,12 @@ export const AppLayout = () => {
     location.pathname.startsWith('/pos/cash-registers') ||
     (canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas') ||
     location.pathname === '/settings';
-  if (isCajero && !isAllowedCajeroPos) {
+  if (!isCobrosOnly && isCajero && !isAllowedCajeroPos) {
     return <Navigate to="/pos/cobrar" replace />;
   }
 
   // Vendedor solo accede a Proformas en web admin
-  if (isVendedor && !location.pathname.startsWith('/pos/quotes')) {
+  if (!isCobrosOnly && isVendedor && !location.pathname.startsWith('/pos/quotes')) {
     return <Navigate to="/pos/quotes" replace />;
   }
 
@@ -428,6 +458,7 @@ export const AppLayout = () => {
           roleLabel={roleLabel}
           branches={branches}
           isPosActive={isPosActive}
+          isCobrosOnly={isCobrosOnly}
         />
       </div>
 
@@ -485,6 +516,7 @@ export const AppLayout = () => {
           isPreventista={isPreventista}
           canSeeTransfers={canSeeTransfers}
           pendingTransfersCount={pendingTransfersCount}
+          isCobrosOnly={isCobrosOnly}
         />
 
         <main
@@ -516,7 +548,7 @@ export const AppLayout = () => {
         </main>
       </div>
 
-      <NotificationCenterDrawer />
+      {!isCobrosOnly && <NotificationCenterDrawer />}
       <MembershipStatusModal />
     </div>
   );

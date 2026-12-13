@@ -9,6 +9,7 @@ import {
   BusinessProductType,
   ProductBillingMode,
   ProductBillingSummary,
+  getCobrosVerticalLabel,
 } from '../../hooks/useBusinessProducts';
 import { useBusinessMemberships } from '../../hooks/useMemberships';
 import { BusinessAccountType, BusinessType } from '../../hooks/useBusinesses';
@@ -151,6 +152,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
   const carteraSub = productsData?.products?.CARTERA_COBRO;
   const citasSub = productsData?.products?.CITAS;
   const preventaSub = productsData?.products?.PREVENTA;
+  const cobrosSub = productsData?.products?.COBROS;
 
   const isNonBilling = accountType === 'DEMO' || accountType === 'INTERNO';
 
@@ -334,6 +336,41 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
         ? `$${Number(preventaSub?.preventaMonthlyFee ?? 30).toFixed(2)} / mes · Sin cobro`
         : `$${Number(preventaSub?.preventaMonthlyFee ?? 30).toFixed(2)} / mes`,
     },
+    {
+      type: 'COBROS',
+      label: 'NEXOL Cobros',
+      shortAddLabel: 'NEXOL Cobros',
+      isActive: isContractedOwnPeriod(cobrosSub),
+      isEffectivelyActive: cobrosSub?.status === 'ACTIVE',
+      billingMode: cobrosSub?.billingMode || 'WITH_MEMBERSHIP',
+      isTrial: Boolean(cobrosSub?.isTrial || cobrosSub?.billing?.isTrial),
+      trialEndsAt: cobrosSub?.trialEndsAt || cobrosSub?.billing?.trialEndsAt || null,
+      trialDaysLeft: cobrosSub?.trialDaysLeft ?? cobrosSub?.billing?.trialDaysLeft ?? null,
+      trialUsedAt: cobrosSub?.trialUsedAt ?? null,
+      firstActivatedAt: cobrosSub?.firstActivatedAt ?? cobrosSub?.activatedAt,
+      ownPeriodStart: cobrosSub?.ownPeriodStart || cobrosSub?.billing?.periodStart,
+      ownDueDate: cobrosSub?.billing?.dueDate || cobrosSub?.ownPeriodEnd,
+      ownBillingAnchorDay:
+        cobrosSub?.billing?.billingAnchorDay ?? cobrosSub?.ownBillingAnchorDay ?? null,
+      ownStatus: cobrosSub?.billing?.status ?? null,
+      activatedAt: cobrosSub?.activatedAt,
+      autoRenew: cobrosSub?.autoRenew ?? true,
+      isMembershipProduct: true,
+      detail: [
+        getCobrosVerticalLabel(cobrosSub?.cobrosVertical),
+        `${cobrosSub?.maxDevices ?? 1} ${
+          (cobrosSub?.maxDevices ?? 1) === 1 ? 'computadora' : 'computadoras'
+        }`,
+        cobrosSub?.offlineLoginEnabled === false
+          ? 'Sin acceso offline'
+          : `Offline ${cobrosSub?.maxOfflineDays ?? 3} d`,
+      ].join(' · '),
+      feeLabel: isNonBilling
+        ? 'Sin cobro'
+        : cobrosSub?.cobrosMonthlyFee
+        ? `$${Number(cobrosSub.cobrosMonthlyFee).toFixed(2)} / mes`
+        : 'Sin cuota fija',
+    },
   ];
 
   const contracted = allProductDefs.filter((p) => p.isActive);
@@ -388,14 +425,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
               ? isTrialExpired
                 ? [
                     item.trialEndsAt ? `Terminó el ${formatDateClean(item.trialEndsAt)}` : 'Prueba vencida',
-                    item.type === 'PREVENTA' ? item.detail : null,
+                    item.type === 'PREVENTA' || item.type === 'COBROS' ? item.detail : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')
                 : [
                     item.trialEndsAt ? `Termina el ${formatDateClean(item.trialEndsAt)}` : 'Prueba gratis',
                     trialDaysText,
-                    item.type === 'PREVENTA' ? item.detail : null,
+                    item.type === 'PREVENTA' || item.type === 'COBROS' ? item.detail : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')
@@ -404,7 +441,7 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                   ownStartLabel ? `Desde ${ownStartLabel}` : null,
                   item.ownDueDate ? `Vence ${formatDateClean(item.ownDueDate)}` : null,
                   item.ownBillingAnchorDay ? `Cobro el ${item.ownBillingAnchorDay}` : null,
-                  item.type === 'PREVENTA' ? item.detail : null,
+                  item.type === 'PREVENTA' || item.type === 'COBROS' ? item.detail : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')
@@ -415,7 +452,9 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
                     : !item.isMembershipProduct
                     ? item.detail
                     : 'Se cobra con la membresía',
-                  item.type === 'PREVENTA' || item.type === 'POS' ? item.detail : null,
+                  item.type === 'PREVENTA' || item.type === 'POS' || item.type === 'COBROS'
+                    ? item.detail
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(' · ');
@@ -649,6 +688,14 @@ export const BusinessProductsSection: React.FC<BusinessProductsSectionProps> = (
             preventaMonthlyFee: preventaSub?.preventaMonthlyFee,
             maxRouteSellers: preventaSub?.maxRouteSellers,
             billingMode: preventaSub?.billingMode,
+          }}
+          currentCobrosConfig={{
+            cobrosVertical: cobrosSub?.cobrosVertical,
+            cobrosMonthlyFee: cobrosSub?.cobrosMonthlyFee,
+            maxDevices: cobrosSub?.maxDevices,
+            offlineLoginEnabled: cobrosSub?.offlineLoginEnabled,
+            maxOfflineDays: cobrosSub?.maxOfflineDays,
+            billingMode: cobrosSub?.billingMode,
           }}
         />
       )}
