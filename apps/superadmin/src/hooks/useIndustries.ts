@@ -20,6 +20,7 @@ export interface Industry {
   name: string;
   code: string;
   posVertical: 'RESTAURANTE' | 'RETAIL';
+  defaultProduct?: 'POS' | 'COBROS' | string | null;
   tracksBatches?: boolean;
   isActive: boolean;
   fields?: IndustryField[];

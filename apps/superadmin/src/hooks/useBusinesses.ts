@@ -381,6 +381,11 @@ export interface CreateBusinessInput {
   maxRouteSellers?: number;
   preventaBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
   preventaTrialDays?: number;
+  hasCobros?: boolean;
+  cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO';
+  cobrosMonthlyFee?: number;
+  cobrosOfflineLoginEnabled?: boolean;
+  cobrosMaxOfflineDays?: number;
   carteraBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';
   carteraTrialDays?: number;
   deliveryBillingMode?: 'WITH_MEMBERSHIP' | 'OWN_PERIOD';

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
@@ -14,6 +14,7 @@ import {
 import apiClient from "../../lib/apiClient";
 import { Modal } from "../ui/Modal";
 import { useBusinesses, useCreateBusiness } from "../../hooks/useBusinesses";
+import { type CobrosVertical } from "../../hooks/useBusinessProducts";
 import { useIndustries } from "../../hooks/useIndustries";
 import {
   ORGANIZATIONS_KEY,
@@ -81,6 +82,19 @@ const PAYMENT_METHODS: Array<{ value: string; label: string }> = [
   { value: "BINANCE", label: "Binance" },
   { value: "OTRO", label: "Otro" },
 ];
+
+const COBROS_VERTICAL_OPTIONS: Array<{ value: CobrosVertical; label: string }> = [
+  { value: "COLEGIO", label: "Colegio" },
+  { value: "AGUA", label: "Comité de agua" },
+  { value: "GENERICO", label: "Genérico" },
+];
+
+function getCobrosWizardVerticalLabel(vertical: CobrosVertical): string {
+  return (
+    COBROS_VERTICAL_OPTIONS.find((opt) => opt.value === vertical)?.label ||
+    "Colegio"
+  );
+}
 
 export interface CreatedBusinessSummary {
   businessId?: string;
@@ -212,6 +226,16 @@ export const CreateBusinessWizardModal: React.FC<
   >("OWN_PERIOD");
   const [preventaTrialEnabled, setPreventaTrialEnabled] = useState(false);
   const [preventaTrialDays, setPreventaTrialDays] = useState("7");
+  const [hasCobros, setHasCobros] = useState(false);
+  const [cobrosVertical, setCobrosVertical] =
+    useState<CobrosVertical>("COLEGIO");
+  const [cobrosMonthlyFee, setCobrosMonthlyFee] = useState("");
+  const [cobrosOfflineLoginEnabled, setCobrosOfflineLoginEnabled] =
+    useState(true);
+  const [cobrosMaxOfflineDays, setCobrosMaxOfflineDays] = useState("3");
+
+  const lastAppliedIndustryIdRef = useRef<string | null>(null);
+  const lastAppliedIndustryWasCobrosRef = useRef<boolean>(false);
 
   // Opciones
   const [tracksBatches, setTracksBatches] = useState(false);
@@ -512,6 +536,13 @@ export const CreateBusinessWizardModal: React.FC<
     setPreventaBillingMode("OWN_PERIOD");
     setPreventaTrialEnabled(false);
     setPreventaTrialDays("7");
+    setHasCobros(false);
+    setCobrosVertical("COLEGIO");
+    setCobrosMonthlyFee("");
+    setCobrosOfflineLoginEnabled(true);
+    setCobrosMaxOfflineDays("3");
+    lastAppliedIndustryIdRef.current = null;
+    lastAppliedIndustryWasCobrosRef.current = false;
     setSaleModality("MEMBRESIA_MENSUAL");
     setStartType("TRIAL");
     setEncargadoMode("NEW");
@@ -564,6 +595,8 @@ export const CreateBusinessWizardModal: React.FC<
     () => industries.find((i) => i.id === industryId) || null,
     [industries, industryId],
   );
+  const isCobrosIndustry = selectedIndustry?.defaultProduct === "COBROS";
+  const isCobrosWithoutPos = hasCobros && !hasPOS;
 
   const filteredIndustries = useMemo(() => {
     if (!industrySearch.trim()) return activeIndustries;
@@ -573,23 +606,43 @@ export const CreateBusinessWizardModal: React.FC<
 
   // Actualizar valores sugeridos al seleccionar rubro o cargar pricing config
   useEffect(() => {
-    if (selectedIndustry) {
-      if (selectedIndustry.posVertical) {
-        setPosVertical(selectedIndustry.posVertical);
-      }
-      const isTaller =
-        selectedIndustry.code === "taller" ||
-        selectedIndustry.name.toLowerCase().includes("taller");
-      setSalonProfile(isTaller ? "TALLER" : "RESTAURANTE");
-      if (
-        selectedIndustry.tracksBatches ||
-        selectedIndustry.code === "farmacia"
-      ) {
-        setTracksBatches(true);
-      }
-      if (selectedIndustry.code === "farmacia") {
-        setUseListPrice(true);
-      }
+    if (!selectedIndustry) return;
+    if (lastAppliedIndustryIdRef.current === selectedIndustry.id) return;
+
+    const prevWasCobros = lastAppliedIndustryWasCobrosRef.current;
+    const nextIsCobros = selectedIndustry.defaultProduct === "COBROS";
+    lastAppliedIndustryIdRef.current = selectedIndustry.id;
+    lastAppliedIndustryWasCobrosRef.current = nextIsCobros;
+
+    if (nextIsCobros) {
+      setHasCobros(true);
+      setHasPOS(false);
+      setTracksBatches(false);
+      setUseListPrice(false);
+      setShowAdvancedProfile(false);
+      return;
+    }
+
+    if (prevWasCobros) {
+      setHasPOS(true);
+      setHasCobros(false);
+    }
+
+    if (selectedIndustry.posVertical) {
+      setPosVertical(selectedIndustry.posVertical);
+    }
+    const isTaller =
+      selectedIndustry.code === "taller" ||
+      selectedIndustry.name.toLowerCase().includes("taller");
+    setSalonProfile(isTaller ? "TALLER" : "RESTAURANTE");
+    if (
+      selectedIndustry.tracksBatches ||
+      selectedIndustry.code === "farmacia"
+    ) {
+      setTracksBatches(true);
+    }
+    if (selectedIndustry.code === "farmacia") {
+      setUseListPrice(true);
     }
   }, [selectedIndustry]);
 
@@ -630,6 +683,9 @@ export const CreateBusinessWizardModal: React.FC<
     ) {
       sum += Number(preventaMonthlyFee) || 0;
     }
+    if (hasCobros && cobrosMonthlyFee.trim() !== "") {
+      sum += Number(cobrosMonthlyFee) || 0;
+    }
     return sum;
   }, [
     hasPOS,
@@ -647,6 +703,8 @@ export const CreateBusinessWizardModal: React.FC<
     preventaMonthlyFee,
     preventaBillingMode,
     preventaTrialEnabled,
+    hasCobros,
+    cobrosMonthlyFee,
   ]);
 
   // Sincronizar pago inicial membresía con la tarifa mensual
@@ -750,6 +808,7 @@ export const CreateBusinessWizardModal: React.FC<
     if (step === 2) {
       if (
         isExistingGroupMode &&
+        !isCobrosWithoutPos &&
         productsMode === "COPY_ONCE" &&
         !copySourceBusinessId &&
         !selectedSourceBusinessId
@@ -762,9 +821,18 @@ export const CreateBusinessWizardModal: React.FC<
         !hasCarteraCobro &&
         !hasCitas &&
         !hasDelivery &&
-        !hasPreventa
+        !hasPreventa &&
+        !hasCobros
       ) {
         newErrors.products = "Marcá al menos un producto para el negocio.";
+      }
+      if (
+        hasCobros &&
+        cobrosMonthlyFee.trim() !== "" &&
+        (Number.isNaN(Number(cobrosMonthlyFee)) || Number(cobrosMonthlyFee) < 0)
+      ) {
+        newErrors.cobrosMonthlyFee =
+          "Ingresá una tarifa válida para NEXOL Cobros.";
       }
       if (hasPOS && (posMonthlyFee === "" || Number(posMonthlyFee) < 0)) {
         newErrors.posMonthlyFee = "Ingresá una tarifa válida para POS.";
@@ -854,9 +922,16 @@ export const CreateBusinessWizardModal: React.FC<
         if (isNaN(dev) || dev < 1)
           newErrors.maxDevices = "Ingresá al menos 1 computadora autorizada.";
       }
-      if (webBillingEnabled && !webAdminEnabled) {
+      if (!isCobrosWithoutPos && webBillingEnabled && !webAdminEnabled) {
         newErrors.webBilling =
           "La facturación web requiere que el acceso a la web admin esté habilitado.";
+      }
+      if (hasCobros && cobrosOfflineLoginEnabled) {
+        const offDays = parseInt(cobrosMaxOfflineDays, 10);
+        if (!Number.isInteger(offDays) || offDays < 1 || offDays > 30) {
+          newErrors.cobrosMaxOfflineDays =
+            "Los días máximos sin conexión deben estar entre 1 y 30.";
+        }
       }
     }
 
@@ -969,14 +1044,15 @@ export const CreateBusinessWizardModal: React.FC<
             branchPayload.ownerUserId = ownerUserId;
           }
         }
-        branchPayload.productsMode = productsMode;
-        if (productsMode === "COPY_ONCE") {
+        branchPayload.productsMode = isCobrosWithoutPos ? "EMPTY" : productsMode;
+        if (!isCobrosWithoutPos && productsMode === "COPY_ONCE") {
           const copySrc = copySourceBusinessId || selectedSourceBusinessId;
           if (copySrc) {
             branchPayload.sourceBusinessId = copySrc;
           }
         }
         if (
+          !isCobrosWithoutPos &&
           productsMode === "SHARED" &&
           !targetSharedCatalogEnabled &&
           enableSharedCatalog
@@ -1035,17 +1111,37 @@ export const CreateBusinessWizardModal: React.FC<
           hasPreventa && preventaTrialEnabled
             ? parseInt(preventaTrialDays, 10)
             : undefined,
-        tracksBatches,
-        useListPrice,
+        ...(hasCobros
+          ? {
+              hasCobros: true,
+              cobrosVertical,
+              ...(cobrosMonthlyFee.trim() !== ""
+                ? { cobrosMonthlyFee: Number(cobrosMonthlyFee) }
+                : {}),
+              cobrosOfflineLoginEnabled,
+              ...(cobrosOfflineLoginEnabled
+                ? {
+                    cobrosMaxOfflineDays:
+                      parseInt(cobrosMaxOfflineDays, 10) || 3,
+                  }
+                : {}),
+            }
+          : {}),
+        tracksBatches: isCobrosWithoutPos ? false : tracksBatches,
+        useListPrice: isCobrosWithoutPos ? false : useListPrice,
         posVertical,
         salonProfile,
         maxDevices: isUnlimitedDevices ? null : Number(maxDevices),
-        maxMobileDevices: Number(maxMobileDevices) || 0,
-        webAdminEnabled,
-        webBillingEnabled,
-        maxWebDevices: isUnlimitedWebDevices ? null : Number(maxWebDevices),
+        maxMobileDevices: isCobrosWithoutPos ? 0 : Number(maxMobileDevices) || 0,
+        webAdminEnabled: isCobrosWithoutPos ? false : webAdminEnabled,
+        webBillingEnabled: isCobrosWithoutPos ? false : webBillingEnabled,
+        maxWebDevices: isCobrosWithoutPos
+          ? null
+          : isUnlimitedWebDevices
+            ? null
+            : Number(maxWebDevices),
         webBillingMonthlyUsd:
-          webBillingEnabled && webBillingMonthlyUsd
+          !isCobrosWithoutPos && webBillingEnabled && webBillingMonthlyUsd
             ? Number(webBillingMonthlyUsd)
             : null,
         saleModality,
@@ -1710,9 +1806,11 @@ export const CreateBusinessWizardModal: React.FC<
                                   {ind.name}
                                 </span>
                                 <span className="text-xs text-nx-ink-2 block">
-                                  {ind.posVertical === "RESTAURANTE"
-                                    ? "Restaurante / mesas"
-                                    : "Retail / mostrador"}
+                                  {ind.defaultProduct === "COBROS"
+                                    ? "NEXOL Cobros"
+                                    : ind.posVertical === "RESTAURANTE"
+                                      ? "Restaurante / mesas"
+                                      : "Retail / mostrador"}
                                 </span>
                               </div>
                               <span className="text-xs text-purple-700 dark:text-purple-300 font-medium">
@@ -1742,9 +1840,11 @@ export const CreateBusinessWizardModal: React.FC<
                           </span>
                           <span className="text-xs text-nx-ink-2">
                             ·{" "}
-                            {selectedIndustry.posVertical === "RESTAURANTE"
-                              ? "Mesas y comandas"
-                              : "Punto de venta mostrador (Retail)"}
+                            {selectedIndustry.defaultProduct === "COBROS"
+                              ? "NEXOL Cobros"
+                              : selectedIndustry.posVertical === "RESTAURANTE"
+                                ? "Mesas y comandas"
+                                : "Punto de venta mostrador (Retail)"}
                           </span>
                         </div>
                         <p className="text-xs text-nx-ink-2 mt-0.5 flex items-center gap-1">
@@ -1793,47 +1893,49 @@ export const CreateBusinessWizardModal: React.FC<
                 )}
               </div>
 
-              {/* Ajuste de perfil de salón (discreto) */}
-              <div className="pt-2 border-t border-nx-border">
-                <button
-                  type="button"
-                  onClick={() => setShowAdvancedProfile(!showAdvancedProfile)}
-                  className="text-xs text-nx-ink-2 hover:text-nx-ink font-medium cursor-pointer"
-                >
-                  {showAdvancedProfile
-                    ? "Ocultar ajuste de perfil"
-                    : "Personalizar perfil del local (opcional)"}
-                </button>
+              {/* Ajuste de perfil de salón (discreto, oculto para rubros NEXOL Cobros) */}
+              {!isCobrosIndustry && (
+                <div className="pt-2 border-t border-nx-border">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedProfile(!showAdvancedProfile)}
+                    className="text-xs text-nx-ink-2 hover:text-nx-ink font-medium cursor-pointer"
+                  >
+                    {showAdvancedProfile
+                      ? "Ocultar ajuste de perfil"
+                      : "Personalizar perfil del local (opcional)"}
+                  </button>
 
-                {showAdvancedProfile && (
-                  <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
-                      <input
-                        type="radio"
-                        name="salonProfileRadio"
-                        checked={salonProfile === "RESTAURANTE"}
-                        onChange={() => setSalonProfile("RESTAURANTE")}
-                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
-                      />
-                      <span className="text-xs font-semibold text-nx-ink">
-                        Restaurante / mesas
-                      </span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
-                      <input
-                        type="radio"
-                        name="salonProfileRadio"
-                        checked={salonProfile === "TALLER"}
-                        onChange={() => setSalonProfile("TALLER")}
-                        className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
-                      />
-                      <span className="text-xs font-semibold text-nx-ink">
-                        Taller / órdenes de trabajo
-                      </span>
-                    </label>
-                  </div>
-                )}
-              </div>
+                  {showAdvancedProfile && (
+                    <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
+                        <input
+                          type="radio"
+                          name="salonProfileRadio"
+                          checked={salonProfile === "RESTAURANTE"}
+                          onChange={() => setSalonProfile("RESTAURANTE")}
+                          className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
+                        />
+                        <span className="text-xs font-semibold text-nx-ink">
+                          Restaurante / mesas
+                        </span>
+                      </label>
+                      <label className="flex items-center gap-2 p-2.5 rounded-lg border border-nx-border-strong cursor-pointer">
+                        <input
+                          type="radio"
+                          name="salonProfileRadio"
+                          checked={salonProfile === "TALLER"}
+                          onChange={() => setSalonProfile("TALLER")}
+                          className="text-purple-700 dark:text-purple-300 focus:ring-purple-600"
+                        />
+                        <span className="text-xs font-semibold text-nx-ink">
+                          Taller / órdenes de trabajo
+                        </span>
+                      </label>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -1842,7 +1944,7 @@ export const CreateBusinessWizardModal: React.FC<
           {/* ═══════════════════════════════════════════════ */}
           {currentStep === 2 && (
             <div className="space-y-5">
-              {isExistingGroupMode && (
+              {isExistingGroupMode && !isCobrosWithoutPos && (
                 <div className="p-4 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/30 dark:bg-purple-950/40 space-y-3">
                   <div>
                     <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider">
@@ -2567,10 +2669,96 @@ export const CreateBusinessWizardModal: React.FC<
                       </div>
                     )}
                   </div>
+
+                  {/* Fila NEXOL Cobros */}
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={hasCobros}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setHasCobros(next);
+                            if (errors.products)
+                              setErrors((prev) => ({ ...prev, products: "" }));
+                          }}
+                          className="mt-0.5 rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-4 h-4"
+                        />
+                        <div>
+                          <span className="text-xs font-bold text-nx-ink block">
+                            NEXOL Cobros
+                          </span>
+                          <span className="text-xs text-nx-ink-2 block">
+                            Cobro de matrícula, mensualidades y mora, con caja en
+                            córdobas y dólares.
+                          </span>
+                        </div>
+                      </label>
+
+                      {hasCobros && (
+                        <div className="flex items-center gap-2 self-end sm:self-auto pl-6 sm:pl-0">
+                          <span className="text-xs text-nx-ink-2 whitespace-nowrap">
+                            Tarifa mensual: US$
+                          </span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={cobrosMonthlyFee}
+                            onChange={(e) => {
+                              setCobrosMonthlyFee(e.target.value);
+                              if (errors.cobrosMonthlyFee) {
+                                setErrors((prev) => ({
+                                  ...prev,
+                                  cobrosMonthlyFee: "",
+                                }));
+                              }
+                            }}
+                            placeholder="Opcional"
+                            className="w-24 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-semibold bg-nx-surface text-nx-ink focus:outline-none focus:border-purple-600"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {hasCobros && (
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-2">
+                        <div>
+                          <label className="block text-xs font-medium text-nx-ink-2 mb-1.5">
+                            Vertical de NEXOL Cobros
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {COBROS_VERTICAL_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setCobrosVertical(opt.value)}
+                                className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                                  cobrosVertical === opt.value
+                                    ? "border-purple-700 bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200"
+                                    : "border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {errors.cobrosMonthlyFee && (
+                          <p className="text-xs text-rose-600 dark:text-rose-400">
+                            {errors.cobrosMonthlyFee}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {/* Opciones adicionales */}
+              {/* Opciones adicionales (solo si aplica catálogo POS) */}
+              {!isCobrosWithoutPos && (
               <div className="pt-2">
                 <h3 className="text-xs font-bold text-nx-ink uppercase tracking-wider mb-2">
                   Opciones de catálogo
@@ -2631,6 +2819,7 @@ export const CreateBusinessWizardModal: React.FC<
                   </div>
                 </div>
               </div>
+              )}
             </div>
           )}
 
@@ -3406,7 +3595,9 @@ export const CreateBusinessWizardModal: React.FC<
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="text-xs font-semibold text-nx-ink block">
-                      Cupo de computadoras (POS desktop)
+                      {isCobrosWithoutPos
+                        ? "Cupo de computadoras (NEXOL Cobros escritorio)"
+                        : "Cupo de computadoras (POS desktop)"}
                     </span>
                     <span className="text-xs text-nx-ink-2 block">
                       Número máximo de computadoras autorizadas simultáneamente.
@@ -3440,6 +3631,83 @@ export const CreateBusinessWizardModal: React.FC<
                   </div>
                 </div>
 
+                {/* Login offline para NEXOL Cobros */}
+                {hasCobros && (
+                  <div className="p-3.5 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <span className="text-xs font-semibold text-nx-ink block">
+                          Permitir inicio de sesión sin internet
+                        </span>
+                        <span className="text-xs text-nx-ink-2 block">
+                          Permite ingresar a la aplicación de escritorio si se
+                          corta la conexión.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={cobrosOfflineLoginEnabled}
+                        aria-label="Permitir inicio de sesión sin internet"
+                        onClick={() =>
+                          setCobrosOfflineLoginEnabled(
+                            !cobrosOfflineLoginEnabled,
+                          )
+                        }
+                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                          cobrosOfflineLoginEnabled
+                            ? "bg-purple-700"
+                            : "bg-nx-border-strong"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
+                            cobrosOfflineLoginEnabled
+                              ? "translate-x-6"
+                              : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {cobrosOfflineLoginEnabled && (
+                      <div className="pt-2 border-t border-nx-border flex flex-wrap items-center gap-3 text-xs">
+                        <label
+                          htmlFor="wizard-cobros-max-offline-days"
+                          className="font-medium text-nx-ink-2"
+                        >
+                          Días máximos sin conexión (1 a 30)
+                        </label>
+                        <input
+                          id="wizard-cobros-max-offline-days"
+                          type="number"
+                          step="1"
+                          min="1"
+                          max="30"
+                          value={cobrosMaxOfflineDays}
+                          onChange={(e) => {
+                            setCobrosMaxOfflineDays(e.target.value);
+                            if (errors.cobrosMaxOfflineDays) {
+                              setErrors((prev) => ({
+                                ...prev,
+                                cobrosMaxOfflineDays: "",
+                              }));
+                            }
+                          }}
+                          className="w-20 h-8 px-2 rounded-lg border border-nx-border-strong text-xs bg-nx-surface text-nx-ink font-semibold"
+                        />
+                        {errors.cobrosMaxOfflineDays && (
+                          <p className="w-full text-xs text-rose-600 dark:text-rose-400">
+                            {errors.cobrosMaxOfflineDays}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!isCobrosWithoutPos && (
+                  <>
                 {/* Navegadores web autorizados */}
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -3582,6 +3850,8 @@ export const CreateBusinessWizardModal: React.FC<
                     </div>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -3898,6 +4168,7 @@ export const CreateBusinessWizardModal: React.FC<
                         </span>
                       </div>
 
+                      {!isCobrosWithoutPos && (
                       <div className="flex items-center justify-between py-2 gap-2">
                         <span className="text-nx-ink-2">Catálogo</span>
                         <span className="font-semibold text-nx-ink text-right">
@@ -3921,6 +4192,7 @@ export const CreateBusinessWizardModal: React.FC<
                             )}
                         </span>
                       </div>
+                      )}
                     </>
                   )}
 
@@ -4024,6 +4296,20 @@ export const CreateBusinessWizardModal: React.FC<
                                   {formatTrialEnd(preventaTrialDays)}
                                 </span>
                               )}
+                          </span>
+                        </div>
+                      )}
+                      {hasCobros && (
+                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                          <span className="font-semibold text-nx-ink">
+                            NEXOL Cobros ({getCobrosWizardVerticalLabel(cobrosVertical)})
+                          </span>
+                          <span className="text-nx-ink-2 text-right">
+                            <span className="font-mono font-semibold">
+                              ${Number(cobrosMonthlyFee || 0).toFixed(2)}/mes
+                            </span>
+                            {cobrosMonthlyFee.trim() === "" ? " (sin cuota fija)" : ""}
+                            {" · "}Junto con la membresía
                           </span>
                         </div>
                       )}
