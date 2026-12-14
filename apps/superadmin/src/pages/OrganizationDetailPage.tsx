@@ -55,6 +55,7 @@ const PRODUCT_SHORT_LABEL: Record<string, string> = {
   DELIVERY: 'Delivery',
   CITAS: 'Citas',
   PREVENTA: 'Preventa',
+  COBROS: 'NEXOL Cobros',
 };
 
 const ROLE_OPTIONS: Array<{ value: string; label: string }> = [

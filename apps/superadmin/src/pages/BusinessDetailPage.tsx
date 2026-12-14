@@ -833,6 +833,11 @@ export const BusinessDetailPage = () => {
   if (business.warrantiesEnabled) {
     activeFeatureTags.push('Garantías');
   }
+  if (productsData?.products?.COBROS?.status === 'ACTIVE') {
+    const v = productsData.products.COBROS.cobrosVertical;
+    const vLabel = v === 'AGUA' ? 'Agua' : v === 'GENERICO' ? 'Genérico' : 'Colegio';
+    activeFeatureTags.push(`NEXOL Cobros (${vLabel})`);
+  }
   if (business.hasPOS || productsData?.products?.POS?.status === 'ACTIVE') {
     activeFeatureTags.push(
       `Perfil del salón: ${

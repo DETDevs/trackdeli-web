@@ -22,6 +22,7 @@ interface HeaderProps {
   roleLabel: string;
   branches?: any[];
   isPosActive: boolean;
+  isCobrosOnly?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -32,6 +33,7 @@ export const Header: React.FC<HeaderProps> = ({
   roleLabel,
   branches,
   isPosActive,
+  isCobrosOnly = false,
 }) => {
   const { theme, setTheme } = useAppTheme();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -59,7 +61,10 @@ export const Header: React.FC<HeaderProps> = ({
   }, [userMenuOpen]);
 
   const canReadCashRegisterAndPolicies =
-    isPosActive && user?.role !== "VENDEDOR" && user?.role !== "WAITER";
+    !isCobrosOnly &&
+    isPosActive &&
+    user?.role !== "VENDEDOR" &&
+    user?.role !== "WAITER";
   const { isOpen: isShiftOpen } = usePosShift(canReadCashRegisterAndPolicies);
   const { requireOpenShiftToSell } = usePosPolicies(
     canReadCashRegisterAndPolicies,
@@ -141,7 +146,7 @@ export const Header: React.FC<HeaderProps> = ({
             <Storefront size={16} weight="regular" />
           </div>
           <span className="text-xs sm:text-sm font-semibold text-nx-ink truncate">
-            {businessName || "NEXOL POS"}
+            {businessName || (isCobrosOnly ? "NEXOL Cobros" : "NEXOL POS")}
           </span>
         </div>
 
@@ -231,7 +236,8 @@ export const Header: React.FC<HeaderProps> = ({
           <span>{isOnline ? "En línea" : "Sin conexión"}</span>
         </div>
 
-        {/* Centro de notificaciones */}
+        {/* Centro de notificaciones (oculto en negocios solo NEXOL Cobros) */}
+        {!isCobrosOnly && (
         <button
           type="button"
           onClick={openDrawer}
@@ -278,6 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           )}
         </button>
+        )}
 
         <div className="h-4 w-[1px] bg-nx-border-strong shrink-0 hidden sm:block" />
 

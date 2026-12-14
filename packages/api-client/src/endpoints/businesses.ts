@@ -90,6 +90,9 @@ export interface Business {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  activeProducts?: string[];
+  cobrosEnabled?: boolean;
+  cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -139,6 +142,9 @@ export interface UpdateBusinessInput {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  activeProducts?: string[];
+  cobrosEnabled?: boolean;
+  cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
   maxMobileDevices?: number | null;
 }
 

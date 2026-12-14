@@ -313,6 +313,28 @@ export const RegisterMembershipModal: React.FC<RegisterMembershipModalProps> = (
       });
     }
 
+    if (productsData.products.COBROS?.id) {
+      const sub = productsData.products.COBROS;
+      const fee = sub.cobrosMonthlyFee;
+      list.push({
+        id: sub.id!,
+        productType: 'COBROS',
+        name: 'NEXOL Cobros',
+        subtitle: fee ? `$${Number(fee).toFixed(2)}/mes` : 'Sin cuota fija',
+        fee: fee ? Number(fee) : null,
+        icon: <Receipt size={18} weight="duotone" className="text-teal-600 dark:text-teal-300 shrink-0" />,
+        activeColor: 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/40 ring-1 ring-teal-500/30',
+        isCurrentlyActive: sub.status === 'ACTIVE',
+        billingMode: sub.billingMode || 'WITH_MEMBERSHIP',
+        isTrial: Boolean(sub.isTrial || sub.billing?.isTrial),
+        trialEndsAt: sub.trialEndsAt || sub.billing?.trialEndsAt || null,
+        ownBillingAnchorDay: sub.billing?.billingAnchorDay ?? sub.ownBillingAnchorDay ?? null,
+        ownDueDate: sub.billing?.dueDate || sub.ownPeriodEnd || null,
+        ownStatus: sub.billing?.status ?? null,
+        isContractedOwnPeriod: checkContractedOwn(sub),
+      });
+    }
+
     return list;
   }, [productsData, businessType]);
 

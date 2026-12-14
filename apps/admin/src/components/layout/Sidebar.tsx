@@ -29,6 +29,7 @@ import {
   Barcode,
   MapPinLine,
   ArrowsLeftRight,
+  House,
 } from '@phosphor-icons/react';
 import { ThemeSelector, useAppTheme } from 'ui';
 
@@ -57,6 +58,7 @@ interface SidebarProps {
   isPreventista?: boolean;
   canSeeTransfers?: boolean;
   pendingTransfersCount?: number;
+  isCobrosOnly?: boolean;
 }
 
 interface NavItem {
@@ -123,6 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isPreventista = false,
   canSeeTransfers = false,
   pendingTransfersCount = 0,
+  isCobrosOnly = false,
 }) => {
   const location = useLocation();
   const { theme, setTheme } = useAppTheme();
@@ -598,7 +601,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
+  const cobrosNavItems: NavItem[] = useMemo(() => {
+    if (!isCobrosOnly) return [];
+    return [
+      {
+        to: '/cobros',
+        label: 'Inicio',
+        icon: House,
+        show: true,
+        end: true,
+      },
+      {
+        to: '/cobros/configuracion',
+        label: 'Configuración',
+        icon: Gear,
+        show: true,
+      },
+      {
+        to: '/team',
+        label: 'Mi equipo',
+        icon: Users,
+        show: Boolean(isPosManager && !isCajero && business?.businessType !== 'EMPRESA_RIDERS'),
+      },
+    ].filter((i) => i.show);
+  }, [isCobrosOnly, isPosManager, isCajero, business?.businessType]);
+
   const renderNavList = (collapsed: boolean, onItemClick?: () => void) => {
+    if (isCobrosOnly) {
+      return (
+        <div className="py-2 px-2 space-y-1">
+          {cobrosNavItems.map((item) => renderFlatItem(item, collapsed, onItemClick))}
+        </div>
+      );
+    }
+
     if (!isPosManager || isPreventista || isCajero || isVendedor) {
       return (
         <div className="py-2 px-2 space-y-1">
@@ -711,7 +747,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-xs text-nx-ink truncate">
-                {businessName || 'NEXOL POS'}
+                {businessName || (isCobrosOnly ? 'NEXOL Cobros' : 'NEXOL POS')}
               </div>
               <div className="text-xs text-nx-ink-2 font-normal">
                 {roleLabel || user?.role || 'Usuario'}

@@ -25,6 +25,9 @@ export interface AuthUserBusiness {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  activeProducts?: string[];
+  cobrosEnabled?: boolean;
+  cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
   salonProfile?: string | null;
   salonLabels?: Record<string, any> | null;
   [key: string]: any;

@@ -243,7 +243,7 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
   // Productos con fecha propia o en prueba gratis para mostrar bloques en Período actual
   const ownPeriodProducts = useMemo(() => {
     if (!productsData?.products || isNonBilling) return [];
-    const orderedTypes: BusinessProductType[] = ['CARTERA_COBRO', 'DELIVERY', 'CITAS', 'PREVENTA'];
+    const orderedTypes: BusinessProductType[] = ['CARTERA_COBRO', 'DELIVERY', 'CITAS', 'PREVENTA', 'COBROS'];
     const result: Array<{
       type: BusinessProductType;
       label: string;
@@ -279,6 +279,8 @@ export const BusinessBillingTab: React.FC<BusinessBillingTabProps> = ({
           ? Number(sub.carteraMonthlyFee ?? 0)
           : pt === 'CITAS'
           ? Number(sub.citasMonthlyFee ?? 0)
+          : pt === 'COBROS'
+          ? Number(sub.cobrosMonthlyFee ?? 0)
           : Number(sub.deliveryMonthlyFee ?? 0);
 
       const st = String(billing?.status || (sub.status === 'ACTIVE' ? 'VIGENTE' : 'VENCIDO')).toUpperCase();

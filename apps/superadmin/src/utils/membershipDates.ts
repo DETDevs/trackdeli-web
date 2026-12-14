@@ -319,6 +319,7 @@ export function resolveBusinessBillingInfo(
     const carteraSub = productsData.products.CARTERA_COBRO;
     const citasSub = productsData.products.CITAS;
     const preventaSub = productsData.products.PREVENTA;
+    const cobrosSub = productsData.products.COBROS;
 
     const posFee =
       posSub?.status === 'ACTIVE'
@@ -343,7 +344,11 @@ export function resolveBusinessBillingInfo(
       preventaSub?.status === 'ACTIVE' && preventaSub.billingMode !== 'OWN_PERIOD'
         ? Number(preventaSub.preventaMonthlyFee ?? 30)
         : 0;
-    planAmount = posFee + delFee + carteraFee + citasFee + preventaFee;
+    const cobrosFee =
+      cobrosSub?.status === 'ACTIVE' && cobrosSub.billingMode !== 'OWN_PERIOD'
+        ? Number(cobrosSub.cobrosMonthlyFee || 0)
+        : 0;
+    planAmount = posFee + delFee + carteraFee + citasFee + preventaFee + cobrosFee;
   }
   if (planAmount === 0 && latestMembership?.amount && Number(latestMembership.amount) > 0) {
     planAmount = Number(latestMembership.amount);
