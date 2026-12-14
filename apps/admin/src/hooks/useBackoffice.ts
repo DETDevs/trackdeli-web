@@ -133,6 +133,7 @@ export interface BackofficeSaleItemSummary {
   cashier?: { id: string; name: string } | null;
   sellerId?: string | null;
   sellerName?: string | null;
+  sellerChangedAt?: string | null;
   seller?: { id: string; name: string } | null;
   customer?: BackofficeSaleCustomer | null;
   taller?: BackofficeSaleTaller | null;
@@ -477,6 +478,7 @@ export const useBackofficeSales = (params: SalesQueryParams) => {
           cashier: sale.cashier ? { id: sale.cashier.id, name: sale.cashier.name } : null,
           sellerId: sale.sellerId || null,
           sellerName: sale.sellerName || sale.seller?.name || null,
+          sellerChangedAt: sale.sellerChangedAt ?? null,
           seller: sale.seller ? { id: sale.seller.id, name: sale.seller.name } : null,
           customer: {
             id: sale.customerId || sale.customer?.id || null,

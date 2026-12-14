@@ -422,6 +422,7 @@ export interface SaleResponse {
   createdAt: string;
   sellerId?: string | null;
   sellerName?: string | null;
+  sellerChangedAt?: string | null;
   customerName?: string;
   customerPhone?: string;
   notes?: string;
@@ -3846,6 +3847,191 @@ export const findPosProductByBarcode = async (
   const res = await apiClient.get<PosProductItem>(
     `/pos/products/barcode/${encodeURIComponent(barcode.trim())}`,
     { params: businessId ? { businessId } : undefined },
+  );
+  return res.data;
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TICKET 371a / 371c: REPORTE DE PRODUCTOS VENDIDOS Y ASIGNAR VENDEDOR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+export interface PosProductsSoldPresentation {
+  name: string;
+  factor: number;
+  quantity: number;
+  baseQuantity: number;
+}
+
+export interface PosProductsSoldItem {
+  productId: string | null;
+  code: string | null;
+  name: string;
+  isDeleted: boolean;
+  parentProductId?: string | null;
+  variantValues?: Record<string, any> | null;
+  categoryId: string | null;
+  categoryName: string;
+  unit: string;
+  quantity: number;
+  presentations: PosProductsSoldPresentation[];
+  revenue: number;
+  tax: number;
+  totalWithTax: number;
+  discounts: number;
+  cost: number | null;
+  profit: number | null;
+  marginPercent: number | null;
+  hasCost: boolean;
+  avgUnitPrice: number;
+  salesCount: number;
+}
+
+export interface PosProductsSoldCategorySummary {
+  categoryId: string | null;
+  categoryName: string;
+  distinctProducts: number;
+  unitsSold: number;
+  salesCount: number;
+  revenue: number;
+  tax: number;
+  totalWithTax: number;
+  discounts: number;
+  cost: number | null;
+  profit: number | null;
+  marginPercent: number | null;
+  hasCost: boolean;
+}
+
+export interface PosProductsSoldTotals {
+  distinctProducts: number;
+  unitsSold: number;
+  salesCount: number;
+  revenue: number;
+  tax: number;
+  totalWithTax: number;
+  discounts: number;
+  coveredRevenue: number;
+  cost: number | null;
+  profit: number | null;
+  marginPercent: number | null;
+  hasCostData: boolean;
+}
+
+export interface PosProductsSoldReportResponse {
+  business: {
+    id: string;
+    name: string;
+    slug?: string | null;
+    currency: string;
+    currencySymbol: string;
+  };
+  period: {
+    from: string;
+    to: string;
+  };
+  filters: {
+    categoryId: string | null;
+    sellerId: string | null;
+    sortBy: 'revenue' | 'quantity' | 'name';
+    groupBy: 'product' | 'category';
+  };
+  totals: PosProductsSoldTotals;
+  items: PosProductsSoldItem[];
+  categories?: PosProductsSoldCategorySummary[];
+}
+
+export interface PosProductsSoldReportParams {
+  from?: string;
+  to?: string;
+  period?: 'today' | 'week' | 'month' | '7d' | '30d';
+  categoryId?: string;
+  sellerId?: string;
+  branchId?: string;
+  sortBy?: 'revenue' | 'quantity' | 'name';
+  groupBy?: 'product' | 'category';
+}
+
+export const getPosProductsSoldReport = async (
+  params: PosProductsSoldReportParams,
+): Promise<PosProductsSoldReportResponse> => {
+  const res = await apiClient.get<PosProductsSoldReportResponse>(
+    '/pos/reports/products-sold',
+    {
+      params: {
+        ...params,
+        format: 'json',
+      },
+    },
+  );
+  return res.data;
+};
+
+function parseContentDispositionFilename(
+  headerValue: string | undefined,
+  fallback: string,
+): string {
+  if (!headerValue) return fallback;
+  const starMatch = headerValue.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)/i);
+  if (starMatch && starMatch[1]) {
+    try {
+      return decodeURIComponent(starMatch[1].trim().replace(/^["']|["']$/g, ''));
+    } catch {
+      return starMatch[1].trim().replace(/^["']|["']$/g, '');
+    }
+  }
+  const plainMatch = headerValue.match(/filename\s*=\s*"?([^";\r\n]+)"?/i);
+  if (plainMatch && plainMatch[1]) {
+    return plainMatch[1].trim();
+  }
+  return fallback;
+}
+
+export const exportPosProductsSoldReport = async (
+  params: PosProductsSoldReportParams,
+  format: 'xlsx' | 'csv' = 'xlsx',
+): Promise<{ blob: Blob; filename: string }> => {
+  const res = await apiClient.get<Blob>('/pos/reports/products-sold', {
+    params: {
+      ...params,
+      format,
+    },
+    responseType: 'blob',
+  });
+  const disposition =
+    (res.headers?.['content-disposition'] as string | undefined) ||
+    (res.headers?.['Content-Disposition'] as string | undefined);
+  const rangePart =
+    params.from && params.to
+      ? `${params.from}_${params.to}`
+      : params.period || 'hoy';
+  const fallback = `productos-vendidos-${rangePart}.${format}`;
+  const filename = parseContentDispositionFilename(disposition, fallback);
+  return { blob: res.data, filename };
+};
+
+export interface UpdatePosSaleSellerDto {
+  sellerId: string | null;
+  reason?: string;
+}
+
+export interface UpdatePosSaleSellerResponse {
+  id: string;
+  invoiceNumber: string;
+  status: string;
+  sellerId: string | null;
+  sellerName: string | null;
+  sellerChangedAt: string | null;
+  previousSellerId: string | null;
+  previousSellerName: string | null;
+}
+
+export const updatePosSaleSeller = async (
+  saleId: string,
+  dto: UpdatePosSaleSellerDto,
+): Promise<UpdatePosSaleSellerResponse> => {
+  const res = await apiClient.patch<UpdatePosSaleSellerResponse>(
+    `/pos/sales/${saleId}/seller`,
+    dto,
   );
   return res.data;
 };
