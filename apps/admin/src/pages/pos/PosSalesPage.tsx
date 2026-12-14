@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Receipt,
   ArrowsClockwise,
@@ -12,14 +12,30 @@ import {
   ArrowUUpLeft,
   FileText,
   Motorcycle,
+  UserCheck,
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, getMyBusiness, getPosSettings, getPosStaffOptions, type PosSettingsData } from 'api-client';
+import {
+  apiClient,
+  getMyBusiness,
+  getPosSettings,
+  getPosStaffOptions,
+  getPosUsers,
+  type PosSettingsData,
+} from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { useBackofficeSales, useBackofficeDashboard } from '../../hooks/useBackoffice';
 import { useBackofficeDateFilter } from '../../hooks/useBackofficeDateFilter';
 import { PosDateFilterPills } from '../../components/pos/PosDateFilterPills';
 import { SaleDetailModal } from '../../components/pos/SaleDetailModal';
+import {
+  AssignSaleSellerModal,
+  type AssignSaleSellerTarget,
+} from '../../components/pos/sales/AssignSaleSellerModal';
+import {
+  buildSortedSellerOptions,
+  buildSortedSellerOptionsFromStaff,
+} from '../../utils/sellerOptions';
 import { ModuleNotEnabledAlert } from '../../components/pos/ModuleNotEnabledAlert';
 import { WebAccessDisabledView } from '../../components/pos/WebAccessDisabledView';
 import { ReportPrintModal } from '../../components/reports/ReportPrintModal';
@@ -48,9 +64,11 @@ export const PosSalesPage: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<string>('ALL');
   const [channelFilter, setChannelFilter] = useState<'ALL' | 'MOSTRADOR' | 'DOMICILIO'>('ALL');
   const [staffFilter, setStaffFilter] = useState<string>('ALL');
+  const [sellerFilter, setSellerFilter] = useState<string>('ALL');
   const [excludeVoided, setExcludeVoided] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
+  const [assignSellerSale, setAssignSellerSale] = useState<AssignSaleSellerTarget | null>(null);
   const [openDeliveryBadgeKey, setOpenDeliveryBadgeKey] = useState<string | null>(null);
 
   // Estados de impresión y Hoja de Ruta
@@ -67,13 +85,29 @@ export const PosSalesPage: React.FC = () => {
   const cachedSalesRef = useRef<any[]>([]);
   const cachedReturnsRef = useRef<any[]>([]);
 
-  // Personal activo para filtro por Vendedor / Ruta
+  // Personal activo para filtro existente (staffId)
   const { data: staffOptions = [] } = useQuery({
     queryKey: ['pos', 'staff-options'],
     queryFn: () => getPosStaffOptions(),
     enabled: Boolean(user),
     staleTime: 60 * 1000,
   });
+
+  // Usuarios del negocio para selector de vendedores (371c: VENDEDOR primero + PREVENTISTA/CAJERO/ENCARGADO)
+  const { data: posUsers = [] } = useQuery({
+    queryKey: ['pos', 'users', user?.businessId],
+    queryFn: () => getPosUsers(),
+    enabled: Boolean(user && isAllowedRole),
+    staleTime: 60 * 1000,
+  });
+
+  const sellerOptions = useMemo(
+    () =>
+      isAllowedRole
+        ? buildSortedSellerOptions(posUsers)
+        : buildSortedSellerOptionsFromStaff(staffOptions),
+    [isAllowedRole, posUsers, staffOptions],
+  );
 
   const selectedStaffName =
     staffFilter !== 'ALL'
@@ -155,6 +189,7 @@ export const PosSalesPage: React.FC = () => {
     paymentMethod: paymentMethod !== 'ALL' ? paymentMethod : undefined,
     channel: deliveryChannelEnabled && channelFilter !== 'ALL' ? channelFilter : undefined,
     staffId: staffFilter !== 'ALL' ? staffFilter : undefined,
+    sellerId: sellerFilter !== 'ALL' ? sellerFilter : undefined,
     excludeVoided: excludeVoided ? true : undefined,
     page,
     limit: 20,
@@ -292,6 +327,7 @@ export const PosSalesPage: React.FC = () => {
               paymentMethod: paymentMethod !== 'ALL' ? paymentMethod : undefined,
               channel: deliveryChannelEnabled && channelFilter !== 'ALL' ? channelFilter : undefined,
               staffId: staffFilter !== 'ALL' ? staffFilter : undefined,
+              sellerId: sellerFilter !== 'ALL' ? sellerFilter : undefined,
               status: excludeVoided ? 'COMPLETED' : undefined,
               limit: batchLimit,
               page: p,
@@ -504,7 +540,7 @@ export const PosSalesPage: React.FC = () => {
           {/* Filtros complementarios para ventas */}
           {activeTab === 'SALES' && (
             <div className="flex items-center gap-2 flex-wrap">
-              {/* Vendedor / Ruta */}
+              {/* Personal (staffId — sin cambios) */}
               {staffOptions.length > 0 && (
                 <select
                   value={staffFilter}
@@ -512,7 +548,7 @@ export const PosSalesPage: React.FC = () => {
                     setStaffFilter(e.target.value);
                     setPage(1);
                   }}
-                  aria-label="Filtrar por vendedor o ruta"
+                  aria-label="Filtrar por personal"
                   className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink shadow-2xs"
                 >
                   <option value="ALL">Todos los vendedores / cajeros</option>
@@ -523,6 +559,26 @@ export const PosSalesPage: React.FC = () => {
                   ))}
                 </select>
               )}
+
+              {/* Vendedor (371c — filtro aparte con Sin vendedor -> sellerId=none) */}
+              <select
+                value={sellerFilter}
+                onChange={(e) => {
+                  setSellerFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filtrar por vendedor"
+                data-testid="sales-seller-filter"
+                className="h-8 px-2.5 rounded-lg border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink shadow-2xs"
+              >
+                <option value="ALL">Vendedor: todos</option>
+                <option value="none">Sin vendedor</option>
+                {sellerOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.name} ({opt.roleLabel})
+                  </option>
+                ))}
+              </select>
 
               {/* Método de pago */}
               <select
@@ -695,16 +751,17 @@ export const PosSalesPage: React.FC = () => {
                   <table className="w-full text-left text-xs text-nx-ink-2">
                     <thead className="bg-nx-surface-2/80 border-b border-nx-border text-xs font-semibold text-nx-ink-2 uppercase tracking-wider">
                       <tr>
-                        <th className="px-4 py-3">Comprobante</th>
-                        <th className="px-4 py-3">Fecha y Hora</th>
-                        <th className="px-4 py-3">
+                        <th className="px-3 py-3">Comprobante</th>
+                        <th className="px-3 py-3">Fecha y Hora</th>
+                        <th className="px-3 py-3">
                           {isTallerProfile ? 'Cliente / Vehículo' : 'Cliente'}
                         </th>
-                        <th className="px-4 py-3">Método</th>
-                        <th className="px-4 py-3">Cajero</th>
-                        <th className="px-4 py-3 text-right">Total</th>
-                        <th className="px-4 py-3 text-center">Estado</th>
-                        <th className="px-4 py-3 text-right">Acción</th>
+                        <th className="px-3 py-3">Método</th>
+                        <th className="px-3 py-3">Cajero</th>
+                        <th className="px-3 py-3">Vendedor</th>
+                        <th className="px-3 py-3 text-right">Total</th>
+                        <th className="px-3 py-3 text-center">Estado</th>
+                        <th className="px-3 py-3 text-right">Acción</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-nx-border">
@@ -724,7 +781,7 @@ export const PosSalesPage: React.FC = () => {
                             onClick={() => setSelectedSaleId(sale.id)}
                             className="hover:bg-nx-surface-2/70 transition-colors cursor-pointer group"
                           >
-                            <td className="px-4 py-3 font-semibold text-nx-ink">
+                            <td className="px-3 py-3 font-semibold text-nx-ink whitespace-nowrap">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>#{sale.invoiceNumber}</span>
                                 {isDelivery && (
@@ -780,11 +837,11 @@ export const PosSalesPage: React.FC = () => {
                               </div>
                             </td>
 
-                            <td className="px-4 py-3 text-nx-ink-2 whitespace-nowrap">
+                            <td className="px-3 py-3 text-nx-ink-2 whitespace-nowrap">
                               {formatDateTime(sale.createdAt)}
                             </td>
 
-                            <td className="px-4 py-3 max-w-[200px]">
+                            <td className="px-3 py-3 max-w-[175px]">
                               {isTallerProfile && (sale.taller?.placa || sale.taller?.vehiculo) ? (
                                 <div className="space-y-0.5">
                                   <div className="flex items-center gap-1.5 font-semibold text-nx-ink truncate">
@@ -813,28 +870,35 @@ export const PosSalesPage: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="px-4 py-3 whitespace-nowrap">
+                            <td className="px-3 py-3 whitespace-nowrap">
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
                                 {sale.paymentMethod || 'Efectivo'}
                               </span>
                             </td>
 
-                            <td className="px-4 py-3 text-nx-ink-2 max-w-[150px]">
+                            <td className="px-3 py-3 text-nx-ink-2 max-w-[130px]">
                               <div className="truncate font-medium text-nx-ink">
-                                {sale.sellerName || sale.cashier?.name || 'Cajero'}
+                                {sale.cashier?.name || 'Cajero'}
                               </div>
-                              {sale.sellerName && sale.cashier?.name && sale.sellerName !== sale.cashier.name && (
-                                <div className="text-xs text-nx-ink-2 truncate">
-                                  Caja: {sale.cashier.name}
+                            </td>
+
+                            <td className="px-3 py-3 text-nx-ink-2 max-w-[140px]">
+                              {sale.sellerName ? (
+                                <div className="truncate font-medium text-nx-ink">
+                                  {sale.sellerName}
                                 </div>
+                              ) : (
+                                <span className="text-xs text-nx-ink-3 whitespace-nowrap">
+                                  Sin vendedor
+                                </span>
                               )}
                             </td>
 
-                            <td className="px-4 py-3 text-right font-bold text-nx-ink whitespace-nowrap">
+                            <td className="px-3 py-3 text-right font-bold text-nx-ink whitespace-nowrap">
                               {formatCurrency(sale.netTotal, currency)}
                             </td>
 
-                            <td className="px-4 py-3 text-center whitespace-nowrap">
+                            <td className="px-3 py-3 text-center whitespace-nowrap">
                               {sale.isVoided ? (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                                   Anulada
@@ -846,18 +910,39 @@ export const PosSalesPage: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedSaleId(sale.id);
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border-strong transition-colors"
-                              >
-                                <span>Ver</span>
-                                <ArrowRight size={11} />
-                              </button>
+                            <td className="px-3 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                {isAllowedRole && !sale.isVoided && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setAssignSellerSale({
+                                        id: sale.id,
+                                        invoiceNumber: sale.invoiceNumber,
+                                        sellerId: sale.sellerId,
+                                        sellerName: sale.sellerName,
+                                      });
+                                    }}
+                                    title={sale.sellerName ? 'Cambiar vendedor' : 'Asignar vendedor'}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong transition-colors cursor-pointer whitespace-nowrap"
+                                  >
+                                    <UserCheck size={13} weight="bold" />
+                                    <span>{sale.sellerName ? 'Cambiar' : 'Asignar'}</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedSaleId(sale.id);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-nx-ink-2 bg-nx-surface-2 hover:bg-nx-surface-2 border border-nx-border-strong transition-colors cursor-pointer"
+                                >
+                                  <span>Ver</span>
+                                  <ArrowRight size={11} />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
@@ -966,16 +1051,43 @@ export const PosSalesPage: React.FC = () => {
                           <span className="block leading-snug break-words">
                             {sale.customer?.name || 'Cliente general'}
                           </span>
-                          {sale.sellerName && (
-                            <span className="inline-block mt-0.5 text-xs text-violet-700 dark:text-violet-300 font-medium">
-                              Ruta / Vendedor: {sale.sellerName}
+                          <span className="inline-block mt-0.5 text-xs font-medium text-nx-ink-2">
+                            Vendedor:{' '}
+                            <span
+                              className={
+                                sale.sellerName
+                                  ? 'text-nx-ink font-semibold'
+                                  : 'text-nx-ink-3'
+                              }
+                            >
+                              {sale.sellerName || 'Sin vendedor'}
                             </span>
-                          )}
+                          </span>
                         </div>
 
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-nx-surface-2 text-nx-ink-2 border border-nx-border shrink-0">
-                          {sale.paymentMethod || 'Efectivo'}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isAllowedRole && !sale.isVoided && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAssignSellerSale({
+                                  id: sale.id,
+                                  invoiceNumber: sale.invoiceNumber,
+                                  sellerId: sale.sellerId,
+                                  sellerName: sale.sellerName,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-medium text-nx-ink"
+                            >
+                              <UserCheck size={13} weight="bold" />
+                              <span>{sale.sellerName ? 'Cambiar' : 'Asignar'}</span>
+                            </button>
+                          )}
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-nx-surface-2 text-nx-ink-2 border border-nx-border">
+                            {sale.paymentMethod || 'Efectivo'}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   );
@@ -1065,6 +1177,15 @@ export const PosSalesPage: React.FC = () => {
         onClose={() => setSelectedSaleId(null)}
         currency={currency}
         isTallerProfile={isTallerProfile}
+        sellerOptions={sellerOptions}
+      />
+
+      {/* Modal de Asignar Vendedor (371c) */}
+      <AssignSaleSellerModal
+        isOpen={Boolean(assignSellerSale)}
+        sale={assignSellerSale}
+        sellerOptions={sellerOptions}
+        onClose={() => setAssignSellerSale(null)}
       />
 
       {/* Modal de Impresión de Reporte */}

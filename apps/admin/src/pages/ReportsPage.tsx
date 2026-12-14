@@ -13,12 +13,14 @@ import {
   HandCoins,
   HourglassMedium,
   Package,
+  ShoppingBag,
 } from "@phosphor-icons/react";
 import { BatchesReportsTab, type BatchesSubTabKey } from "../components/reports/BatchesReportsTab";
 import {
   InventoryValueReportTab,
   type InventoryValuePrintPayload,
 } from "../components/reports/InventoryValueReportTab";
+import { ProductsSoldReportTab } from "../components/reports/ProductsSoldReportTab";
 import { useAuthStore } from "../store/auth.store";
 import {
   PeriodType,
@@ -60,21 +62,24 @@ import {
   buildReportQueryString,
 } from "../hooks/useBackofficeReports";
 import { usePosPolicies } from "../hooks/usePosPolicies";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   apiClient,
   getMyBusiness,
   getChannelConfig,
   getPosWaiters,
   getPosStaffOptions,
+  getPosUsers,
   type PosTipsReportResponse,
 } from "api-client";
+import { buildSortedSellerOptions } from "../utils/sellerOptions";
 import { getVisibleChannels } from "../utils/visibleChannels";
 import { getManaguaTodayYMD } from "../utils/dateManagua";
 import { toast } from "react-hot-toast";
 
 export type ReportTabKey =
   | "sales"
+  | "products_sold"
   | "channels"
   | "profit"
   | "inventory_value"
@@ -87,6 +92,7 @@ export type ReportTabKey =
 export const ReportsPage: React.FC = () => {
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   // Verificación de rol: Solo Encargado y Superadmin pueden consultar reportes
   const isAllowedRole =
@@ -106,6 +112,26 @@ export const ReportsPage: React.FC = () => {
     enabled: isAllowedRole,
     staleTime: 60000,
   });
+
+  // Usuarios del negocio para selector de vendedores (371c) y visibilidad de pestaña Vendedores
+  const { data: posUsers = [] } = useQuery({
+    queryKey: ["pos", "users", user?.businessId],
+    queryFn: () => getPosUsers(),
+    enabled: isAllowedRole,
+    staleTime: 60000,
+  });
+
+  const sellerOptions = useMemo(
+    () => buildSortedSellerOptions(posUsers),
+    [posUsers],
+  );
+  const hasActiveVendedor = useMemo(
+    () =>
+      posUsers.some(
+        (u) => u.isActive !== false && u.role === "VENDEDOR",
+      ),
+    [posUsers],
+  );
 
   // Configuración de canales de venta (221c)
   const { data: channelConfig } = useQuery({
@@ -148,6 +174,7 @@ export const ReportsPage: React.FC = () => {
     } else if (
       [
         "sales",
+        "products_sold",
         "channels",
         "profit",
         "inventory_value",
@@ -239,8 +266,9 @@ export const ReportsPage: React.FC = () => {
     isFetching: isFetchingWorkshop,
   } = useWorkshopReport(queryParams, isAllowedRole);
 
-  // Modo Venta en dos pasos del negocio
+  // Modo Venta en dos pasos o al menos un usuario activo con rol VENDEDOR (371c)
   const hasTwoStepSale = Boolean(business?.twoStepSaleEnabled);
+  const showSellersTab = hasTwoStepSale || hasActiveVendedor;
 
   const {
     data: sellerData,
@@ -253,7 +281,7 @@ export const ReportsPage: React.FC = () => {
     queryParams,
     Boolean(
       isAllowedRole &&
-      hasTwoStepSale &&
+      showSellersTab &&
       (activeTab === "sellers" || !reportsData),
     ),
   );
@@ -350,7 +378,7 @@ export const ReportsPage: React.FC = () => {
     if (!isWorkshop && activeTab === "workshop") {
       setActiveTab("sales");
     }
-    if (!hasTwoStepSale && activeTab === "sellers") {
+    if (!showSellersTab && activeTab === "sellers") {
       setActiveTab("sales");
     }
     if (
@@ -367,7 +395,7 @@ export const ReportsPage: React.FC = () => {
     }
   }, [
     isWorkshop,
-    hasTwoStepSale,
+    showSellersTab,
     channelsVisibility.hasAnyNonMostradorChannel,
     showTipsTab,
     tracksBatches,
@@ -406,6 +434,7 @@ export const ReportsPage: React.FC = () => {
     refetchWorkshop();
     refetchSeller();
     if (showTipsTab) refetchTips();
+    queryClient.invalidateQueries({ queryKey: ["pos-reports", "products-sold"] });
   };
 
   const isRefreshing =
@@ -615,7 +644,9 @@ export const ReportsPage: React.FC = () => {
           <p className="text-xs text-nx-ink-2 mt-0.5">
             {activeTab === "sales"
               ? "Rendimiento de ventas, cobros, horas pico, categorías y cajeros"
-              : activeTab === "channels"
+              : activeTab === "products_sold"
+                ? "Detalle de productos vendidos, presentaciones, costos, ganancias y exportación a Excel"
+                : activeTab === "channels"
                 ? "Resumen por canal, pedidos a domicilio, ventas por PedidosYa y conciliación de liquidaciones"
                 : activeTab === "profit"
                   ? "Margen operativo, costo de lo vendido y rentabilidad de ventas"
@@ -743,6 +774,25 @@ export const ReportsPage: React.FC = () => {
             <span>Ventas y Operaciones</span>
           </button>
 
+          {/* Pestaña: Productos vendidos (371c — solo ENCARGADO y SUPERADMIN) */}
+          {isAllowedRole && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("products_sold")}
+              className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === "products_sold"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
+              }`}
+            >
+              <ShoppingBag
+                size={16}
+                weight={activeTab === "products_sold" ? "bold" : "regular"}
+              />
+              <span>Productos vendidos</span>
+            </button>
+          )}
+
           {/* Pestaña: Canales (solo si hay canales activos o con ventas en el período) */}
           {channelsVisibility.hasAnyNonMostradorChannel && (
             <button
@@ -851,8 +901,8 @@ export const ReportsPage: React.FC = () => {
             </button>
           )}
 
-          {/* Pestaña 5: Vendedores (solo aparece si hasTwoStepSale es true) */}
-          {hasTwoStepSale && (
+          {/* Pestaña 5: Vendedores (venta en dos pasos o al menos un VENDEDOR activo) */}
+          {showSellersTab && (
             <button
               type="button"
               onClick={() => setActiveTab("sellers")}
@@ -936,6 +986,17 @@ export const ReportsPage: React.FC = () => {
             />
           )}
 
+          {/* Pestaña: Productos vendidos (371c) */}
+          {activeTab === "products_sold" && isAllowedRole && (
+            <ProductsSoldReportTab
+              period={period}
+              from={period === "custom" ? customFrom : undefined}
+              to={period === "custom" ? customTo : undefined}
+              sellerOptions={sellerOptions}
+              isAllowedRole={isAllowedRole}
+            />
+          )}
+
           {/* Pestaña: Canales (221c) */}
           {activeTab === "channels" &&
             channelsVisibility.hasAnyNonMostradorChannel &&
@@ -1006,7 +1067,7 @@ export const ReportsPage: React.FC = () => {
           )}
 
           {/* Pestaña 5: Vendedores */}
-          {activeTab === "sellers" && hasTwoStepSale && (
+          {activeTab === "sellers" && showSellersTab && (
             <SellerReportTab
               sellerData={sellerData}
               period={period}

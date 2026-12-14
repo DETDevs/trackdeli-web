@@ -13,6 +13,7 @@ import {
   Check,
   CircleNotch,
   Printer,
+  UserCheck,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -20,15 +21,22 @@ import {
   getMyBusiness,
   getPosSaleById,
   getPosSaleReceipt,
+  getPosUsers,
   type SaleResponse,
 } from "api-client";
+import { useAuthStore } from "../../store/auth.store";
 import { useBackofficeSaleDetail } from "../../hooks/useBackoffice";
 import { formatCurrency, formatQuantity } from "../../utils/formatters";
 import { formatReceiptPresentationLine } from "../../utils/presentationHelpers";
 import { formatDateTime } from "../../utils/formatDate";
+import {
+  buildSortedSellerOptions,
+  type SellerSelectOption,
+} from "../../utils/sellerOptions";
 import { CancelSaleModal } from "./sales/CancelSaleModal";
 import { ReturnSaleModal } from "./sales/ReturnSaleModal";
 import { ReturnReceiptModal } from "./sales/ReturnReceiptModal";
+import { AssignSaleSellerModal } from "./sales/AssignSaleSellerModal";
 import { ReceiptModal } from "./ReceiptModal";
 import {
   downloadReceiptPdf,
@@ -45,6 +53,7 @@ interface SaleDetailModalProps {
   onClose: () => void;
   currency?: string;
   isTallerProfile?: boolean;
+  sellerOptions?: SellerSelectOption[];
 }
 
 export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
@@ -52,8 +61,12 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
   onClose,
   currency = "NIO",
   isTallerProfile = false,
+  sellerOptions: externalSellerOptions,
 }) => {
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const canAssignSellerRole =
+    user?.role === "ENCARGADO" || user?.role === "SUPERADMIN";
   const {
     data: sale,
     isLoading,
@@ -63,8 +76,24 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
 
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [isAssignSellerModalOpen, setIsAssignSellerModalOpen] = useState(false);
   const [returnReceiptData, setReturnReceiptData] =
     useState<SaleReturnPrintData | null>(null);
+
+  const { data: fetchedUsers = [] } = useQuery({
+    queryKey: ["pos", "users", user?.businessId],
+    queryFn: () => getPosUsers(),
+    enabled: Boolean(
+      saleId && canAssignSellerRole && !externalSellerOptions,
+    ),
+    staleTime: 60 * 1000,
+  });
+
+  const resolvedSellerOptions = useMemo(
+    () =>
+      externalSellerOptions ?? buildSortedSellerOptions(fetchedUsers),
+    [externalSellerOptions, fetchedUsers],
+  );
 
   // Consulta de datos del negocio para comprobante
   const { data: businessData } = useQuery({
@@ -171,7 +200,29 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
   }, [sale, posSaleData]);
 
   const isReceiptWorking = isDownloadingPdf || isSharingPdf || isPreparingLink;
-  const isVoided = Boolean(sale?.isVoided || sale?.status === "CANCELLED");
+  const isVoided = Boolean(
+    sale?.isVoided ||
+      sale?.status === "CANCELLED" ||
+      sale?.status === "VOIDED" ||
+      sale?.status === "REFUNDED",
+  );
+  const resolvedSellerId =
+    posSaleData?.sellerId ?? sale?.sellerId ?? sale?.seller?.id ?? null;
+  const resolvedSellerName =
+    posSaleData?.sellerName ?? sale?.sellerName ?? sale?.seller?.name ?? null;
+  const resolvedSellerChangedAt =
+    posSaleData?.sellerChangedAt ?? sale?.sellerChangedAt ?? null;
+  const isFromPresale = Boolean(
+    (sale as any)?.preorderId ||
+      (sale as any)?.preventaOrderId ||
+      (sale as any)?.fromPresale ||
+      (posSaleData as any)?.preorderId ||
+      (posSaleData as any)?.preventaOrderId ||
+      (posSaleData as any)?.fromPresale,
+  );
+  const canShowAssignSeller = Boolean(
+    sale && canAssignSellerRole && !isVoided && !isFromPresale,
+  );
 
   const handleDownloadPdf = async () => {
     if (!adaptedSale || isReceiptWorking) return;
@@ -522,13 +573,45 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                     )}
                   </div>
 
-                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1">
+                  <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1.5">
                     <span className="text-xs font-medium text-nx-ink-3 uppercase tracking-wider block">
                       Atendido por
                     </span>
                     <p className="font-semibold text-nx-ink text-xs">
-                      {sale.cashier?.name || "Cajero del sistema"}
+                      Cajero: {sale.cashier?.name || "Cajero del sistema"}
                     </p>
+                    <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-nx-border/70">
+                      <div className="min-w-0">
+                        <span className="text-xs text-nx-ink-2">Vendedor: </span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            resolvedSellerName ? "text-nx-ink" : "text-nx-ink-3"
+                          }`}
+                        >
+                          {resolvedSellerName || "Sin vendedor"}
+                        </span>
+                        {resolvedSellerChangedAt && (
+                          <p className="text-xs text-nx-ink-3 mt-0.5">
+                            Actualizado: {formatDateTime(resolvedSellerChangedAt)}
+                          </p>
+                        )}
+                      </div>
+                      {canShowAssignSeller && (
+                        <button
+                          type="button"
+                          data-testid="detail-assign-seller-btn"
+                          onClick={() => setIsAssignSellerModalOpen(true)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink transition-colors cursor-pointer shrink-0"
+                        >
+                          <UserCheck size={14} weight="bold" />
+                          <span>
+                            {resolvedSellerName
+                              ? "Cambiar vendedor"
+                              : "Asignar vendedor"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
                     {sale.cashRegister && (
                       <p className="text-nx-ink-2 text-xs">
                         Caja #{sale.cashRegister.id.slice(0, 8)}
@@ -995,6 +1078,23 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
         onClose={() => setReturnReceiptData(null)}
         returnData={returnReceiptData}
         customerPhone={sale?.customer?.phone}
+      />
+
+      {/* Modal de Asignar Vendedor (371c) */}
+      <AssignSaleSellerModal
+        isOpen={isAssignSellerModalOpen}
+        sale={
+          sale
+            ? {
+                id: sale.id,
+                invoiceNumber: sale.invoiceNumber,
+                sellerId: resolvedSellerId,
+                sellerName: resolvedSellerName,
+              }
+            : null
+        }
+        sellerOptions={resolvedSellerOptions}
+        onClose={() => setIsAssignSellerModalOpen(false)}
       />
 
       {/* Modal de Comprobante de Venta (Ticket y Hoja Carta) */}
