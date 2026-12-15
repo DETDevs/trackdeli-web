@@ -89,7 +89,9 @@ export interface Business {
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
-  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
+  warrantyMaxReplacementsPerUnit?: number | null;
+  warrantyLimitAction?: 'BLOCK' | 'REQUIRE_AUTHORIZATION';
   activeProducts?: string[];
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
@@ -141,7 +143,9 @@ export interface UpdateBusinessInput {
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
-  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
+  warrantyMaxReplacementsPerUnit?: number | null;
+  warrantyLimitAction?: 'BLOCK' | 'REQUIRE_AUTHORIZATION';
   activeProducts?: string[];
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
