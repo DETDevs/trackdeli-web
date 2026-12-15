@@ -89,6 +89,11 @@ import { EditBatchModal, type BatchToEdit } from "./EditBatchModal";
 import { RegularizeBatchesModal } from "./RegularizeBatchesModal";
 import { SupplierModal } from "./SupplierModal";
 import { CategoriesModal } from "./CategoriesModal";
+import { WarrantyDurationFields } from "./WarrantyDurationFields";
+import {
+  formatWarrantyDurationLabel,
+  validateWarrantyDuration,
+} from "../../../utils/warrantyDuration";
 import { CreateUnitModal } from "./CreateUnitModal";
 import { CreateFieldModal } from "./CreateFieldModal";
 import {
@@ -498,6 +503,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           enabled: true,
           duration: selectedCategoryObj.warrantyDuration,
           unit: selectedCategoryObj.warrantyUnit,
+          durationLabel: selectedCategoryObj.warrantyDurationLabel || null,
           terms: selectedCategoryObj.warrantyTerms || null,
           requiresSerial: Boolean(selectedCategoryObj.warrantyRequiresSerial),
         };
@@ -506,6 +512,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         enabled: false,
         duration: null as number | null,
         unit: null as WarrantyUnit | null,
+        durationLabel: null as string | null,
         terms: null as string | null,
         requiresSerial: false,
       };
@@ -519,6 +526,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         enabled: true,
         duration: product.effectiveWarranty.duration,
         unit: product.effectiveWarranty.unit,
+        durationLabel: product.effectiveWarranty.durationLabel || null,
         terms: product.effectiveWarranty.terms || null,
         requiresSerial: Boolean(product.effectiveWarranty.requiresSerial),
       };
@@ -527,6 +535,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       enabled: false,
       duration: null as number | null,
       unit: null as WarrantyUnit | null,
+      durationLabel: null as string | null,
       terms: null as string | null,
       requiresSerial: false,
     };
@@ -1979,17 +1988,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
-    // 358c: validar garantía del producto antes de llamar al API
+    // 358c / 374c: validar garantía del producto antes de llamar al API
     if (warrantiesEnabled && !warrantyUseCategory && warrantyEnabled) {
-      const durStr = warrantyDuration.trim();
-      const durNum = Number(durStr);
-      if (!durStr || !Number.isInteger(durNum) || durNum <= 0) {
-        nextFieldErrors.warrantyDuration =
-          "Indicá un plazo entero mayor a 0.";
+      const wValidation = validateWarrantyDuration(
+        warrantyDuration,
+        warrantyUnit,
+      );
+      if (wValidation.durationError) {
+        nextFieldErrors.warrantyDuration = wValidation.durationError;
       }
-      if (warrantyUnit !== "DAYS" && warrantyUnit !== "MONTHS") {
-        nextFieldErrors.warrantyUnit =
-          "Seleccioná la unidad del plazo (días o meses).";
+      if (wValidation.unitError) {
+        nextFieldErrors.warrantyUnit = wValidation.unitError;
       }
     }
 
@@ -2614,6 +2623,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             inventory: !isService,
           }));
         }
+      }
+      if (
+        warrantiesEnabled &&
+        !warrantyUseCategory &&
+        warrantyEnabled &&
+        err?.response?.status === 400 &&
+        /garant|plazo|d[ií]as|meses|a[ñn]os/i.test(msg)
+      ) {
+        setFieldErrors((prev) => ({ ...prev, warrantyDuration: msg }));
+        setOpenSections((prev) => ({ ...prev, warranty: true }));
       }
       setError(msg);
       errorBannerRef.current?.scrollIntoView({
@@ -5788,27 +5807,25 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           {inheritedWarrantySummary.enabled &&
                           inheritedWarrantySummary.duration &&
                           inheritedWarrantySummary.unit
-                            ? `Categoría: ${inheritedWarrantySummary.duration} ${
-                                inheritedWarrantySummary.unit === "DAYS"
-                                  ? inheritedWarrantySummary.duration === 1
-                                    ? "día"
-                                    : "días"
-                                  : inheritedWarrantySummary.duration === 1
-                                    ? "mes"
-                                    : "meses"
-                              }`
+                            ? `Categoría: ${formatWarrantyDurationLabel(
+                                inheritedWarrantySummary.duration,
+                                inheritedWarrantySummary.unit,
+                                inheritedWarrantySummary.durationLabel,
+                              )}`
                             : "Sin garantía"}
                         </span>
                       ) : warrantyEnabled && warrantyDuration && warrantyUnit ? (
                         <span className="ml-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-medium normal-case">
-                          Propia: {warrantyDuration}{" "}
-                          {warrantyUnit === "DAYS"
-                            ? Number(warrantyDuration) === 1
-                              ? "día"
-                              : "días"
-                            : Number(warrantyDuration) === 1
-                              ? "mes"
-                              : "meses"}
+                          Propia:{" "}
+                          {formatWarrantyDurationLabel(
+                            warrantyDuration,
+                            warrantyUnit,
+                            !product?.effectiveWarranty?.inherited &&
+                              product?.warrantyDuration === Number(warrantyDuration) &&
+                              product?.warrantyUnit === warrantyUnit
+                              ? product?.effectiveWarranty?.durationLabel
+                              : null,
+                          )}
                         </span>
                       ) : (
                         <span className="ml-1 px-2 py-0.5 rounded-full bg-nx-surface border border-nx-border-strong text-nx-ink-2 text-xs font-medium normal-case">
@@ -5840,14 +5857,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   ? `de ${selectedCategoryObj.name}: `
                                   : ": "}
                                 <strong>
-                                  {inheritedWarrantySummary.duration}{" "}
-                                  {inheritedWarrantySummary.unit === "DAYS"
-                                    ? inheritedWarrantySummary.duration === 1
-                                      ? "día"
-                                      : "días"
-                                    : inheritedWarrantySummary.duration === 1
-                                      ? "mes"
-                                      : "meses"}
+                                  {formatWarrantyDurationLabel(
+                                    inheritedWarrantySummary.duration,
+                                    inheritedWarrantySummary.unit,
+                                    inheritedWarrantySummary.durationLabel,
+                                  )}
                                 </strong>
                                 {inheritedWarrantySummary.requiresSerial
                                   ? " · Pide número de serie"
@@ -5910,89 +5924,37 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
                           {warrantyEnabled && (
                             <div className="space-y-3">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                  <label
-                                    htmlFor="prod-warranty-duration"
-                                    className="block text-xs font-semibold text-nx-ink mb-1"
-                                  >
-                                    Plazo{" "}
-                                    <span className="text-red-600 dark:text-red-300">
-                                      *
-                                    </span>
-                                  </label>
-                                  <input
-                                    id="prod-warranty-duration"
-                                    type="number"
-                                    min={1}
-                                    step={1}
-                                    disabled={isReadOnly}
-                                    value={warrantyDuration}
-                                    onChange={(e) => {
-                                      setWarrantyDuration(e.target.value);
-                                      if (fieldErrors.warrantyDuration) {
-                                        setFieldErrors((p) => ({
-                                          ...p,
-                                          warrantyDuration: "",
-                                        }));
-                                      }
-                                    }}
-                                    placeholder="Ej. 18"
-                                    className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
-                                      fieldErrors.warrantyDuration
-                                        ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                        : "border-nx-border-strong bg-nx-surface focus:border-purple-600"
-                                    }`}
-                                  />
-                                  {fieldErrors.warrantyDuration && (
-                                    <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
-                                      {fieldErrors.warrantyDuration}
-                                    </p>
-                                  )}
-                                </div>
-
-                                <div>
-                                  <label
-                                    htmlFor="prod-warranty-unit"
-                                    className="block text-xs font-semibold text-nx-ink mb-1"
-                                  >
-                                    Unidad{" "}
-                                    <span className="text-red-600 dark:text-red-300">
-                                      *
-                                    </span>
-                                  </label>
-                                  <select
-                                    id="prod-warranty-unit"
-                                    disabled={isReadOnly}
-                                    value={warrantyUnit}
-                                    onChange={(e) => {
-                                      setWarrantyUnit(
-                                        e.target.value as WarrantyUnit | "",
-                                      );
-                                      if (fieldErrors.warrantyUnit) {
-                                        setFieldErrors((p) => ({
-                                          ...p,
-                                          warrantyUnit: "",
-                                        }));
-                                      }
-                                    }}
-                                    className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
-                                      fieldErrors.warrantyUnit
-                                        ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                        : "border-nx-border-strong bg-nx-surface focus:border-purple-600"
-                                    }`}
-                                  >
-                                    <option value="">Elegí unidad</option>
-                                    <option value="DAYS">Días</option>
-                                    <option value="MONTHS">Meses</option>
-                                  </select>
-                                  {fieldErrors.warrantyUnit && (
-                                    <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
-                                      {fieldErrors.warrantyUnit}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
+                              <WarrantyDurationFields
+                                idPrefix="prod"
+                                resetKey={`${product?.id || "__NEW__"}-${warrantyUseCategory ? "cat" : "own"}`}
+                                duration={warrantyDuration}
+                                unit={warrantyUnit}
+                                disabled={isReadOnly}
+                                durationError={fieldErrors.warrantyDuration}
+                                unitError={fieldErrors.warrantyUnit}
+                                onChangeDuration={(val) => {
+                                  setWarrantyDuration(val);
+                                  if (fieldErrors.warrantyDuration) {
+                                    setFieldErrors((p) => ({
+                                      ...p,
+                                      warrantyDuration: "",
+                                    }));
+                                  }
+                                }}
+                                onChangeUnit={(val) => {
+                                  setWarrantyUnit(val);
+                                  if (
+                                    fieldErrors.warrantyUnit ||
+                                    fieldErrors.warrantyDuration
+                                  ) {
+                                    setFieldErrors((p) => ({
+                                      ...p,
+                                      warrantyUnit: "",
+                                      warrantyDuration: "",
+                                    }));
+                                  }
+                                }}
+                              />
 
                               <div>
                                 <label
