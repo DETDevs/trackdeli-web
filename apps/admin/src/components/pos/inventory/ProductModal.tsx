@@ -33,6 +33,9 @@ import {
   type PosProductItem,
   type PosCategory,
   type WarrantyUnit,
+  type ServiceKind,
+  type ComponentsPricingMode,
+  type ComboPricingMode,
   type PosProductBatchItem,
   type PosBatchStockBalance,
   type PosStockMovementItem,
@@ -89,7 +92,9 @@ import { EditBatchModal, type BatchToEdit } from "./EditBatchModal";
 import { RegularizeBatchesModal } from "./RegularizeBatchesModal";
 import { SupplierModal } from "./SupplierModal";
 import { CategoriesModal } from "./CategoriesModal";
+import { ServiceComboSection, type ServiceComboSummaryView } from "./ServiceComboSection";
 import { WarrantyDurationFields } from "./WarrantyDurationFields";
+import { resolveCatalogItemKind } from "../../../utils/catalogItemKind";
 import {
   formatWarrantyDurationLabel,
   validateWarrantyDuration,
@@ -326,6 +331,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   // Form States
   const [itemType, setItemType] = useState<"PRODUCT" | "SERVICE">("PRODUCT");
+  const [serviceKind, setServiceKind] = useState<ServiceKind>("SERVICE");
+  const [componentsPricing, setComponentsPricing] =
+    useState<ComponentsPricingMode>("INCLUDED");
+  const [comboPricingMode, setComboPricingMode] =
+    useState<ComboPricingMode>("FIXED");
+  const [laborPrice, setLaborPrice] = useState("");
+  const [showBelowCostConfirm, setShowBelowCostConfirm] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -445,8 +457,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [candidateQty, setCandidateQty] = useState("1");
   const [componentError, setComponentError] = useState<string | null>(null);
-  const [includeLaborInService, setIncludeLaborInService] = useState(false);
-  const [serviceLaborAmount, setServiceLaborAmount] = useState("");
 
   // Variantes (Ticket 301b)
   const [variantsDraft, setVariantsDraft] = useState<VariantsDraftState>({
@@ -617,8 +627,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     ],
   );
   const isService = itemType === "SERVICE";
+  const isCombo = isService && serviceKind === "COMBO";
+  const isPureService = isService && serviceKind === "SERVICE";
+  const hasExistingWholesaleOnService = Boolean(
+    isService &&
+      product &&
+      ((product.wholesalePrice !== undefined &&
+        product.wholesalePrice !== null) ||
+        ((product as any).wholesale_price !== undefined &&
+          (product as any).wholesale_price !== null)),
+  );
   const hasComponents = Boolean(
-    product?.components && product.components.length > 0,
+    !isService && product?.components && product.components.length > 0,
   );
   const activeCustomFields = useMemo(
     () =>
@@ -957,6 +977,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       isActive: boolean;
       attributes: Record<string, any>;
       pharmacyItemType?: PharmacyItemType;
+      serviceKind?: ServiceKind;
+      componentsPricing?: ComponentsPricingMode;
+      comboPricingMode?: ComboPricingMode;
+      laborPrice?: string;
       warrantyUseCategory?: boolean;
       warrantyEnabled?: boolean;
       warrantyDuration?: string;
@@ -986,8 +1010,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setConfirmedDisableBatches(false);
 
     if (product) {
+      const nextKind = resolveCatalogItemKind(product);
       const nextType: "PRODUCT" | "SERVICE" =
-        product.isService || product.type === "SERVICE" ? "SERVICE" : "PRODUCT";
+        nextKind === "PRODUCT" ? "PRODUCT" : "SERVICE";
+      const nextServiceKind: ServiceKind =
+        nextKind === "COMBO" ? "COMBO" : "SERVICE";
+      const nextComponentsPricing: ComponentsPricingMode =
+        product.componentsPricing === "CHARGED" ? "CHARGED" : "INCLUDED";
+      const nextComboPricingMode: ComboPricingMode =
+        product.comboPricingMode === "SUM" ? "SUM" : "FIXED";
+      const nextLaborPrice =
+        nextKind === "SERVICE"
+          ? product.laborPrice !== undefined && product.laborPrice !== null
+            ? String(product.laborPrice)
+            : product.price !== undefined && product.price !== null
+              ? String(product.price)
+              : ""
+          : "";
       const nextName = product.name || "";
       const nextDesc = product.description || "";
       const nextBarcode = product.barcode || "";
@@ -1118,6 +1157,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       });
 
       setItemType(nextType);
+      setServiceKind(nextServiceKind);
+      setComponentsPricing(nextComponentsPricing);
+      setComboPricingMode(nextComboPricingMode);
+      setLaborPrice(nextLaborPrice);
+      setShowBelowCostConfirm(false);
       setPharmacyItemType(nextPharmacyItemType);
       setShowSupplySwitchConfirm(false);
       pharmacyTypeTouchedRef.current = true;
@@ -1206,6 +1250,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         isActive: nextIsActive,
         attributes: nextAttrs,
         pharmacyItemType: nextPharmacyItemType,
+        serviceKind: nextServiceKind,
+        componentsPricing: nextComponentsPricing,
+        comboPricingMode: nextComboPricingMode,
+        laborPrice: nextLaborPrice,
         ...(warrantiesEnabled
           ? {
               warrantyUseCategory: nextWarrantyUseCategory,
@@ -1236,8 +1284,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         setKardexTotal(0);
       }
 
-      setIncludeLaborInService(false);
-      setServiceLaborAmount("");
       setSelectedCandidateId("");
       setCandidateQty("1");
       setComponentError(null);
@@ -1246,7 +1292,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         setRecipeComponents(
           product.components.map((c: any) => ({
             productId: c.productId,
-            name: c.name || c.productName || "Insumo",
+            name: c.productName || c.name || "Insumo",
             unit: c.unit || "UND",
             currentStock: Number(c.currentStock ?? 0),
             quantity: Number(c.quantity),
@@ -1263,13 +1309,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         setRecipeComponents([]);
       }
 
-      if (product.id && nextType === "SERVICE") {
+      if (
+        product.id &&
+        nextType === "SERVICE" &&
+        !(product.components && product.components.length > 0)
+      ) {
         getPosProductComponents(product.id)
           .then((list) => {
             setRecipeComponents(
-              list.map((c) => ({
+              list.map((c: any) => ({
                 productId: c.productId,
-                name: c.name || "Insumo",
+                name: c.productName || c.name || "Insumo",
                 unit: c.unit || "UND",
                 currentStock: Number(c.currentStock ?? 0),
                 quantity: Number(c.quantity),
@@ -1344,6 +1394,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       });
 
       setItemType("PRODUCT");
+      setServiceKind("SERVICE");
+      setComponentsPricing("INCLUDED");
+      setComboPricingMode("FIXED");
+      setLaborPrice("");
+      setShowBelowCostConfirm(false);
       setPharmacyItemType(nextPharmacyItemType);
       setShowSupplySwitchConfirm(false);
       pharmacyTypeTouchedRef.current = false;
@@ -1399,8 +1454,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setKardexError(null);
       setKardexTypeFilter("");
       setRecipeComponents([]);
-      setIncludeLaborInService(false);
-      setServiceLaborAmount("");
       setSelectedCandidateId("");
       setCandidateQty("1");
       setComponentError(null);
@@ -1454,6 +1507,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         isActive: true,
         attributes: {},
         pharmacyItemType: nextPharmacyItemType,
+        serviceKind: "SERVICE",
+        componentsPricing: "INCLUDED",
+        comboPricingMode: "FIXED",
+        laborPrice: "",
         ...(warrantiesEnabled
           ? {
               warrantyUseCategory: true,
@@ -1536,11 +1593,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     });
   }, [catalogCandidates, isService, product?.id, recipeComponents]);
 
-  const selectedCandidate = useMemo(
-    () => catalogCandidates.find((p) => p.id === selectedCandidateId),
-    [catalogCandidates, selectedCandidateId],
-  );
-
   const handleAddComponent = () => {
     setComponentError(null);
     if (!selectedCandidateId) {
@@ -1582,6 +1634,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     ]);
     setSelectedCandidateId("");
     setCandidateQty("1");
+    setShowBelowCostConfirm(false);
+    if (fieldErrors.recipeComponents) {
+      setFieldErrors((p) => ({ ...p, recipeComponents: "" }));
+    }
   };
 
   const handleRemoveComponent = (prodId: string) => {
@@ -1651,27 +1707,127 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     };
   }, [isService, recipeComponents, catalogCandidates]);
 
-  useEffect(() => {
-    if (!isService || !recipeTotals.hasComponents) return;
-    if (recipeTotals.hasAnyCost) {
-      setCost(String(recipeTotals.totalCost));
+  const serviceComboSummary = useMemo<ServiceComboSummaryView>(() => {
+    const canSeeCost = !isReadOnly;
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+
+    // Determinar si estamos mostrando sin cambios el registro que vino del API
+    const loadedKind = product ? resolveCatalogItemKind(product) : "PRODUCT";
+    const loadedCompsSig = Array.isArray(product?.components)
+      ? product!.components
+          .map((c) => `${c.productId}:${Number(c.quantity)}`)
+          .join("|")
+      : "";
+    const currentCompsSig = recipeComponents
+      .map((c) => `${c.productId}:${Number(c.quantity)}`)
+      .join("|");
+
+    const matchesServerService =
+      Boolean(product) &&
+      loadedKind !== "PRODUCT" &&
+      loadedKind === serviceKind &&
+      loadedCompsSig === currentCompsSig &&
+      (serviceKind === "SERVICE"
+        ? (product?.componentsPricing === "CHARGED" ? "CHARGED" : "INCLUDED") ===
+            componentsPricing &&
+          Number(laborPrice.replace(",", ".")) ===
+            Number(product?.laborPrice ?? product?.price ?? 0)
+        : (product?.comboPricingMode === "SUM" ? "SUM" : "FIXED") ===
+            comboPricingMode &&
+          (comboPricingMode === "SUM" ||
+            Number(price.replace(",", ".")) ===
+              Number(product?.customerPrice ?? product?.price ?? 0)));
+
+    if (matchesServerService && product) {
+      const hasServerCost =
+        canSeeCost &&
+        product.componentsCost !== undefined &&
+        product.componentsCost !== null;
+      const serverPrice =
+        product.customerPrice !== undefined && product.customerPrice !== null
+          ? Number(product.customerPrice)
+          : product.price !== undefined && product.price !== null
+            ? Number(product.price)
+            : null;
+      const serverCompSum =
+        product.componentsPriceSum !== undefined &&
+        product.componentsPriceSum !== null
+          ? Number(product.componentsPriceSum)
+          : recipeTotals.totalRetailPrice;
+
+      return {
+        customerPrice: serverPrice,
+        componentsPriceSum: serverCompSum,
+        componentsCost: hasServerCost ? Number(product.componentsCost) : null,
+        estimatedProfit:
+          hasServerCost &&
+          product.estimatedProfit !== undefined &&
+          product.estimatedProfit !== null
+            ? Number(product.estimatedProfit)
+            : null,
+        belowCost: hasServerCost ? Boolean(product.belowCost) : false,
+        showCostData: hasServerCost,
+        isEstimate: false,
+      };
     }
-    if (includeLaborInService) {
-      const laborNum = parseFloat(serviceLaborAmount.replace(",", ".")) || 0;
-      const nextTotal =
-        Math.round(
-          (recipeTotals.totalRetailPrice + Math.max(0, laborNum)) * 100,
-        ) / 100;
-      setPrice(String(nextTotal));
+
+    // Estimación local mientras el usuario edita antes de guardar
+    const estCost =
+      canSeeCost && recipeTotals.hasComponents && recipeTotals.hasAnyCost
+        ? recipeTotals.totalCost
+        : null;
+
+    let estCustomerPrice: number | null = null;
+    if (serviceKind === "SERVICE") {
+      const laborNum =
+        laborPrice.trim() !== ""
+          ? Number(laborPrice.replace(",", "."))
+          : NaN;
+      if (Number.isFinite(laborNum) && laborNum >= 0) {
+        estCustomerPrice =
+          componentsPricing === "CHARGED"
+            ? round2(laborNum + recipeTotals.totalRetailPrice)
+            : round2(laborNum);
+      }
+    } else {
+      if (comboPricingMode === "SUM") {
+        estCustomerPrice =
+          recipeComponents.length > 0 ? recipeTotals.totalRetailPrice : null;
+      } else {
+        const fixedNum =
+          price.trim() !== "" ? Number(price.replace(",", ".")) : NaN;
+        if (Number.isFinite(fixedNum) && fixedNum >= 0) {
+          estCustomerPrice = round2(fixedNum);
+        }
+      }
     }
+
+    const estProfit =
+      estCustomerPrice !== null && estCost !== null
+        ? round2(estCustomerPrice - estCost)
+        : null;
+    const estBelowCost =
+      estCustomerPrice !== null && estCost !== null && estCustomerPrice < estCost;
+
+    return {
+      customerPrice: estCustomerPrice,
+      componentsPriceSum: recipeTotals.totalRetailPrice,
+      componentsCost: estCost,
+      estimatedProfit: estProfit,
+      belowCost: estBelowCost,
+      showCostData: canSeeCost && recipeTotals.hasComponents && recipeTotals.hasAnyCost,
+      isEstimate: true,
+    };
   }, [
-    isService,
-    recipeTotals.hasComponents,
-    recipeTotals.hasAnyCost,
-    recipeTotals.totalCost,
-    recipeTotals.totalRetailPrice,
-    includeLaborInService,
-    serviceLaborAmount,
+    isReadOnly,
+    product,
+    recipeComponents,
+    recipeTotals,
+    serviceKind,
+    componentsPricing,
+    comboPricingMode,
+    laborPrice,
+    price,
   ]);
 
   const currentSnapshot = buildFormSnapshot({
@@ -1708,6 +1864,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     isActive,
     attributes,
     pharmacyItemType,
+    serviceKind,
+    componentsPricing,
+    comboPricingMode,
+    laborPrice,
     ...(warrantiesEnabled
       ? {
           warrantyUseCategory,
@@ -1796,15 +1956,19 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await executeSave(false);
+    await executeSave(false, false);
   };
 
-  const executeSave = async (skipSupplyConfirm: boolean) => {
+  const executeSave = async (
+    skipSupplyConfirm: boolean,
+    skipBelowCostConfirm = false,
+  ) => {
     if (isReadOnly || isSubmitting) return;
 
     setError(null);
     setFieldErrors({});
     setShowSupplySwitchConfirm(false);
+    setShowBelowCostConfirm(false);
 
     const nextFieldErrors: Record<string, string> = {};
 
@@ -1815,30 +1979,66 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       nextFieldErrors.categoryId = "Seleccioná una categoría.";
     }
 
-    if (parsedCostValue === "invalid") {
-      nextFieldErrors.cost = "El costo no puede ser negativo.";
-    }
-
     const numPrice = Number(price.replace(",", "."));
-    if (!price.trim() || !Number.isFinite(numPrice) || numPrice < 0) {
-      nextFieldErrors.price =
-        "Ingresá un precio de venta válido (mayor o igual a 0).";
-    }
+    const numLaborPrice = Number(laborPrice.replace(",", "."));
 
-    if (markupPct.trim() !== "") {
-      const m = Number(markupPct.replace(",", "."));
-      if (!Number.isFinite(m) || m < 0 || m > 1000) {
-        nextFieldErrors.markupPct = "El margen debe estar entre 0% y 1000%.";
+    if (!isService) {
+      if (parsedCostValue === "invalid") {
+        nextFieldErrors.cost = "El costo no puede ser negativo.";
+      }
+
+      if (!price.trim() || !Number.isFinite(numPrice) || numPrice < 0) {
+        nextFieldErrors.price =
+          "Ingresá un precio de venta válido (mayor o igual a 0).";
+      }
+
+      if (markupPct.trim() !== "") {
+        const m = Number(markupPct.replace(",", "."));
+        if (!Number.isFinite(m) || m < 0 || m > 1000) {
+          nextFieldErrors.markupPct = "El margen debe estar entre 0% y 1000%.";
+        }
+      }
+    } else if (isPureService) {
+      if (
+        !laborPrice.trim() ||
+        !Number.isFinite(numLaborPrice) ||
+        numLaborPrice < 0
+      ) {
+        nextFieldErrors.laborPrice =
+          "Ingresá un precio de mano de obra válido (mayor o igual a 0).";
+      }
+    } else if (isCombo) {
+      if (recipeComponents.length === 0) {
+        nextFieldErrors.recipeComponents =
+          "Un combo debe tener al menos un producto componente.";
+      }
+      if (comboPricingMode === "FIXED") {
+        if (!price.trim() || !Number.isFinite(numPrice) || numPrice < 0) {
+          nextFieldErrors.price =
+            "Ingresá un precio fijo válido para el combo (mayor o igual a 0).";
+        }
       }
     }
 
-    if (isWholesaleActive && !isService && wholesaleEnabledLocal) {
+    const effectiveReferencePrice = !isService
+      ? numPrice
+      : (serviceComboSummary.customerPrice ?? 0);
+
+    if (
+      isWholesaleActive &&
+      (!isService || hasExistingWholesaleOnService) &&
+      wholesaleEnabledLocal
+    ) {
       const wpNum = Number(wholesalePrice.replace(",", "."));
       const wmqNum = Number(wholesaleMinQty.replace(",", "."));
       if (!wholesalePrice.trim() || !Number.isFinite(wpNum) || wpNum <= 0) {
         nextFieldErrors.wholesalePrice =
           "Ingresá un precio por mayor mayor a 0.";
-      } else if (Number.isFinite(numPrice) && wpNum >= numPrice) {
+      } else if (
+        Number.isFinite(effectiveReferencePrice) &&
+        effectiveReferencePrice > 0 &&
+        wpNum >= effectiveReferencePrice
+      ) {
         nextFieldErrors.wholesalePrice =
           "El precio por mayor debe ser menor al precio de venta normal.";
       }
@@ -1849,6 +2049,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }
 
     const hasActiveListPrice =
+      !isService &&
       useListPrice &&
       listPrice.trim() !== "" &&
       Number(listPrice.replace(",", ".")) >
@@ -2061,6 +2262,18 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
+    // 380c: pedir confirmación al guardar un combo o servicio por debajo del costo
+    if (
+      isService &&
+      !skipBelowCostConfirm &&
+      !isReadOnly &&
+      serviceComboSummary.showCostData &&
+      serviceComboSummary.belowCost
+    ) {
+      setShowBelowCostConfirm(true);
+      return;
+    }
+
     // 304c: con el interruptor apagado no se manda listPrice (ni null), para conservar el valor guardado.
     const numListPrice = !useListPrice
       ? undefined
@@ -2079,7 +2292,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
     const parsedWp =
       isWholesaleActive &&
-      !isService &&
+      (!isService || hasExistingWholesaleOnService) &&
       wholesaleEnabledLocal &&
       wholesalePrice.trim() !== ""
         ? Number(wholesalePrice.replace(",", "."))
@@ -2088,7 +2301,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           : undefined;
     const parsedWmq =
       isWholesaleActive &&
-      !isService &&
+      (!isService || hasExistingWholesaleOnService) &&
       wholesaleEnabledLocal &&
       wholesaleMinQty.trim() !== ""
         ? Number(wholesaleMinQty.replace(",", "."))
@@ -2144,16 +2357,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         : product?.baseUnitName
           ? { baseUnitName: null }
           : {}),
-      price: numPrice,
-      cost:
-        typeof parsedCostValue === "number"
-          ? parsedCostValue
-          : product
-            ? null
-            : undefined,
-      markupPct: numMarkupPct,
       taxable,
-      listPrice: numListPrice,
       allowDiscount,
       promoDiscountPct: parsedPromoPct,
       trackStock: isService ? false : trackStock,
@@ -2163,6 +2367,38 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       isActive,
       attributes: cleanedAttributes,
     };
+
+    if (!isService) {
+      payload.price = numPrice;
+      payload.cost =
+        typeof parsedCostValue === "number"
+          ? parsedCostValue
+          : product
+            ? null
+            : undefined;
+      payload.markupPct = numMarkupPct;
+      payload.listPrice = numListPrice;
+    } else if (isPureService) {
+      // 380a: en SERVICE el API calcula price y cost; no enviar price, cost, markupPct ni comboPricingMode
+      payload.serviceKind = "SERVICE";
+      payload.componentsPricing = componentsPricing;
+      payload.laborPrice = numLaborPrice;
+      payload.components = recipeComponents.map((c) => ({
+        productId: c.productId,
+        quantity: Number(c.quantity),
+      }));
+    } else if (isCombo) {
+      // 380a: en COMBO el API calcula cost (y price en modo SUM); no enviar cost, markupPct ni laborPrice
+      payload.serviceKind = "COMBO";
+      payload.comboPricingMode = comboPricingMode;
+      if (comboPricingMode === "FIXED") {
+        payload.price = numPrice;
+      }
+      payload.components = recipeComponents.map((c) => ({
+        productId: c.productId,
+        quantity: Number(c.quantity),
+      }));
+    }
 
     if (!product) {
       payload.stock = parsedStock;
@@ -2201,7 +2437,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       payload.sku = undefined;
     }
 
-    if (isWholesaleActive && !isService) {
+    if (isWholesaleActive && (!isService || hasExistingWholesaleOnService)) {
       payload.wholesalePrice = parsedWp;
       payload.wholesaleMinQty = parsedWmq;
       payload.wholesale_price = parsedWp;
@@ -2249,8 +2485,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
+    const canUseSharedPriceOverride =
+      !isService || (isCombo && comboPricingMode === "FIXED");
     const targetProductId = product?.id || createdProductId;
-    if (isSharedCatalogContext && targetProductId) {
+    if (isSharedCatalogContext && canUseSharedPriceOverride && targetProductId) {
       payload.priceOverridden = priceOverridden;
       const wasOverridden = Boolean(product?.priceOverridden);
       const priceUnchanged =
@@ -2259,7 +2497,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       if (wasOverridden && !priceOverridden && priceUnchanged) {
         delete payload.price;
       }
-    } else if (isSharedCatalogContext && !targetProductId && priceOverridden) {
+    } else if (
+      isSharedCatalogContext &&
+      canUseSharedPriceOverride &&
+      !targetProductId &&
+      priceOverridden
+    ) {
       payload.priceOverridden = true;
     }
 
@@ -2330,18 +2573,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         }
       }
 
-      if (isService) {
-        const compRes: any = await setPosProductComponents(
-          savedProduct.id,
-          recipeComponents.map((c) => ({
-            productId: c.productId,
-            quantity: Number(c.quantity),
-          })),
-        );
-        if (Array.isArray(compRes?.sharedCatalogWarnings)) {
-          collectedWarnings.push(...compRes.sharedCatalogWarnings);
-        }
-      } else if (product?.isRecipe) {
+      // 380c: Servicio y Combo ya guardan components en POST/PUT; Producto (incl. recetas) mantiene flujo actual
+      if (!isService && product?.isRecipe) {
         await setPosProductComponents(savedProduct.id, []);
       }
 
@@ -2634,6 +2867,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         setFieldErrors((prev) => ({ ...prev, warrantyDuration: msg }));
         setOpenSections((prev) => ({ ...prev, warranty: true }));
       }
+      if (
+        err?.response?.data?.code === "COMBO_REQUIRES_COMPONENTS" ||
+        err?.response?.data?.code === "RECIPE_COMPONENT_NOT_STOCKED" ||
+        err?.response?.data?.code === "RECIPE_NESTED_NOT_ALLOWED"
+      ) {
+        setFieldErrors((prev) => ({ ...prev, recipeComponents: msg }));
+      }
       setError(msg);
       errorBannerRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -2749,10 +2989,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   {isReadOnly
                     ? "Detalle de producto"
                     : product
-                      ? "Editar producto"
-                      : isService
-                        ? "Nuevo servicio"
-                        : "Nuevo producto"}
+                      ? isCombo
+                        ? "Editar combo"
+                        : isService
+                          ? "Editar servicio"
+                          : "Editar producto"
+                      : isCombo
+                        ? "Nuevo combo"
+                        : isService
+                          ? "Nuevo servicio"
+                          : "Nuevo producto"}
                 </h2>
                 <p className="text-xs text-nx-ink-2 truncate">
                   {isReadOnly
@@ -2821,6 +3067,34 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   className="min-h-[36px] px-3 rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-50"
                 >
                   Sí, guardar como insumo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Confirmación al guardar combo o servicio por debajo del costo (380c) */}
+          {showBelowCostConfirm && (
+            <div className="px-4 sm:px-6 py-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+              <span className="font-semibold">
+                {isCombo
+                  ? "El precio del combo es menor que lo que te cuestan los productos. ¿Seguro que querés guardarlo así?"
+                  : "El precio al cliente es menor que lo que te cuestan los insumos. ¿Seguro que querés guardarlo así?"}
+              </span>
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowBelowCostConfirm(false)}
+                  className="min-h-[36px] px-3 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-100 dark:hover:bg-amber-950/60"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void executeSave(true, true)}
+                  disabled={isSubmitting}
+                  className="min-h-[36px] px-3 rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-50"
+                >
+                  Sí, guardar igual
                 </button>
               </div>
             </div>
@@ -2983,43 +3257,86 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Tipo Producto vs Servicio */}
+                    {/* Tipo Producto | Servicio | Combo (380c) */}
                     <div>
                       <label className="block text-xs font-semibold text-nx-ink mb-1.5">
                         Tipo en catálogo
                       </label>
-                      <div className="grid grid-cols-2 rounded-xl border border-nx-border-strong p-1 bg-nx-surface-2 gap-1">
+                      <div
+                        className="grid grid-cols-3 rounded-xl border border-nx-border-strong p-1 bg-nx-surface-2 gap-1"
+                        role="group"
+                        aria-label="Tipo en catálogo"
+                      >
                         <button
                           type="button"
                           disabled={isReadOnly}
                           onClick={() => {
                             setItemType("PRODUCT");
                             setTrackStock(!isRestaurant);
+                            setShowBelowCostConfirm(false);
                           }}
                           className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                            itemType === "PRODUCT"
+                            !isService
                               ? "bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60"
                               : "text-nx-ink-2 hover:bg-nx-surface-2"
                           }`}
                         >
-                          Producto físico
+                          Producto
                         </button>
                         <button
                           type="button"
                           disabled={isReadOnly}
                           onClick={() => {
                             setItemType("SERVICE");
+                            setServiceKind("SERVICE");
                             setTrackStock(false);
+                            setShowBelowCostConfirm(false);
+                            setFieldErrors((p) => ({
+                              ...p,
+                              price: "",
+                              recipeComponents: "",
+                            }));
                           }}
                           className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
-                            itemType === "SERVICE"
+                            isPureService
                               ? "bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60"
                               : "text-nx-ink-2 hover:bg-nx-surface-2"
                           }`}
                         >
                           Servicio
                         </button>
+                        <button
+                          type="button"
+                          disabled={isReadOnly}
+                          onClick={() => {
+                            setItemType("SERVICE");
+                            setServiceKind("COMBO");
+                            setTrackStock(false);
+                            setShowBelowCostConfirm(false);
+                            setFieldErrors((p) => ({
+                              ...p,
+                              laborPrice: "",
+                            }));
+                          }}
+                          className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
+                            isCombo
+                              ? "bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60"
+                              : "text-nx-ink-2 hover:bg-nx-surface-2"
+                          }`}
+                        >
+                          Combo
+                        </button>
                       </div>
+                      {isPureService && (
+                        <p className="mt-1.5 text-xs text-nx-ink-2">
+                          Mano de obra. Puede gastar productos del inventario.
+                        </p>
+                      )}
+                      {isCombo && (
+                        <p className="mt-1.5 text-xs text-nx-ink-2">
+                          Varios productos vendidos juntos a un precio.
+                        </p>
+                      )}
                     </div>
 
                     {/* Nombre */}
@@ -3645,7 +3962,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                 </section>
               )}
 
-              {/* SECCIÓN 2: PRECIOS Y MÁRGENES */}
+              {/* SECCIÓN 2: PRECIOS Y MÁRGENES (solo PRODUCTO) o FLUJO SERVICIO / COMBO (380c) */}
+              {!isService ? (
               <section className="rounded-2xl border border-nx-border-strong bg-nx-surface overflow-hidden">
                 <button
                   type="button"
@@ -4158,6 +4476,108 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   </div>
                 )}
               </section>
+              ) : (
+                <ServiceComboSection
+                  serviceKind={serviceKind}
+                  currency={currency}
+                  isReadOnly={isReadOnly}
+                  laborPrice={laborPrice}
+                  onChangeLaborPrice={(val) => {
+                    setLaborPrice(val);
+                    setShowBelowCostConfirm(false);
+                    if (fieldErrors.laborPrice) {
+                      setFieldErrors((p) => ({ ...p, laborPrice: "" }));
+                    }
+                  }}
+                  componentsPricing={componentsPricing}
+                  onChangeComponentsPricing={(mode) => {
+                    setComponentsPricing(mode);
+                    setShowBelowCostConfirm(false);
+                  }}
+                  comboPricingMode={comboPricingMode}
+                  onChangeComboPricingMode={(mode) => {
+                    setComboPricingMode(mode);
+                    setShowBelowCostConfirm(false);
+                    if (fieldErrors.price) {
+                      setFieldErrors((p) => ({ ...p, price: "" }));
+                    }
+                  }}
+                  price={price}
+                  onChangePrice={(val) => {
+                    setPrice(val);
+                    setShowBelowCostConfirm(false);
+                    if (fieldErrors.price) {
+                      setFieldErrors((p) => ({ ...p, price: "" }));
+                    }
+                  }}
+                  isSharedCatalogContext={isSharedCatalogContext}
+                  priceOverridden={priceOverridden}
+                  onChangePriceOverridden={setPriceOverridden}
+                  components={recipeComponents}
+                  stockedCandidates={stockedCandidates}
+                  catalogCandidates={catalogCandidates}
+                  selectedCandidateId={selectedCandidateId}
+                  onChangeSelectedCandidateId={(id) => {
+                    setSelectedCandidateId(id);
+                    setComponentError(null);
+                  }}
+                  candidateQty={candidateQty}
+                  onChangeCandidateQty={(val) => {
+                    setCandidateQty(val);
+                    setComponentError(null);
+                  }}
+                  onAddComponent={handleAddComponent}
+                  onRemoveComponent={(prodId) => {
+                    handleRemoveComponent(prodId);
+                    setShowBelowCostConfirm(false);
+                  }}
+                  onUpdateComponentQty={(prodId, val) => {
+                    handleUpdateComponentQty(prodId, val);
+                    setShowBelowCostConfirm(false);
+                  }}
+                  componentError={componentError}
+                  taxEnabled={taxEnabled}
+                  taxRate={taxRate}
+                  taxable={taxable}
+                  onChangeTaxable={setTaxable}
+                  allowDiscount={allowDiscount}
+                  onChangeAllowDiscount={setAllowDiscount}
+                  promoEnabled={promoEnabled}
+                  onChangePromoEnabled={(checked) => {
+                    setPromoEnabled(checked);
+                    if (!checked) {
+                      setPromoDiscountPct("");
+                      if (fieldErrors.promoDiscountPct) {
+                        setFieldErrors((p) => ({ ...p, promoDiscountPct: "" }));
+                      }
+                    }
+                  }}
+                  promoDiscountPct={promoDiscountPct}
+                  onChangePromoDiscountPct={(val) => {
+                    setPromoDiscountPct(val);
+                    if (fieldErrors.promoDiscountPct) {
+                      setFieldErrors((p) => ({ ...p, promoDiscountPct: "" }));
+                    }
+                  }}
+                  showLegacyWholesale={Boolean(
+                    isWholesaleActive && hasExistingWholesaleOnService,
+                  )}
+                  wholesaleEnabledLocal={wholesaleEnabledLocal}
+                  onChangeWholesaleEnabled={(checked) => {
+                    setWholesaleEnabledLocal(checked);
+                    if (!checked) {
+                      setWholesalePrice("");
+                      setWholesaleMinQty("");
+                    }
+                  }}
+                  wholesalePrice={wholesalePrice}
+                  onChangeWholesalePrice={setWholesalePrice}
+                  wholesaleMinQty={wholesaleMinQty}
+                  onChangeWholesaleMinQty={setWholesaleMinQty}
+                  summary={serviceComboSummary}
+                  fieldErrors={fieldErrors}
+                />
+              )}
 
               {/* SECCIÓN 3: FORMAS DE VENTA (inline, antes de Inventario, paridad Desktop) */}
               {!isService &&
@@ -5344,445 +5764,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           </table>
                         </div>
                       )}
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* INSUMOS / COMPONENTES DEL COMBO O SERVICIO (solo SERVICIO) */}
-              {isService && (
-                <section className="rounded-2xl border border-purple-200/80 dark:border-purple-800/60 bg-purple-50/40 dark:bg-purple-950/40 p-4 space-y-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <h4 className="text-xs font-bold text-purple-950 dark:text-purple-200 uppercase tracking-wider">
-                        Insumos / Componentes del Combo
-                      </h4>
-                      <p className="text-xs text-purple-800/80 dark:text-purple-200 mt-0.5">
-                        Agregá los productos que se descuentan del inventario
-                        cada vez que vendés este combo o servicio (por ejemplo,
-                        gaseosas para una canasta o insumos de taller).
-                      </p>
-                    </div>
-                    {recipeComponents.length > 0 && (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 shrink-0">
-                        {recipeComponents.length}{" "}
-                        {recipeComponents.length === 1
-                          ? "componente"
-                          : "componentes"}
-                      </span>
-                    )}
-                  </div>
-
-                  {!isReadOnly && (
-                    <div className="bg-nx-surface p-3 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-2">
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                        <div className="sm:col-span-7">
-                          <label className="block text-xs font-semibold text-nx-ink mb-1">
-                            Buscar insumo o producto (solo con control de
-                            existencia)
-                          </label>
-                          <select
-                            value={selectedCandidateId}
-                            onChange={(e) => {
-                              setSelectedCandidateId(e.target.value);
-                              setComponentError(null);
-                            }}
-                            className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
-                          >
-                            <option value="">
-                              Seleccioná un insumo o producto...
-                            </option>
-                            {stockedCandidates.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name} — Stock:{" "}
-                                {Number(Number(c.stock || 0).toFixed(3))}{" "}
-                                {c.unit || "UND"} ·{" "}
-                                {formatCurrency(Number(c.price || 0), currency)}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="sm:col-span-3">
-                          <label className="block text-xs font-semibold text-nx-ink mb-1">
-                            Cantidad{" "}
-                            {selectedCandidate && (
-                              <span className="text-purple-700 dark:text-purple-300 font-mono">
-                                ({selectedCandidate.unit || "UND"})
-                              </span>
-                            )}
-                          </label>
-                          <input
-                            type="number"
-                            step={
-                              selectedCandidate?.unit === "UND" ? "1" : "0.001"
-                            }
-                            min="0.001"
-                            value={candidateQty}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => {
-                              setCandidateQty(e.target.value);
-                              setComponentError(null);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddComponent();
-                              }
-                            }}
-                            placeholder="1"
-                            className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
-                          />
-                        </div>
-
-                        <div className="sm:col-span-2">
-                          <button
-                            type="button"
-                            onClick={handleAddComponent}
-                            className="w-full h-11 px-3 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                          >
-                            <Plus size={14} weight="bold" />
-                            <span>Agregar</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      {(componentError || fieldErrors.recipeComponents) && (
-                        <p className="text-xs text-red-700 dark:text-red-300 font-medium">
-                          {componentError || fieldErrors.recipeComponents}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {recipeComponents.length === 0 ? (
-                    <div className="text-center py-3 px-4 bg-nx-surface/70 border border-dashed border-purple-200 dark:border-purple-800/60 rounded-xl text-purple-700 dark:text-purple-300 text-xs">
-                      Sin componentes configurados. Si el servicio no consume
-                      inventario (ej. solo mano de obra), podés guardarlo sin
-                      insumos.
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="bg-nx-surface rounded-xl border border-purple-200/80 dark:border-purple-800/60 overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead className="bg-purple-50/70 dark:bg-purple-950/40 border-b border-purple-100 dark:border-purple-800/60 text-purple-950 dark:text-purple-200 font-semibold">
-                            <tr>
-                              <th className="py-2 px-3">Producto / Insumo</th>
-                              <th className="py-2 px-2 text-center">Stock</th>
-                              <th className="py-2 px-2 text-right">Costo u.</th>
-                              <th className="py-2 px-2 text-right">
-                                Precio u.
-                              </th>
-                              <th className="py-2 px-3 text-right">Cantidad</th>
-                              <th className="py-2 px-3 text-right">Subtotal</th>
-                              {!isReadOnly && (
-                                <th className="py-2 px-2 text-center w-9"></th>
-                              )}
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-nx-border">
-                            {recipeComponents.map((comp) => {
-                              const isCompUnd = (comp.unit || "UND") === "UND";
-                              const catMatch = catalogCandidates.find(
-                                (p) => p.id === comp.productId,
-                              );
-                              const unitCost =
-                                comp.cost !== undefined
-                                  ? comp.cost
-                                  : catMatch?.cost != null
-                                    ? Number(catMatch.cost)
-                                    : null;
-                              const unitPrice =
-                                comp.price !== undefined
-                                  ? Number(comp.price)
-                                  : catMatch
-                                    ? Number(catMatch.price || 0)
-                                    : 0;
-                              const lineRetailSubtotal =
-                                Math.round(
-                                  Number(comp.quantity || 0) * unitPrice * 100,
-                                ) / 100;
-
-                              return (
-                                <tr
-                                  key={comp.productId}
-                                  className="hover:bg-purple-50/30 dark:hover:bg-purple-950/60"
-                                >
-                                  <td className="py-2 px-3 font-semibold text-nx-ink">
-                                    {comp.name}
-                                  </td>
-                                  <td className="py-2 px-2 text-center font-mono text-nx-ink-2">
-                                    {Number(
-                                      Number(comp.currentStock || 0).toFixed(3),
-                                    )}{" "}
-                                    {comp.unit || "UND"}
-                                  </td>
-                                  <td className="py-2 px-2 text-right font-mono text-nx-ink-2">
-                                    {unitCost !== null && unitCost !== undefined
-                                      ? formatCurrency(
-                                          Number(unitCost),
-                                          currency,
-                                        )
-                                      : "—"}
-                                  </td>
-                                  <td className="py-2 px-2 text-right font-mono text-nx-ink-2 font-medium">
-                                    {formatCurrency(unitPrice, currency)}
-                                  </td>
-                                  <td className="py-2 px-3 text-right">
-                                    {isReadOnly ? (
-                                      <span className="font-semibold font-mono text-nx-ink">
-                                        {Number(
-                                          Number(comp.quantity).toFixed(3),
-                                        )}{" "}
-                                        {comp.unit || "UND"}
-                                      </span>
-                                    ) : (
-                                      <div className="inline-flex items-center gap-1.5 justify-end">
-                                        <input
-                                          type="number"
-                                          step={isCompUnd ? "1" : "0.001"}
-                                          min="0.001"
-                                          value={comp.quantity}
-                                          onFocus={(e) => e.target.select()}
-                                          onChange={(e) =>
-                                            handleUpdateComponentQty(
-                                              comp.productId,
-                                              e.target.value,
-                                            )
-                                          }
-                                          className="w-16 border border-nx-border-strong rounded-lg px-2 py-1 text-xs font-mono text-right focus:outline-none focus:border-purple-600"
-                                        />
-                                        <span className="font-mono text-nx-ink-2 text-xs">
-                                          {comp.unit || "UND"}
-                                        </span>
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td className="py-2 px-3 text-right font-mono font-bold text-nx-ink">
-                                    {formatCurrency(
-                                      lineRetailSubtotal,
-                                      currency,
-                                    )}
-                                  </td>
-                                  {!isReadOnly && (
-                                    <td className="py-2 px-2 text-center">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          handleRemoveComponent(comp.productId)
-                                        }
-                                        className="p-1 text-nx-ink-3 hover:text-red-600 transition-colors rounded cursor-pointer"
-                                        title="Quitar insumo"
-                                      >
-                                        <Trash size={14} />
-                                      </button>
-                                    </td>
-                                  )}
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Resumen financiero de insumos + Switch de Mano de Obra */}
-                      <div className="bg-nx-surface rounded-xl border border-purple-200 dark:border-purple-800/60 p-3.5 space-y-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                          <div className="p-2.5 rounded-lg bg-nx-surface-2 border border-nx-border">
-                            <span className="text-nx-ink-2 block">
-                              Costo total de insumos (COGS)
-                            </span>
-                            <span className="text-sm font-bold text-nx-ink font-mono mt-0.5 block">
-                              {recipeTotals.hasAnyCost
-                                ? formatCurrency(
-                                    recipeTotals.totalCost,
-                                    currency,
-                                  )
-                                : "Sin costo"}
-                            </span>
-                            <span className="text-xs text-nx-ink-2">
-                              Se registra como costo para reportes y utilidad
-                            </span>
-                          </div>
-
-                          <div className="p-2.5 rounded-lg bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/70 dark:border-purple-800/60">
-                            <span className="text-purple-800 dark:text-purple-200 block">
-                              Suma precios sueltos
-                            </span>
-                            <div className="flex items-center justify-between gap-2 mt-0.5">
-                              <span className="text-sm font-bold text-purple-950 dark:text-purple-200 font-mono">
-                                {formatCurrency(
-                                  recipeTotals.totalRetailPrice,
-                                  currency,
-                                )}
-                              </span>
-                              {!isReadOnly &&
-                                !includeLaborInService &&
-                                recipeTotals.totalRetailPrice > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setPrice(
-                                        String(recipeTotals.totalRetailPrice),
-                                      )
-                                    }
-                                    className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 underline cursor-pointer"
-                                  >
-                                    Usar suma
-                                  </button>
-                                )}
-                            </div>
-                            <span className="text-xs text-purple-700/80 dark:text-purple-300">
-                              Valor normal si se vendieran por separado
-                            </span>
-                          </div>
-
-                          <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/60">
-                            <span className="text-emerald-800 dark:text-emerald-200 block">
-                              Utilidad neta estimada
-                            </span>
-                            {numericPrice !== null && numericPrice >= 0 ? (
-                              <>
-                                <span
-                                  className={`text-sm font-bold font-mono mt-0.5 block ${
-                                    numericPrice - recipeTotals.totalCost >= 0
-                                      ? "text-emerald-800 dark:text-emerald-200"
-                                      : "text-red-600 dark:text-red-300"
-                                  }`}
-                                >
-                                  {formatCurrency(
-                                    numericPrice - recipeTotals.totalCost,
-                                    currency,
-                                  )}
-                                </span>
-                                <span className="text-xs text-emerald-700/80 dark:text-emerald-300">
-                                  {!includeLaborInService &&
-                                  recipeTotals.totalRetailPrice >
-                                    numericPrice &&
-                                  numericPrice > 0
-                                    ? `Ahorro combo cliente: ${formatCurrency(
-                                        recipeTotals.totalRetailPrice -
-                                          numericPrice,
-                                        currency,
-                                      )}`
-                                    : "Precio de venta − Costo de insumos"}
-                                </span>
-                              </>
-                            ) : (
-                              <span className="text-xs text-nx-ink-3 mt-0.5 block">
-                                Definí el precio de venta
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="pt-2.5 border-t border-purple-100 dark:border-purple-800/60 space-y-2.5">
-                          <label className="flex items-center justify-between gap-3 cursor-pointer">
-                            <div>
-                              <span className="text-xs font-semibold text-nx-ink block">
-                                Sumar mano de obra al precio de los productos
-                              </span>
-                              <p className="text-xs text-nx-ink-2">
-                                Activalo para servicios con insumos (ej. cambio
-                                de aceite + mano de obra). Dejalo apagado para
-                                combos con precio promocional fijo (ej. 3
-                                gaseosas a C$120).
-                              </p>
-                            </div>
-                            <input
-                              type="checkbox"
-                              disabled={isReadOnly}
-                              checked={includeLaborInService}
-                              onChange={(e) => {
-                                const next = e.target.checked;
-                                setIncludeLaborInService(next);
-                                if (next) {
-                                  const currentP = numericPrice ?? 0;
-                                  const inferredLabor = Math.max(
-                                    0,
-                                    Math.round(
-                                      (currentP -
-                                        recipeTotals.totalRetailPrice) *
-                                        100,
-                                    ) / 100,
-                                  );
-                                  const nextLaborStr =
-                                    serviceLaborAmount.trim() !== ""
-                                      ? serviceLaborAmount
-                                      : inferredLabor > 0
-                                        ? String(inferredLabor)
-                                        : "0";
-                                  setServiceLaborAmount(nextLaborStr);
-                                  const laborVal =
-                                    parseFloat(
-                                      nextLaborStr.replace(",", "."),
-                                    ) || 0;
-                                  setPrice(
-                                    String(
-                                      Math.round(
-                                        (recipeTotals.totalRetailPrice +
-                                          laborVal) *
-                                          100,
-                                      ) / 100,
-                                    ),
-                                  );
-                                }
-                              }}
-                              className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
-                            />
-                          </label>
-
-                          {includeLaborInService && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
-                              <div>
-                                <label className="block text-xs font-semibold text-nx-ink mb-1">
-                                  Mano de obra / cargo del servicio ({currency})
-                                </label>
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0"
-                                  disabled={isReadOnly}
-                                  value={serviceLaborAmount}
-                                  onFocus={(e) => e.target.select()}
-                                  onChange={(e) =>
-                                    setServiceLaborAmount(e.target.value)
-                                  }
-                                  placeholder="0.00"
-                                  className="w-full h-11 px-3 rounded-xl border border-purple-300 dark:border-purple-800/60 bg-nx-surface text-xs font-mono font-bold text-nx-ink focus:outline-none focus:border-purple-600"
-                                />
-                              </div>
-                              <div className="text-xs text-purple-950 dark:text-purple-200 bg-purple-50/80 dark:bg-purple-950/40 p-2.5 rounded-xl border border-purple-200/80 dark:border-purple-800/60 space-y-0.5">
-                                <div>
-                                  Productos (
-                                  {formatCurrency(
-                                    recipeTotals.totalRetailPrice,
-                                    currency,
-                                  )}
-                                  ) + Mano de obra (
-                                  {formatCurrency(
-                                    parseFloat(
-                                      serviceLaborAmount.replace(",", "."),
-                                    ) || 0,
-                                    currency,
-                                  )}
-                                  )
-                                </div>
-                                <div className="font-bold text-sm text-purple-900 dark:text-purple-200 font-mono">
-                                  Precio de venta final:{" "}
-                                  {formatCurrency(
-                                    recipeTotals.totalRetailPrice +
-                                      (parseFloat(
-                                        serviceLaborAmount.replace(",", "."),
-                                      ) || 0),
-                                    currency,
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
                     </div>
                   )}
                 </section>

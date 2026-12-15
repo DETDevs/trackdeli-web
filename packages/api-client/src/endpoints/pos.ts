@@ -84,6 +84,9 @@ export interface OpenCashRegisterDto {
 export type WarrantyUnit = 'DAYS' | 'MONTHS' | 'YEARS';
 export type WarrantyReplacementPolicy = 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
 export type WarrantyLimitAction = 'BLOCK' | 'REQUIRE_AUTHORIZATION';
+export type ServiceKind = 'SERVICE' | 'COMBO';
+export type ComponentsPricingMode = 'INCLUDED' | 'CHARGED';
+export type ComboPricingMode = 'FIXED' | 'SUM';
 
 export interface EffectiveWarranty {
   enabled: boolean;
@@ -140,6 +143,15 @@ export interface PosProductItem {
   type?: 'PRODUCT' | 'SERVICE';
   isService?: boolean;
   isRecipe?: boolean;
+  serviceKind?: ServiceKind | null;
+  componentsPricing?: ComponentsPricingMode | null;
+  comboPricingMode?: ComboPricingMode | null;
+  laborPrice?: number | null;
+  componentsPriceSum?: number | null;
+  customerPrice?: number | null;
+  componentsCost?: number | null;
+  estimatedProfit?: number | null;
+  belowCost?: boolean;
   trackStock?: boolean;
   trackInventory?: boolean;
   categoryId?: string | null;

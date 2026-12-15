@@ -44,6 +44,10 @@ import {
   isPharmacyIndustry,
   resolvePharmacyItemType,
 } from "../../utils/productIndustryRules";
+import {
+  resolveCatalogItemKind,
+  getServiceComponentsCount,
+} from "../../utils/catalogItemKind";
 import { formatCatalogStockWithForms } from "../../utils/presentationHelpers";
 import { getExpiryRelativeInfo } from "../../utils/batchStatus";
 import { isBatchExpiredDate, round3 } from "../../utils/batchExpiry";
@@ -526,8 +530,14 @@ export const PosInventoryPage: React.FC = () => {
   };
 
   const getProductStatus = (p: PosProductItem) => {
-    const isService = Boolean(p.isService || p.type === "SERVICE");
-    if (isService) {
+    const itemKind = resolveCatalogItemKind(p);
+    if (itemKind === "COMBO") {
+      return {
+        label: "Combo",
+        color: "bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/60",
+      };
+    }
+    if (itemKind === "SERVICE") {
       return {
         label: "Servicio",
         color: "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60",
@@ -975,9 +985,9 @@ export const PosInventoryPage: React.FC = () => {
                 <tbody className="divide-y divide-nx-border">
                   {paginatedProducts.map((p) => {
                     const status = getProductStatus(p);
-                    const isService = Boolean(
-                      p.isService || p.type === "SERVICE",
-                    );
+                    const itemKind = resolveCatalogItemKind(p);
+                    const isService = itemKind !== "PRODUCT";
+                    const compCount = getServiceComponentsCount(p);
                     const wp = p.wholesalePrice ?? (p as any).wholesale_price;
                     const wmq =
                       p.wholesaleMinQty ?? (p as any).wholesale_min_qty;
@@ -1124,13 +1134,23 @@ export const PosInventoryPage: React.FC = () => {
                                     </span>
                                   )}
                                   {hasBatches && renderBatchPill(p)}
-                                  {hasComponents && (
+                                  {itemKind === "PRODUCT" &&
+                                    (Boolean(p.isRecipe) || hasComponents) && (
+                                      <span
+                                        title="Contiene receta de insumos"
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
+                                      >
+                                        <Info size={12} weight="bold" />
+                                        <span>Receta</span>
+                                      </span>
+                                    )}
+                                  {itemKind === "SERVICE" && compCount > 0 && (
                                     <span
-                                      title="Contiene receta de insumos"
-                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
+                                      title="Servicio con insumos del inventario"
+                                      className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60"
                                     >
-                                      <Info size={12} weight="bold" />
-                                      <span>Receta</span>
+                                      Con {compCount}{" "}
+                                      {compCount === 1 ? "insumo" : "insumos"}
                                     </span>
                                   )}
                                 </div>
@@ -1358,7 +1378,9 @@ export const PosInventoryPage: React.FC = () => {
           <div className="lg:hidden space-y-3">
             {paginatedProducts.map((p) => {
               const status = getProductStatus(p);
-              const isService = Boolean(p.isService || p.type === "SERVICE");
+              const itemKind = resolveCatalogItemKind(p);
+              const isService = itemKind !== "PRODUCT";
+              const compCount = getServiceComponentsCount(p);
               const wp = p.wholesalePrice ?? (p as any).wholesale_price;
               const wmq = p.wholesaleMinQty ?? (p as any).wholesale_min_qty;
               const hasBatches = Boolean(
@@ -1509,10 +1531,16 @@ export const PosInventoryPage: React.FC = () => {
                       </span>
                     )}
                     {hasBatches && renderBatchPill(p)}
-                    {hasComponents && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
-                        <Info size={12} weight="bold" />
-                        <span>Receta</span>
+                    {itemKind === "PRODUCT" &&
+                      (Boolean(p.isRecipe) || hasComponents) && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                          <Info size={12} weight="bold" />
+                          <span>Receta</span>
+                        </span>
+                      )}
+                    {itemKind === "SERVICE" && compCount > 0 && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800/60">
+                        Con {compCount} {compCount === 1 ? "insumo" : "insumos"}
                       </span>
                     )}
                   </div>
@@ -1561,7 +1589,7 @@ export const PosInventoryPage: React.FC = () => {
                       </span>
                       {isService ? (
                         <span className="font-semibold text-nx-ink-2">
-                          Servicio
+                          {itemKind === "COMBO" ? "Combo" : "Servicio"}
                         </span>
                       ) : (
                         <div>
