@@ -61,6 +61,7 @@ function fixMappingByExactLabel(
       byLabel.set(normalizeLabel(t.id), t.id);
     });
 
+  const validTargetIds = new Set(data.targets.map((t) => t.id));
   const aliases: Record<string, string> = {
     'precio etiqueta': 'listPrice',
     'precio de etiqueta': 'listPrice',
@@ -77,12 +78,21 @@ function fixMappingByExactLabel(
     iva: 'taxable',
     gravado: 'taxable',
     taxable: 'taxable',
+    'medicamento o insumo': 'pharmacyItemType',
+    'medicamento/insumo': 'pharmacyItemType',
+    'tipo farmacia': 'pharmacyItemType',
+    'tipo de articulo': 'pharmacyItemType',
+    pharmacy_item_type: 'pharmacyItemType',
+    pharmacyitemtype: 'pharmacyItemType',
   };
 
   const exact: Record<string, string> = {};
   data.headers.forEach((h, i) => {
     const norm = normalizeLabel(h);
-    const target = byLabel.get(norm) || aliases[norm];
+    const aliasTarget = aliases[norm];
+    const target =
+      byLabel.get(norm) ||
+      (aliasTarget && validTargetIds.has(aliasTarget) ? aliasTarget : undefined);
     if (target) exact[`col_${i}`] = target;
   });
 

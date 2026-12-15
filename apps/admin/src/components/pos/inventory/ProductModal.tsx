@@ -67,7 +67,11 @@ import {
 import toast from "react-hot-toast";
 import { useAuthStore } from "../../../store/auth.store";
 import {
+  type PharmacyItemType,
+  PHARMACY_CLINICAL_FIELD_KEYS,
+  PHARMACY_SUPPLY_HIDDEN_FIELD_KEYS,
   isPharmacyIndustry,
+  resolvePharmacyItemType,
   validateProductForIndustry,
 } from "../../../utils/productIndustryRules";
 import {
@@ -415,6 +419,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   // Dynamic attributes
   const [attributes, setAttributes] = useState<Record<string, any>>({});
+  const [pharmacyItemType, setPharmacyItemType] =
+    useState<PharmacyItemType>("MEDICINE");
+  const [showSupplySwitchConfirm, setShowSupplySwitchConfirm] = useState(false);
+  const pharmacyTypeTouchedRef = useRef(false);
 
   // Auxiliary data
   const [localCategories, setLocalCategories] =
@@ -939,6 +947,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       sendToKitchen: boolean;
       isActive: boolean;
       attributes: Record<string, any>;
+      pharmacyItemType?: PharmacyItemType;
       warrantyUseCategory?: boolean;
       warrantyEnabled?: boolean;
       warrantyDuration?: string;
@@ -1092,8 +1101,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       if (product.principio_activo && !nextAttrs.principio_activo) {
         nextAttrs.principio_activo = product.principio_activo;
       }
+      const nextPharmacyItemType = resolvePharmacyItemType({
+        pharmacyItemType: product.pharmacyItemType,
+        laboratorio: product.laboratorio,
+        principio_activo: product.principio_activo,
+        attributes: nextAttrs,
+      });
 
       setItemType(nextType);
+      setPharmacyItemType(nextPharmacyItemType);
+      setShowSupplySwitchConfirm(false);
+      pharmacyTypeTouchedRef.current = true;
       setName(nextName);
       setDescription(nextDesc);
       setImageUrl(product.imageUrl || "");
@@ -1178,6 +1196,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         sendToKitchen: nextSendToKitchen,
         isActive: nextIsActive,
         attributes: nextAttrs,
+        pharmacyItemType: nextPharmacyItemType,
         ...(warrantiesEnabled
           ? {
               warrantyUseCategory: nextWarrantyUseCategory,
@@ -1298,6 +1317,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     } else {
       const defaultCatId = categories[0]?.id || "";
+      const defaultCat =
+        categories.find((c) => c.id === defaultCatId) || categories[0];
+      const nextPharmacyItemType: PharmacyItemType =
+        defaultCat?.isMedicineCategory === false ? "SUPPLY" : "MEDICINE";
       const defaultTrackStock = !isRestaurant;
       const defaultTracksBatches = Boolean(canManageBatches && isPharmacy);
 
@@ -1312,6 +1335,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       });
 
       setItemType("PRODUCT");
+      setPharmacyItemType(nextPharmacyItemType);
+      setShowSupplySwitchConfirm(false);
+      pharmacyTypeTouchedRef.current = false;
       setName(initialName || "");
       setDescription("");
       setImageUrl("");
@@ -1418,6 +1444,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         sendToKitchen: true,
         isActive: true,
         attributes: {},
+        pharmacyItemType: nextPharmacyItemType,
         ...(warrantiesEnabled
           ? {
               warrantyUseCategory: true,
@@ -1671,6 +1698,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     sendToKitchen,
     isActive,
     attributes,
+    pharmacyItemType,
     ...(warrantiesEnabled
       ? {
           warrantyUseCategory,
@@ -1759,10 +1787,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await executeSave(false);
+  };
+
+  const executeSave = async (skipSupplyConfirm: boolean) => {
     if (isReadOnly || isSubmitting) return;
 
     setError(null);
     setFieldErrors({});
+    setShowSupplySwitchConfirm(false);
 
     const nextFieldErrors: Record<string, string> = {};
 
@@ -1825,7 +1858,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       }
     }
 
-    // Validación de campos de farmacia (paridad con backend 233a y 304a)
+    // Validación de campos de farmacia (paridad con backend 233a, 304a y 373a)
     if (isPharmacy && !isService) {
       const validation = validateProductForIndustry(
         "farmacia",
@@ -1840,7 +1873,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           supplierId,
           attributes,
         },
-        { useListPrice },
+        { useListPrice, pharmacyItemType },
       );
       if (!validation.isValid) {
         Object.assign(nextFieldErrors, validation.errors);
@@ -1848,7 +1881,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }
 
     // Validación de campos custom requeridos
+    const exemptSupplyClinicalFields =
+      isPharmacy && !isService && pharmacyItemType === "SUPPLY";
     for (const f of activeCustomFields) {
+      if (
+        exemptSupplyClinicalFields &&
+        (PHARMACY_CLINICAL_FIELD_KEYS as readonly string[]).includes(
+          f.key.toLowerCase(),
+        )
+      ) {
+        continue;
+      }
       if (f.required) {
         const val = normalizeDynamicAttributeValue(attributes[f.key]).trim();
         if (!val) {
@@ -1978,6 +2021,35 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         block: "nearest",
       });
       return;
+    }
+
+    // 373c: pedir confirmación antes de pasar a insumo si tenía principio activo o receta
+    if (
+      isPharmacy &&
+      !isService &&
+      pharmacyItemType === "SUPPLY" &&
+      !skipSupplyConfirm
+    ) {
+      const origAttrs =
+        product?.attributes && typeof product.attributes === "object"
+          ? product.attributes
+          : {};
+      const hadActiveIngredient = Boolean(
+        normalizeDynamicAttributeValue(attributes.principio_activo).trim() ||
+          normalizeDynamicAttributeValue(
+            origAttrs.principio_activo ?? product?.principio_activo,
+          ).trim(),
+      );
+      const hadPrescription = Boolean(
+        attributes.requiere_receta === true ||
+          attributes.requiere_receta === "true" ||
+          origAttrs.requiere_receta === true ||
+          origAttrs.requiere_receta === "true",
+      );
+      if (hadActiveIngredient || hadPrescription) {
+        setShowSupplySwitchConfirm(true);
+        return;
+      }
     }
 
     // 304c: con el interruptor apagado no se manda listPrice (ni null), para conservar el valor guardado.
@@ -2128,15 +2200,21 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     }
 
     if (isPharmacyProduct) {
+      payload.pharmacyItemType = pharmacyItemType;
       payload.laboratorio =
         normalizeDynamicAttributeValue(cleanedAttributes.laboratorio) ||
         undefined;
       payload.presentacion =
         normalizeDynamicAttributeValue(cleanedAttributes.presentacion) ||
         undefined;
-      payload.principio_activo =
-        normalizeDynamicAttributeValue(cleanedAttributes.principio_activo) ||
-        undefined;
+      if (pharmacyItemType === "SUPPLY") {
+        cleanedAttributes.principio_activo = "";
+        cleanedAttributes.requiere_receta = false;
+      } else {
+        payload.principio_activo =
+          normalizeDynamicAttributeValue(cleanedAttributes.principio_activo) ||
+          undefined;
+      }
     }
 
     // 358c: solo enviar los 5 campos de garantía cuando el módulo está activo
@@ -2492,6 +2570,51 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         setFieldErrors((prev) => ({ ...prev, stock: msg }));
         setOpenSections((prev) => ({ ...prev, inventory: true }));
       }
+      if (
+        err?.response?.data?.code === "PRODUCT_REQUIRED_FIELDS" &&
+        Array.isArray(err?.response?.data?.fields)
+      ) {
+        const aliasMap: Record<string, string> = {
+          laboratory: "laboratorio",
+          laboratorio: "laboratorio",
+          activeingredient: "principio_activo",
+          active_ingredient: "principio_activo",
+          principio_activo: "principio_activo",
+          presentation: "presentacion",
+          presentacion: "presentacion",
+          list_price: "listPrice",
+          listprice: "listPrice",
+          min_stock: "minStock",
+          minstock: "minStock",
+          supplier_id: "supplierId",
+          supplierid: "supplierId",
+          currentstock: "stock",
+          stock: "stock",
+          cost: "cost",
+          price: "price",
+          name: "name",
+        };
+        const apiFieldErrors: Record<string, string> = {};
+        for (const rawField of err.response.data.fields) {
+          if (typeof rawField !== "string" || !rawField.trim()) continue;
+          const lower = rawField.trim().toLowerCase();
+          const matchedField = productFields.find(
+            (pf) => pf.key.toLowerCase() === lower,
+          );
+          const mappedKey =
+            matchedField?.key || aliasMap[lower] || rawField.trim();
+          apiFieldErrors[mappedKey] = "Campo obligatorio.";
+        }
+        if (Object.keys(apiFieldErrors).length > 0) {
+          setFieldErrors((prev) => ({ ...prev, ...apiFieldErrors }));
+          setOpenSections((prev) => ({
+            ...prev,
+            basic: true,
+            pricing: true,
+            inventory: !isService,
+          }));
+        }
+      }
       setError(msg);
       errorBannerRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -2652,6 +2775,33 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                   className="min-h-[36px] px-3 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700"
                 >
                   Descartar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Confirmación al pasar a insumo con principio activo o receta (373c) */}
+          {showSupplySwitchConfirm && (
+            <div className="px-4 sm:px-6 py-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200 shrink-0">
+              <span className="font-semibold">
+                Al pasarlo a insumo se quita el principio activo y la receta.
+                ¿Seguís?
+              </span>
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setShowSupplySwitchConfirm(false)}
+                  className="min-h-[36px] px-3 rounded-lg bg-nx-surface border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 font-semibold hover:bg-amber-100 dark:hover:bg-amber-950/60"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void executeSave(true)}
+                  disabled={isSubmitting}
+                  className="min-h-[36px] px-3 rounded-lg bg-purple-600 text-white font-semibold hover:bg-purple-700 disabled:opacity-50"
+                >
+                  Sí, guardar como insumo
                 </button>
               </div>
             </div>
@@ -2928,9 +3078,26 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           disabled={isReadOnly}
                           value={categoryId}
                           onChange={(e) => {
-                            setCategoryId(e.target.value);
+                            const nextId = e.target.value;
+                            setCategoryId(nextId);
                             if (fieldErrors.categoryId) {
                               setFieldErrors((p) => ({ ...p, categoryId: "" }));
+                            }
+                            if (
+                              !product &&
+                              isPharmacy &&
+                              !pharmacyTypeTouchedRef.current
+                            ) {
+                              const selectedCat = localCategories.find(
+                                (c) => c.id === nextId,
+                              );
+                              if (selectedCat) {
+                                setPharmacyItemType(
+                                  selectedCat.isMedicineCategory === false
+                                    ? "SUPPLY"
+                                    : "MEDICINE",
+                                );
+                              }
                             }
                           }}
                           className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 ${
@@ -3093,49 +3260,218 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           </button>
                         )}
                       </div>
+                      {isPharmacy && !isService && (
+                        <div>
+                          <label className="block text-xs font-semibold text-nx-ink mb-1.5">
+                            Tipo de artículo
+                          </label>
+                          <div className="grid grid-cols-2 rounded-xl border border-nx-border-strong p-1 bg-nx-surface-2 gap-1">
+                            <button
+                              type="button"
+                              disabled={isReadOnly}
+                              onClick={() => {
+                                pharmacyTypeTouchedRef.current = true;
+                                setPharmacyItemType("MEDICINE");
+                                setShowSupplySwitchConfirm(false);
+                              }}
+                              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
+                                pharmacyItemType === "MEDICINE"
+                                  ? "bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60"
+                                  : "text-nx-ink-2 hover:bg-nx-surface-2"
+                              }`}
+                            >
+                              Medicamento
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isReadOnly}
+                              onClick={() => {
+                                pharmacyTypeTouchedRef.current = true;
+                                setPharmacyItemType("SUPPLY");
+                                setShowSupplySwitchConfirm(false);
+                                setFieldErrors((prev) => {
+                                  const next = { ...prev };
+                                  for (const key of Object.keys(next)) {
+                                    if (
+                                      (
+                                        PHARMACY_CLINICAL_FIELD_KEYS as readonly string[]
+                                      ).includes(key.toLowerCase())
+                                    ) {
+                                      delete next[key];
+                                    }
+                                  }
+                                  return next;
+                                });
+                              }}
+                              className={`min-h-[40px] rounded-lg text-xs font-semibold transition-colors ${
+                                pharmacyItemType === "SUPPLY"
+                                  ? "bg-nx-surface text-purple-700 dark:text-purple-300 shadow-2xs border border-purple-200 dark:border-purple-800/60"
+                                  : "text-nx-ink-2 hover:bg-nx-surface-2"
+                              }`}
+                            >
+                              Insumo o artículo
+                            </button>
+                          </div>
+                          {pharmacyItemType === "SUPPLY" && (
+                            <p className="mt-1.5 text-xs text-nx-ink-3">
+                              Los insumos y artículos no requieren principio
+                              activo ni receta.
+                            </p>
+                          )}
+                        </div>
+                      )}
                       {activeCommonFields.length > 0 && (
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {activeCommonFields.map((field) => {
-                            const isRequiredByIndustry =
-                              isPharmacy &&
-                              !isService &&
-                              [
-                                "laboratorio",
-                                "presentacion",
-                                "principio_activo",
-                              ].includes(field.key.toLowerCase());
-                            const isReq = Boolean(
-                              field.required || isRequiredByIndustry,
-                            );
-                            const valStr = normalizeDynamicAttributeValue(
-                              attributes[field.key],
-                            );
-                            const errMsg = fieldErrors[field.key];
+                          {activeCommonFields
+                            .filter((field) => {
+                              if (
+                                isPharmacy &&
+                                !isService &&
+                                pharmacyItemType === "SUPPLY" &&
+                                (
+                                  PHARMACY_SUPPLY_HIDDEN_FIELD_KEYS as readonly string[]
+                                ).includes(field.key.toLowerCase())
+                              ) {
+                                return false;
+                              }
+                              return true;
+                            })
+                            .map((field) => {
+                              const lowerKey = field.key.toLowerCase();
+                              const isPharmacySupply =
+                                isPharmacy &&
+                                !isService &&
+                                pharmacyItemType === "SUPPLY";
+                              const isClinicalKey = (
+                                PHARMACY_CLINICAL_FIELD_KEYS as readonly string[]
+                              ).includes(lowerKey);
+                              const isRequiredByIndustry =
+                                isPharmacy &&
+                                !isService &&
+                                !isPharmacySupply &&
+                                [
+                                  "laboratorio",
+                                  "presentacion",
+                                  "principio_activo",
+                                ].includes(lowerKey);
+                              const isReq =
+                                isPharmacySupply && isClinicalKey
+                                  ? false
+                                  : Boolean(
+                                      field.required || isRequiredByIndustry,
+                                    );
+                              const displayLabel =
+                                isPharmacySupply && lowerKey === "laboratorio"
+                                  ? "Marca o fabricante"
+                                  : field.label;
+                              const valStr = normalizeDynamicAttributeValue(
+                                attributes[field.key],
+                              );
+                              const errMsg = fieldErrors[field.key];
 
-                            if (field.dataType === "LIST") {
+                              if (field.dataType === "LIST") {
+                                return (
+                                  <div key={field.id} className="sm:col-span-1">
+                                    <label className="block text-xs font-semibold text-nx-ink mb-1">
+                                      {displayLabel}{" "}
+                                      {isReq && (
+                                        <span className="text-red-600 dark:text-red-300">
+                                          *
+                                        </span>
+                                      )}
+                                    </label>
+                                    <ListFieldSelect
+                                      field={
+                                        displayLabel !== field.label
+                                          ? { ...field, label: displayLabel }
+                                          : field
+                                      }
+                                      value={valStr}
+                                      disabled={isReadOnly}
+                                      hasError={Boolean(errMsg)}
+                                      businessId={business?.id}
+                                      onChange={(label, optionId) =>
+                                        handleAttributeChange(
+                                          field.key,
+                                          label,
+                                          optionId,
+                                        )
+                                      }
+                                    />
+                                    {errMsg && (
+                                      <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
+                                        {errMsg}
+                                      </p>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              if (field.dataType === "BOOLEAN") {
+                                const checked = Boolean(attributes[field.key]);
+                                return (
+                                  <div
+                                    key={field.id}
+                                    className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50"
+                                  >
+                                    <span className="text-xs font-semibold text-nx-ink">
+                                      {displayLabel}
+                                    </span>
+                                    <input
+                                      type="checkbox"
+                                      disabled={isReadOnly}
+                                      checked={checked}
+                                      onChange={(e) =>
+                                        handleAttributeChange(
+                                          field.key,
+                                          e.target.checked,
+                                        )
+                                      }
+                                      className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
+                                    />
+                                  </div>
+                                );
+                              }
+
                               return (
-                                <div key={field.id} className="sm:col-span-1">
+                                <div key={field.id}>
                                   <label className="block text-xs font-semibold text-nx-ink mb-1">
-                                    {field.label}{" "}
+                                    {displayLabel}{" "}
                                     {isReq && (
                                       <span className="text-red-600 dark:text-red-300">
                                         *
                                       </span>
                                     )}
                                   </label>
-                                  <ListFieldSelect
-                                    field={field}
-                                    value={valStr}
+                                  <input
+                                    type={
+                                      field.dataType === "NUMBER"
+                                        ? "number"
+                                        : field.dataType === "DATE"
+                                          ? "date"
+                                          : "text"
+                                    }
+                                    step={
+                                      field.dataType === "NUMBER"
+                                        ? "any"
+                                        : undefined
+                                    }
                                     disabled={isReadOnly}
-                                    hasError={Boolean(errMsg)}
-                                    businessId={business?.id}
-                                    onChange={(label, optionId) =>
+                                    value={valStr}
+                                    onChange={(e) =>
                                       handleAttributeChange(
                                         field.key,
-                                        label,
-                                        optionId,
+                                        field.dataType === "NUMBER" &&
+                                          e.target.value !== ""
+                                          ? Number(e.target.value)
+                                          : e.target.value,
                                       )
                                     }
+                                    className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                                      errMsg
+                                        ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
+                                        : "border-nx-border-strong focus:border-purple-600"
+                                    }`}
                                   />
                                   {errMsg && (
                                     <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
@@ -3144,82 +3480,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   )}
                                 </div>
                               );
-                            }
-
-                            if (field.dataType === "BOOLEAN") {
-                              const checked = Boolean(attributes[field.key]);
-                              return (
-                                <div
-                                  key={field.id}
-                                  className="flex items-center justify-between p-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50"
-                                >
-                                  <span className="text-xs font-semibold text-nx-ink">
-                                    {field.label}
-                                  </span>
-                                  <input
-                                    type="checkbox"
-                                    disabled={isReadOnly}
-                                    checked={checked}
-                                    onChange={(e) =>
-                                      handleAttributeChange(
-                                        field.key,
-                                        e.target.checked,
-                                      )
-                                    }
-                                    className="w-5 h-5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong"
-                                  />
-                                </div>
-                              );
-                            }
-
-                            return (
-                              <div key={field.id}>
-                                <label className="block text-xs font-semibold text-nx-ink mb-1">
-                                  {field.label}{" "}
-                                  {isReq && (
-                                    <span className="text-red-600 dark:text-red-300">
-                                      *
-                                    </span>
-                                  )}
-                                </label>
-                                <input
-                                  type={
-                                    field.dataType === "NUMBER"
-                                      ? "number"
-                                      : field.dataType === "DATE"
-                                        ? "date"
-                                        : "text"
-                                  }
-                                  step={
-                                    field.dataType === "NUMBER"
-                                      ? "any"
-                                      : undefined
-                                  }
-                                  disabled={isReadOnly}
-                                  value={valStr}
-                                  onChange={(e) =>
-                                    handleAttributeChange(
-                                      field.key,
-                                      field.dataType === "NUMBER" &&
-                                        e.target.value !== ""
-                                        ? Number(e.target.value)
-                                        : e.target.value,
-                                    )
-                                  }
-                                  className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
-                                    errMsg
-                                      ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                      : "border-nx-border-strong focus:border-purple-600"
-                                  }`}
-                                />
-                                {errMsg && (
-                                  <p className="mt-1 text-xs text-red-700 dark:text-red-300 font-medium">
-                                    {errMsg}
-                                  </p>
-                                )}
-                              </div>
-                            );
-                          })}
+                            })}
                         </div>
                       )}
                     </div>
@@ -5921,6 +6182,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       <CategoriesModal
         isOpen={isOpen && isCategoriesModalOpen}
         warrantiesEnabled={warrantiesEnabled}
+        isPharmacy={isPharmacy}
         onClose={() => setIsCategoriesModalOpen(false)}
         onCategoryCreated={(created) => {
           setLocalCategories((prev) =>
@@ -5929,6 +6191,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
             ),
           );
           setCategoryId(created.id);
+          if (
+            !product &&
+            isPharmacy &&
+            !pharmacyTypeTouchedRef.current
+          ) {
+            setPharmacyItemType(
+              created.isMedicineCategory === false ? "SUPPLY" : "MEDICINE",
+            );
+          }
           if (fieldErrors.categoryId) {
             setFieldErrors((p) => ({ ...p, categoryId: "" }));
           }

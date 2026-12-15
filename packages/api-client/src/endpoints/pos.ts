@@ -93,12 +93,15 @@ export interface EffectiveWarranty {
   inherited: boolean;
 }
 
+export type PharmacyItemType = 'MEDICINE' | 'SUPPLY';
+
 export interface PosCategory {
   id: string;
   name: string;
   sortOrder?: number;
   color?: string;
   icon?: string;
+  isMedicineCategory?: boolean;
   warrantyEnabled?: boolean;
   warrantyDuration?: number | null;
   warrantyUnit?: WarrantyUnit | null;
@@ -163,6 +166,7 @@ export interface PosProductItem {
   laboratorio?: string;
   presentacion?: string;
   principio_activo?: string;
+  pharmacyItemType?: PharmacyItemType | null;
   attributes?: Record<string, any>;
   hasBatches?: boolean;
   tracksBatches?: boolean;
@@ -500,6 +504,7 @@ export const getPosProducts = async (params?: {
   expiry?: string;
   expiryMonth?: string;
   type?: string;
+  pharmacyItemType?: PharmacyItemType;
   sort?: string;
   groupVariants?: boolean;
 }): Promise<PosProductItem[]> => {
@@ -512,6 +517,7 @@ export const getPosProducts = async (params?: {
       expiry: params?.expiry || undefined,
       expiryMonth: params?.expiryMonth || undefined,
       type: params?.type || undefined,
+      pharmacyItemType: params?.pharmacyItemType || undefined,
       sort: params?.sort || undefined,
       groupVariants: params?.groupVariants !== undefined ? params.groupVariants : undefined,
     },
@@ -961,7 +967,12 @@ export interface PosCategoryWarrantyInput {
 }
 
 export const createPosCategory = async (
-  dto: { name: string; color?: string; icon?: string } & PosCategoryWarrantyInput,
+  dto: {
+    name: string;
+    color?: string;
+    icon?: string;
+    isMedicineCategory?: boolean;
+  } & PosCategoryWarrantyInput,
 ): Promise<PosCategory> => {
   const res = await apiClient.post<PosCategory>('/pos/categories', dto);
   return res.data;
@@ -969,7 +980,12 @@ export const createPosCategory = async (
 
 export const updatePosCategory = async (
   id: string,
-  dto: { name?: string; color?: string; icon?: string } & PosCategoryWarrantyInput,
+  dto: {
+    name?: string;
+    color?: string;
+    icon?: string;
+    isMedicineCategory?: boolean;
+  } & PosCategoryWarrantyInput,
 ): Promise<PosCategory> => {
   const res = await apiClient.patch<PosCategory>(`/pos/categories/${id}`, dto);
   return res.data;

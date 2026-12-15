@@ -135,8 +135,105 @@ export interface ValidationValues {
   [key: string]: any;
 }
 
+export type PharmacyItemType = 'MEDICINE' | 'SUPPLY';
+
+export const PHARMACY_CLINICAL_FIELD_KEYS = [
+  'laboratorio',
+  'principio_activo',
+  'presentacion',
+  'requiere_receta',
+] as const;
+
+export const PHARMACY_SUPPLY_HIDDEN_FIELD_KEYS = [
+  'principio_activo',
+  'requiere_receta',
+] as const;
+
+const PHARMACY_SUPPLY_CATEGORY_KEYWORDS = [
+  'insumo',
+  'material',
+  'curacion',
+  'higiene',
+  'cuidado personal',
+  'cosmetico',
+  'bebe',
+  'panal',
+  'equipo',
+  'accesorio',
+];
+
+function hasNonEmptyClinicalValue(val: unknown): boolean {
+  if (typeof val === 'string') return val.trim().length > 0;
+  if (val && typeof val === 'object') {
+    const obj = val as Record<string, unknown>;
+    return Boolean(
+      (typeof obj.label === 'string' && obj.label.trim()) ||
+        (typeof obj.name === 'string' && obj.name.trim()) ||
+        (typeof obj.id === 'string' && obj.id.trim()),
+    );
+  }
+  return false;
+}
+
+/**
+ * Infiere si una categoría de farmacia es de medicamentos según su nombre,
+ * replicando la regla del API (373a).
+ */
+export function inferIsMedicineCategoryFromName(name: string): boolean {
+  const normalized = (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  if (!normalized) return true;
+  return !PHARMACY_SUPPLY_CATEGORY_KEYWORDS.some((kw) => normalized.includes(kw));
+}
+
+/**
+ * Resuelve el tipo de artículo de farmacia ('MEDICINE' | 'SUPPLY') de un producto.
+ * Si el API ya envía pharmacyItemType, se respeta; si viene ausente, aplica la misma
+ * regla de la migración del 373a (principio activo, laboratorio o requiere receta → MEDICINE;
+ * en caso contrario → SUPPLY).
+ */
+export function resolvePharmacyItemType(
+  product?: {
+    pharmacyItemType?: string | null;
+    laboratorio?: string | null;
+    principio_activo?: string | null;
+    attributes?: Record<string, any> | null;
+  } | null,
+): PharmacyItemType {
+  const explicit = product?.pharmacyItemType;
+  if (explicit === 'MEDICINE' || explicit === 'SUPPLY') {
+    return explicit;
+  }
+
+  const attrs = product?.attributes || {};
+  const activeIngredient =
+    attrs.principio_activo ??
+    attrs.activeIngredient ??
+    attrs.active_ingredient ??
+    product?.principio_activo;
+  const laboratory = attrs.laboratorio ?? attrs.laboratory ?? product?.laboratorio;
+  const requiresPrescription =
+    attrs.requiere_receta === true ||
+    attrs.requiere_receta === 'true' ||
+    attrs.requiresPrescription === true;
+
+  if (
+    hasNonEmptyClinicalValue(activeIngredient) ||
+    hasNonEmptyClinicalValue(laboratory) ||
+    requiresPrescription
+  ) {
+    return 'MEDICINE';
+  }
+  return 'SUPPLY';
+}
+
 export interface ValidateProductIndustryOptions {
   useListPrice?: boolean;
+  pharmacyItemType?: PharmacyItemType | null;
 }
 
 /**
@@ -167,6 +264,15 @@ export function validateProductForIndustry(
 
   for (const rule of rules) {
     if (rule.key === 'listPrice' && !useListPrice) {
+      continue;
+    }
+    if (
+      normIndustry === 'farmacia' &&
+      options?.pharmacyItemType === 'SUPPLY' &&
+      (rule.key === 'laboratorio' ||
+        rule.key === 'principio_activo' ||
+        rule.key === 'presentacion')
+    ) {
       continue;
     }
 
