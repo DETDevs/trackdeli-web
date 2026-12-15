@@ -28,9 +28,11 @@ import {
   PosSettingsData,
   PosPoliciesData,
   PosInventoryAdjustmentType,
+  type PharmacyItemType,
   type SharedCatalogWarning,
   getPosProducts,
   getPosCategories,
+  getPosProductFields,
   getPosExpiringBatches,
   getMyBusiness,
   getPosSettings,
@@ -38,6 +40,10 @@ import {
 } from "api-client";
 import { useAuthStore } from "../../store/auth.store";
 import { formatCurrency, formatQuantity } from "../../utils/formatters";
+import {
+  isPharmacyIndustry,
+  resolvePharmacyItemType,
+} from "../../utils/productIndustryRules";
 import { formatCatalogStockWithForms } from "../../utils/presentationHelpers";
 import { getExpiryRelativeInfo } from "../../utils/batchStatus";
 import { isBatchExpiredDate, round3 } from "../../utils/batchExpiry";
@@ -105,6 +111,7 @@ export const PosInventoryPage: React.FC = () => {
   // Data states
   const [products, setProducts] = useState<PosProductItem[]>([]);
   const [categories, setCategories] = useState<PosCategory[]>([]);
+  const [productFields, setProductFields] = useState<any[]>([]);
   const [business, setBusiness] = useState<any>(null);
   const [posSettings, setPosSettings] = useState<PosSettingsData | null>(null);
   const [policies, setPolicies] = useState<PosPoliciesData | null>(null);
@@ -131,6 +138,11 @@ export const PosInventoryPage: React.FC = () => {
       : "all";
   });
   const [sortBy, setSortBy] = useState<SortOrderType>("name_asc");
+  const [pharmacyTypeFilter, setPharmacyTypeFilter] = useState<
+    "all" | PharmacyItemType
+  >("all");
+  const [detectedPharmacyFromProducts, setDetectedPharmacyFromProducts] =
+    useState(false);
   const [expiredQtyByProduct, setExpiredQtyByProduct] = useState<
     Record<string, number>
   >({});
@@ -211,12 +223,20 @@ export const PosInventoryPage: React.FC = () => {
   );
   useEffect(() => {
     setSharedCatalogWarnings([]);
+    setPharmacyTypeFilter("all");
+    setDetectedPharmacyFromProducts(false);
   }, [user?.businessId]);
   const businessIdParam =
     userRole === "SUPERADMIN" ? user?.businessId : undefined;
 
   // Currency & batch policy
   const currency = business?.currency || "NIO";
+  const isPharmacy = useMemo(
+    () =>
+      isPharmacyIndustry(business || (user as any)?.business, productFields) ||
+      detectedPharmacyFromProducts,
+    [business, user, productFields, detectedPharmacyFromProducts],
+  );
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
   );
@@ -229,13 +249,20 @@ export const PosInventoryPage: React.FC = () => {
       const [
         prodsData,
         catsData,
+        fieldsData,
         bizData,
         settingsData,
         policiesData,
         expiringRes,
       ] = await Promise.all([
-        getPosProducts({ isActive: true, groupVariants: true }),
+        getPosProducts({
+          isActive: true,
+          groupVariants: true,
+          pharmacyItemType:
+            pharmacyTypeFilter !== "all" ? pharmacyTypeFilter : undefined,
+        }),
         getPosCategories().catch(() => []),
+        getPosProductFields().catch(() => []),
         getMyBusiness().catch(() => null),
         getPosSettings().catch(() => null),
         getPosPolicies().catch(() => null),
@@ -243,6 +270,7 @@ export const PosInventoryPage: React.FC = () => {
           ? getPosExpiringBatches(30).catch(() => null)
           : Promise.resolve(null),
       ]);
+      setProductFields(Array.isArray(fieldsData) ? fieldsData : []);
       const expMap: Record<string, number> = {};
       if (expiringRes && Array.isArray(expiringRes.items)) {
         for (const b of expiringRes.items) {
@@ -254,7 +282,17 @@ export const PosInventoryPage: React.FC = () => {
         }
       }
       setExpiredQtyByProduct(expMap);
-      setProducts(Array.isArray(prodsData) ? prodsData : []);
+      const validProducts = Array.isArray(prodsData) ? prodsData : [];
+      setProducts(validProducts);
+      if (
+        validProducts.some(
+          (p) =>
+            p.pharmacyItemType === "MEDICINE" ||
+            p.pharmacyItemType === "SUPPLY",
+        )
+      ) {
+        setDetectedPharmacyFromProducts(true);
+      }
       const validCategories = Array.isArray(catsData) ? catsData : [];
       setCategories(validCategories);
       if (validCategories.length > 0) {
@@ -283,7 +321,7 @@ export const PosInventoryPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [canManageCatalog]);
+  }, [canManageCatalog, pharmacyTypeFilter]);
 
   useEffect(() => {
     loadData();
@@ -789,6 +827,37 @@ export const PosInventoryPage: React.FC = () => {
           >
             Sin costo
           </button>
+
+          {isPharmacy && (
+            <div className="flex items-center gap-1.5 sm:ml-auto flex-wrap">
+              <span className="text-xs font-semibold text-nx-ink-2">Tipo:</span>
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong">
+                {(
+                  [
+                    { value: "all", label: "Todos" },
+                    { value: "MEDICINE", label: "Medicamento" },
+                    { value: "SUPPLY", label: "Insumo" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setPharmacyTypeFilter(opt.value);
+                      setPage(1);
+                    }}
+                    className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors ${
+                      pharmacyTypeFilter === opt.value
+                        ? "bg-purple-600 text-white shadow-2xs"
+                        : "text-nx-ink-2 hover:text-nx-ink"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -848,19 +917,24 @@ export const PosInventoryPage: React.FC = () => {
             No se encontraron productos
           </h2>
           <p className="text-xs text-nx-ink-2 max-w-sm mx-auto">
-            {searchTerm || selectedCategoryId !== "all" || stockFilter !== "all"
+            {searchTerm ||
+            selectedCategoryId !== "all" ||
+            stockFilter !== "all" ||
+            pharmacyTypeFilter !== "all"
               ? "No hay productos que coincidan con los filtros aplicados."
               : "Aún no has agregado productos a tu catálogo."}
           </p>
           {searchTerm ||
           selectedCategoryId !== "all" ||
-          stockFilter !== "all" ? (
+          stockFilter !== "all" ||
+          pharmacyTypeFilter !== "all" ? (
             <button
               type="button"
               onClick={() => {
                 setSearchTerm("");
                 setSelectedCategoryId("all");
                 setStockFilter("all");
+                setPharmacyTypeFilter("all");
                 setPage(1);
               }}
               className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink hover:opacity-90 text-xs font-semibold transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
@@ -972,6 +1046,22 @@ export const PosInventoryPage: React.FC = () => {
                                   <span className="font-bold text-nx-ink">
                                     {p.name}
                                   </span>
+                                  {isPharmacy && !isService && (() => {
+                                    const pType = resolvePharmacyItemType(p);
+                                    return (
+                                      <span
+                                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
+                                          pType === "SUPPLY"
+                                            ? "bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong"
+                                            : "bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800/60"
+                                        }`}
+                                      >
+                                        {pType === "SUPPLY"
+                                          ? "Insumo"
+                                          : "Medicamento"}
+                                      </span>
+                                    );
+                                  })()}
                                   {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
                                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60">
                                       Compartido
@@ -1353,6 +1443,20 @@ export const PosInventoryPage: React.FC = () => {
 
                   {/* Pills de Variantes / Presentaciones / Mayoreo / Lotes / Receta */}
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {isPharmacy && !isService && (() => {
+                      const pType = resolvePharmacyItemType(p);
+                      return (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border ${
+                            pType === "SUPPLY"
+                              ? "bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong"
+                              : "bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800/60"
+                          }`}
+                        >
+                          {pType === "SUPPLY" ? "Insumo" : "Medicamento"}
+                        </span>
+                      );
+                    })()}
                     {hasSharedCatalog && Boolean(p.isShared || p.sharedProductId) && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800/60">
                         Compartido
@@ -1678,6 +1782,7 @@ export const PosInventoryPage: React.FC = () => {
       {isCategoriesModalOpen && (
         <CategoriesModal
           isOpen={isCategoriesModalOpen}
+          isPharmacy={isPharmacy}
           warrantiesEnabled={Boolean(
             posSettings?.warrantiesEnabled ??
               business?.warrantiesEnabled ??

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Plus,
@@ -18,6 +18,10 @@ import {
   deletePosCategory,
 } from 'api-client';
 import { useAuthStore } from '../../../store/auth.store';
+import {
+  isPharmacyIndustry,
+  inferIsMedicineCategoryFromName,
+} from '../../../utils/productIndustryRules';
 
 interface CategoriesModalProps {
   isOpen: boolean;
@@ -25,6 +29,7 @@ interface CategoriesModalProps {
   onCategoriesChanged: () => void;
   onCategoryCreated?: (category: PosCategory) => void;
   warrantiesEnabled?: boolean;
+  isPharmacy?: boolean;
 }
 
 const PRESET_COLORS = [
@@ -44,12 +49,17 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   onCategoriesChanged,
   onCategoryCreated,
   warrantiesEnabled,
+  isPharmacy,
 }) => {
   const user = useAuthStore((s) => s.user);
   const showWarranty =
     warrantiesEnabled !== undefined
       ? Boolean(warrantiesEnabled)
       : Boolean(user?.business?.warrantiesEnabled);
+  const showPharmacyCategoryType =
+    isPharmacy !== undefined
+      ? Boolean(isPharmacy)
+      : isPharmacyIndustry((user as any)?.business);
 
   const [categories, setCategories] = useState<PosCategory[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -60,6 +70,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState('#3B82F6');
+  const [isMedicineCategory, setIsMedicineCategory] = useState(true);
+  const isMedicineCategoryTouchedRef = useRef(false);
   const [warrantyEnabled, setWarrantyEnabled] = useState(false);
   const [warrantyDuration, setWarrantyDuration] = useState('');
   const [warrantyUnit, setWarrantyUnit] = useState<WarrantyUnit | ''>('MONTHS');
@@ -94,6 +106,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setEditingId(null);
     setName('');
     setColor('#3B82F6');
+    setIsMedicineCategory(true);
+    isMedicineCategoryTouchedRef.current = false;
     setWarrantyEnabled(false);
     setWarrantyDuration('');
     setWarrantyUnit('MONTHS');
@@ -108,6 +122,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setEditingId(cat.id);
     setName(cat.name);
     setColor(cat.color || '#3B82F6');
+    setIsMedicineCategory(cat.isMedicineCategory !== false);
+    isMedicineCategoryTouchedRef.current = true;
     setWarrantyEnabled(Boolean(cat.warrantyEnabled));
     setWarrantyDuration(
       cat.warrantyDuration !== undefined && cat.warrantyDuration !== null
@@ -133,12 +149,17 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     const payload: {
       name: string;
       color: string;
+      isMedicineCategory?: boolean;
       warrantyEnabled?: boolean;
       warrantyDuration?: number | null;
       warrantyUnit?: WarrantyUnit | null;
       warrantyTerms?: string | null;
       warrantyRequiresSerial?: boolean;
     } = { name: trimmed, color };
+
+    if (showPharmacyCategoryType) {
+      payload.isMedicineCategory = isMedicineCategory;
+    }
 
     // 358c: solo enviar campos de garantía cuando el módulo está activo
     if (showWarranty) {
@@ -280,13 +301,48 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
               <input
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  const nextName = e.target.value;
+                  setName(nextName);
+                  if (
+                    showPharmacyCategoryType &&
+                    !editingId &&
+                    !isMedicineCategoryTouchedRef.current
+                  ) {
+                    setIsMedicineCategory(inferIsMedicineCategoryFromName(nextName));
+                  }
+                }}
                 placeholder="Ej. Bebidas, Carnes, Abarrotes..."
                 className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 shadow-2xs"
                 maxLength={60}
                 required
               />
             </div>
+
+            {/* Casilla de farmacia: ¿Es de medicamentos? (373c) */}
+            {showPharmacyCategoryType && (
+              <label className="flex items-start justify-between gap-3 p-3 rounded-xl border border-nx-border-strong bg-nx-surface cursor-pointer">
+                <div className="min-w-0">
+                  <span className="block text-xs font-semibold text-nx-ink">
+                    Es de medicamentos
+                  </span>
+                  <span className="block text-xs text-nx-ink-2 mt-0.5">
+                    Los productos nuevos en esta categoría se cargan como
+                    medicamento. Desmarcala para insumos, curación, higiene o
+                    accesorios.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isMedicineCategory}
+                  onChange={(e) => {
+                    isMedicineCategoryTouchedRef.current = true;
+                    setIsMedicineCategory(e.target.checked);
+                  }}
+                  className="w-5 h-5 mt-0.5 text-purple-600 dark:text-purple-300 rounded border-nx-border-strong shrink-0"
+                />
+              </label>
+            )}
 
             {/* Selector de color */}
             <div>
@@ -480,6 +536,19 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       <span className="text-xs font-semibold text-nx-ink truncate">
                         {cat.name}
                       </span>
+                      {showPharmacyCategoryType && (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
+                            cat.isMedicineCategory === false
+                              ? 'bg-nx-surface-2 text-nx-ink-2 border-nx-border-strong'
+                              : 'bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 border-teal-200 dark:border-teal-800/60'
+                          }`}
+                        >
+                          {cat.isMedicineCategory === false
+                            ? 'Insumos'
+                            : 'Medicamentos'}
+                        </span>
+                      )}
                       {showWarranty && cat.warrantyEnabled && cat.warrantyDuration && cat.warrantyUnit && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-medium">
                           Garantía: {cat.warrantyDuration}{' '}
