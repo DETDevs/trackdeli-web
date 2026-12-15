@@ -82,7 +82,8 @@ export interface OpenCashRegisterDto {
 }
 
 export type WarrantyUnit = 'DAYS' | 'MONTHS' | 'YEARS';
-export type WarrantyReplacementPolicy = 'CONTINUE_ORIGINAL' | 'RESTART';
+export type WarrantyReplacementPolicy = 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
+export type WarrantyLimitAction = 'BLOCK' | 'REQUIRE_AUTHORIZATION';
 
 export interface EffectiveWarranty {
   enabled: boolean;
@@ -1454,6 +1455,10 @@ export interface PosSettingsData {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: WarrantyReplacementPolicy;
+  warrantyMaxReplacementsPerUnit?: number | null;
+  warranty_max_replacements_per_unit?: number | null;
+  warrantyLimitAction?: WarrantyLimitAction;
+  warranty_limit_action?: WarrantyLimitAction;
   channels?: {
     delivery?: {
       enabled?: boolean;

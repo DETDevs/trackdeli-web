@@ -15,6 +15,7 @@ import {
   type PosBankItem,
   type PosSettingsData,
   type WarrantyReplacementPolicy,
+  type WarrantyLimitAction,
 } from 'api-client';
 import {
   Receipt,
@@ -81,38 +82,165 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
       (user as any)?.business?.warrantiesEnabled
   );
 
-  const serverWarrantyPolicy: WarrantyReplacementPolicy =
-    posSettings?.warrantyReplacementPolicy === 'RESTART' ||
-    business?.warrantyReplacementPolicy === 'RESTART'
-      ? 'RESTART'
-      : 'CONTINUE_ORIGINAL';
+  const serverWarrantyPolicy: WarrantyReplacementPolicy = (() => {
+    const raw =
+      posSettings?.warrantyReplacementPolicy ??
+      business?.warrantyReplacementPolicy;
+    if (raw === 'RESTART' || raw === 'NONE') return raw;
+    return 'CONTINUE_ORIGINAL';
+  })();
+
+  const serverWarrantyMaxReplacements: number | null = (() => {
+    const raw =
+      posSettings?.warrantyMaxReplacementsPerUnit !== undefined
+        ? posSettings.warrantyMaxReplacementsPerUnit
+        : posSettings?.warranty_max_replacements_per_unit !== undefined
+          ? posSettings.warranty_max_replacements_per_unit
+          : business?.warrantyMaxReplacementsPerUnit !== undefined
+            ? business.warrantyMaxReplacementsPerUnit
+            : null;
+    if (raw === null || raw === undefined) return null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
+  })();
+
+  const serverWarrantyLimitAction: WarrantyLimitAction = (() => {
+    const raw =
+      posSettings?.warrantyLimitAction ??
+      posSettings?.warranty_limit_action ??
+      business?.warrantyLimitAction;
+    return raw === 'BLOCK' ? 'BLOCK' : 'REQUIRE_AUTHORIZATION';
+  })();
 
   const [warrantyPolicyDraft, setWarrantyPolicyDraft] =
     useState<WarrantyReplacementPolicy>(serverWarrantyPolicy);
+  const [warrantyMaxDraft, setWarrantyMaxDraft] = useState<number | null>(
+    serverWarrantyMaxReplacements,
+  );
+  const [warrantyMaxCustomMode, setWarrantyMaxCustomMode] = useState<boolean>(
+    () =>
+      serverWarrantyMaxReplacements !== null &&
+      ![1, 2, 3].includes(serverWarrantyMaxReplacements),
+  );
+  const [warrantyMaxCustomInput, setWarrantyMaxCustomInput] = useState<string>(
+    () =>
+      serverWarrantyMaxReplacements !== null
+        ? String(serverWarrantyMaxReplacements)
+        : '',
+  );
+  const [warrantyMaxError, setWarrantyMaxError] = useState<string | null>(null);
+  const [warrantyLimitActionDraft, setWarrantyLimitActionDraft] =
+    useState<WarrantyLimitAction>(serverWarrantyLimitAction);
 
   useEffect(() => {
     setWarrantyPolicyDraft(serverWarrantyPolicy);
   }, [serverWarrantyPolicy]);
 
+  useEffect(() => {
+    setWarrantyMaxDraft(serverWarrantyMaxReplacements);
+    const isCustom =
+      serverWarrantyMaxReplacements !== null &&
+      ![1, 2, 3].includes(serverWarrantyMaxReplacements);
+    setWarrantyMaxCustomMode(isCustom);
+    setWarrantyMaxCustomInput(
+      serverWarrantyMaxReplacements !== null
+        ? String(serverWarrantyMaxReplacements)
+        : '',
+    );
+    setWarrantyMaxError(null);
+  }, [serverWarrantyMaxReplacements]);
+
+  useEffect(() => {
+    setWarrantyLimitActionDraft(serverWarrantyLimitAction);
+  }, [serverWarrantyLimitAction]);
+
+  const effectiveWarrantyMaxDraft: number | null | 'invalid' = useMemo(() => {
+    if (!warrantyMaxCustomMode) return warrantyMaxDraft;
+    const trimmed = warrantyMaxCustomInput.trim();
+    if (!trimmed) return 'invalid';
+    const num = Number(trimmed);
+    if (!Number.isInteger(num) || num < 1 || num > 10) return 'invalid';
+    return num;
+  }, [warrantyMaxCustomMode, warrantyMaxDraft, warrantyMaxCustomInput]);
+
+  const hasWarrantyPolicyChanges = useMemo(() => {
+    if (warrantyPolicyDraft !== serverWarrantyPolicy) return true;
+    if (warrantyLimitActionDraft !== serverWarrantyLimitAction) return true;
+    if (effectiveWarrantyMaxDraft === 'invalid') return true;
+    return effectiveWarrantyMaxDraft !== serverWarrantyMaxReplacements;
+  }, [
+    warrantyPolicyDraft,
+    serverWarrantyPolicy,
+    warrantyLimitActionDraft,
+    serverWarrantyLimitAction,
+    effectiveWarrantyMaxDraft,
+    serverWarrantyMaxReplacements,
+  ]);
+
   const warrantyPolicyMutation = useMutation({
-    mutationFn: (policy: WarrantyReplacementPolicy) =>
-      updatePosSettings({ warrantyReplacementPolicy: policy }),
+    mutationFn: (payload: {
+      warrantyReplacementPolicy: WarrantyReplacementPolicy;
+      warrantyMaxReplacementsPerUnit: number | null;
+      warrantyLimitAction: WarrantyLimitAction;
+    }) => updatePosSettings(payload),
     onSuccess: (saved) => {
       const nextPolicy: WarrantyReplacementPolicy =
-        saved?.warrantyReplacementPolicy === 'RESTART'
-          ? 'RESTART'
+        saved?.warrantyReplacementPolicy === 'RESTART' ||
+        saved?.warrantyReplacementPolicy === 'NONE'
+          ? saved.warrantyReplacementPolicy
           : 'CONTINUE_ORIGINAL';
+      const rawMax =
+        saved?.warrantyMaxReplacementsPerUnit !== undefined
+          ? saved.warrantyMaxReplacementsPerUnit
+          : saved?.warranty_max_replacements_per_unit;
+      const nextMax =
+        rawMax === null || rawMax === undefined
+          ? null
+          : Number.isInteger(Number(rawMax))
+            ? Number(rawMax)
+            : null;
+      const rawAction =
+        saved?.warrantyLimitAction ?? saved?.warranty_limit_action;
+      const nextAction: WarrantyLimitAction =
+        rawAction === 'BLOCK' ? 'BLOCK' : 'REQUIRE_AUTHORIZATION';
+
       setWarrantyPolicyDraft(nextPolicy);
+      setWarrantyMaxDraft(nextMax);
+      setWarrantyMaxCustomMode(nextMax !== null && ![1, 2, 3].includes(nextMax));
+      setWarrantyMaxCustomInput(nextMax !== null ? String(nextMax) : '');
+      setWarrantyMaxError(null);
+      setWarrantyLimitActionDraft(nextAction);
       toast.success('Política de garantías guardada');
       queryClient.invalidateQueries({ queryKey: ['pos', 'settings'] });
       queryClient.invalidateQueries({ queryKey: ['business', 'me'] });
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message || 'Error al guardar la política de garantías';
-      toast.error(Array.isArray(msg) ? msg.join(', ') : msg);
-      setWarrantyPolicyDraft(serverWarrantyPolicy);
+      const rawMsg =
+        err?.response?.data?.message || 'Error al guardar la política de garantías';
+      const msg = Array.isArray(rawMsg) ? rawMsg.join(', ') : String(rawMsg);
+      if (
+        err?.response?.status === 400 &&
+        /reemplaz|l[ií]mite|entre 1 y 10/i.test(msg)
+      ) {
+        setWarrantyMaxError(msg);
+      }
+      toast.error(msg);
     },
   });
+
+  const handleSaveWarrantyPolicy = () => {
+    if (isReadOnly || warrantyPolicyMutation.isPending) return;
+    if (effectiveWarrantyMaxDraft === 'invalid') {
+      setWarrantyMaxError('Indicá un número entero entre 1 y 10.');
+      return;
+    }
+    setWarrantyMaxError(null);
+    warrantyPolicyMutation.mutate({
+      warrantyReplacementPolicy: warrantyPolicyDraft,
+      warrantyMaxReplacementsPerUnit: effectiveWarrantyMaxDraft,
+      warrantyLimitAction: warrantyLimitActionDraft,
+    });
+  };
 
   const { data: serverPolicies, isLoading } = useQuery<PosPoliciesData>({
     queryKey: ['pos', 'policies'],
@@ -1137,9 +1265,9 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
         )}
       </form>
 
-      {/* 9. Garantías (solo si el módulo está activo; guarda únicamente warrantyReplacementPolicy vía PUT /pos/settings) */}
+      {/* 9. Garantías (solo si el módulo está activo; guarda los 3 campos de política vía PUT /pos/settings) */}
       {warrantiesEnabled && (
-        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-4">
+        <div className="bg-nx-surface p-5 rounded-2xl border border-nx-border shadow-sm space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-nx-border">
             <ShieldCheck size={20} className="text-nx-ink-2" />
             <div>
@@ -1147,68 +1275,315 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 Garantías
               </h3>
               <p className="text-xs text-nx-ink-2 mt-0.5">
-                Definí cómo corre el plazo cuando entregás un producto de reemplazo por garantía.
+                Definí cómo corre el plazo al entregar un reemplazo y el límite por unidad vendida.
               </p>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <p className="text-xs font-semibold text-nx-ink">
-              Al reemplazar por garantía
-            </p>
+          <div className="space-y-5">
+            {/* 9A. Política al reemplazar */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold text-nx-ink">
+                Al reemplazar por garantía
+              </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Al reemplazar por garantía">
-              <label
-                className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
-                  warrantyPolicyDraft === 'CONTINUE_ORIGINAL'
-                    ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
-                    : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
-                } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+              <div
+                className="grid grid-cols-1 md:grid-cols-3 gap-3"
+                role="radiogroup"
+                aria-label="Al reemplazar por garantía"
               >
-                <input
-                  type="radio"
-                  name="warrantyReplacementPolicy"
-                  value="CONTINUE_ORIGINAL"
-                  disabled={isReadOnly || warrantyPolicyMutation.isPending}
-                  checked={warrantyPolicyDraft === 'CONTINUE_ORIGINAL'}
-                  onChange={() => setWarrantyPolicyDraft('CONTINUE_ORIGINAL')}
-                  className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
-                />
-                <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-nx-ink block">
-                    Continúa la garantía original
-                  </span>
-                  <span className="text-xs text-nx-ink-2 block leading-relaxed">
-                    El reemplazo mantiene la fecha de vencimiento de la garantía inicial.
-                  </span>
-                </div>
-              </label>
+                <label
+                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                    warrantyPolicyDraft === 'CONTINUE_ORIGINAL'
+                      ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                  } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="warrantyReplacementPolicy"
+                    value="CONTINUE_ORIGINAL"
+                    disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                    checked={warrantyPolicyDraft === 'CONTINUE_ORIGINAL'}
+                    onChange={() => setWarrantyPolicyDraft('CONTINUE_ORIGINAL')}
+                    className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-nx-ink block">
+                      Continúa la garantía original
+                    </span>
+                    <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                      El reemplazo mantiene la fecha de vencimiento de la garantía inicial.
+                    </span>
+                  </div>
+                </label>
 
-              <label
-                className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
-                  warrantyPolicyDraft === 'RESTART'
-                    ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
-                    : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
-                } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                <label
+                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                    warrantyPolicyDraft === 'RESTART'
+                      ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                  } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="warrantyReplacementPolicy"
+                    value="RESTART"
+                    disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                    checked={warrantyPolicyDraft === 'RESTART'}
+                    onChange={() => setWarrantyPolicyDraft('RESTART')}
+                    className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-nx-ink block">
+                      Empieza una garantía nueva
+                    </span>
+                    <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                      Al entregar el reemplazo, corre un plazo completo nuevo desde esa fecha.
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  className={`p-3.5 rounded-xl border transition-colors cursor-pointer flex items-start gap-3 ${
+                    warrantyPolicyDraft === 'NONE'
+                      ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                  } ${isReadOnly ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="warrantyReplacementPolicy"
+                    value="NONE"
+                    disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                    checked={warrantyPolicyDraft === 'NONE'}
+                    onChange={() => setWarrantyPolicyDraft('NONE')}
+                    className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-nx-ink block">
+                      Sin garantía
+                    </span>
+                    <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                      El reemplazo se entrega sin garantía nueva y no admite reclamos posteriores.
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* 9B. Reemplazos permitidos por unidad vendida */}
+            <div className="pt-4 border-t border-nx-border space-y-2.5">
+              <div>
+                <p className="text-xs font-semibold text-nx-ink">
+                  Reemplazos permitidos por unidad vendida
+                </p>
+                <p className="text-xs text-nx-ink-2 mt-0.5">
+                  Cuántas veces se puede reemplazar una misma unidad vendida (hasta 10). En «Sin límite» no se restringe.
+                </p>
+              </div>
+
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Reemplazos permitidos por unidad vendida"
               >
-                <input
-                  type="radio"
-                  name="warrantyReplacementPolicy"
-                  value="RESTART"
+                {([1, 2, 3] as const).map((preset) => {
+                  const isSelected =
+                    !warrantyMaxCustomMode && warrantyMaxDraft === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                      onClick={() => {
+                        setWarrantyMaxCustomMode(false);
+                        setWarrantyMaxDraft(preset);
+                        setWarrantyMaxCustomInput(String(preset));
+                        setWarrantyMaxError(null);
+                      }}
+                      className={`min-h-[38px] min-w-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                        isSelected
+                          ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                          : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2 hover:text-nx-ink'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+
+                <button
+                  type="button"
                   disabled={isReadOnly || warrantyPolicyMutation.isPending}
-                  checked={warrantyPolicyDraft === 'RESTART'}
-                  onChange={() => setWarrantyPolicyDraft('RESTART')}
-                  className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
-                />
-                <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-nx-ink block">
-                    Empieza una garantía nueva
-                  </span>
-                  <span className="text-xs text-nx-ink-2 block leading-relaxed">
-                    Al entregar el reemplazo, corre un plazo completo nuevo desde esa fecha.
-                  </span>
+                  onClick={() => {
+                    setWarrantyMaxCustomMode(false);
+                    setWarrantyMaxDraft(null);
+                    setWarrantyMaxCustomInput('');
+                    setWarrantyMaxError(null);
+                  }}
+                  className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    !warrantyMaxCustomMode && warrantyMaxDraft === null
+                      ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                      : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2 hover:text-nx-ink'
+                  }`}
+                >
+                  Sin límite
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                  onClick={() => {
+                    setWarrantyMaxCustomMode(true);
+                    if (!warrantyMaxCustomInput) {
+                      setWarrantyMaxCustomInput(
+                        warrantyMaxDraft !== null ? String(warrantyMaxDraft) : '4',
+                      );
+                    }
+                    setWarrantyMaxError(null);
+                  }}
+                  className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                    warrantyMaxCustomMode
+                      ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
+                      : 'bg-nx-surface text-nx-ink-2 border-nx-border-strong hover:bg-nx-surface-2 hover:text-nx-ink'
+                  }`}
+                >
+                  Otro
+                </button>
+              </div>
+
+              {warrantyMaxCustomMode && (
+                <div className="max-w-xs space-y-1 pt-1">
+                  <label
+                    htmlFor="warranty-max-replacements-input"
+                    className="block text-xs font-medium text-nx-ink-2"
+                  >
+                    Cantidad máxima (1 a 10)
+                  </label>
+                  <input
+                    id="warranty-max-replacements-input"
+                    type="number"
+                    inputMode="numeric"
+                    step={1}
+                    disabled={isReadOnly || warrantyPolicyMutation.isPending}
+                    value={warrantyMaxCustomInput}
+                    onChange={(e) => {
+                      setWarrantyMaxCustomInput(e.target.value);
+                      setWarrantyMaxError(null);
+                    }}
+                    placeholder="Ej. 5"
+                    className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 ${
+                      warrantyMaxError
+                        ? 'border-red-500 bg-red-50/20 dark:bg-red-950/40'
+                        : 'border-nx-border-strong bg-nx-surface focus:border-purple-600'
+                    }`}
+                  />
+                  {warrantyMaxError && (
+                    <p className="text-xs text-red-700 dark:text-red-300 font-medium">
+                      {warrantyMaxError}
+                    </p>
+                  )}
                 </div>
-              </label>
+              )}
+
+              {!warrantyMaxCustomMode && warrantyMaxError && (
+                <p className="text-xs text-red-700 dark:text-red-300 font-medium">
+                  {warrantyMaxError}
+                </p>
+              )}
+            </div>
+
+            {/* 9C. Al llegar al límite */}
+            <div className="pt-4 border-t border-nx-border space-y-2.5">
+              <div>
+                <p className="text-xs font-semibold text-nx-ink">
+                  Al llegar al límite
+                </p>
+                <p className="text-xs text-nx-ink-2 mt-0.5">
+                  {effectiveWarrantyMaxDraft === null
+                    ? 'Aplica cuando definís un límite de reemplazos por unidad vendida.'
+                    : 'Definí qué ocurre si una unidad ya alcanzó el límite de reemplazos permitidos.'}
+                </p>
+              </div>
+
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
+                  effectiveWarrantyMaxDraft === null ? 'opacity-60' : ''
+                }`}
+                role="radiogroup"
+                aria-label="Al llegar al límite"
+              >
+                <label
+                  className={`p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
+                    warrantyLimitActionDraft === 'REQUIRE_AUTHORIZATION'
+                      ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                  } ${
+                    isReadOnly || effectiveWarrantyMaxDraft === null
+                      ? 'cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="warrantyLimitAction"
+                    value="REQUIRE_AUTHORIZATION"
+                    disabled={
+                      isReadOnly ||
+                      warrantyPolicyMutation.isPending ||
+                      effectiveWarrantyMaxDraft === null
+                    }
+                    checked={warrantyLimitActionDraft === 'REQUIRE_AUTHORIZATION'}
+                    onChange={() =>
+                      setWarrantyLimitActionDraft('REQUIRE_AUTHORIZATION')
+                    }
+                    className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-nx-ink block">
+                      Permitir con autorización del encargado
+                    </span>
+                    <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                      El encargado puede aprobar un reemplazo adicional ingresando su PIN y el motivo.
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  className={`p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
+                    warrantyLimitActionDraft === 'BLOCK'
+                      ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/30'
+                      : 'border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2/60'
+                  } ${
+                    isReadOnly || effectiveWarrantyMaxDraft === null
+                      ? 'cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="warrantyLimitAction"
+                    value="BLOCK"
+                    disabled={
+                      isReadOnly ||
+                      warrantyPolicyMutation.isPending ||
+                      effectiveWarrantyMaxDraft === null
+                    }
+                    checked={warrantyLimitActionDraft === 'BLOCK'}
+                    onChange={() => setWarrantyLimitActionDraft('BLOCK')}
+                    className="mt-0.5 w-4 h-4 text-purple-600 border-nx-border-strong shrink-0"
+                  />
+                  <div className="space-y-0.5">
+                    <span className="text-xs font-semibold text-nx-ink block">
+                      Bloquear
+                    </span>
+                    <span className="text-xs text-nx-ink-2 block leading-relaxed">
+                      Impide aprobar más reemplazos sobre esa unidad cuando ya llegó al límite.
+                    </span>
+                  </div>
+                </label>
+              </div>
             </div>
 
             {!isReadOnly && (
@@ -1216,10 +1591,9 @@ export const PoliciesSettingsTab: React.FC<PoliciesSettingsTabProps> = ({ isRead
                 <button
                   type="button"
                   disabled={
-                    warrantyPolicyMutation.isPending ||
-                    warrantyPolicyDraft === serverWarrantyPolicy
+                    warrantyPolicyMutation.isPending || !hasWarrantyPolicyChanges
                   }
-                  onClick={() => warrantyPolicyMutation.mutate(warrantyPolicyDraft)}
+                  onClick={handleSaveWarrantyPolicy}
                   className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {warrantyPolicyMutation.isPending ? (
