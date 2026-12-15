@@ -22,6 +22,11 @@ import {
   isPharmacyIndustry,
   inferIsMedicineCategoryFromName,
 } from '../../../utils/productIndustryRules';
+import {
+  formatWarrantyDurationLabel,
+  validateWarrantyDuration,
+} from '../../../utils/warrantyDuration';
+import { WarrantyDurationFields } from './WarrantyDurationFields';
 
 interface CategoriesModalProps {
   isOpen: boolean;
@@ -77,6 +82,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
   const [warrantyUnit, setWarrantyUnit] = useState<WarrantyUnit | ''>('MONTHS');
   const [warrantyTerms, setWarrantyTerms] = useState('');
   const [warrantyRequiresSerial, setWarrantyRequiresSerial] = useState(false);
+  const [warrantyDurationError, setWarrantyDurationError] = useState<string | null>(null);
+  const [warrantyUnitError, setWarrantyUnitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   // Deletion confirm state
@@ -113,6 +120,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setWarrantyUnit('MONTHS');
     setWarrantyTerms('');
     setWarrantyRequiresSerial(false);
+    setWarrantyDurationError(null);
+    setWarrantyUnitError(null);
     setError(null);
     setSuccess(null);
     setDeletingId(null);
@@ -133,6 +142,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
     setWarrantyUnit(cat.warrantyUnit || 'MONTHS');
     setWarrantyTerms(cat.warrantyTerms || '');
     setWarrantyRequiresSerial(Boolean(cat.warrantyRequiresSerial));
+    setWarrantyDurationError(null);
+    setWarrantyUnitError(null);
     setError(null);
     setSuccess(null);
   };
@@ -161,22 +172,25 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
       payload.isMedicineCategory = isMedicineCategory;
     }
 
-    // 358c: solo enviar campos de garantía cuando el módulo está activo
+    // 358c / 374c: solo enviar campos de garantía cuando el módulo está activo
+    setWarrantyDurationError(null);
+    setWarrantyUnitError(null);
     if (showWarranty) {
       if (warrantyEnabled) {
-        const durStr = warrantyDuration.trim();
-        const durNum = Number(durStr);
-        if (!durStr || !Number.isInteger(durNum) || durNum <= 0) {
-          setError('Indicá un plazo de garantía entero mayor a 0.');
-          return;
-        }
-        if (warrantyUnit !== 'DAYS' && warrantyUnit !== 'MONTHS') {
-          setError('Seleccioná la unidad del plazo de garantía (días o meses).');
+        const validation = validateWarrantyDuration(warrantyDuration, warrantyUnit);
+        if (!validation.valid || !validation.parsedDuration) {
+          setWarrantyDurationError(validation.durationError || null);
+          setWarrantyUnitError(validation.unitError || null);
+          setError(
+            validation.durationError ||
+              validation.unitError ||
+              'Revisá el plazo y la unidad de garantía.',
+          );
           return;
         }
         payload.warrantyEnabled = true;
-        payload.warrantyDuration = durNum;
-        payload.warrantyUnit = warrantyUnit;
+        payload.warrantyDuration = validation.parsedDuration;
+        payload.warrantyUnit = warrantyUnit as WarrantyUnit;
         payload.warrantyTerms = warrantyTerms.trim() || null;
         payload.warrantyRequiresSerial = warrantyRequiresSerial;
       } else {
@@ -211,8 +225,17 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
       await loadCategories();
       onCategoriesChanged();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'No se pudo guardar la categoría.';
-      setError(Array.isArray(msg) ? msg.join(', ') : msg);
+      const rawMsg = err?.response?.data?.message || 'No se pudo guardar la categoría.';
+      const msg = Array.isArray(rawMsg) ? rawMsg.join(', ') : String(rawMsg);
+      if (
+        showWarranty &&
+        warrantyEnabled &&
+        err?.response?.status === 400 &&
+        /garant|plazo|d[ií]as|meses|a[ñn]os/i.test(msg)
+      ) {
+        setWarrantyDurationError(msg);
+      }
+      setError(msg);
     } finally {
       setIsSaving(false);
     }
@@ -387,6 +410,8 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       checked={warrantyEnabled}
                       onChange={(e) => {
                         setWarrantyEnabled(e.target.checked);
+                        setWarrantyDurationError(null);
+                        setWarrantyUnitError(null);
                         setError(null);
                       }}
                       className="sr-only peer"
@@ -397,50 +422,25 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
 
                 {warrantyEnabled && (
                   <div className="space-y-3 pl-0 sm:pl-2">
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label
-                          htmlFor="cat-warranty-duration"
-                          className="block text-xs font-medium text-nx-ink-2 mb-1"
-                        >
-                          Plazo <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          id="cat-warranty-duration"
-                          type="number"
-                          min={1}
-                          step={1}
-                          value={warrantyDuration}
-                          onChange={(e) => {
-                            setWarrantyDuration(e.target.value);
-                            setError(null);
-                          }}
-                          placeholder="Ej. 12"
-                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="cat-warranty-unit"
-                          className="block text-xs font-medium text-nx-ink-2 mb-1"
-                        >
-                          Unidad <span className="text-red-500">*</span>
-                        </label>
-                        <select
-                          id="cat-warranty-unit"
-                          value={warrantyUnit}
-                          onChange={(e) => {
-                            setWarrantyUnit(e.target.value as WarrantyUnit | '');
-                            setError(null);
-                          }}
-                          className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
-                        >
-                          <option value="">Elegí unidad</option>
-                          <option value="DAYS">Días</option>
-                          <option value="MONTHS">Meses</option>
-                        </select>
-                      </div>
-                    </div>
+                    <WarrantyDurationFields
+                      idPrefix="cat"
+                      resetKey={editingId || 'new'}
+                      duration={warrantyDuration}
+                      unit={warrantyUnit}
+                      durationError={warrantyDurationError || undefined}
+                      unitError={warrantyUnitError || undefined}
+                      onChangeDuration={(val) => {
+                        setWarrantyDuration(val);
+                        setWarrantyDurationError(null);
+                        setError(null);
+                      }}
+                      onChangeUnit={(val) => {
+                        setWarrantyUnit(val);
+                        setWarrantyUnitError(null);
+                        setWarrantyDurationError(null);
+                        setError(null);
+                      }}
+                    />
 
                     <div>
                       <label
@@ -551,14 +551,12 @@ export const CategoriesModal: React.FC<CategoriesModalProps> = ({
                       )}
                       {showWarranty && cat.warrantyEnabled && cat.warrantyDuration && cat.warrantyUnit && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-medium">
-                          Garantía: {cat.warrantyDuration}{' '}
-                          {cat.warrantyUnit === 'DAYS'
-                            ? cat.warrantyDuration === 1
-                              ? 'día'
-                              : 'días'
-                            : cat.warrantyDuration === 1
-                              ? 'mes'
-                              : 'meses'}
+                          Garantía:{' '}
+                          {formatWarrantyDurationLabel(
+                            cat.warrantyDuration,
+                            cat.warrantyUnit,
+                            cat.warrantyDurationLabel,
+                          )}
                           {cat.warrantyRequiresSerial ? ' · Serie' : ''}
                         </span>
                       )}

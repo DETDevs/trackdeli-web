@@ -81,13 +81,14 @@ export interface OpenCashRegisterDto {
   notes?: string;
 }
 
-export type WarrantyUnit = 'DAYS' | 'MONTHS';
+export type WarrantyUnit = 'DAYS' | 'MONTHS' | 'YEARS';
 export type WarrantyReplacementPolicy = 'CONTINUE_ORIGINAL' | 'RESTART';
 
 export interface EffectiveWarranty {
   enabled: boolean;
   duration: number | null;
   unit: WarrantyUnit | null;
+  durationLabel?: string | null;
   terms: string | null;
   requiresSerial: boolean;
   inherited: boolean;
@@ -105,6 +106,7 @@ export interface PosCategory {
   warrantyEnabled?: boolean;
   warrantyDuration?: number | null;
   warrantyUnit?: WarrantyUnit | null;
+  warrantyDurationLabel?: string | null;
   warrantyTerms?: string | null;
   warrantyRequiresSerial?: boolean;
   _count?: {
@@ -962,6 +964,7 @@ export interface PosCategoryWarrantyInput {
   warrantyEnabled?: boolean;
   warrantyDuration?: number | null;
   warrantyUnit?: WarrantyUnit | null;
+  warrantyDurationLabel?: string | null;
   warrantyTerms?: string | null;
   warrantyRequiresSerial?: boolean;
 }
