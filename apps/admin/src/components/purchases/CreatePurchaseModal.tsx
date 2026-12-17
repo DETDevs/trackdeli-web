@@ -446,14 +446,17 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       setScanSlowWarning(true);
     }, SCAN_SLOW_NOTICE_MS);
 
+    const selectedSupplierId = supplierId.trim() || undefined;
+
     try {
       const scanResult = await scanPosPurchaseInvoice(file, {
         signal: controller.signal,
+        ...(selectedSupplierId ? { supplierId: selectedSupplierId } : {}),
       });
 
       if (controller.signal.aborted) return;
 
-      const nextDraft = buildScanReviewDraft(scanResult, allProducts);
+      const nextDraft = buildScanReviewDraft(scanResult, allProducts, selectedSupplierId);
       setScanDraft(nextDraft);
       setStep('scan_review');
       setScanError(null);
