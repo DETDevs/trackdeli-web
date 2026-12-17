@@ -113,6 +113,37 @@ export const RubrosTabs: React.FC = () => {
             },
           ]}
         />
+        <CapturaAnotada
+          src="productos-farmacia-medicamento-insumo.webp"
+          alt="Formulario Nuevo producto en farmacia con el selector Tipo de artículo en farmacia: Medicamento o Insumo o artículo"
+          width={1440}
+          height={810}
+          caption="En farmacia elegís primero si el artículo es Medicamento o Insumo o artículo."
+          pins={[
+            { n: 1, x: 49.8, y: 51.9, w: 49.4, h: 10.6, dir: 'above' },
+            { n: 2, x: 29.2, y: 52.2, w: 7.5, h: 3.5, dir: 'left' },
+            { n: 3, x: 37.7, y: 52.2, w: 8.9, h: 3.5, dir: 'below' },
+          ]}
+          leyenda={[
+            {
+              n: 1,
+              titulo: 'Tipo de artículo en farmacia',
+              texto: 'Separa medicamentos con datos clínicos de insumos o artículos generales.',
+            },
+            {
+              n: 2,
+              titulo: 'Medicamento',
+              texto:
+                'Pide los datos clínicos (Laboratorio, Presentación y Principio activo) y permite marcar si Requiere receta.',
+            },
+            {
+              n: 3,
+              titulo: 'Insumo o artículo',
+              texto:
+                'Para jeringas, algodón, gasas, guantes, pañales, cremas o equipos: no pide datos clínicos ni muestra Principio activo ni Requiere receta.',
+            },
+          ]}
+        />
         <div className="duo">
           <CapturaAnotada
             src="catalogo-farmacia-rubro.png"
@@ -122,17 +153,19 @@ export const RubrosTabs: React.FC = () => {
           />
           <ul className="points">
             <li>
-              <b>Laboratorio, presentación y principio activo</b>
+              <b>Medicamento vs Insumo o artículo</b>
               <span>
-                Son obligatorios. Ayudan a buscar y filtrar, por ejemplo todos los productos de un
-                laboratorio.
+                En <span className="ui">Medicamento</span> son obligatorios Laboratorio,
+                Presentación y Principio activo; en <span className="ui">Insumo o artículo</span>{' '}
+                no se piden datos clínicos y en ambos seguís cargando los datos comerciales y de
+                inventario.
               </span>
             </li>
             <li>
               <b>Requiere receta</b>
               <span>
-                Marcá “Venta libre” si no hace falta receta. Los que la piden muestran la etiqueta
-                “Receta” al vender.
+                Disponible para medicamentos. Marcá “Venta libre (sin receta)” si no hace falta
+                receta; los que la piden muestran la etiqueta “Receta” al vender.
               </span>
             </li>
             <li>

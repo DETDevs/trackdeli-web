@@ -116,7 +116,7 @@ export const Capitulo05TusProductos: React.FC = () => {
               n: 1,
               titulo: 'Tipo',
               texto:
-                '“Producto” se compra, se vende y lleva inventario. “Servicio / Combo” es para servicios, platos o combos.',
+                'Elegí entre tres tipos separados: “Producto”, “Servicio” o “Combo” (ver detalle abajo).',
             },
             {
               n: 2,
@@ -160,6 +160,37 @@ export const Capitulo05TusProductos: React.FC = () => {
               titulo: 'Guardar',
               texto:
                 '“Crear producto” (F12) guarda y cierra. “Crear y agregar otro” guarda y deja el formulario listo para el siguiente.',
+            },
+          ]}
+        />
+        <CapturaAnotada
+          src="productos-04-tipos.webp"
+          alt="Formulario Nuevo producto mostrando el selector Tipo con tres opciones separadas: Producto, Servicio y Combo"
+          width={1440}
+          height={810}
+          caption="Al crear un ítem elegís entre tres tipos separados: Producto, Servicio o Combo."
+          pins={[
+            { n: 1, x: 29.5, y: 25.3, w: 8.2, h: 4.2, dir: 'above' },
+            { n: 2, x: 37.7, y: 25.3, w: 7.8, h: 4.2, dir: 'below' },
+            { n: 3, x: 45.4, y: 25.3, w: 7.2, h: 4.2, dir: 'right' },
+          ]}
+          leyenda={[
+            {
+              n: 1,
+              titulo: 'Producto',
+              texto: 'Artículo físico que lleva inventario, costo, margen y precio de venta.',
+            },
+            {
+              n: 2,
+              titulo: 'Servicio',
+              texto:
+                'Mano de obra sin stock propio, con precio del servicio e insumos opcionales (“Incluidos en el precio” o “Se cobran aparte”).',
+            },
+            {
+              n: 3,
+              titulo: 'Combo',
+              texto:
+                'Paquete armado con productos del inventario; calcula cuántos se pueden armar y descuenta sus componentes al vender.',
             },
           ]}
         />

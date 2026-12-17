@@ -254,6 +254,56 @@ export const Capitulo04HistorialDeVentas: React.FC = () => {
             </li>
           </ul>
         </div>
+        <Nota tipo="tip">
+          Las funciones para distribuidoras (hoja carta, pagaré, firmas, hoja de ruta) las activa
+          NEXOL por negocio. Si no las ves, pedí que las activen.
+        </Nota>
+      </section>
+
+      <section className="step" id="historial-vendedor">
+        <div className="step-head">
+          <div className="step-num">4.5</div>
+          <div>
+            <h2>Asignar un vendedor a una venta</h2>
+            <p>
+              Solo el Encargado puede asignar o cambiar el vendedor de una venta. Usá el filtro{' '}
+              <span className="ui">Sin vendedor</span> en{' '}
+              <span className="ui">Historial Ventas</span> para encontrar ventas sin asignar y abrí
+              el <span className="ui">Detalle del comprobante de venta</span>.
+            </p>
+          </div>
+        </div>
+        <CapturaAnotada
+          src="historial-06-asignar-vendedor.webp"
+          alt="Detalle del comprobante de venta en Historial Ventas con el bloque Vendedor Sin vendedor y el botón Asignar vendedor"
+          width={1440}
+          height={810}
+          pins={[
+            { n: 1, x: 50.0, y: 26.1, w: 22.4, h: 7.4, dir: 'left' },
+            { n: 2, x: 55.3, y: 26.1, w: 9.8, h: 4.1, dir: 'right' },
+          ]}
+          leyenda={[
+            {
+              n: 1,
+              titulo: 'Vendedor actual',
+              texto: 'Muestra el vendedor asignado a la venta o el aviso “Sin vendedor”.',
+            },
+            {
+              n: 2,
+              titulo: 'Asignar vendedor (o Cambiar vendedor)',
+              texto:
+                'Abre la lista del personal activo (los vendedores primero) para elegirlo o usar “Quitar vendedor”.',
+            },
+          ]}
+        />
+        <div className="prose">
+          <p>
+            Tocá <span className="ui">Asignar vendedor</span> (o{' '}
+            <span className="ui">Cambiar vendedor</span> si ya tenía uno), elegí entre el personal
+            activo —los vendedores aparecen primero— o usá{' '}
+            <span className="ui">Quitar vendedor</span> para dejar la venta sin asignar.
+          </p>
+        </div>
       </section>
     </>
   );
