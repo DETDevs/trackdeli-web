@@ -1387,12 +1387,16 @@ export interface AiInvoiceScanMatchedSupplier {
   name: string;
 }
 
+export type AiInvoiceScanMeasureCheck = 'OK' | 'UNKNOWN';
+
 export interface AiInvoiceScanCandidate {
   productId: string;
   name: string;
   sku?: string | null;
   barcode?: string | null;
   score?: number;
+  measureCheck?: AiInvoiceScanMeasureCheck | null;
+  note?: string | null;
 }
 
 export interface AiInvoiceScanLine {
@@ -1418,6 +1422,7 @@ export interface AiInvoiceScanLine {
   presentationName: string | null;
   conversionFactor: number | null;
   candidates: AiInvoiceScanCandidate[];
+  sharedCandidateWith?: number[];
 }
 
 export interface AiInvoiceScanDuplicateInvoice {
@@ -1441,6 +1446,20 @@ export interface AiInvoiceScanResponse {
   lines: AiInvoiceScanLine[];
   checks: AiInvoiceScanChecks;
   warnings: string[];
+}
+
+export interface AiInvoiceScanErrorPayload {
+  statusCode?: number;
+  error?: string;
+  code?: string;
+  message?: string | string[];
+  scanId?: string | null;
+  providerStatus?: number | null;
+  providerReason?: string | null;
+  attempts?: number | null;
+  retryable?: boolean | null;
+  usedToday?: number;
+  dailyLimit?: number;
 }
 
 export interface PosPurchasesListResponse {

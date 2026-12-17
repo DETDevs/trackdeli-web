@@ -12,6 +12,9 @@ import {
   Camera,
   FileText,
   Sparkle,
+  ArrowsClockwise,
+  Copy,
+  Check,
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,6 +23,7 @@ import {
   type PosSupplier,
   type PosCategory,
   type PosSettingsData,
+  type AiInvoiceScanErrorPayload,
   createPosPurchase,
   scanPosPurchaseInvoice,
   getPosSuppliers,
@@ -30,7 +34,11 @@ import {
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { usePosWebDevice } from '../../hooks/usePosWebDevice';
-import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
+import {
+  formatManaguaDate,
+  formatManaguaDateTime,
+  getManaguaTodayYMD,
+} from '../../utils/dateManagua';
 import { formatCalendarDate } from '../../utils/batchExpiry';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
@@ -52,7 +60,36 @@ const ALLOWED_SCAN_MIME_TYPES = new Set([
 ]);
 const ALLOWED_SCAN_EXT_REGEX = /\.(jpe?g|png|webp|pdf)$/i;
 const MAX_SCAN_FILE_BYTES = 10 * 1024 * 1024;
-const SCAN_SLOW_NOTICE_MS = 40000;
+const SCAN_SLOW_NOTICE_MS = 20000;
+
+const SCAN_ERROR_MESSAGES_BY_CODE: Record<string, string> = {
+  INVOICE_AI_UNAVAILABLE:
+    'Google está con mucha demanda y no pudo leer la factura. Probá de nuevo en un minuto.',
+  INVOICE_AI_TIMEOUT:
+    'La lectura tardó más de lo normal. Probá de nuevo. Si la factura es muy larga, subí solo las páginas con los productos.',
+  INVOICE_AI_RATE_LIMITED:
+    'Se hicieron muchas lecturas seguidas. Esperá un minuto y probá de nuevo.',
+  INVOICE_AI_MODEL_UNAVAILABLE:
+    'La lectura con IA no está disponible por ahora. Podés registrar la compra a mano. Avisale a NEXOL.',
+  INVOICE_AI_NOT_CONFIGURED:
+    'La lectura con IA no está disponible por ahora. Podés registrar la compra a mano. Avisale a NEXOL.',
+  INVOICE_AI_EMPTY_RESPONSE:
+    'No se encontraron productos en la imagen. Revisá que la factura se vea completa y con buena luz, y probá de nuevo.',
+};
+
+const DEFAULT_RETRYABLE_SCAN_CODES = new Set([
+  'INVOICE_AI_UNAVAILABLE',
+  'INVOICE_AI_TIMEOUT',
+  'INVOICE_AI_RATE_LIMITED',
+  'INVOICE_AI_EMPTY_RESPONSE',
+]);
+
+interface ScanErrorState {
+  message: string;
+  detailLine: string | null;
+  copyText: string | null;
+  retryable: boolean;
+}
 
 interface ExpiredConfirmRow {
   key: string;
@@ -128,7 +165,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const [scanDraft, setScanDraft] = useState<ScanReviewDraft | null>(null);
   const [isScanning, setIsScanning] = useState(false);
   const [scanSlowWarning, setScanSlowWarning] = useState(false);
-  const [scanErrorMsg, setScanErrorMsg] = useState<string | null>(null);
+  const [scanError, setScanError] = useState<ScanErrorState | null>(null);
+  const [copiedScanDetail, setCopiedScanDetail] = useState(false);
   const [aiDisabledByServer, setAiDisabledByServer] = useState(false);
 
   // Confirmaciones y estado de envío
@@ -146,8 +184,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const lastScanFileRef = useRef<File | null>(null);
   const scanAbortRef = useRef<AbortController | null>(null);
   const scanSlowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const todayYMD = getManaguaTodayYMD();
 
@@ -222,6 +262,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       clearTimeout(scanSlowTimerRef.current);
       scanSlowTimerRef.current = null;
     }
+    if (copiedTimerRef.current) {
+      clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = null;
+    }
     if (scanAbortRef.current) {
       scanAbortRef.current.abort();
       scanAbortRef.current = null;
@@ -230,11 +274,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
   const clearScanState = () => {
     clearScanTimersAndAbort();
+    lastScanFileRef.current = null;
     setStep('manual');
     setScanDraft(null);
     setIsScanning(false);
     setScanSlowWarning(false);
-    setScanErrorMsg(null);
+    setScanError(null);
+    setCopiedScanDetail(false);
     setCreatingProductForLineKey(null);
     setQuickSupplierInitialName('');
     setQuickSupplierInitialTaxId('');
@@ -385,32 +431,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setIsSupplierModalOpen(true);
   };
 
-  const handleScanFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setScanErrorMsg(null);
+  const runInvoiceScan = async (file: File) => {
+    setScanError(null);
+    setCopiedScanDetail(false);
     setErrorMsg(null);
-
-    const mime = (file.type || '').toLowerCase();
-    const validType =
-      (mime && ALLOWED_SCAN_MIME_TYPES.has(mime)) ||
-      ALLOWED_SCAN_EXT_REGEX.test(file.name || '');
-
-    if (!validType) {
-      setScanErrorMsg(
-        'Formato no permitido. Subí una foto JPG, PNG, WEBP o un archivo PDF.',
-      );
-      return;
-    }
-
-    if (file.size > MAX_SCAN_FILE_BYTES) {
-      setScanErrorMsg(
-        'El archivo supera el límite de 10 MB. Probá con una foto más liviana o un PDF más pequeño.',
-      );
-      return;
-    }
 
     clearScanTimersAndAbort();
     const controller = new AbortController();
@@ -432,7 +456,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       const nextDraft = buildScanReviewDraft(scanResult, allProducts);
       setScanDraft(nextDraft);
       setStep('scan_review');
-      setScanErrorMsg(null);
+      setScanError(null);
     } catch (err: any) {
       if (
         controller.signal.aborted ||
@@ -443,24 +467,73 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         return;
       }
 
-      const status = err?.response?.status;
-      const code = err?.response?.data?.code;
-      const rawData = err?.response?.data;
+      const status: number | undefined = err?.response?.status;
+      const rawData = (err?.response?.data || {}) as AiInvoiceScanErrorPayload;
+      const code =
+        typeof rawData.code === 'string' && rawData.code.trim()
+          ? rawData.code.trim()
+          : null;
       const apiMsg = extractApiErrorMessage(err, '');
+
+      const providerStatus =
+        typeof rawData.providerStatus === 'number' &&
+        Number.isFinite(rawData.providerStatus)
+          ? rawData.providerStatus
+          : null;
+      const providerReason =
+        typeof rawData.providerReason === 'string' && rawData.providerReason.trim()
+          ? rawData.providerReason.trim()
+          : null;
+      const scanId =
+        typeof rawData.scanId === 'string' && rawData.scanId.trim()
+          ? rawData.scanId.trim()
+          : null;
+
+      const providerPart =
+        providerStatus !== null && providerReason
+          ? `${providerStatus} ${providerReason}`
+          : providerStatus !== null
+            ? String(providerStatus)
+            : providerReason;
+      const shortRef = scanId ? `ref ${scanId.slice(0, 8).toLowerCase()}` : null;
+      const fullRef = scanId ? `ref ${scanId.toLowerCase()}` : null;
+
+      const displayParts = [providerPart, shortRef].filter(Boolean) as string[];
+      const fullParts = [providerPart, fullRef].filter(Boolean) as string[];
+
+      const fallbackDetail = code || (status ? `HTTP ${status}` : 'ERROR_RED');
+      const detailLine =
+        displayParts.length > 0 ? displayParts.join(' · ') : fallbackDetail;
+      const fullDetailLine =
+        fullParts.length > 0 ? fullParts.join(' · ') : fallbackDetail;
+
+      const managuaNow = formatManaguaDateTime(new Date().toISOString());
+      const copyText = [
+        code ? `Código: ${code}` : null,
+        `Detalle: ${fullDetailLine}`,
+        `Fecha y hora (Managua): ${managuaNow}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
 
       if (status === 403 && code === 'INVOICE_AI_DISABLED') {
         setAiDisabledByServer(true);
         queryClient.invalidateQueries({ queryKey: ['pos', 'settings'] });
         queryClient.invalidateQueries({ queryKey: ['business', 'me'] });
-        setScanErrorMsg(
-          apiMsg || 'La lectura de facturas con IA no está activada para este negocio.',
-        );
+        setScanError({
+          message:
+            apiMsg ||
+            'La lectura de facturas con IA no está activada para este negocio.',
+          detailLine,
+          copyText,
+          retryable: false,
+        });
         return;
       }
 
-      if (status === 429) {
-        const usedToday = rawData?.usedToday;
-        const dailyLimit = rawData?.dailyLimit;
+      if (status === 429 && code !== 'INVOICE_AI_RATE_LIMITED') {
+        const usedToday = rawData.usedToday;
+        const dailyLimit = rawData.dailyLimit;
         const base =
           apiMsg || 'Llegaste al límite de lecturas de facturas de hoy.';
         const hasUsageText = /usaste\s+\d+\s+de\s+\d+/i.test(base);
@@ -470,29 +543,43 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           typeof dailyLimit === 'number'
             ? ` Usaste ${usedToday} de ${dailyLimit} lecturas hoy.`
             : '';
-        setScanErrorMsg(`${base}${usageSuffix}`);
+        setScanError({
+          message: `${base}${usageSuffix}`,
+          detailLine,
+          copyText,
+          retryable: false,
+        });
         return;
       }
 
-      if (
-        status === 503 ||
+      const causeMessage = code ? SCAN_ERROR_MESSAGES_BY_CODE[code] : undefined;
+      const message =
+        causeMessage ||
+        (code === 'INVOICE_AI_TOO_LONG'
+          ? apiMsg || 'La factura es muy larga. Probá subir solo algunas páginas.'
+          : !code
+            ? 'No pudimos leer la factura ahora. Podés registrar la compra a mano.'
+            : apiMsg ||
+              'No pudimos leer la factura ahora. Podés registrar la compra a mano.');
+
+      const canRetry =
         code === 'INVOICE_AI_NOT_CONFIGURED' ||
-        code === 'INVOICE_AI_MODEL_UNAVAILABLE' ||
-        code === 'INVOICE_AI_UNAVAILABLE' ||
-        code === 'INVOICE_AI_RATE_LIMITED' ||
-        code === 'INVOICE_AI_TIMEOUT'
-      ) {
-        setScanErrorMsg(
-          apiMsg ||
-            'No pudimos leer la factura ahora. Podés registrar la compra a mano.',
-        );
-        return;
-      }
+        code === 'INVOICE_AI_DISABLED' ||
+        code === 'INVOICE_AI_LIMIT_REACHED' ||
+        code === 'INVOICE_AI_TOO_LONG'
+          ? false
+          : typeof rawData.retryable === 'boolean'
+            ? rawData.retryable
+            : code
+              ? DEFAULT_RETRYABLE_SCAN_CODES.has(code)
+              : !err?.response;
 
-      setScanErrorMsg(
-        apiMsg ||
-          'No pudimos leer la factura ahora. Podés registrar la compra a mano.',
-      );
+      setScanError({
+        message,
+        detailLine,
+        copyText,
+        retryable: canRetry,
+      });
     } finally {
       if (scanSlowTimerRef.current) {
         clearTimeout(scanSlowTimerRef.current);
@@ -503,6 +590,81 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       }
       setIsScanning(false);
       setScanSlowWarning(false);
+    }
+  };
+
+  const handleScanFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScanError(null);
+    setCopiedScanDetail(false);
+    setErrorMsg(null);
+
+    const mime = (file.type || '').toLowerCase();
+    const validType =
+      (mime && ALLOWED_SCAN_MIME_TYPES.has(mime)) ||
+      ALLOWED_SCAN_EXT_REGEX.test(file.name || '');
+
+    if (!validType) {
+      lastScanFileRef.current = null;
+      setScanError({
+        message:
+          'Formato no permitido. Subí una foto JPG, PNG, WEBP o un archivo PDF.',
+        detailLine: null,
+        copyText: null,
+        retryable: false,
+      });
+      return;
+    }
+
+    if (file.size > MAX_SCAN_FILE_BYTES) {
+      lastScanFileRef.current = null;
+      setScanError({
+        message:
+          'El archivo supera el límite de 10 MB. Probá con una foto más liviana o un PDF más pequeño.',
+        detailLine: null,
+        copyText: null,
+        retryable: false,
+      });
+      return;
+    }
+
+    lastScanFileRef.current = file;
+    await runInvoiceScan(file);
+  };
+
+  const handleRetryScan = () => {
+    const file = lastScanFileRef.current;
+    if (!file || isScanning) return;
+    runInvoiceScan(file);
+  };
+
+  const handleCopyScanDetail = async () => {
+    const text = scanError?.copyText;
+    if (!text) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedScanDetail(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => {
+        setCopiedScanDetail(false);
+        copiedTimerRef.current = null;
+      }, 2000);
+    } catch {
+      // Silencioso si el navegador bloquea el portapapeles
     }
   };
 
@@ -635,7 +797,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
     if (fromScanReview && normalizedItems.some((it) => it.unresolved)) {
       setErrorMsg(
-        'Todavía hay líneas sin emparejar. Confirmá un producto, crealo o quitá la línea antes de registrar.',
+        'Asigná un producto a cada línea o quitala para registrar la compra.',
       );
       return;
     }
@@ -956,8 +1118,12 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                               Leyendo la factura…
                             </p>
                             {scanSlowWarning ? (
-                              <p className="text-xs text-amber-800 dark:text-amber-300">
-                                Está tardando más de lo normal…
+                              <p
+                                data-testid="scan-slow-notice"
+                                className="text-xs text-amber-800 dark:text-amber-300"
+                              >
+                                Está tardando más de lo normal. Google tiene mucha demanda;
+                                seguimos intentando.
                               </p>
                             ) : (
                               <p className="text-xs text-blue-800 dark:text-blue-200">
@@ -1034,26 +1200,81 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 </>
               )}
 
-              {scanErrorMsg && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950 dark:text-amber-200">
-                  <div className="flex items-start gap-2 min-w-0">
+              {scanError && (
+                <div
+                  data-testid="scan-error-banner"
+                  className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl space-y-2.5 text-xs text-amber-950 dark:text-amber-200"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <WarningCircle
                       size={18}
                       weight="fill"
                       className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
                     />
-                    <span className="break-words">{scanErrorMsg}</span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p
+                        data-testid="scan-error-message"
+                        className="font-semibold break-words"
+                      >
+                        {scanError.message}
+                      </p>
+                      {scanError.detailLine && (
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-nx-ink-2">
+                          <span
+                            data-testid="scan-error-detail"
+                            className="font-mono break-all"
+                          >
+                            Detalle: {scanError.detailLine}
+                          </span>
+                          {scanError.copyText && (
+                            <button
+                              type="button"
+                              data-testid="scan-copy-detail-btn"
+                              onClick={handleCopyScanDetail}
+                              className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              {copiedScanDetail ? (
+                                <>
+                                  <Check size={13} weight="bold" />
+                                  <span>Copiado</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy size={13} weight="bold" />
+                                  <span>Copiar detalle</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setScanErrorMsg(null);
-                      searchInputRef.current?.focus();
-                    }}
-                    className="min-h-[38px] px-3 rounded-xl border border-amber-400 dark:border-amber-700 bg-nx-surface hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold text-amber-950 dark:text-amber-100 shrink-0 cursor-pointer"
-                  >
-                    Registrar la compra a mano
-                  </button>
+
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    {scanError.retryable && lastScanFileRef.current && (
+                      <button
+                        type="button"
+                        data-testid="scan-retry-btn"
+                        disabled={isScanning}
+                        onClick={handleRetryScan}
+                        className="min-h-[38px] px-3.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <ArrowsClockwise size={14} weight="bold" />
+                        <span>Probar de nuevo</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setScanError(null);
+                        searchInputRef.current?.focus();
+                      }}
+                      className="min-h-[38px] px-3 rounded-xl border border-amber-400 dark:border-amber-700 bg-nx-surface hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold text-amber-950 dark:text-amber-100 shrink-0 cursor-pointer"
+                    >
+                      Registrar la compra a mano
+                    </button>
+                  </div>
                 </div>
               )}
 
