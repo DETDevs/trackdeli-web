@@ -60,6 +60,45 @@ export interface ScanReviewLine {
 const UNKNOWN_MEASURE_TEXT =
   'No se pudo comparar la medida. Revisá que sea el mismo producto.';
 
+const normalizeWordToken = (word: string): string =>
+  word
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+const renderCandidateNote = (
+  noteText: string,
+  differingWords?: AiInvoiceScanCandidate['differingWords'],
+): React.ReactNode => {
+  const words = [
+    ...(Array.isArray(differingWords?.invoice) ? differingWords.invoice : []),
+    ...(Array.isArray(differingWords?.candidate) ? differingWords.candidate : []),
+  ]
+    .map(normalizeWordToken)
+    .filter(Boolean);
+
+  if (words.length === 0) return noteText;
+
+  const targetSet = new Set(words);
+  const segments = noteText.split(/([^\p{L}\p{N}]+)/u);
+
+  return segments.map((segment, idx) => {
+    if (!segment) return null;
+    if (targetSet.has(normalizeWordToken(segment))) {
+      return (
+        <mark
+          key={idx}
+          className="px-1 py-0.5 rounded bg-amber-200/80 dark:bg-amber-800/70 text-amber-950 dark:text-amber-100 font-bold"
+        >
+          {segment}
+        </mark>
+      );
+    }
+    return <React.Fragment key={idx}>{segment}</React.Fragment>;
+  });
+};
+
 const LEGEND_DISMISSED_KEY = 'nexol_invoice_scan_legend_dismissed_v1';
 
 const readLegendDismissed = (): boolean => {
@@ -140,6 +179,7 @@ const toYmd = (val?: string | null): string => {
 export function buildScanReviewDraft(
   scan: AiInvoiceScanResponse,
   products: PosProductItem[],
+  fallbackSupplierId?: string,
 ): ScanReviewDraft {
   const productsById = new Map<string, PosProductItem>();
   for (const p of products) productsById.set(p.id, p);
@@ -196,7 +236,7 @@ export function buildScanReviewDraft(
   return {
     scanId: scan.scanId,
     response: scan,
-    supplierId: scan.matchedSupplier?.id || '',
+    supplierId: scan.matchedSupplier?.id || fallbackSupplierId || '',
     invoiceNumber: (scan.header?.invoiceNumber || '').trim(),
     purchaseDate: parsedDate,
     notes: '',
@@ -1171,10 +1211,34 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                               <div className="space-y-2">
                                 {ln.candidates.slice(0, 3).map((cand, candIdx) => {
                                   const isMeasureOk = cand.measureCheck === 'OK';
+                                  const isQuickConfirmBlocked =
+                                    cand.quickConfirmAllowed === false;
+                                  const hasDifferingWords = Boolean(
+                                    cand.differingWords &&
+                                      ((cand.differingWords.invoice?.length ?? 0) > 0 ||
+                                        (cand.differingWords.candidate?.length ?? 0) > 0),
+                                  );
                                   const codeTag = cand.sku || cand.barcode;
-                                  const noteText = isMeasureOk
-                                    ? (cand.note || '').trim()
-                                    : UNKNOWN_MEASURE_TEXT;
+                                  const rawNote = (cand.note || '').trim();
+                                  const hasSupplierSignalNote =
+                                    Boolean(rawNote) &&
+                                    (cand.supplierSignal === 'HISTORY' ||
+                                      cand.supplierSignal === 'CODE' ||
+                                      rawNote.startsWith('Mismo proveedor:'));
+
+                                  const noteText =
+                                    hasDifferingWords && rawNote
+                                      ? rawNote
+                                      : isMeasureOk
+                                        ? rawNote
+                                        : hasSupplierSignalNote
+                                          ? rawNote
+                                          : UNKNOWN_MEASURE_TEXT;
+
+                                  const isGreenReason =
+                                    isMeasureOk &&
+                                    !isQuickConfirmBlocked &&
+                                    !hasDifferingWords;
 
                                   return (
                                     <div
@@ -1200,13 +1264,14 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                         {noteText && (
                                           <div
                                             data-testid={`scan-candidate-note-${ln.lineNumber}-${candIdx}`}
+                                            data-note-tone={isGreenReason ? 'green' : 'amber'}
                                             className={`inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium break-words ${
-                                              isMeasureOk
+                                              isGreenReason
                                                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
                                                 : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
                                             }`}
                                           >
-                                            {isMeasureOk ? (
+                                            {isGreenReason ? (
                                               <CheckCircle
                                                 size={15}
                                                 weight="fill"
@@ -1219,20 +1284,41 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                                 className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
                                               />
                                             )}
-                                            <span className="break-words">{noteText}</span>
+                                            <span className="break-words">
+                                              {hasDifferingWords
+                                                ? renderCandidateNote(
+                                                    noteText,
+                                                    cand.differingWords,
+                                                  )
+                                                : noteText}
+                                            </span>
                                           </div>
                                         )}
                                       </div>
 
                                       <button
                                         type="button"
+                                        data-testid={`scan-candidate-confirm-${ln.lineNumber}-${candIdx}`}
+                                        data-confirm-mode={
+                                          isQuickConfirmBlocked ? 'neutral' : 'quick'
+                                        }
                                         onClick={() =>
                                           handleConfirmCandidate(ln.lineKey, cand)
                                         }
-                                        className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold text-emerald-900 dark:text-emerald-100 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                                        className={
+                                          isQuickConfirmBlocked
+                                            ? 'w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors'
+                                            : 'w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold text-emerald-900 dark:text-emerald-100 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors'
+                                        }
                                       >
-                                        <Check size={14} weight="bold" />
-                                        <span>Sí, es este</span>
+                                        {!isQuickConfirmBlocked && (
+                                          <Check size={14} weight="bold" />
+                                        )}
+                                        <span>
+                                          {isQuickConfirmBlocked
+                                            ? 'Elegir este'
+                                            : 'Sí, es este'}
+                                        </span>
                                       </button>
                                     </div>
                                   );

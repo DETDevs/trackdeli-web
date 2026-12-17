@@ -1388,6 +1388,12 @@ export interface AiInvoiceScanMatchedSupplier {
 }
 
 export type AiInvoiceScanMeasureCheck = 'OK' | 'UNKNOWN';
+export type AiInvoiceScanSupplierSignal = 'CODE' | 'HISTORY' | null;
+
+export interface AiInvoiceScanDifferingWords {
+  invoice: string[];
+  candidate: string[];
+}
 
 export interface AiInvoiceScanCandidate {
   productId: string;
@@ -1397,6 +1403,9 @@ export interface AiInvoiceScanCandidate {
   score?: number;
   measureCheck?: AiInvoiceScanMeasureCheck | null;
   note?: string | null;
+  quickConfirmAllowed?: boolean;
+  supplierSignal?: AiInvoiceScanSupplierSignal;
+  differingWords?: AiInvoiceScanDifferingWords | null;
 }
 
 export interface AiInvoiceScanLine {
@@ -1500,7 +1509,7 @@ export const createPosPurchase = async (
 
 export const scanPosPurchaseInvoice = async (
   file: File | Blob,
-  options?: { businessId?: string; signal?: AbortSignal },
+  options?: { businessId?: string; supplierId?: string; signal?: AbortSignal },
 ): Promise<AiInvoiceScanResponse> => {
   const formData = new FormData();
   if (file instanceof File) {
@@ -1508,11 +1517,16 @@ export const scanPosPurchaseInvoice = async (
   } else {
     formData.append('file', file, 'factura.jpg');
   }
+  const params: Record<string, string> = {};
+  if (options?.businessId) params.businessId = options.businessId;
+  const cleanSupplierId = options?.supplierId?.trim();
+  if (cleanSupplierId) params.supplierId = cleanSupplierId;
+
   const res = await apiClient.post<AiInvoiceScanResponse>(
     '/pos/purchases/scan-invoice',
     formData,
     {
-      params: options?.businessId ? { businessId: options.businessId } : undefined,
+      params: Object.keys(params).length > 0 ? params : undefined,
       headers: {
         'Content-Type': 'multipart/form-data',
       },
