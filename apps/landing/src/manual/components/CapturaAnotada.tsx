@@ -53,7 +53,14 @@ export const CapturaAnotada: React.FC<CapturaAnotadaProps> = ({
   return (
     <figure>
       <div className={shotClass} style={shotStyle}>
-        <img src={imgSrc} alt={alt} width={width} height={height} />
+        <img
+          src={imgSrc}
+          alt={alt}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+        />
         {pins?.map((pin) => {
           const isBox = pin.w !== undefined && pin.h !== undefined;
           const pinStyle = {

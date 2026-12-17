@@ -167,7 +167,7 @@ export const ManualPage: React.FC<ManualPageProps> = ({ onNavigate }) => {
 
           <footer className="doc">
             <span>NEXOL POS · Manual de uso</span>
-            <span>Actualizado el 18 de noviembre de 2026</span>
+            <span>Actualizado el 17 de diciembre de 2026</span>
           </footer>
         </main>
       </div>

@@ -6,6 +6,7 @@ import { Capitulo04HistorialDeVentas } from './04-historial-de-ventas';
 import { Capitulo05TusProductos } from './05-tus-productos';
 import { Capitulo06ImportarExcel } from './06-importar-excel';
 import { Capitulo07Usuarios } from './07-usuarios';
+import { Capitulo08Compras } from './08-compras';
 
 export const CAPITULOS: CapituloManual[] = [
   {
@@ -49,6 +50,7 @@ export const CAPITULOS: CapituloManual[] = [
       { id: 'historial-compartir', titulo: 'Enviar por WhatsApp' },
       { id: 'historial-devolver', titulo: 'Devolver o anular' },
       { id: 'historial-distribuidora', titulo: 'Distribuidoras' },
+      { id: 'historial-vendedor', titulo: 'Asignar un vendedor' },
     ],
     Component: Capitulo04HistorialDeVentas,
   },
@@ -86,5 +88,20 @@ export const CAPITULOS: CapituloManual[] = [
       { id: 'usuarios-crear', titulo: 'Crear un usuario' },
     ],
     Component: Capitulo07Usuarios,
+  },
+  {
+    numero: '08',
+    id: 'compras',
+    titulo: 'Compras y facturas del proveedor',
+    secciones: [
+      { id: 'compras-registrar', titulo: 'Registrar una compra' },
+      { id: 'compras-leer', titulo: 'Leer factura con foto o PDF' },
+      { id: 'compras-varias-paginas', titulo: 'Varias fotos o páginas' },
+      { id: 'compras-revision', titulo: 'Revisar lo leído' },
+      { id: 'compras-errores', titulo: 'Si algo sale mal' },
+      { id: 'compras-precios', titulo: 'Precios sugeridos' },
+      { id: 'compras-corregir', titulo: 'Corregir una compra' },
+    ],
+    Component: Capitulo08Compras,
   },
 ];
