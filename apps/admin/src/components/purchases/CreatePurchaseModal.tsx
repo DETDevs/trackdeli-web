@@ -635,7 +635,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
     if (fromScanReview && normalizedItems.some((it) => it.unresolved)) {
       setErrorMsg(
-        'Todavía hay líneas sin emparejar. Confirmá un producto, crealo o quitá la línea antes de registrar.',
+        'Asigná un producto a cada línea o quitala para registrar la compra.',
       );
       return;
     }

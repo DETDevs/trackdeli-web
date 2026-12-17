@@ -11,6 +11,7 @@ import {
   Truck,
   Warning,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
 import {
   checkPosPurchaseInvoice,
@@ -53,7 +54,40 @@ export interface ScanReviewLine {
   presentationName: string | null;
   conversionFactor: number | null;
   candidates: AiInvoiceScanCandidate[];
+  sharedCandidateWith: number[];
 }
+
+const UNKNOWN_MEASURE_TEXT =
+  'No se pudo comparar la medida. Revisá que sea el mismo producto.';
+
+const LEGEND_DISMISSED_KEY = 'nexol_invoice_scan_legend_dismissed_v1';
+
+const readLegendDismissed = (): boolean => {
+  try {
+    return typeof window !== 'undefined' &&
+      window.localStorage.getItem(LEGEND_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const writeLegendDismissed = (): void => {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LEGEND_DISMISSED_KEY, '1');
+    }
+  } catch {
+    // Ignorar errores de almacenamiento (modo privado / cuota)
+  }
+};
+
+const formatLineList = (nums: number[]): string => {
+  const uniqueSorted = Array.from(new Set(nums)).sort((a, b) => a - b);
+  if (uniqueSorted.length === 0) return '';
+  if (uniqueSorted.length === 1) return String(uniqueSorted[0]);
+  if (uniqueSorted.length === 2) return `${uniqueSorted[0]} y ${uniqueSorted[1]}`;
+  return `${uniqueSorted.slice(0, -1).join(', ')} y ${uniqueSorted[uniqueSorted.length - 1]}`;
+};
 
 export interface ScanReviewDraft {
   scanId: string;
@@ -151,6 +185,9 @@ export function buildScanReviewDraft(
       presentationName: ln.presentationName || null,
       conversionFactor: ln.conversionFactor ?? null,
       candidates: Array.isArray(ln.candidates) ? ln.candidates : [],
+      sharedCandidateWith: Array.isArray(ln.sharedCandidateWith)
+        ? ln.sharedCandidateWith.filter((n) => typeof n === 'number' && Number.isFinite(n))
+        : [],
     };
   });
 
@@ -203,6 +240,32 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 }) => {
   const [searchingLineKey, setSearchingLineKey] = useState<string | null>(null);
   const [lineSearchQuery, setLineSearchQuery] = useState('');
+  const [showLegend, setShowLegend] = useState<boolean>(() => !readLegendDismissed());
+  const [duplicateProductConfirm, setDuplicateProductConfirm] = useState<{
+    lineKey: string;
+    existingLineNumber: number;
+    productId: string;
+    productName: string;
+    productUnit: string;
+    tracksBatches: boolean;
+  } | null>(null);
+
+  // Bloquear atajos de teclado (Esc, F12) por detrás mientras esté abierto el diálogo de confirmación
+  useEffect(() => {
+    if (!duplicateProductConfirm) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setDuplicateProductConfirm(null);
+      } else if (e.key === 'F12') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [duplicateProductConfirm]);
   const [liveDuplicateInvoice, setLiveDuplicateInvoice] =
     useState<AiInvoiceScanDuplicateInvoice | null>(
       draft.response.checks?.duplicateInvoice || null,
@@ -369,18 +432,24 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     }));
   };
 
-  const handleAssignProduct = (lineKey: string, product: PosProductItem) => {
+  const applyProductAssignment = (params: {
+    lineKey: string;
+    productId: string;
+    productName: string;
+    productUnit: string;
+    tracksBatches: boolean;
+  }) => {
     onChangeDraft((prev) => ({
       ...prev,
       lines: prev.lines.map((ln) =>
-        ln.lineKey === lineKey
+        ln.lineKey === params.lineKey
           ? {
               ...ln,
               matchStatus: 'MATCHED',
-              productId: product.id,
-              productName: product.name,
-              productUnit: product.unit || 'UND',
-              tracksBatches: Boolean(product.tracksBatches),
+              productId: params.productId,
+              productName: params.productName,
+              productUnit: params.productUnit,
+              tracksBatches: params.tracksBatches,
             }
           : ln,
       ),
@@ -390,26 +459,51 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     onClearError();
   };
 
+  const requestAssignProduct = (params: {
+    lineKey: string;
+    productId: string;
+    productName: string;
+    productUnit: string;
+    tracksBatches: boolean;
+  }) => {
+    // Compara solo contra líneas activas (las quitadas ya fueron removidas de draft.lines)
+    const existingLine = draft.lines.find(
+      (other) =>
+        other.lineKey !== params.lineKey &&
+        other.matchStatus === 'MATCHED' &&
+        other.productId === params.productId,
+    );
+
+    if (existingLine) {
+      setDuplicateProductConfirm({
+        ...params,
+        existingLineNumber: existingLine.lineNumber,
+      });
+      return;
+    }
+
+    applyProductAssignment(params);
+  };
+
+  const handleAssignProduct = (lineKey: string, product: PosProductItem) => {
+    requestAssignProduct({
+      lineKey,
+      productId: product.id,
+      productName: product.name,
+      productUnit: product.unit || 'UND',
+      tracksBatches: Boolean(product.tracksBatches),
+    });
+  };
+
   const handleConfirmCandidate = (lineKey: string, cand: AiInvoiceScanCandidate) => {
     const prod = productsById.get(cand.productId);
-    onChangeDraft((prev) => ({
-      ...prev,
-      lines: prev.lines.map((ln) =>
-        ln.lineKey === lineKey
-          ? {
-              ...ln,
-              matchStatus: 'MATCHED',
-              productId: cand.productId,
-              productName: prod?.name || cand.name,
-              productUnit: prod?.unit || 'UND',
-              tracksBatches: Boolean(prod?.tracksBatches),
-            }
-          : ln,
-      ),
-    }));
-    setSearchingLineKey(null);
-    setLineSearchQuery('');
-    onClearError();
+    requestAssignProduct({
+      lineKey,
+      productId: cand.productId,
+      productName: prod?.name || cand.name,
+      productUnit: prod?.unit || 'UND',
+      tracksBatches: Boolean(prod?.tracksBatches),
+    });
   };
 
   const handleLineQuantityChange = (lineKey: string, rawVal: string) => {
@@ -471,8 +565,14 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (duplicateProductConfirm) return;
     onSubmit();
   };
+
+  const activeLineNumbers = useMemo(
+    () => new Set(draft.lines.map((l) => l.lineNumber)),
+    [draft.lines],
+  );
 
   return (
     <form
@@ -694,13 +794,30 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 ))}
               </select>
               {!draft.supplierId && (
-                <div className="space-y-0.5 pt-0.5">
-                  {header?.supplierName && (
-                    <p className="text-xs text-nx-ink-2 break-words">
-                      Leído en factura:{' '}
-                      <strong className="text-nx-ink">{header.supplierName}</strong>
-                      {header.supplierTaxId ? ` (RUC: ${header.supplierTaxId})` : ''}
-                    </p>
+                <div className="space-y-1.5 pt-1">
+                  {header?.supplierName && header.supplierName.trim() !== '' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs text-nx-ink-2 break-words">
+                        Leído en factura:{' '}
+                        <strong className="text-nx-ink">{header.supplierName.trim()}</strong>
+                        {header.supplierTaxId ? ` (RUC: ${header.supplierTaxId})` : ''}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenCreateSupplier({
+                            name: header.supplierName!.trim(),
+                            taxId: (header.supplierTaxId || '').trim(),
+                          })
+                        }
+                        className="min-h-[34px] px-2.5 py-1 rounded-lg border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-xs font-semibold text-blue-800 dark:text-blue-200 inline-flex items-center gap-1 cursor-pointer break-words text-left"
+                      >
+                        <Plus size={13} weight="bold" className="shrink-0" />
+                        <span className="break-words">
+                          Crear proveedor &quot;{header.supplierName.trim()}&quot;
+                        </span>
+                      </button>
+                    </div>
                   )}
                   <p className="text-xs text-amber-800 dark:text-amber-300">
                     Sin proveedor no se guardan los códigos para la próxima vez.
@@ -811,20 +928,65 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
           </div>
         </div>
 
-        {/* Líneas de la factura (tarjetas responsivas sin scroll horizontal) */}
+        {/* Leyenda de estados (cerrable y recordada en localStorage) */}
+        {showLegend && (
+          <div
+            data-testid="scan-status-legend"
+            className="p-3 rounded-xl border border-nx-border bg-nx-surface-2/80 flex items-start justify-between gap-2.5 text-xs text-nx-ink-2 leading-relaxed"
+          >
+            <p className="min-w-0 break-words">
+              Cada línea de la factura debe quedar unida a un producto de tu inventario.{' '}
+              <strong className="text-emerald-800 dark:text-emerald-200">Listo:</strong> ya está
+              unida.{' '}
+              <strong className="text-amber-900 dark:text-amber-200">Revisar:</strong> confirmá
+              si es el producto correcto.{' '}
+              <strong className="text-red-800 dark:text-red-200">Falta producto:</strong>{' '}
+              buscalo en tu inventario o crealo.
+            </p>
+            <button
+              type="button"
+              aria-label="Cerrar ayuda"
+              onClick={() => {
+                setShowLegend(false);
+                writeLegendDismissed();
+              }}
+              className="w-8 h-8 rounded-lg hover:bg-nx-surface text-nx-ink-3 hover:text-nx-ink flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <X size={15} weight="bold" />
+            </button>
+          </div>
+        )}
+
+        {/* Líneas leídas (tarjetas responsivas sin scroll horizontal) */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-bold text-xs text-nx-ink">
-              Líneas de la factura ({draft.lines.length})
-            </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-bold text-xs text-nx-ink">
+                Líneas leídas ({draft.lines.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowLegend(true)}
+                className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
+              >
+                ¿Qué significa cada estado?
+              </button>
+            </div>
             {unresolvedCount > 0 ? (
-              <span className="text-xs font-semibold text-red-700 dark:text-red-300">
-                {unresolvedCount}{' '}
-                {unresolvedCount === 1 ? 'línea sin resolver' : 'líneas sin resolver'}
+              <span
+                data-testid="scan-unresolved-counter"
+                className="text-xs font-semibold text-red-700 dark:text-red-300"
+              >
+                {unresolvedCount === 1
+                  ? 'A 1 línea le falta su producto'
+                  : `A ${unresolvedCount} líneas les falta su producto`}
               </span>
             ) : (
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                Todas las líneas emparejadas
+              <span
+                data-testid="scan-unresolved-counter"
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-300"
+              >
+                Todas las líneas tienen su producto
               </span>
             )}
           </div>
@@ -876,15 +1038,15 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                           </span>
                           {isMatched ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60">
-                              Emparejado
+                              Listo
                             </span>
                           ) : isSuggested ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800/60">
-                              Sugerido
+                              Revisar
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60">
-                              Sin emparejar
+                              Falta producto
                             </span>
                           )}
                           {isMatched && ln.matchSource && MATCH_SOURCE_LABELS[ln.matchSource] && (
@@ -965,29 +1127,116 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div className="space-y-2">
-                          {/* Candidatos sugeridos */}
-                          {ln.candidates.length > 0 && (
-                            <div className="space-y-1.5">
-                              <p className="text-xs font-semibold text-nx-ink-2">
-                                Candidatos sugeridos:
-                              </p>
-                              <div className="flex flex-wrap gap-2">
-                                {ln.candidates.slice(0, 3).map((cand) => (
-                                  <button
-                                    key={cand.productId}
-                                    type="button"
-                                    onClick={() => handleConfirmCandidate(ln.lineKey, cand)}
-                                    className="min-h-[38px] px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-nx-surface hover:bg-amber-50 dark:hover:bg-amber-950/40 text-xs font-semibold text-nx-ink inline-flex items-center gap-1.5 cursor-pointer text-left"
-                                  >
-                                    <Check
-                                      size={14}
-                                      weight="bold"
-                                      className="text-emerald-600 dark:text-emerald-400 shrink-0"
-                                    />
-                                    <span className="break-words">{cand.name}</span>
-                                  </button>
-                                ))}
+                        <div className="space-y-2.5">
+                          {/* Aviso de líneas que comparten el mismo producto sugerido */}
+                          {(() => {
+                            const activeShared = (ln.sharedCandidateWith || []).filter(
+                              (num) => num !== ln.lineNumber && activeLineNumbers.has(num),
+                            );
+                            if (activeShared.length === 0) return null;
+                            const sharedLabel = formatLineList([
+                              ln.lineNumber,
+                              ...activeShared,
+                            ]);
+                            return (
+                              <div
+                                data-testid={`shared-candidate-warning-${ln.lineNumber}`}
+                                className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200"
+                              >
+                                <Warning
+                                  size={16}
+                                  weight="fill"
+                                  className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                                />
+                                <span className="break-words">
+                                  Las líneas {sharedLabel} sugieren el mismo producto. Revisá
+                                  que no sean medidas distintas.
+                                </span>
+                              </div>
+                            );
+                          })()}
+
+                          {/* Comparación lado a lado y candidatos sugeridos (hasta 3) */}
+                          {isSuggested && ln.candidates.length > 0 && (
+                            <div className="space-y-2">
+                              <div className="p-2.5 rounded-xl bg-nx-surface border border-nx-border text-xs">
+                                <span className="text-nx-ink-2 font-semibold">
+                                  Leído en la factura:{' '}
+                                </span>
+                                <span className="font-bold text-nx-ink break-words">
+                                  {ln.description}
+                                </span>
+                              </div>
+
+                              <div className="space-y-2">
+                                {ln.candidates.slice(0, 3).map((cand, candIdx) => {
+                                  const isMeasureOk = cand.measureCheck === 'OK';
+                                  const codeTag = cand.sku || cand.barcode;
+                                  const noteText = isMeasureOk
+                                    ? (cand.note || '').trim()
+                                    : UNKNOWN_MEASURE_TEXT;
+
+                                  return (
+                                    <div
+                                      key={cand.productId}
+                                      data-testid={`scan-candidate-${ln.lineNumber}-${candIdx}`}
+                                      className="p-3 rounded-xl border border-amber-300 dark:border-amber-700/80 bg-nx-surface flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                                    >
+                                      <div className="min-w-0 flex-1 space-y-1.5">
+                                        <p className="text-xs text-nx-ink break-words leading-snug">
+                                          <span className="text-nx-ink-2 font-semibold">
+                                            ¿Es este?{' '}
+                                          </span>
+                                          <strong className="text-nx-ink">
+                                            {cand.name}
+                                          </strong>
+                                          {codeTag && (
+                                            <span className="text-nx-ink-2 font-mono ml-1">
+                                              ({codeTag})
+                                            </span>
+                                          )}
+                                        </p>
+
+                                        {noteText && (
+                                          <div
+                                            data-testid={`scan-candidate-note-${ln.lineNumber}-${candIdx}`}
+                                            className={`inline-flex items-start gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium break-words ${
+                                              isMeasureOk
+                                                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
+                                                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+                                            }`}
+                                          >
+                                            {isMeasureOk ? (
+                                              <CheckCircle
+                                                size={15}
+                                                weight="fill"
+                                                className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5"
+                                              />
+                                            ) : (
+                                              <Warning
+                                                size={15}
+                                                weight="fill"
+                                                className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                                              />
+                                            )}
+                                            <span className="break-words">{noteText}</span>
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleConfirmCandidate(ln.lineKey, cand)
+                                        }
+                                        className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold text-emerald-900 dark:text-emerald-100 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                                      >
+                                        <Check size={14} weight="bold" />
+                                        <span>Sí, es este</span>
+                                      </button>
+                                    </div>
+                                  );
+                                })}
                               </div>
                             </div>
                           )}
@@ -1004,7 +1253,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                             >
                               <MagnifyingGlass size={14} weight="bold" />
                               <span>
-                                {isSearchingThis ? 'Cerrar buscador' : 'Buscar producto'}
+                                {isSearchingThis ? 'Cerrar buscador' : 'Buscar en inventario'}
                               </span>
                             </button>
 
@@ -1061,7 +1310,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                     </p>
                                   </div>
                                   <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
-                                    Elegir
+                                    Usar este
                                   </span>
                                 </button>
                               ))
@@ -1205,8 +1454,11 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       <div className="px-4 sm:px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           {unresolvedCount > 0 ? (
-            <p className="text-xs font-semibold text-red-700 dark:text-red-300">
-              Resolvé {unresolvedCount === 1 ? 'la línea pendiente' : `las ${unresolvedCount} líneas pendientes`} para registrar la compra.
+            <p
+              data-testid="scan-footer-pending"
+              className="text-xs font-semibold text-red-700 dark:text-red-300"
+            >
+              Asigná un producto a cada línea o quitala para registrar la compra.
             </p>
           ) : (
             <p className="text-xs text-nx-ink-2">
@@ -1245,6 +1497,62 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
           </button>
         </div>
       </div>
+      {/* Confirmación cuando el producto ya está asignado a otra línea activa */}
+      {duplicateProductConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dup-product-confirm-title"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <Warning size={22} weight="fill" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4
+                    id="dup-product-confirm-title"
+                    className="text-sm font-bold text-nx-ink"
+                  >
+                    Producto repetido en la factura
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 break-words">
+                    Este producto ya está en la línea{' '}
+                    <strong>{duplicateProductConfirm.existingLineNumber}</strong>. ¿Usarlo
+                    también aquí?
+                  </p>
+                  <p className="text-xs font-semibold text-nx-ink break-words pt-0.5">
+                    {duplicateProductConfirm.productName}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDuplicateProductConfirm(null)}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+              >
+                No, dejar pendiente
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = duplicateProductConfirm;
+                  setDuplicateProductConfirm(null);
+                  applyProductAssignment(target);
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Sí, usar también aquí
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 };
