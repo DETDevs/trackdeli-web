@@ -141,6 +141,7 @@ interface ProductModalProps {
   currency?: string;
   initialName?: string;
   initialBarcode?: string;
+  initialCost?: string | number;
   lockInitialStockZero?: boolean;
   hasSharedCatalog?: boolean;
   onSharedCatalogWarnings?: (warnings: SharedCatalogWarning[]) => void;
@@ -227,16 +228,30 @@ const KARDEX_TYPE_META: Record<string, { label: string; badgeClass: string }> =
       badgeClass:
         "bg-violet-50 dark:bg-violet-950/40 text-violet-900 dark:text-violet-200 border-violet-200 dark:border-violet-800/60",
     },
+    CORRECCION_COMPRA: {
+      label: "Corrección de compra",
+      badgeClass:
+        "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60",
+    },
   };
 
-const getKardexMovementMeta = (type?: string | null) => {
+const getKardexMovementMeta = (
+  type?: string | null,
+  typeLabel?: string | null,
+) => {
   const key = String(type || "").toUpperCase();
-  return (
-    KARDEX_TYPE_META[key] || {
-      label: type || "Movimiento",
-      badgeClass: "bg-nx-surface-2 text-nx-ink border-nx-border-strong",
-    }
-  );
+  const mapped = KARDEX_TYPE_META[key];
+  const resolvedLabel =
+    (typeof typeLabel === "string" && typeLabel.trim()) ||
+    mapped?.label ||
+    type ||
+    "Movimiento";
+  return {
+    label: resolvedLabel,
+    badgeClass:
+      mapped?.badgeClass ||
+      "bg-nx-surface-2 text-nx-ink border-nx-border-strong",
+  };
 };
 
 const normalizeDynamicAttributeValue = (val: any): string => {
@@ -255,6 +270,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   currency = "NIO",
   initialName = "",
   initialBarcode = "",
+  initialCost = "",
   lockInitialStockZero = false,
   hasSharedCatalog = false,
   onSharedCatalogWarnings,
@@ -1414,9 +1430,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setBaseUnitName(defaultMeasure.baseUnitName);
       setIsCustomMeasure(false);
       setMeasureTouched(false);
+      const initialCostStr =
+        initialCost !== undefined &&
+        initialCost !== null &&
+        String(initialCost).trim() !== ""
+          ? String(initialCost)
+          : "";
       setPrice("");
       setPriceOverridden(false);
-      setCost("");
+      setCost(initialCostStr);
       setMarkupPct("");
       setTaxable(false);
       setListPrice("");
@@ -1484,7 +1506,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         supplierId: "",
         unit: "UND",
         price: "",
-        cost: "",
+        cost: initialCostStr,
         markupPct: "",
         taxable: false,
         listPrice: "",
@@ -1533,6 +1555,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     isRestaurant,
     initialName,
     initialBarcode,
+    initialCost,
     loadBatches,
     buildFormSnapshot,
   ]);
@@ -4056,7 +4079,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           </label>
                           <input
                             type="number"
-                            step="0.01"
+                            step="any"
                             min="0"
                             disabled={isReadOnly}
                             value={cost}
@@ -5624,6 +5647,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         >
                           <option value="">Todos los movimientos</option>
                           <option value="COMPRA">Compra</option>
+                          <option value="CORRECCION_COMPRA">
+                            Corrección de compra
+                          </option>
                           <option value="VENTA">Venta</option>
                           <option value="AJUSTE">Ajuste</option>
                           <option value="DEVOLUCION">Devolución</option>
@@ -5694,7 +5720,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             </thead>
                             <tbody className="divide-y divide-nx-border">
                               {kardexMovements.map((m) => {
-                                const typeMeta = getKardexMovementMeta(m.type);
+                                const typeMeta = getKardexMovementMeta(
+                                  m.type,
+                                  m.typeLabel,
+                                );
                                 const batchNum =
                                   m.batch?.batchNumber ||
                                   (m.batchId

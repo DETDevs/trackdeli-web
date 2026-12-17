@@ -9,6 +9,9 @@ import {
   Plus,
   CheckCircle,
   CalendarBlank,
+  Camera,
+  FileText,
+  Sparkle,
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +21,7 @@ import {
   type PosCategory,
   type PosSettingsData,
   createPosPurchase,
+  scanPosPurchaseInvoice,
   getPosSuppliers,
   getPosProducts,
   getPosCategories,
@@ -32,6 +36,29 @@ import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
 import { SupplierModal } from '../pos/inventory/SupplierModal';
 import { ProductModal } from '../pos/inventory/ProductModal';
+import {
+  InvoiceScanReview,
+  buildScanReviewDraft,
+  type ScanReviewDraft,
+  type ScanReviewLine,
+} from './InvoiceScanReview';
+
+const ALLOWED_SCAN_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
+const ALLOWED_SCAN_EXT_REGEX = /\.(jpe?g|png|webp|pdf)$/i;
+const MAX_SCAN_FILE_BYTES = 10 * 1024 * 1024;
+const SCAN_SLOW_NOTICE_MS = 40000;
+
+interface ExpiredConfirmRow {
+  key: string;
+  productName: string;
+  expiryDate: string;
+}
 
 interface PurchaseDraftItem {
   productId: string;
@@ -52,6 +79,7 @@ export interface CreatePurchaseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (newPurchase: PosPurchase) => void;
+  onViewPurchase?: (purchaseId: string) => void;
   currency?: string;
 }
 
@@ -64,6 +92,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  onViewPurchase,
   currency = 'NIO',
 }) => {
   const queryClient = useQueryClient();
@@ -84,12 +113,26 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
   // Submodales de alta rápida (se mantienen sobre este modal sin perder la compra en curso)
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
+  const [quickSupplierInitialName, setQuickSupplierInitialName] = useState('');
+  const [quickSupplierInitialTaxId, setQuickSupplierInitialTaxId] = useState('');
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [quickProductInitialName, setQuickProductInitialName] = useState('');
   const [quickProductInitialBarcode, setQuickProductInitialBarcode] = useState('');
+  const [quickProductInitialCost, setQuickProductInitialCost] = useState('');
+  const [creatingProductForLineKey, setCreatingProductForLineKey] = useState<string | null>(
+    null,
+  );
+
+  // Lectura de factura con IA (paso en memoria; nunca se persiste)
+  const [step, setStep] = useState<'manual' | 'scan_review'>('manual');
+  const [scanDraft, setScanDraft] = useState<ScanReviewDraft | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanSlowWarning, setScanSlowWarning] = useState(false);
+  const [scanErrorMsg, setScanErrorMsg] = useState<string | null>(null);
+  const [aiDisabledByServer, setAiDisabledByServer] = useState(false);
 
   // Confirmaciones y estado de envío
-  const [expiredItemsToConfirm, setExpiredItemsToConfirm] = useState<PurchaseDraftItem[] | null>(
+  const [expiredItemsToConfirm, setExpiredItemsToConfirm] = useState<ExpiredConfirmRow[] | null>(
     null,
   );
   const [duplicateConfirmMessage, setDuplicateConfirmMessage] = useState<string | null>(null);
@@ -101,6 +144,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const scanAbortRef = useRef<AbortController | null>(null);
+  const scanSlowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const todayYMD = getManaguaTodayYMD();
 
@@ -129,19 +176,32 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     queryKey: ['business', 'me'],
     queryFn: () => getMyBusiness(),
     enabled: isOpen,
-    staleTime: 60000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const { data: posSettings } = useQuery<PosSettingsData | null>({
     queryKey: ['pos', 'settings'],
     queryFn: () => getPosSettings(),
     enabled: isOpen,
-    staleTime: 60000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
   );
+
+  const userRole = String(user?.role || '').toUpperCase();
+  const canRoleScanInvoice = userRole === 'ENCARGADO' || userRole === 'SUPERADMIN';
+  const rawAiInvoiceScanEnabled =
+    posSettings?.aiInvoiceScanEnabled ??
+    posSettings?.ai_invoice_scan_enabled ??
+    business?.aiInvoiceScanEnabled ??
+    business?.ai_invoice_scan_enabled ??
+    false;
+  const canScanInvoice =
+    canRoleScanInvoice && Boolean(rawAiInvoiceScanEnabled) && !aiDisabledByServer;
 
   const suppliers = useMemo(() => {
     const map = new Map<string, PosSupplier>();
@@ -156,6 +216,30 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     for (const p of sessionProducts) map.set(p.id, p);
     return Array.from(map.values());
   }, [fetchedProducts, sessionProducts]);
+
+  const clearScanTimersAndAbort = () => {
+    if (scanSlowTimerRef.current) {
+      clearTimeout(scanSlowTimerRef.current);
+      scanSlowTimerRef.current = null;
+    }
+    if (scanAbortRef.current) {
+      scanAbortRef.current.abort();
+      scanAbortRef.current = null;
+    }
+  };
+
+  const clearScanState = () => {
+    clearScanTimersAndAbort();
+    setStep('manual');
+    setScanDraft(null);
+    setIsScanning(false);
+    setScanSlowWarning(false);
+    setScanErrorMsg(null);
+    setCreatingProductForLineKey(null);
+    setQuickSupplierInitialName('');
+    setQuickSupplierInitialTaxId('');
+    setQuickProductInitialCost('');
+  };
 
   const resetDraft = (generateNewKey: boolean) => {
     if (generateNewKey || !idempotencyKeyRef.current) {
@@ -172,6 +256,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setDuplicateConfirmMessage(null);
     setSavedPurchase(null);
     setErrorMsg(null);
+    clearScanState();
     submittingRef.current = false;
     setIsSubmitting(false);
   };
@@ -182,11 +267,16 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       setSessionProducts([]);
       setIsSupplierModalOpen(false);
       setIsProductModalOpen(false);
+      setAiDisabledByServer(false);
       resetDraft(true);
     } else {
+      clearScanState();
       idempotencyKeyRef.current = '';
       submittingRef.current = false;
     }
+    return () => {
+      clearScanTimersAndAbort();
+    };
   }, [isOpen]);
 
   const filteredProducts = useMemo(() => {
@@ -266,6 +356,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
   const handleOpenQuickCreateProduct = (term: string) => {
     const clean = term.trim();
+    setCreatingProductForLineKey(null);
+    setQuickProductInitialCost('');
     if (isBarcodeLikeQuery(clean)) {
       setQuickProductInitialBarcode(clean);
       setQuickProductInitialName('');
@@ -275,6 +367,149 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     }
     setIsSearchingProduct(false);
     setIsProductModalOpen(true);
+  };
+
+  const handleOpenQuickCreateProductForScanLine = (line: ScanReviewLine) => {
+    setCreatingProductForLineKey(line.lineKey);
+    setQuickProductInitialName((line.description || '').trim());
+    setQuickProductInitialBarcode((line.barcode || '').trim());
+    setQuickProductInitialCost(
+      Number.isFinite(line.unitCost) && line.unitCost > 0 ? String(line.unitCost) : '',
+    );
+    setIsProductModalOpen(true);
+  };
+
+  const handleOpenQuickCreateSupplier = (initial?: { name: string; taxId: string }) => {
+    setQuickSupplierInitialName(initial?.name || '');
+    setQuickSupplierInitialTaxId(initial?.taxId || '');
+    setIsSupplierModalOpen(true);
+  };
+
+  const handleScanFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScanErrorMsg(null);
+    setErrorMsg(null);
+
+    const mime = (file.type || '').toLowerCase();
+    const validType =
+      (mime && ALLOWED_SCAN_MIME_TYPES.has(mime)) ||
+      ALLOWED_SCAN_EXT_REGEX.test(file.name || '');
+
+    if (!validType) {
+      setScanErrorMsg(
+        'Formato no permitido. Subí una foto JPG, PNG, WEBP o un archivo PDF.',
+      );
+      return;
+    }
+
+    if (file.size > MAX_SCAN_FILE_BYTES) {
+      setScanErrorMsg(
+        'El archivo supera el límite de 10 MB. Probá con una foto más liviana o un PDF más pequeño.',
+      );
+      return;
+    }
+
+    clearScanTimersAndAbort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+    setIsScanning(true);
+    setScanSlowWarning(false);
+
+    scanSlowTimerRef.current = setTimeout(() => {
+      setScanSlowWarning(true);
+    }, SCAN_SLOW_NOTICE_MS);
+
+    try {
+      const scanResult = await scanPosPurchaseInvoice(file, {
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+
+      const nextDraft = buildScanReviewDraft(scanResult, allProducts);
+      setScanDraft(nextDraft);
+      setStep('scan_review');
+      setScanErrorMsg(null);
+    } catch (err: any) {
+      if (
+        controller.signal.aborted ||
+        err?.code === 'ERR_CANCELED' ||
+        err?.name === 'CanceledError' ||
+        err?.name === 'AbortError'
+      ) {
+        return;
+      }
+
+      const status = err?.response?.status;
+      const code = err?.response?.data?.code;
+      const rawData = err?.response?.data;
+      const apiMsg = extractApiErrorMessage(err, '');
+
+      if (status === 403 && code === 'INVOICE_AI_DISABLED') {
+        setAiDisabledByServer(true);
+        queryClient.invalidateQueries({ queryKey: ['pos', 'settings'] });
+        queryClient.invalidateQueries({ queryKey: ['business', 'me'] });
+        setScanErrorMsg(
+          apiMsg || 'La lectura de facturas con IA no está activada para este negocio.',
+        );
+        return;
+      }
+
+      if (status === 429) {
+        const usedToday = rawData?.usedToday;
+        const dailyLimit = rawData?.dailyLimit;
+        const base =
+          apiMsg || 'Llegaste al límite de lecturas de facturas de hoy.';
+        const hasUsageText = /usaste\s+\d+\s+de\s+\d+/i.test(base);
+        const usageSuffix =
+          !hasUsageText &&
+          typeof usedToday === 'number' &&
+          typeof dailyLimit === 'number'
+            ? ` Usaste ${usedToday} de ${dailyLimit} lecturas hoy.`
+            : '';
+        setScanErrorMsg(`${base}${usageSuffix}`);
+        return;
+      }
+
+      if (
+        status === 503 ||
+        code === 'INVOICE_AI_NOT_CONFIGURED' ||
+        code === 'INVOICE_AI_MODEL_UNAVAILABLE' ||
+        code === 'INVOICE_AI_UNAVAILABLE' ||
+        code === 'INVOICE_AI_RATE_LIMITED' ||
+        code === 'INVOICE_AI_TIMEOUT'
+      ) {
+        setScanErrorMsg(
+          apiMsg ||
+            'No pudimos leer la factura ahora. Podés registrar la compra a mano.',
+        );
+        return;
+      }
+
+      setScanErrorMsg(
+        apiMsg ||
+          'No pudimos leer la factura ahora. Podés registrar la compra a mano.',
+      );
+    } finally {
+      if (scanSlowTimerRef.current) {
+        clearTimeout(scanSlowTimerRef.current);
+        scanSlowTimerRef.current = null;
+      }
+      if (scanAbortRef.current === controller) {
+        scanAbortRef.current = null;
+      }
+      setIsScanning(false);
+      setScanSlowWarning(false);
+    }
+  };
+
+  const handleCancelScan = () => {
+    clearScanTimersAndAbort();
+    setIsScanning(false);
+    setScanSlowWarning(false);
   };
 
   const handleProductSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -356,12 +591,56 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   }) => {
     if (submittingRef.current) return;
 
-    if (items.length === 0) {
+    const fromScanReview = step === 'scan_review' && Boolean(scanDraft);
+
+    const activeSupplierId = fromScanReview ? scanDraft!.supplierId : supplierId;
+    const activeInvoiceNumber = fromScanReview ? scanDraft!.invoiceNumber : invoiceNumber;
+    const activePurchaseDate = fromScanReview ? scanDraft!.purchaseDate : purchaseDate;
+    const activeNotes = fromScanReview ? scanDraft!.notes : notes;
+
+    const normalizedItems = fromScanReview
+      ? scanDraft!.lines.map((ln) => ({
+          key: ln.lineKey,
+          productId: ln.productId || '',
+          productName: ln.productName || ln.description,
+          unit: ln.presentationName || ln.productUnit || 'UND',
+          tracksBatches: ln.tracksBatches,
+          quantity: ln.quantity,
+          unitCost: ln.unitCost,
+          lotNumber: ln.lotNumber,
+          expiryDate: ln.expiryDate,
+          supplierCode: ln.supplierCode || undefined,
+          presentationId: ln.presentationId || undefined,
+          unresolved: ln.matchStatus !== 'MATCHED' || !ln.productId,
+        }))
+      : items.map((it) => ({
+          key: it.productId,
+          productId: it.productId,
+          productName: it.productName,
+          unit: it.unit,
+          tracksBatches: it.tracksBatches,
+          quantity: it.quantity,
+          unitCost: it.unitCost,
+          lotNumber: it.lotNumber,
+          expiryDate: it.expiryDate,
+          supplierCode: undefined as string | undefined,
+          presentationId: undefined as string | undefined,
+          unresolved: false,
+        }));
+
+    if (normalizedItems.length === 0) {
       setErrorMsg('Debés agregar al menos un producto a la compra.');
       return;
     }
 
-    for (const it of items) {
+    if (fromScanReview && normalizedItems.some((it) => it.unresolved)) {
+      setErrorMsg(
+        'Todavía hay líneas sin emparejar. Confirmá un producto, crealo o quitá la línea antes de registrar.',
+      );
+      return;
+    }
+
+    for (const it of normalizedItems) {
       if (!Number.isFinite(it.quantity) || it.quantity <= 0) {
         setErrorMsg(`La cantidad de «${it.productName}» debe ser mayor a 0.`);
         return;
@@ -373,13 +652,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     }
 
     if (businessTracksBatches) {
-      for (const it of items) {
+      for (const it of normalizedItems) {
         if (it.tracksBatches && !it.expiryDate.trim()) {
           setErrorMsg(
             `El producto «${it.productName}» controla lotes y requiere fecha de vencimiento.`,
           );
           setTimeout(() => {
-            const el = document.getElementById(`purchase-expiry-${it.productId}`);
+            const el = document.getElementById(`purchase-expiry-${it.key}`);
             if (el) {
               el.focus();
               el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -390,9 +669,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       }
 
       if (!opts?.bypassExpiredConfirm && !opts?.forceDuplicate) {
-        const expired = items.filter(
-          (it) => it.tracksBatches && it.expiryDate && it.expiryDate < todayYMD,
-        );
+        const expired: ExpiredConfirmRow[] = normalizedItems
+          .filter((it) => it.tracksBatches && it.expiryDate && it.expiryDate < todayYMD)
+          .map((it) => ({
+            key: it.key,
+            productName: it.productName,
+            expiryDate: it.expiryDate,
+          }));
         if (expired.length > 0) {
           setExpiredItemsToConfirm(expired);
           return;
@@ -410,19 +693,22 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
     try {
       const payload = {
-        supplierId: supplierId || undefined,
-        invoiceNumber: invoiceNumber.trim() || undefined,
-        purchaseDate: purchaseDate ? `${purchaseDate}T12:00:00.000Z` : undefined,
-        notes: notes.trim() || undefined,
+        supplierId: activeSupplierId || undefined,
+        invoiceNumber: activeInvoiceNumber.trim() || undefined,
+        purchaseDate: activePurchaseDate ? `${activePurchaseDate}T12:00:00.000Z` : undefined,
+        notes: activeNotes.trim() || undefined,
         paymentCondition: 'CONTADO' as const,
         ...(opts?.forceDuplicate ? { force: true } : {}),
-        items: items.map((it) => {
+        items: normalizedItems.map((it) => {
           const isItemBatchTracked = businessTracksBatches && it.tracksBatches;
           const cleanLot = it.lotNumber.trim();
+          const cleanSupplierCode = it.supplierCode?.trim();
           return {
             productId: it.productId,
+            ...(it.presentationId ? { presentationId: it.presentationId } : {}),
             quantity: it.quantity,
             unitCost: it.unitCost,
+            ...(cleanSupplierCode ? { supplierCode: cleanSupplierCode } : {}),
             ...(cleanLot ? { lotNumber: cleanLot } : {}),
             ...(isItemBatchTracked && it.expiryDate ? { expiryDate: it.expiryDate } : {}),
           };
@@ -435,10 +721,11 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         'Idempotency-Key': idempotencyKeyRef.current,
       });
 
-      // Solo rotamos la clave tras éxito 2xx (para una eventual "Registrar otra compra")
+      // Solo rotamos la clave tras éxito 2xx y descartamos el borrador de escaneo
       idempotencyKeyRef.current = generateIdempotencyKey('pur');
       setExpiredItemsToConfirm(null);
       setDuplicateConfirmMessage(null);
+      clearScanState();
       setSavedPurchase(res);
 
       queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
@@ -459,7 +746,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         setDuplicateConfirmMessage(
           extractApiErrorMessage(
             err,
-            'Ya existe una compra registrada con ese comprobante para este proveedor.',
+            'Ya existe una compra registrada con esa factura para este proveedor.',
           ),
         );
         return;
@@ -480,7 +767,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-        <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200">
+        <div
+          className={`bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong w-full ${
+            step === 'scan_review' && scanDraft && !savedPurchase
+              ? 'max-w-5xl'
+              : 'max-w-2xl'
+          } max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-200`}
+        >
           {/* Header */}
           <div className="px-4 sm:px-5 py-4 border-b border-nx-border flex items-center justify-between gap-2 bg-blue-50/60 dark:bg-blue-950/40 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -489,12 +782,18 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm sm:text-base font-bold text-nx-ink truncate">
-                  {savedPurchase ? 'Compra registrada' : 'Registrar compra a proveedor'}
+                  {savedPurchase
+                    ? 'Compra registrada'
+                    : step === 'scan_review' && scanDraft
+                      ? 'Revisar factura leída'
+                      : 'Registrar compra a proveedor'}
                 </h3>
                 <p className="text-xs text-blue-800 dark:text-blue-200 truncate">
                   {savedPurchase
                     ? 'Existencias y lotes ingresados al inventario'
-                    : 'Suma existencias al inventario y actualiza el último costo'}
+                    : step === 'scan_review' && scanDraft
+                      ? 'Verificá los productos, cantidades y costos antes de guardar'
+                      : 'Suma existencias al inventario y actualiza el último costo'}
                 </p>
               </div>
             </div>
@@ -601,9 +900,163 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 </button>
               </div>
             </div>
+          ) : step === 'scan_review' && scanDraft ? (
+            <InvoiceScanReview
+              draft={scanDraft}
+              onChangeDraft={(updater) =>
+                setScanDraft((prev) => (prev ? updater(prev) : prev))
+              }
+              suppliers={suppliers}
+              products={allProducts}
+              businessCurrency={currency}
+              businessTracksBatches={businessTracksBatches}
+              isSubmitting={isSubmitting}
+              errorMsg={errorMsg}
+              onClearError={() => setErrorMsg(null)}
+              onBack={() => {
+                setErrorMsg(null);
+                setStep('manual');
+              }}
+              onSubmit={() => submitPurchase()}
+              onOpenCreateSupplier={(initial) => handleOpenQuickCreateSupplier(initial)}
+              onOpenCreateProductForLine={handleOpenQuickCreateProductForScanLine}
+              onViewPurchase={onViewPurchase}
+            />
           ) : (
             /* Formulario de captura */
             <form onSubmit={handleFormSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+              {/* Inputs ocultos para lectura de factura con IA (archivo general + cámara en celular) */}
+              {canScanInvoice && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
+                    onChange={handleScanFileSelected}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleScanFileSelected}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+
+                  <div className="p-3.5 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/30 space-y-2.5">
+                    {isScanning ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-5 h-5 border-2 border-blue-600 dark:border-blue-300 border-t-transparent rounded-full animate-spin shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-blue-950 dark:text-blue-100">
+                              Leyendo la factura…
+                            </p>
+                            {scanSlowWarning ? (
+                              <p className="text-xs text-amber-800 dark:text-amber-300">
+                                Está tardando más de lo normal…
+                              </p>
+                            ) : (
+                              <p className="text-xs text-blue-800 dark:text-blue-200">
+                                Extrayendo productos, cantidades y costos para que los revisés.
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleCancelScan}
+                          className="w-full sm:w-auto min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer shrink-0"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+                            <Sparkle size={18} weight="duotone" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-nx-ink">
+                              Cargar desde factura del proveedor
+                            </p>
+                            <p className="text-xs text-nx-ink-2">
+                              Subí una foto o PDF (JPG, PNG, WEBP o PDF · máx. 10 MB) y revisá
+                              el borrador antes de guardar.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            disabled={isSubmitting}
+                            className="min-h-[42px] px-3.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <FileText size={16} weight="bold" />
+                            <span>Leer factura con foto o PDF</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => cameraInputRef.current?.click()}
+                            disabled={isSubmitting}
+                            className="sm:hidden min-h-[42px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Camera size={16} weight="bold" />
+                            <span>Tomar foto</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {scanDraft && !isScanning && (
+                      <div className="pt-2 border-t border-blue-200/70 dark:border-blue-800/50 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-blue-900 dark:text-blue-200">
+                          Tenés una factura leída lista para revisar ({scanDraft.lines.length}{' '}
+                          {scanDraft.lines.length === 1 ? 'línea' : 'líneas'}).
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setStep('scan_review')}
+                          className="min-h-[36px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Volver a la revisión
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {scanErrorMsg && (
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950 dark:text-amber-200">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <WarningCircle
+                      size={18}
+                      weight="fill"
+                      className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                    />
+                    <span className="break-words">{scanErrorMsg}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScanErrorMsg(null);
+                      searchInputRef.current?.focus();
+                    }}
+                    className="min-h-[38px] px-3 rounded-xl border border-amber-400 dark:border-amber-700 bg-nx-surface hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold text-amber-950 dark:text-amber-100 shrink-0 cursor-pointer"
+                  >
+                    Registrar la compra a mano
+                  </button>
+                </div>
+              )}
+
               {errorMsg && (
                 <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl flex items-start gap-2.5 text-xs text-red-800 dark:text-red-200">
                   <WarningCircle size={18} weight="fill" className="text-red-600 dark:text-red-300 shrink-0 mt-0.5" />
@@ -618,7 +1071,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                     <label className="font-semibold text-xs text-nx-ink block">Proveedor</label>
                     <button
                       type="button"
-                      onClick={() => setIsSupplierModalOpen(true)}
+                      onClick={() => handleOpenQuickCreateSupplier()}
                       className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline inline-flex items-center gap-0.5 cursor-pointer shrink-0"
                     >
                       <Plus size={12} weight="bold" />
@@ -960,7 +1413,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
               <ul className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 space-y-1 text-xs text-amber-950 dark:text-amber-200">
                 {expiredItemsToConfirm.map((it) => (
-                  <li key={it.productId} className="break-words">
+                  <li key={it.key} className="break-words">
                     • <strong>{it.productName}</strong> — vence el{' '}
                     {formatCalendarDate(it.expiryDate)}
                   </li>
@@ -1042,6 +1495,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       {/* Alta rápida de proveedor */}
       <SupplierModal
         isOpen={isSupplierModalOpen}
+        initialName={quickSupplierInitialName}
+        initialTaxId={quickSupplierInitialTaxId}
         existingSuppliers={suppliers}
         onClose={() => setIsSupplierModalOpen(false)}
         onSaved={(created) => {
@@ -1050,11 +1505,17 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
             ...prev.filter((s) => s.id !== created.id),
           ]);
           setSupplierId(created.id);
+          setScanDraft((prev) =>
+            prev ? { ...prev, supplierId: created.id } : prev,
+          );
           setIsSupplierModalOpen(false);
           queryClient.invalidateQueries({ queryKey: ['pos', 'suppliers'] });
         }}
         onSelectExisting={(existing) => {
           setSupplierId(existing.id);
+          setScanDraft((prev) =>
+            prev ? { ...prev, supplierId: existing.id } : prev,
+          );
           setIsSupplierModalOpen(false);
         }}
       />
@@ -1069,8 +1530,12 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         currency={currency}
         initialName={quickProductInitialName}
         initialBarcode={quickProductInitialBarcode}
+        initialCost={quickProductInitialCost}
         lockInitialStockZero={true}
-        onClose={() => setIsProductModalOpen(false)}
+        onClose={() => {
+          setIsProductModalOpen(false);
+          setCreatingProductForLineKey(null);
+        }}
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
         }}
@@ -1079,7 +1544,31 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         }}
         onProductCreated={(newProd) => {
           setSessionProducts((prev) => [newProd, ...prev.filter((p) => p.id !== newProd.id)]);
-          addOrIncrementProduct(newProd);
+          if (creatingProductForLineKey) {
+            const targetKey = creatingProductForLineKey;
+            setScanDraft((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    lines: prev.lines.map((ln) =>
+                      ln.lineKey === targetKey
+                        ? {
+                            ...ln,
+                            matchStatus: 'MATCHED',
+                            productId: newProd.id,
+                            productName: newProd.name,
+                            productUnit: newProd.unit || 'UND',
+                            tracksBatches: Boolean(newProd.tracksBatches),
+                          }
+                        : ln,
+                    ),
+                  }
+                : prev,
+            );
+            setCreatingProductForLineKey(null);
+          } else {
+            addOrIncrementProduct(newProd);
+          }
           setIsProductModalOpen(false);
         }}
       />

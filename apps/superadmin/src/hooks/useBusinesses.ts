@@ -264,6 +264,8 @@ export interface BusinessItem {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  aiInvoiceScanEnabled?: boolean;
+  aiInvoiceScanDailyLimit?: number;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -639,6 +641,8 @@ export interface UpdateBusinessInput {
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
+  aiInvoiceScanEnabled?: boolean;
+  aiInvoiceScanDailyLimit?: number;
   confirm?: boolean;
 }
 

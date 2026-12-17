@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   X,
   Tag,
+  Sparkle,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../../lib/auth';
 import { useAppTheme } from '../../lib/theme';
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { to: '/industries', label: 'Tipos de negocio', icon: Tag },
   { to: '/users', label: 'Usuarios', icon: Users },
   { to: '/riders', label: 'Repartidores', icon: Motorcycle },
+  { to: '/ai-usage', label: 'Uso de IA', icon: Sparkle },
   { to: '/logs', label: 'Logs', icon: ClockCounterClockwise },
 ];
 
