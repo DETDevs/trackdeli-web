@@ -5,9 +5,16 @@ import {
   XCircle,
   Trash,
   CreditCard,
+  PencilSimple,
+  ClockCounterClockwise,
 } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { type PosPurchase, getPosPurchaseById } from 'api-client';
+import {
+  type PosPurchase,
+  type PosPurchaseRevisionsResponse,
+  getPosPurchaseById,
+  getPosPurchaseRevisions,
+} from 'api-client';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { formatManaguaDate, formatManaguaDateTime } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
@@ -17,8 +24,11 @@ export interface PurchaseDetailModalProps {
   purchaseId: string | null;
   initialPurchase?: PosPurchase | null;
   currency?: string;
+  canCorrect?: boolean;
+  zIndexClass?: string;
   onClose: () => void;
   onRequestVoid: (purchase: PosPurchase) => void;
+  onRequestCorrect?: (purchase: PosPurchase) => void;
 }
 
 const formatDateOnly = (val?: string | null): string => {
@@ -39,8 +49,11 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
   purchaseId,
   initialPurchase = null,
   currency = 'NIO',
+  canCorrect = false,
+  zIndexClass = 'z-50',
   onClose,
   onRequestVoid,
+  onRequestCorrect,
 }) => {
   const {
     data: fetchedPurchase,
@@ -53,9 +66,25 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
     staleTime: 10000,
   });
 
+  const purchase =
+    fetchedPurchase ||
+    (initialPurchase && (initialPurchase.purchaseDate || initialPurchase.items)
+      ? initialPurchase
+      : null);
+  const hasCorrections = Boolean(
+    (purchase?.revision ?? 0) > 0 || purchase?.correctedAt,
+  );
+
+  const { data: revisionsData, isLoading: isLoadingRevisions } =
+    useQuery<PosPurchaseRevisionsResponse>({
+      queryKey: ['pos', 'purchases', 'revisions', purchaseId, purchase?.revision ?? 0],
+      queryFn: () => getPosPurchaseRevisions(purchaseId!),
+      enabled: isOpen && Boolean(purchaseId) && hasCorrections,
+      staleTime: 10000,
+    });
+
   if (!isOpen || !purchaseId) return null;
 
-  const purchase = fetchedPurchase || initialPurchase;
   const isVoided = purchase?.status === 'VOIDED';
   const items = purchase?.items || [];
   const hasBatches = items.some(
@@ -67,7 +96,7 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+    <div className={`fixed inset-0 ${zIndexClass} bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200`}>
       <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-6 py-4 border-b border-nx-border flex items-center justify-between gap-2 bg-nx-surface shrink-0">
@@ -83,7 +112,7 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm sm:text-base font-bold text-nx-ink truncate">
                   {purchase?.invoiceNumber
-                    ? `Comprobante ${purchase.invoiceNumber}`
+                    ? `Factura ${purchase.invoiceNumber}`
                     : `Compra #${purchaseId.slice(0, 8)}`}
                 </h3>
                 {purchase && (
@@ -95,6 +124,11 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                     }`}
                   >
                     {isVoided ? 'Anulada' : 'Recibida'}
+                  </span>
+                )}
+                {hasCorrections && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60">
+                    Corregida
                   </span>
                 )}
               </div>
@@ -162,7 +196,7 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                 </div>
 
                 <div className="min-w-0">
-                  <span className="text-nx-ink-2 block">N.º de comprobante</span>
+                  <span className="text-nx-ink-2 block">N.º de factura</span>
                   <strong className="font-mono text-nx-ink break-all block mt-0.5">
                     {purchase.invoiceNumber || 'Sin número'}
                   </strong>
@@ -348,13 +382,197 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                   <p className="text-nx-ink-2 break-words">{purchase.notes}</p>
                 </div>
               )}
+
+              {/* Historial de correcciones (381c) */}
+              {hasCorrections && (
+                <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-nx-ink uppercase tracking-wider">
+                      <ClockCounterClockwise
+                        size={16}
+                        weight="bold"
+                        className="text-amber-700 dark:text-amber-300"
+                      />
+                      <span>Historial de correcciones</span>
+                    </div>
+                    {purchase.revision ? (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                        Rev. {purchase.revision}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {isLoadingRevisions ? (
+                    <p className="text-xs text-nx-ink-2">Cargando historial...</p>
+                  ) : revisionsData && revisionsData.revisions.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {revisionsData.revisions.map((rev) => {
+                        const cs = rev.changesSummary || {};
+                        const headerEntries = Array.isArray(cs.headerChanges)
+                          ? cs.headerChanges
+                          : cs.headerChanges && typeof cs.headerChanges === 'object'
+                            ? Object.entries(cs.headerChanges).map(([k, v]) => ({
+                                field: k,
+                                before: (v as any)?.before,
+                                after: (v as any)?.after,
+                              }))
+                            : [];
+                        const addedItems = Array.isArray(cs.addedItems) ? cs.addedItems : [];
+                        const removedItems = Array.isArray(cs.removedItems) ? cs.removedItems : [];
+                        const modifiedItems = Array.isArray(cs.modifiedItems)
+                          ? cs.modifiedItems
+                          : [];
+
+                        return (
+                          <div
+                            key={rev.revisionNumber}
+                            className="p-3 rounded-xl bg-nx-surface border border-nx-border space-y-1.5 text-xs"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <span className="font-bold text-nx-ink">
+                                Corrección #{rev.revisionNumber}
+                                {rev.correctedByName ? ` · ${rev.correctedByName}` : ''}
+                              </span>
+                              <span className="text-nx-ink-3 font-mono">
+                                {formatManaguaDateTime(rev.createdAt)}
+                              </span>
+                            </div>
+
+                            <p className="text-nx-ink">
+                              <span className="text-nx-ink-2 font-semibold">Motivo: </span>
+                              {rev.reason}
+                            </p>
+
+                            {typeof cs.totalBefore === 'number' &&
+                              typeof cs.totalAfter === 'number' &&
+                              cs.totalBefore !== cs.totalAfter && (
+                                <p className="font-mono text-nx-ink-2">
+                                  Total: {formatCurrency(cs.totalBefore, currency)} →{' '}
+                                  <strong className="text-nx-ink">
+                                    {formatCurrency(cs.totalAfter, currency)}
+                                  </strong>
+                                </p>
+                              )}
+
+                            {headerEntries.length > 0 && (
+                              <div className="text-nx-ink-2 space-y-0.5">
+                                {headerEntries.map((h: any, idx: number) => {
+                                  const fieldKey = String(h.field || '');
+                                  const FIELD_LABELS: Record<string, string> = {
+                                    invoiceNumber: 'N.º de factura',
+                                    supplierId: 'Proveedor',
+                                    supplier: 'Proveedor',
+                                    purchaseDate: 'Fecha de compra',
+                                    notes: 'Observaciones',
+                                    dueDate: 'Fecha de vencimiento',
+                                  };
+                                  const label = h.label || FIELD_LABELS[fieldKey] || fieldKey;
+                                  const fmtVal = (v: unknown) => {
+                                    if (v == null || v === '') return '—';
+                                    const s = String(v);
+                                    if (
+                                      (fieldKey === 'purchaseDate' || fieldKey === 'dueDate') &&
+                                      /^\d{4}-\d{2}-\d{2}/.test(s)
+                                    ) {
+                                      return formatDateOnly(s);
+                                    }
+                                    return s;
+                                  };
+                                  return (
+                                    <div key={idx}>
+                                      • {label}: {fmtVal(h.before)} →{' '}
+                                      <strong className="text-nx-ink">
+                                        {fmtVal(h.after)}
+                                      </strong>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            {modifiedItems.length > 0 && (
+                              <div className="text-nx-ink-2 space-y-0.5">
+                                {modifiedItems.map((m, idx) => (
+                                  <div key={idx}>
+                                    • Modificado: <strong className="text-nx-ink">{m.productName}</strong>{' '}
+                                    ({m.before?.quantity ?? '—'} ×{' '}
+                                    {m.before?.unitCost != null
+                                      ? formatCurrency(Number(m.before.unitCost), currency)
+                                      : '—'}{' '}
+                                    → {m.after?.quantity ?? '—'} ×{' '}
+                                    {m.after?.unitCost != null
+                                      ? formatCurrency(Number(m.after.unitCost), currency)
+                                      : '—'}
+                                    )
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {addedItems.length > 0 && (
+                              <div className="text-emerald-800 dark:text-emerald-300 space-y-0.5">
+                                {addedItems.map((a: any, idx: number) => (
+                                  <div key={idx}>
+                                    + Agregado: <strong>{a.productName || a.name || 'Producto'}</strong>{' '}
+                                    ({a.quantity} ×{' '}
+                                    {formatCurrency(Number(a.unitCost ?? 0), currency)})
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {removedItems.length > 0 && (
+                              <div className="text-red-700 dark:text-red-300 space-y-0.5">
+                                {removedItems.map((r: any, idx: number) => (
+                                  <div key={idx}>
+                                    − Quitado: <strong>{r.productName || r.name || 'Producto'}</strong>{' '}
+                                    ({r.quantity})
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : purchase.lastCorrectionReason ? (
+                    <div className="p-3 rounded-xl bg-nx-surface border border-nx-border text-xs space-y-1">
+                      <p className="text-nx-ink">
+                        <span className="text-nx-ink-2 font-semibold">Último motivo: </span>
+                        {purchase.lastCorrectionReason}
+                      </p>
+                      {purchase.correctedByName && (
+                        <p className="text-nx-ink-3">
+                          Por {purchase.correctedByName}
+                          {purchase.correctedAt
+                            ? ` · ${formatManaguaDateTime(purchase.correctedAt)}`
+                            : ''}
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </>
           ) : null}
         </div>
 
         {/* Footer */}
         <div className="px-4 sm:px-6 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-between gap-2 shrink-0">
-          <div className="w-full sm:w-auto">
+          <div className="w-full sm:w-auto flex flex-col sm:flex-row items-center gap-2">
+            {purchase && !isVoided && canCorrect && onRequestCorrect && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onRequestCorrect(purchase);
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <PencilSimple size={15} weight="bold" />
+                <span>Corregir compra</span>
+              </button>
+            )}
             {purchase && !isVoided && (
               <button
                 type="button"

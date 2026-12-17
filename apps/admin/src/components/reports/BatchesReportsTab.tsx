@@ -79,6 +79,7 @@ function normalizeInitialFilter(raw?: string): ExpiryStatusFilter {
 const BATCH_MOVEMENT_LABELS: Record<string, string> = {
   COMPRA: 'Compra',
   PURCHASE: 'Compra',
+  CORRECCION_COMPRA: 'Corrección de compra',
   VENTA: 'Venta',
   AJUSTE: 'Ajuste',
   DEVOLUCION: 'Devolución',
@@ -1745,7 +1746,10 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                         <tbody className="divide-y divide-nx-border">
                           {traceabilityData.movements.map((m) => {
                             const key = String(m.type || '').toUpperCase();
-                            const typeLabel = BATCH_MOVEMENT_LABELS[key] || m.type;
+                            const typeLabel =
+                              (typeof m.typeLabel === 'string' && m.typeLabel.trim()) ||
+                              BATCH_MOVEMENT_LABELS[key] ||
+                              m.type;
                             const qtyNum = Number(m.quantity ?? 0);
                             return (
                               <tr key={m.id}>
@@ -1754,7 +1758,9 @@ export const BatchesReportsTab: React.FC<BatchesReportsTabProps> = ({
                                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${
                                       key === 'REGULARIZACION'
                                         ? 'bg-violet-50 dark:bg-violet-950/40 text-violet-900 dark:text-violet-200 border-violet-200 dark:border-violet-800/60'
-                                        : 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                                        : key === 'CORRECCION_COMPRA'
+                                          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/60'
+                                          : 'bg-nx-surface-2 text-nx-ink border-nx-border-strong'
                                     }`}
                                   >
                                     {typeLabel}

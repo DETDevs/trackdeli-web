@@ -1197,8 +1197,10 @@ export const registerCreditPayment = async (
 
 export interface CreatePurchaseItemDto {
   productId: string;
+  presentationId?: string | null;
   quantity: number;
   unitCost: number;
+  supplierCode?: string;
   lotNumber?: string;
   batchNumber?: string;
   expiryDate?: string;
@@ -1225,6 +1227,8 @@ export interface PosPurchaseItem {
   purchaseId: string;
   productId: string;
   product?: PosProductItem | null;
+  presentationId?: string | null;
+  presentation?: { id: string; name: string; factor?: number } | null;
   quantity: number;
   unitCost: number;
   subtotal: number;
@@ -1271,6 +1275,14 @@ export interface PosPurchase {
   notes?: string | null;
   status: 'RECEIVED' | 'VOIDED' | string;
   total: number;
+  paymentCondition?: 'CONTADO' | 'CREDITO' | string | null;
+  downPayment?: number | null;
+  dueDate?: string | null;
+  revision?: number;
+  correctedAt?: string | null;
+  correctedById?: string | null;
+  correctedByName?: string | null;
+  lastCorrectionReason?: string | null;
   createdById: string;
   createdBy?: { id: string; name: string; email?: string } | null;
   voidedAt?: string | null;
@@ -1281,6 +1293,154 @@ export interface PosPurchase {
   payableAccount?: PosPurchasePayableAccount | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface CheckPurchaseInvoiceResponse {
+  isDuplicate: boolean;
+  duplicate: {
+    purchaseId: string;
+    invoiceNumber: string;
+    date: string;
+    total: number;
+  } | null;
+}
+
+export interface UpdatePurchaseItemDto {
+  id?: string;
+  productId: string;
+  presentationId?: string | null;
+  quantity: number;
+  unitCost: number;
+  lotNumber?: string | null;
+  expiryDate?: string | null;
+  updatePrice?: boolean;
+  newPrice?: number;
+}
+
+export interface UpdatePosPurchaseDto {
+  reason: string;
+  supplierId?: string | null;
+  invoiceNumber?: string | null;
+  purchaseDate?: string;
+  notes?: string | null;
+  dueDate?: string | null;
+  force?: boolean;
+  items: UpdatePurchaseItemDto[];
+}
+
+export interface PurchaseNegativeStockItem {
+  productId: string;
+  productName: string;
+  stockActual: number;
+  cantidadQueSeQuitaria: number;
+  batchNumber?: string | null;
+}
+
+export interface PosPurchaseRevisionModifiedItem {
+  productName: string;
+  before: Record<string, any>;
+  after: Record<string, any>;
+}
+
+export interface PosPurchaseRevisionItem {
+  revisionNumber: number;
+  reason: string;
+  correctedByName?: string | null;
+  createdAt: string;
+  previousSnapshot?: Record<string, any> | null;
+  changesSummary?: {
+    headerChanges?: Record<string, { before?: any; after?: any }> | Array<any>;
+    addedItems?: Array<Record<string, any>>;
+    removedItems?: Array<Record<string, any>>;
+    modifiedItems?: PosPurchaseRevisionModifiedItem[];
+    totalBefore?: number;
+    totalAfter?: number;
+    totalDelta?: number;
+  } | null;
+}
+
+export interface PosPurchaseRevisionsResponse {
+  purchaseId: string;
+  invoiceNumber?: string | null;
+  currentRevision: number;
+  revisions: PosPurchaseRevisionItem[];
+}
+
+export type AiInvoiceScanMatchStatus = 'MATCHED' | 'SUGGESTED' | 'UNMATCHED';
+export type AiInvoiceScanMatchSource = 'LEARNED_CODE' | 'BARCODE' | 'SKU' | null;
+
+export interface AiInvoiceScanHeader {
+  supplierName: string | null;
+  supplierTaxId: string | null;
+  invoiceNumber: string | null;
+  invoiceDate: string | null;
+  currency: string | null;
+  subtotal: number | null;
+  tax: number | null;
+  taxRate: number | null;
+  linesIncludeTax: boolean | null;
+  total: number | null;
+}
+
+export interface AiInvoiceScanMatchedSupplier {
+  id: string;
+  name: string;
+}
+
+export interface AiInvoiceScanCandidate {
+  productId: string;
+  name: string;
+  sku?: string | null;
+  barcode?: string | null;
+  score?: number;
+}
+
+export interface AiInvoiceScanLine {
+  lineNumber: number;
+  supplierCode: string | null;
+  barcode: string | null;
+  description: string;
+  quantity: number;
+  unit: string | null;
+  rawUnitCost: number | null;
+  discountPct: number | null;
+  unitCost: number;
+  unitCostWithTax: number | null;
+  lineTotal: number | null;
+  lotNumber: string | null;
+  expiryDate: string | null;
+  confidence: 'high' | 'medium' | 'low' | string;
+  matchStatus: AiInvoiceScanMatchStatus;
+  matchSource: AiInvoiceScanMatchSource;
+  productId: string | null;
+  productName: string | null;
+  presentationId: string | null;
+  presentationName: string | null;
+  conversionFactor: number | null;
+  candidates: AiInvoiceScanCandidate[];
+}
+
+export interface AiInvoiceScanDuplicateInvoice {
+  purchaseId: string;
+  invoiceNumber: string;
+  date: string;
+  total: number;
+}
+
+export interface AiInvoiceScanChecks {
+  sumMatchesTotal: boolean;
+  difference: number | null;
+  currencyMismatch: boolean;
+  duplicateInvoice: AiInvoiceScanDuplicateInvoice | null;
+}
+
+export interface AiInvoiceScanResponse {
+  scanId: string;
+  header: AiInvoiceScanHeader;
+  matchedSupplier: AiInvoiceScanMatchedSupplier | null;
+  lines: AiInvoiceScanLine[];
+  checks: AiInvoiceScanChecks;
+  warnings: string[];
 }
 
 export interface PosPurchasesListResponse {
@@ -1316,6 +1476,31 @@ export const createPosPurchase = async (
     headers: deviceHeaders,
     params: businessId ? { businessId } : undefined,
   });
+  return res.data;
+};
+
+export const scanPosPurchaseInvoice = async (
+  file: File | Blob,
+  options?: { businessId?: string; signal?: AbortSignal },
+): Promise<AiInvoiceScanResponse> => {
+  const formData = new FormData();
+  if (file instanceof File) {
+    formData.append('file', file, file.name);
+  } else {
+    formData.append('file', file, 'factura.jpg');
+  }
+  const res = await apiClient.post<AiInvoiceScanResponse>(
+    '/pos/purchases/scan-invoice',
+    formData,
+    {
+      params: options?.businessId ? { businessId: options.businessId } : undefined,
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 130000,
+      signal: options?.signal,
+    },
+  );
   return res.data;
 };
 
@@ -1363,6 +1548,46 @@ export const voidPosPurchase = async (
 ): Promise<PosPurchase> => {
   const res = await apiClient.post<PosPurchase>(`/pos/purchases/${id}/void`, dto, {
     headers,
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const checkPosPurchaseInvoice = async (params: {
+  supplierId: string;
+  invoiceNumber: string;
+  excludeId?: string;
+  businessId?: string;
+}): Promise<CheckPurchaseInvoiceResponse> => {
+  const res = await apiClient.get<CheckPurchaseInvoiceResponse>('/pos/purchases/check-invoice', {
+    params: {
+      supplierId: params.supplierId,
+      invoiceNumber: params.invoiceNumber,
+      excludeId: params.excludeId || undefined,
+      businessId: params.businessId || undefined,
+    },
+  });
+  return res.data;
+};
+
+export const updatePosPurchase = async (
+  id: string,
+  dto: UpdatePosPurchaseDto,
+  headers?: { 'X-Device-Id'?: string; 'X-Device-Secret'?: string; 'Idempotency-Key'?: string },
+  businessId?: string,
+): Promise<PosPurchase> => {
+  const res = await apiClient.put<PosPurchase>(`/pos/purchases/${id}`, dto, {
+    headers,
+    params: businessId ? { businessId } : undefined,
+  });
+  return res.data;
+};
+
+export const getPosPurchaseRevisions = async (
+  id: string,
+  businessId?: string,
+): Promise<PosPurchaseRevisionsResponse> => {
+  const res = await apiClient.get<PosPurchaseRevisionsResponse>(`/pos/purchases/${id}/revisions`, {
     params: businessId ? { businessId } : undefined,
   });
   return res.data;
@@ -1466,6 +1691,10 @@ export interface PosSettingsData {
   wholesale_enabled?: boolean;
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
+  aiInvoiceScanEnabled?: boolean;
+  ai_invoice_scan_enabled?: boolean;
+  aiInvoiceScanDailyLimit?: number;
+  ai_invoice_scan_daily_limit?: number;
   warrantyReplacementPolicy?: WarrantyReplacementPolicy;
   warrantyMaxReplacementsPerUnit?: number | null;
   warranty_max_replacements_per_unit?: number | null;
@@ -1825,6 +2054,7 @@ export interface PosStockMovementItem {
   productId: string;
   userId?: string | null;
   type: string;
+  typeLabel?: string | null;
   quantity: number;
   stockBefore: number;
   stockAfter: number;
@@ -2151,6 +2381,7 @@ export interface BatchTraceabilityData {
     id: string;
     date: string;
     type: string;
+    typeLabel?: string | null;
     quantity: number;
     stockBefore: number;
     stockAfter: number;

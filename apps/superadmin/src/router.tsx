@@ -12,6 +12,7 @@ import { RidersPage } from './pages/RidersPage';
 import { LogsPage } from './pages/LogsPage';
 import { IndustriesPage } from './pages/IndustriesPage';
 import { IndustryDetailPage } from './pages/IndustryDetailPage';
+import { AiUsagePage } from './pages/AiUsagePage';
 
 const ProtectedRoute = () => {
   const { isAuthenticated, user } = useAuthStore();
@@ -80,6 +81,10 @@ export const router = createBrowserRouter([
           {
             path: '/logs',
             element: <LogsPage />,
+          },
+          {
+            path: '/ai-usage',
+            element: <AiUsagePage />,
           },
           {
             path: '/industries',

@@ -512,6 +512,79 @@ export const BusinessDetailPage = () => {
     );
   };
 
+  // Lectura de facturas con IA (382c)
+  const [aiDailyLimitInput, setAiDailyLimitInput] = useState<string>('30');
+  const [aiDailyLimitError, setAiDailyLimitError] = useState<string | null>(
+    null
+  );
+
+  useEffect(() => {
+    const rawLimit = business?.aiInvoiceScanDailyLimit;
+    setAiDailyLimitInput(
+      typeof rawLimit === 'number' && Number.isFinite(rawLimit)
+        ? String(rawLimit)
+        : '30'
+    );
+    setAiDailyLimitError(null);
+  }, [business?.aiInvoiceScanDailyLimit]);
+
+  const handleToggleAiInvoiceScan = () => {
+    if (!business) return;
+    const nextVal = !business.aiInvoiceScanEnabled;
+    updateMutation.mutate(
+      {
+        id: business.id,
+        data: { aiInvoiceScanEnabled: nextVal },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            nextVal
+              ? 'Lectura de facturas con IA activada'
+              : 'Lectura de facturas con IA desactivada'
+          );
+        },
+      }
+    );
+  };
+
+  const handleSaveAiDailyLimit = () => {
+    if (!business) return;
+    const trimmed = aiDailyLimitInput.trim();
+    const parsed = Number(trimmed);
+    if (
+      !trimmed ||
+      !Number.isInteger(parsed) ||
+      parsed < 1 ||
+      parsed > 1000
+    ) {
+      setAiDailyLimitError(
+        'El límite diario debe ser un número entero entre 1 y 1000.'
+      );
+      return;
+    }
+
+    setAiDailyLimitError(null);
+    updateMutation.mutate(
+      {
+        id: business.id,
+        data: { aiInvoiceScanDailyLimit: parsed },
+      },
+      {
+        onSuccess: () => {
+          toast.success('Límite diario de lecturas actualizado');
+        },
+        onError: (err: any) => {
+          const rawMsg = err?.response?.data?.message;
+          const msg = Array.isArray(rawMsg)
+            ? rawMsg.join('. ')
+            : rawMsg || err?.message || 'No se pudo actualizar el límite diario.';
+          setAiDailyLimitError(String(msg));
+        },
+      }
+    );
+  };
+
   // Perfil del salón en Configuración -> Funciones
   const [isEditingSalonProfile, setIsEditingSalonProfile] = useState(false);
   const currentSalonProfile: 'RESTAURANTE' | 'TALLER' =
@@ -832,6 +905,11 @@ export const BusinessDetailPage = () => {
   }
   if (business.warrantiesEnabled) {
     activeFeatureTags.push('Garantías');
+  }
+  if (business.aiInvoiceScanEnabled) {
+    activeFeatureTags.push(
+      `Lectura de facturas con IA (${business.aiInvoiceScanDailyLimit ?? 30}/día)`
+    );
   }
   if (productsData?.products?.COBROS?.status === 'ACTIVE') {
     const v = productsData.products.COBROS.cobrosVertical;
@@ -2510,6 +2588,72 @@ export const BusinessDetailPage = () => {
                     label="Garantías"
                     onChange={handleToggleWarranties}
                   />
+                </div>
+
+                {/* Lectura de facturas con IA */}
+                <div className="py-4 space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-nx-ink">
+                        Lectura de facturas con IA
+                      </p>
+                      <p className="text-[13px] text-nx-ink-2 mt-0.5">
+                        Permite cargar facturas de compra desde foto o PDF con IA
+                        en el panel del negocio y el POS.
+                      </p>
+                    </div>
+                    <SwitchButton
+                      checked={Boolean(business.aiInvoiceScanEnabled)}
+                      disabled={updateMutation.isPending}
+                      label="Lectura de facturas con IA"
+                      onChange={handleToggleAiInvoiceScan}
+                    />
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-nx-surface-2/60 border border-nx-border flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <label
+                        htmlFor="ai-invoice-daily-limit"
+                        className="text-xs font-semibold text-nx-ink block"
+                      >
+                        Límite de lecturas por día
+                      </label>
+                      <p className="text-xs text-nx-ink-2">
+                        Entero de 1 a 1000 (por defecto 30 lecturas por día).
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <input
+                        id="ai-invoice-daily-limit"
+                        type="number"
+                        min={1}
+                        max={1000}
+                        step={1}
+                        value={aiDailyLimitInput}
+                        onChange={(e) => {
+                          setAiDailyLimitInput(e.target.value);
+                          if (aiDailyLimitError) setAiDailyLimitError(null);
+                        }}
+                        className="w-28 h-10 px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink font-mono focus:outline-none focus:border-nx-ink"
+                      />
+                      <button
+                        type="button"
+                        disabled={updateMutation.isPending}
+                        onClick={handleSaveAiDailyLimit}
+                        className={btnSecondary}
+                      >
+                        Guardar
+                      </button>
+                    </div>
+                  </div>
+                  {aiDailyLimitError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-medium text-red-600 dark:text-red-400"
+                    >
+                      {aiDailyLimitError}
+                    </p>
+                  )}
                 </div>
 
                 {/* Perfil del salón */}

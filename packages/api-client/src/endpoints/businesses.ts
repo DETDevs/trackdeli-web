@@ -89,6 +89,10 @@ export interface Business {
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
+  aiInvoiceScanEnabled?: boolean;
+  ai_invoice_scan_enabled?: boolean;
+  aiInvoiceScanDailyLimit?: number;
+  ai_invoice_scan_daily_limit?: number;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
   warrantyMaxReplacementsPerUnit?: number | null;
   warrantyLimitAction?: 'BLOCK' | 'REQUIRE_AUTHORIZATION';
@@ -143,6 +147,10 @@ export interface UpdateBusinessInput {
   pedidosYaChannelEnabled?: boolean;
   distributorFeaturesEnabled?: boolean;
   warrantiesEnabled?: boolean;
+  aiInvoiceScanEnabled?: boolean;
+  ai_invoice_scan_enabled?: boolean;
+  aiInvoiceScanDailyLimit?: number;
+  ai_invoice_scan_daily_limit?: number;
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART' | 'NONE';
   warrantyMaxReplacementsPerUnit?: number | null;
   warrantyLimitAction?: 'BLOCK' | 'REQUIRE_AUTHORIZATION';

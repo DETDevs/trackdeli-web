@@ -8,6 +8,7 @@ import {
   ArrowsClockwise,
   Eye,
   Trash,
+  PencilSimple,
   WarningCircle,
   CaretLeft,
   CaretRight,
@@ -26,6 +27,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
 import { CreatePurchaseModal } from '../../components/purchases/CreatePurchaseModal';
+import { CorrectPurchaseModal } from '../../components/purchases/CorrectPurchaseModal';
 import { PurchaseDetailModal } from '../../components/purchases/PurchaseDetailModal';
 import { VoidPurchaseModal } from '../../components/purchases/VoidPurchaseModal';
 import { SuppliersListModal } from '../../components/pos/inventory/SuppliersListModal';
@@ -80,6 +82,7 @@ export const PosPurchasesPage: React.FC = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSuppliersModalOpen, setIsSuppliersModalOpen] = useState(false);
   const [detailTarget, setDetailTarget] = useState<PosPurchase | null>(null);
+  const [correctTarget, setCorrectTarget] = useState<PosPurchase | null>(null);
   const [voidTarget, setVoidTarget] = useState<PosPurchase | null>(null);
 
   const { fromParam, toParam } = useMemo(() => {
@@ -224,7 +227,7 @@ export const PosPurchasesPage: React.FC = () => {
               Compras
             </h1>
             <p className="text-xs text-nx-ink-2 mt-0.5">
-              Historial de ingresos a inventario, comprobantes de proveedores y anulaciones
+              Historial de ingresos a inventario, facturas de proveedores y anulaciones
             </p>
           </div>
         </div>
@@ -332,7 +335,7 @@ export const PosPurchasesPage: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por n.º de comprobante o proveedor..."
+              placeholder="Buscar por n.º de factura o proveedor..."
               className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface-2/50 focus:bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink"
             />
           </div>
@@ -441,6 +444,11 @@ export const PosPurchasesPage: React.FC = () => {
                           >
                             {isVoided ? 'Anulada' : 'Recibida'}
                           </span>
+                          {((purchase.revision ?? 0) > 0 || Boolean(purchase.correctedAt)) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                              Corregida
+                            </span>
+                          )}
                           {purchase.payableAccount && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
                               Crédito
@@ -463,6 +471,16 @@ export const PosPurchasesPage: React.FC = () => {
                           <Eye size={15} weight="bold" />
                           <span>Ver detalle</span>
                         </button>
+                        {!isVoided && isAuthorized && (
+                          <button
+                            type="button"
+                            onClick={() => setCorrectTarget(purchase)}
+                            className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <PencilSimple size={15} weight="bold" />
+                            <span>Corregir</span>
+                          </button>
+                        )}
                         {!isVoided && (
                           <button
                             type="button"
@@ -486,7 +504,7 @@ export const PosPurchasesPage: React.FC = () => {
                 <thead className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Fecha</th>
-                    <th className="py-3 px-4">N.º de comprobante</th>
+                    <th className="py-3 px-4">N.º de factura</th>
                     <th className="py-3 px-4">Proveedor</th>
                     <th className="py-3 px-4 text-center">Ítems</th>
                     <th className="py-3 px-4 text-right">Total</th>
@@ -530,6 +548,11 @@ export const PosPurchasesPage: React.FC = () => {
                             >
                               {isVoided ? 'Anulada' : 'Recibida'}
                             </span>
+                            {((purchase.revision ?? 0) > 0 || Boolean(purchase.correctedAt)) && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                                Corregida
+                              </span>
+                            )}
                             {purchase.payableAccount && (
                               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60">
                                 Crédito
@@ -550,6 +573,17 @@ export const PosPurchasesPage: React.FC = () => {
                               <Eye size={15} weight="bold" />
                               <span>Ver</span>
                             </button>
+                            {!isVoided && isAuthorized && (
+                              <button
+                                type="button"
+                                onClick={() => setCorrectTarget(purchase)}
+                                title="Corregir compra"
+                                className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <PencilSimple size={15} weight="bold" />
+                                <span>Corregir</span>
+                              </button>
+                            )}
                             {!isVoided && (
                               <button
                                 type="button"
@@ -613,6 +647,9 @@ export const PosPurchasesPage: React.FC = () => {
           invalidateAfterMutation();
           refetch();
         }}
+        onViewPurchase={(duplicatePurchaseId) => {
+          setDetailTarget({ id: duplicatePurchaseId } as PosPurchase);
+        }}
       />
 
       <PurchaseDetailModal
@@ -620,9 +657,31 @@ export const PosPurchasesPage: React.FC = () => {
         purchaseId={detailTarget?.id || null}
         initialPurchase={detailTarget}
         currency={currency}
+        canCorrect={isAuthorized}
+        zIndexClass={isCreateModalOpen ? 'z-[70]' : 'z-50'}
         onClose={() => setDetailTarget(null)}
+        onRequestCorrect={(purchase) => {
+          setCorrectTarget(purchase);
+        }}
         onRequestVoid={(purchase) => {
           setVoidTarget(purchase);
+        }}
+      />
+
+      <CorrectPurchaseModal
+        isOpen={Boolean(correctTarget)}
+        purchaseId={correctTarget?.id || null}
+        currency={currency}
+        onClose={() => setCorrectTarget(null)}
+        onSuccess={(updated) => {
+          invalidateAfterMutation();
+          refetch();
+          toast.success('Compra corregida correctamente');
+          setDetailTarget(updated);
+        }}
+        onViewPurchase={(duplicatePurchaseId) => {
+          setCorrectTarget(null);
+          setDetailTarget({ id: duplicatePurchaseId } as PosPurchase);
         }}
       />
 

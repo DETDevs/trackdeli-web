@@ -12,6 +12,7 @@ export interface SupplierModalProps {
   isOpen: boolean;
   supplier?: PosSupplier | null;
   initialName?: string;
+  initialTaxId?: string;
   existingSuppliers?: PosSupplier[];
   onClose: () => void;
   onSaved: (supplier: PosSupplier) => void;
@@ -25,6 +26,7 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
   isOpen,
   supplier = null,
   initialName = '',
+  initialTaxId = '',
   existingSuppliers = [],
   onClose,
   onSaved,
@@ -52,14 +54,14 @@ export const SupplierModal: React.FC<SupplierModalProps> = ({
       setNotes(supplier.notes || '');
     } else {
       setName(initialName || '');
-      setTaxId('');
+      setTaxId(initialTaxId || '');
       setPhone('');
       setEmail('');
       setAddress('');
       setNotes('');
     }
     setErrorMsg(null);
-  }, [isOpen, supplier, initialName]);
+  }, [isOpen, supplier, initialName, initialTaxId]);
 
   const normalizedName = name.trim().toLowerCase().replace(/\s+/g, ' ');
   const duplicateSupplier = useMemo(() => {
