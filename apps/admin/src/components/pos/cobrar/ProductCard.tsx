@@ -11,6 +11,7 @@ import {
 import { type PosProductItem } from "api-client";
 import { formatCurrency } from "../../../utils/formatters";
 import { formatCatalogStockWithForms } from "../../../utils/presentationHelpers";
+import { resolveCatalogItemKind } from "../../../utils/catalogItemKind";
 
 interface ProductCardProps {
   product: PosProductItem;
@@ -33,8 +34,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onOpenVariantSelector,
   onOpenPresentationSelector,
 }) => {
-  const isService = product.type === "SERVICE";
-  const isRecipe = Boolean(product.isRecipe);
+  const itemKind = resolveCatalogItemKind(product);
+  const isService = itemKind !== "PRODUCT";
+  const isCombo = itemKind === "COMBO";
+  const isRecipe = !isService && Boolean(product.isRecipe);
   const isVariantParent = Boolean(product.isVariantParent);
   const activePresentations = (product.presentations || []).filter(
     (p) => p.isActive !== false,
@@ -149,7 +152,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="flex flex-col gap-1.5 min-w-0 flex-1">
         {/* Fila superior de insignias (siempre en su propia línea sin superponerse al nombre) */}
         <div className="flex flex-wrap items-center gap-1">
-          {isService ? (
+          {isCombo ? (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200/70 dark:border-purple-800/60">
+              <Stack size={12} weight="bold" />
+              Combo
+            </span>
+          ) : isService ? (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border border-blue-200/70 dark:border-blue-800/60">
               <Wrench size={12} weight="bold" />
               Servicio
