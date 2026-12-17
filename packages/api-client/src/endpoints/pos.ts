@@ -1448,6 +1448,20 @@ export interface AiInvoiceScanResponse {
   warnings: string[];
 }
 
+export interface AiInvoiceScanErrorPayload {
+  statusCode?: number;
+  error?: string;
+  code?: string;
+  message?: string | string[];
+  scanId?: string | null;
+  providerStatus?: number | null;
+  providerReason?: string | null;
+  attempts?: number | null;
+  retryable?: boolean | null;
+  usedToday?: number;
+  dailyLimit?: number;
+}
+
 export interface PosPurchasesListResponse {
   data: PosPurchase[];
   pagination: {

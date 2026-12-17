@@ -85,8 +85,10 @@ export function useAiInvoiceRecentScans(params: {
   businessId?: string;
   status?: 'OK' | 'ERROR';
   limit?: number;
+  id?: string;
 }) {
   const limit = params.limit ?? 50;
+  const cleanId = params.id?.trim() || undefined;
   return useQuery<AiInvoiceRecentScansResponse>({
     queryKey: [
       'superadmin',
@@ -94,6 +96,7 @@ export function useAiInvoiceRecentScans(params: {
       params.businessId || '',
       params.status || 'ALL',
       limit,
+      cleanId || '',
     ],
     queryFn: async () => {
       const res = await apiClient.get<AiInvoiceRecentScansResponse>(
@@ -103,6 +106,7 @@ export function useAiInvoiceRecentScans(params: {
             limit,
             ...(params.businessId ? { businessId: params.businessId } : {}),
             ...(params.status ? { status: params.status } : {}),
+            ...(cleanId ? { id: cleanId } : {}),
           },
         },
       );

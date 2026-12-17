@@ -4,9 +4,12 @@ import {
   ArrowDown,
   ArrowsClockwise,
   ArrowUp,
+  CaretDown,
+  CaretUp,
   CheckCircle,
   Clock,
   CurrencyDollar,
+  MagnifyingGlass,
   Sparkle,
   Warning,
   WarningCircle,
@@ -94,6 +97,14 @@ const formatDurationSec = (ms?: number | null): string => {
 const formatThresholdUsd = (n: number): string =>
   Number.isInteger(n) ? String(n) : n.toFixed(2);
 
+const normalizeRefSearch = (raw: string): string =>
+  raw.trim().replace(/^#+/, '').trim().toLowerCase();
+
+const REF_PATTERN = /^[0-9a-f-]{6,36}$/i;
+
+const shortScanRef = (id?: string | null): string =>
+  id ? String(id).trim().slice(0, 8).toLowerCase() : '—';
+
 interface ErrorBreakdownState {
   title: string;
   errorsByCode: Record<string, number>;
@@ -109,6 +120,10 @@ export const AiUsagePage: React.FC = () => {
   // Filtros de "Últimos eventos"
   const [recentStatus, setRecentStatus] = useState<'ALL' | 'ERROR'>('ALL');
   const [recentBusinessId, setRecentBusinessId] = useState<string>('');
+  const [recentRefInput, setRecentRefInput] = useState<string>('');
+  const [appliedRefQuery, setAppliedRefQuery] = useState<string>('');
+  const [refSearchError, setRefSearchError] = useState<string | null>(null);
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
 
   const { data: businessesList } = useBusinesses();
   const {
@@ -134,6 +149,7 @@ export const AiUsagePage: React.FC = () => {
     businessId: recentBusinessId || undefined,
     status: recentStatus === 'ERROR' ? 'ERROR' : undefined,
     limit: 50,
+    id: appliedRefQuery || undefined,
   });
 
   const businessOptions = useMemo(() => {
@@ -186,6 +202,42 @@ export const AiUsagePage: React.FC = () => {
   const hasAnyScans = totalScansCount > 0 && sortedRows.length > 0;
 
   const recentItems = recentData?.items || [];
+
+  // Respaldo en cliente con startsWith si el API aún no soporta el parámetro `id` (382k)
+  const visibleRecentItems = useMemo(() => {
+    if (!appliedRefQuery) return recentItems;
+    return recentItems.filter((ev) =>
+      String(ev.id || '').toLowerCase().startsWith(appliedRefQuery),
+    );
+  }, [recentItems, appliedRefQuery]);
+
+  const handleApplyRefSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = normalizeRefSearch(recentRefInput);
+    if (!clean) {
+      setAppliedRefQuery('');
+      setRefSearchError(null);
+      return;
+    }
+    if (!REF_PATTERN.test(clean)) {
+      setRefSearchError(
+        'Ingresá al menos 6 caracteres de la referencia (hexadecimal o UUID, con o sin #).',
+      );
+      return;
+    }
+    setRefSearchError(null);
+    setAppliedRefQuery(clean);
+  };
+
+  const handleClearRefSearch = () => {
+    setRecentRefInput('');
+    setAppliedRefQuery('');
+    setRefSearchError(null);
+  };
+
+  const toggleExpandEvent = (id: string) => {
+    setExpandedEventId((prev) => (prev === id ? null : id));
+  };
 
   const openMonthlyErrors = () => {
     setErrorBreakdown({
@@ -687,6 +739,48 @@ export const AiUsagePage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {/* Buscador por referencia (#, prefijo >= 6 o UUID completo) */}
+              <form
+                onSubmit={handleApplyRefSearch}
+                className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto"
+              >
+                <div className="relative flex-1 sm:flex-initial sm:w-52">
+                  <MagnifyingGlass
+                    size={14}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
+                  />
+                  <input
+                    id="ai-recent-ref-input"
+                    type="text"
+                    value={recentRefInput}
+                    onChange={(e) => {
+                      setRecentRefInput(e.target.value);
+                      if (refSearchError) setRefSearchError(null);
+                    }}
+                    placeholder="Buscar por ref (ej. #a1b2c3d4)"
+                    aria-label="Buscar por ref"
+                    className="w-full h-9 pl-8 pr-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink placeholder:font-sans placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  data-testid="ai-recent-ref-submit"
+                  className="min-h-[36px] px-3 rounded-lg bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold cursor-pointer shrink-0"
+                >
+                  Buscar
+                </button>
+                {(recentRefInput || appliedRefQuery) && (
+                  <button
+                    type="button"
+                    data-testid="ai-recent-ref-clear"
+                    onClick={handleClearRefSearch}
+                    className="min-h-[36px] px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer shrink-0"
+                  >
+                    Limpiar
+                  </button>
+                )}
+              </form>
+
               {/* Filtro Todos / Solo errores */}
               <div
                 role="group"
@@ -749,6 +843,12 @@ export const AiUsagePage: React.FC = () => {
             </div>
           </div>
 
+          {refSearchError && (
+            <div className="px-4 py-2 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200">
+              {refSearchError}
+            </div>
+          )}
+
           {isRecentError ? (
             <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-red-50/70 dark:bg-red-950/30 text-xs text-red-800 dark:text-red-200">
               <div className="flex items-start gap-2 min-w-0">
@@ -770,46 +870,78 @@ export const AiUsagePage: React.FC = () => {
             <div className="p-8 text-center text-xs text-nx-ink-2">
               Cargando últimos eventos...
             </div>
-          ) : recentItems.length === 0 ? (
-            <div className="p-8 text-center text-xs text-nx-ink-2">
-              {recentStatus === 'ERROR'
-                ? 'No hubo errores'
-                : 'Todavía no hay lecturas este mes'}
+          ) : visibleRecentItems.length === 0 ? (
+            <div
+              data-testid="ai-recent-empty"
+              className="p-8 text-center text-xs text-nx-ink-2"
+            >
+              {appliedRefQuery
+                ? 'No se encontró esa referencia'
+                : recentStatus === 'ERROR'
+                  ? 'No hubo errores'
+                  : 'Todavía no hay lecturas este mes'}
             </div>
           ) : (
             <>
-              {/* Vista móvil de últimos eventos */}
+              {/* Vista móvil de últimos eventos (tarjetas desplegables sin scroll horizontal) */}
               <div className="md:hidden divide-y divide-nx-border">
-                {recentItems.map((ev) => {
+                {visibleRecentItems.map((ev) => {
                   const isOk = String(ev.status).toUpperCase() === 'OK';
                   const causeText = !isOk ? formatErrorCode(ev.errorCode) : null;
+                  const isExpanded = expandedEventId === ev.id;
                   return (
                     <div
                       key={ev.id}
                       data-testid={`ai-recent-card-${ev.id}`}
-                      className="p-4 space-y-2 text-xs"
+                      onClick={() => toggleExpandEvent(ev.id)}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleExpandEvent(ev.id);
+                        }
+                      }}
+                      className="p-4 space-y-2 text-xs hover:bg-nx-surface-2/40 transition-colors cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <Link
-                            to={`/businesses/${ev.businessId}`}
-                            className="font-semibold text-nx-ink hover:underline break-words block"
-                          >
-                            {ev.businessName}
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              data-testid={`ai-recent-card-ref-${ev.id}`}
+                              className="px-1.5 py-0.5 rounded bg-nx-surface-2 border border-nx-border font-mono text-xs font-semibold text-nx-ink-2"
+                            >
+                              {shortScanRef(ev.id)}
+                            </span>
+                            <Link
+                              to={`/businesses/${ev.businessId}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-semibold text-nx-ink hover:underline break-words"
+                            >
+                              {ev.businessName}
+                            </Link>
+                          </div>
                           <span className="text-nx-ink-3 font-mono block mt-0.5">
                             {formatManaguaDateTime(ev.createdAt)}
                           </span>
                         </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
-                            isOk
-                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
-                              : 'bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60'
-                          }`}
-                        >
-                          {isOk ? 'Correcta' : 'Error'}
-                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${
+                              isOk
+                                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
+                                : 'bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60'
+                            }`}
+                          >
+                            {isOk ? 'Correcta' : 'Error'}
+                          </span>
+                          {isExpanded ? (
+                            <CaretUp size={14} className="text-nx-ink-3" />
+                          ) : (
+                            <CaretDown size={14} className="text-nx-ink-3" />
+                          )}
+                        </div>
                       </div>
 
                       {!isOk && (
@@ -817,7 +949,7 @@ export const AiUsagePage: React.FC = () => {
                           <p className="font-medium text-red-800 dark:text-red-200 break-words">
                             {causeText}
                           </p>
-                          {ev.providerMessage && (
+                          {ev.providerMessage && !isExpanded && (
                             <p
                               title={ev.providerMessage}
                               className="text-nx-ink-3 truncate"
@@ -842,6 +974,53 @@ export const AiUsagePage: React.FC = () => {
                           </strong>
                         </span>
                       </div>
+
+                      {isExpanded && (
+                        <div
+                          data-testid={`ai-recent-detail-mobile-${ev.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-2 p-3 rounded-xl bg-nx-surface-2/80 border border-nx-border space-y-1.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <span className="text-nx-ink-3 block">Referencia (UUID)</span>
+                            <span className="font-mono text-nx-ink break-all">{ev.id}</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className="min-w-0">
+                              <span className="text-nx-ink-3 block">Modelo</span>
+                              <span className="font-mono text-nx-ink break-words">
+                                {ev.model || '—'}
+                              </span>
+                            </div>
+                            <div className="min-w-0">
+                              <span className="text-nx-ink-3 block">Intentos</span>
+                              <span className="font-mono text-nx-ink">
+                                {ev.attempts !== null && ev.attempts !== undefined
+                                  ? formatInt(ev.attempts)
+                                  : '—'}
+                              </span>
+                            </div>
+                            <div className="min-w-0 col-span-2">
+                              <span className="text-nx-ink-3 block">Estado del proveedor</span>
+                              <span className="font-mono text-nx-ink">
+                                {ev.providerStatus !== null && ev.providerStatus !== undefined
+                                  ? String(ev.providerStatus)
+                                  : '—'}
+                              </span>
+                            </div>
+                          </div>
+                          {ev.providerMessage && (
+                            <div className="min-w-0 pt-1 border-t border-nx-border/60">
+                              <span className="text-nx-ink-3 block">
+                                Mensaje del proveedor
+                              </span>
+                              <p className="text-nx-ink break-words whitespace-pre-wrap mt-0.5">
+                                {ev.providerMessage}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -852,7 +1031,8 @@ export const AiUsagePage: React.FC = () => {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-nx-border bg-nx-surface-2/60 text-nx-ink-2">
-                      <th className="py-3 px-4 font-semibold">Fecha y hora</th>
+                      <th className="py-3 px-4 font-semibold">Ref</th>
+                      <th className="py-3 px-3 font-semibold">Fecha y hora</th>
                       <th className="py-3 px-3 font-semibold">Negocio</th>
                       <th className="py-3 px-3 font-semibold">Resultado</th>
                       <th className="py-3 px-3 font-semibold text-right">Tiempo</th>
@@ -860,59 +1040,134 @@ export const AiUsagePage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-nx-border">
-                    {recentItems.map((ev) => {
+                    {visibleRecentItems.map((ev) => {
                       const isOk = String(ev.status).toUpperCase() === 'OK';
                       const causeText = !isOk ? formatErrorCode(ev.errorCode) : null;
+                      const isExpanded = expandedEventId === ev.id;
                       return (
-                        <tr
-                          key={ev.id}
-                          data-testid={`ai-recent-row-${ev.id}`}
-                          className="hover:bg-nx-surface-2/40 transition-colors align-top"
-                        >
-                          <td className="py-3 px-4 font-mono text-nx-ink-2 whitespace-nowrap">
-                            {formatManaguaDateTime(ev.createdAt)}
-                          </td>
-                          <td className="py-3 px-3 font-semibold text-nx-ink">
-                            <Link
-                              to={`/businesses/${ev.businessId}`}
-                              className="hover:underline"
-                            >
-                              {ev.businessName}
-                            </Link>
-                          </td>
-                          <td className="py-3 px-3 max-w-md">
-                            {isOk ? (
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60">
-                                Correcta
-                              </span>
-                            ) : (
-                              <div className="space-y-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60">
-                                    Error
-                                  </span>
-                                  <span className="font-medium text-red-800 dark:text-red-200 break-words">
-                                    {causeText}
-                                  </span>
-                                </div>
-                                {ev.providerMessage && (
-                                  <p
-                                    title={ev.providerMessage}
-                                    className="text-xs text-nx-ink-3 truncate max-w-md"
-                                  >
-                                    {ev.providerMessage}
-                                  </p>
+                        <React.Fragment key={ev.id}>
+                          <tr
+                            data-testid={`ai-recent-row-${ev.id}`}
+                            onClick={() => toggleExpandEvent(ev.id)}
+                            aria-expanded={isExpanded}
+                            className="hover:bg-nx-surface-2/40 transition-colors align-top cursor-pointer"
+                          >
+                            <td className="py-3 px-4 font-mono text-nx-ink-2 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5">
+                                {isExpanded ? (
+                                  <CaretUp size={13} className="text-nx-ink-3 shrink-0" />
+                                ) : (
+                                  <CaretDown size={13} className="text-nx-ink-3 shrink-0" />
                                 )}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3 px-3 text-right font-mono text-nx-ink whitespace-nowrap">
-                            {formatDurationSec(ev.durationMs)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-nx-ink whitespace-nowrap">
-                            {formatEventUsd(ev.estimatedCostUsd)}
-                          </td>
-                        </tr>
+                                <span
+                                  data-testid={`ai-recent-ref-${ev.id}`}
+                                  className="font-semibold text-nx-ink"
+                                >
+                                  {shortScanRef(ev.id)}
+                                </span>
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 font-mono text-nx-ink-2 whitespace-nowrap">
+                              {formatManaguaDateTime(ev.createdAt)}
+                            </td>
+                            <td className="py-3 px-3 font-semibold text-nx-ink">
+                              <Link
+                                to={`/businesses/${ev.businessId}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="hover:underline"
+                              >
+                                {ev.businessName}
+                              </Link>
+                            </td>
+                            <td className="py-3 px-3 max-w-md">
+                              {isOk ? (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60">
+                                  Correcta
+                                </span>
+                              ) : (
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-50 dark:bg-red-950/50 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800/60">
+                                      Error
+                                    </span>
+                                    <span className="font-medium text-red-800 dark:text-red-200 break-words">
+                                      {causeText}
+                                    </span>
+                                  </div>
+                                  {ev.providerMessage && !isExpanded && (
+                                    <p
+                                      title={ev.providerMessage}
+                                      className="text-xs text-nx-ink-3 truncate max-w-md"
+                                    >
+                                      {ev.providerMessage}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-right font-mono text-nx-ink whitespace-nowrap">
+                              {formatDurationSec(ev.durationMs)}
+                            </td>
+                            <td className="py-3 px-4 text-right font-mono text-nx-ink whitespace-nowrap">
+                              {formatEventUsd(ev.estimatedCostUsd)}
+                            </td>
+                          </tr>
+
+                          {isExpanded && (
+                            <tr
+                              data-testid={`ai-recent-detail-${ev.id}`}
+                              className="bg-nx-surface-2/50"
+                            >
+                              <td colSpan={6} className="px-4 py-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                  <div className="min-w-0">
+                                    <span className="text-nx-ink-3 block">
+                                      Referencia (UUID completo)
+                                    </span>
+                                    <span className="font-mono text-nx-ink break-all">
+                                      {ev.id}
+                                    </span>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-nx-ink-3 block">Modelo</span>
+                                    <span className="font-mono text-nx-ink break-words">
+                                      {ev.model || '—'}
+                                    </span>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-nx-ink-3 block">Intentos</span>
+                                    <span className="font-mono text-nx-ink">
+                                      {ev.attempts !== null && ev.attempts !== undefined
+                                        ? formatInt(ev.attempts)
+                                        : '—'}
+                                    </span>
+                                  </div>
+                                  <div className="min-w-0">
+                                    <span className="text-nx-ink-3 block">
+                                      Estado del proveedor
+                                    </span>
+                                    <span className="font-mono text-nx-ink">
+                                      {ev.providerStatus !== null &&
+                                      ev.providerStatus !== undefined
+                                        ? String(ev.providerStatus)
+                                        : '—'}
+                                    </span>
+                                  </div>
+                                  {ev.providerMessage && (
+                                    <div className="min-w-0 sm:col-span-2 lg:col-span-4 pt-2 border-t border-nx-border/70">
+                                      <span className="text-nx-ink-3 block">
+                                        Mensaje del proveedor
+                                      </span>
+                                      <p className="text-nx-ink break-words whitespace-pre-wrap mt-0.5">
+                                        {ev.providerMessage}
+                                      </p>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>
