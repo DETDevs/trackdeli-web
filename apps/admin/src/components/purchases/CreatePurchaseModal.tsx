@@ -11,8 +11,11 @@ import {
   CalendarBlank,
   Camera,
   FileText,
+  FilePdf,
   Sparkle,
   ArrowsClockwise,
+  ArrowUp,
+  ArrowDown,
   Copy,
   Check,
 } from '@phosphor-icons/react';
@@ -24,7 +27,10 @@ import {
   type PosCategory,
   type PosSettingsData,
   type AiInvoiceScanErrorPayload,
+  type PurchasePriceSuggestions,
+  type PurchasePriceSuggestionItem,
   createPosPurchase,
+  previewPosPurchasePriceSuggestions,
   scanPosPurchaseInvoice,
   getPosSuppliers,
   getPosProducts,
@@ -59,12 +65,79 @@ const ALLOWED_SCAN_MIME_TYPES = new Set([
   'application/pdf',
 ]);
 const ALLOWED_SCAN_EXT_REGEX = /\.(jpe?g|png|webp|pdf)$/i;
+const MAX_SCAN_FILES = 6;
 const MAX_SCAN_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_SCAN_TOTAL_BYTES = 12 * 1024 * 1024;
 const SCAN_SLOW_NOTICE_MS = 20000;
+const BIG_COST_CHANGE_PCT = 50;
+
+interface ScanPageItem {
+  id: string;
+  file: File;
+  previewUrl: string | null;
+}
+
+const isInvoicePdfFile = (file: File): boolean => {
+  const mime = String(file.type || '').toLowerCase();
+  const nameLower = String(file.name || '').toLowerCase();
+  return mime === 'application/pdf' || nameLower.endsWith('.pdf');
+};
+
+const formatInvoiceFileSize = (bytes: number): string => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const validateInvoiceFile = (file: File): string | null => {
+  if (!file) {
+    return 'Seleccioná un archivo de factura (JPG, PNG, WEBP o PDF).';
+  }
+  const mime = String(file.type || '').toLowerCase();
+  const validMime = mime ? ALLOWED_SCAN_MIME_TYPES.has(mime) : false;
+  const validExt = ALLOWED_SCAN_EXT_REGEX.test(file.name || '');
+
+  if (!validMime && !validExt) {
+    return 'Formato no soportado. Subí una foto JPG, PNG, WEBP o un archivo PDF.';
+  }
+  if (file.size > MAX_SCAN_FILE_BYTES) {
+    return 'El archivo supera el límite de 10 MB.';
+  }
+  if (file.size <= 0) {
+    return 'El archivo está vacío.';
+  }
+  return null;
+};
+
+const validateInvoiceFilesBatch = (
+  existingFiles: File[],
+  incomingFiles: File[],
+): string | null => {
+  if (!incomingFiles || incomingFiles.length === 0) {
+    return 'Seleccioná al menos un archivo (JPG, PNG, WEBP o PDF).';
+  }
+  if (existingFiles.length + incomingFiles.length > MAX_SCAN_FILES) {
+    return `Podés subir hasta ${MAX_SCAN_FILES} páginas por factura.`;
+  }
+  for (const file of incomingFiles) {
+    const singleErr = validateInvoiceFile(file);
+    if (singleErr) return singleErr;
+  }
+  const totalBytes = [...existingFiles, ...incomingFiles].reduce(
+    (sum, f) => sum + (Number(f.size) || 0),
+    0,
+  );
+  if (totalBytes > MAX_SCAN_TOTAL_BYTES) {
+    return 'Los archivos juntos superan el límite total de 12 MB. Quitá alguno o reducí su tamaño.';
+  }
+  return null;
+};
 
 const SCAN_ERROR_MESSAGES_BY_CODE: Record<string, string> = {
   INVOICE_AI_UNAVAILABLE:
-    'Google está con mucha demanda y no pudo leer la factura. Probá de nuevo en un minuto.',
+    'El servicio de lectura está con mucha demanda y no pudo leer la factura. Probá de nuevo en un minuto.',
   INVOICE_AI_TIMEOUT:
     'La lectura tardó más de lo normal. Probá de nuevo. Si la factura es muy larga, subí solo las páginas con los productos.',
   INVOICE_AI_RATE_LIMITED:
@@ -163,6 +236,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   // Lectura de factura con IA (paso en memoria; nunca se persiste)
   const [step, setStep] = useState<'manual' | 'scan_review'>('manual');
   const [scanDraft, setScanDraft] = useState<ScanReviewDraft | null>(null);
+  const [scanPages, setScanPages] = useState<ScanPageItem[]>([]);
+  const [isMultiPageMode, setIsMultiPageMode] = useState(false);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scanSlowWarning, setScanSlowWarning] = useState(false);
   const [scanError, setScanError] = useState<ScanErrorState | null>(null);
@@ -174,17 +250,27 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     null,
   );
   const [duplicateConfirmMessage, setDuplicateConfirmMessage] = useState<string | null>(null);
+  const [priceSuggestionsModal, setPriceSuggestionsModal] =
+    useState<PurchasePriceSuggestions | null>(null);
+  const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Record<string, boolean>>({});
+  const [isLoadingPricePreview, setIsLoadingPricePreview] = useState(false);
   const [savedPurchase, setSavedPurchase] = useState<PosPurchase | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const submittingRef = useRef(false);
+  const loadingPricePreviewRef = useRef(false);
+  const lastPriceDecisionRef = useRef<{
+    priceAction?: 'KEEP_ALL' | 'SELECTED';
+    selectedPriceOverrides?: Record<string, number>;
+  }>({});
   const idempotencyKeyRef = useRef<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const lastScanFileRef = useRef<File | null>(null);
+  const scanPagesRef = useRef<ScanPageItem[]>([]);
+  const lastScanFilesRef = useRef<File[]>([]);
   const scanAbortRef = useRef<AbortController | null>(null);
   const scanSlowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -272,9 +358,26 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     }
   };
 
+  const revokeAllScanPagePreviews = () => {
+    for (const p of scanPagesRef.current) {
+      if (p.previewUrl) {
+        try {
+          URL.revokeObjectURL(p.previewUrl);
+        } catch {
+          // Ignorar errores de revocación
+        }
+      }
+    }
+    scanPagesRef.current = [];
+  };
+
   const clearScanState = () => {
     clearScanTimersAndAbort();
-    lastScanFileRef.current = null;
+    revokeAllScanPagePreviews();
+    lastScanFilesRef.current = [];
+    setScanPages([]);
+    setIsMultiPageMode(false);
+    setIsDraggingFile(false);
     setStep('manual');
     setScanDraft(null);
     setIsScanning(false);
@@ -300,6 +403,11 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setIsSearchingProduct(false);
     setExpiredItemsToConfirm(null);
     setDuplicateConfirmMessage(null);
+    setPriceSuggestionsModal(null);
+    setSelectedSuggestionIds({});
+    setIsLoadingPricePreview(false);
+    loadingPricePreviewRef.current = false;
+    lastPriceDecisionRef.current = {};
     setSavedPurchase(null);
     setErrorMsg(null);
     clearScanState();
@@ -322,6 +430,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     }
     return () => {
       clearScanTimersAndAbort();
+      revokeAllScanPagePreviews();
     };
   }, [isOpen]);
 
@@ -431,10 +540,63 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setIsSupplierModalOpen(true);
   };
 
-  const runInvoiceScan = async (file: File) => {
+  const handleMoveScanPage = (index: number, delta: -1 | 1) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= scanPages.length) return;
+    setScanPages((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIdx, 0, moved);
+      scanPagesRef.current = copy;
+      return copy;
+    });
+  };
+
+  const handleRemoveScanPage = (id: string) => {
+    setScanError(null);
+    setScanPages((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target?.previewUrl) {
+        try {
+          URL.revokeObjectURL(target.previewUrl);
+        } catch {
+          // Ignorar errores de revocación
+        }
+      }
+      const next = prev.filter((p) => p.id !== id);
+      scanPagesRef.current = next;
+      return next;
+    });
+  };
+
+  const runInvoiceScan = async (files: File[]) => {
+    if (!files || files.length === 0) return;
     setScanError(null);
     setCopiedScanDetail(false);
     setErrorMsg(null);
+
+    const validationErr = validateInvoiceFilesBatch([], files);
+    if (validationErr) {
+      setScanError({
+        message: validationErr,
+        detailLine: null,
+        copyText: null,
+        retryable: false,
+      });
+      return;
+    }
+
+    lastScanFilesRef.current = [...files];
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setScanError({
+        message: 'Para leer una factura necesitás conexión a internet.',
+        detailLine: null,
+        copyText: null,
+        retryable: true,
+      });
+      return;
+    }
 
     clearScanTimersAndAbort();
     const controller = new AbortController();
@@ -449,7 +611,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     const selectedSupplierId = supplierId.trim() || undefined;
 
     try {
-      const scanResult = await scanPosPurchaseInvoice(file, {
+      const scanResult = await scanPosPurchaseInvoice(files, {
         signal: controller.signal,
         ...(selectedSupplierId ? { supplierId: selectedSupplierId } : {}),
       });
@@ -472,10 +634,12 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
       const status: number | undefined = err?.response?.status;
       const rawData = (err?.response?.data || {}) as AiInvoiceScanErrorPayload;
-      const code =
+      const rawCode =
         typeof rawData.code === 'string' && rawData.code.trim()
           ? rawData.code.trim()
           : null;
+      const code =
+        rawCode || (err?.code === 'ECONNABORTED' ? 'INVOICE_AI_TIMEOUT' : null);
       const apiMsg = extractApiErrorMessage(err, '');
 
       const providerStatus =
@@ -526,7 +690,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         setScanError({
           message:
             apiMsg ||
-            'La lectura de facturas con IA no está activada para este negocio.',
+            'La lectura de facturas con IA no está activada para tu negocio.',
           detailLine,
           copyText,
           retryable: false,
@@ -548,6 +712,18 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
             : '';
         setScanError({
           message: `${base}${usageSuffix}`,
+          detailLine,
+          copyText,
+          retryable: false,
+        });
+        return;
+      }
+
+      if (status === 413) {
+        setScanError({
+          message:
+            apiMsg ||
+            'Los archivos superan el límite total de 12 MB. Quitá alguno o reducí su tamaño.',
           detailLine,
           copyText,
           retryable: false,
@@ -596,25 +772,39 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     }
   };
 
-  const handleScanFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const handleSelectScanFiles = (fileList: FileList | File[] | null | undefined) => {
+    const incoming = fileList ? Array.from(fileList) : [];
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
+    if (incoming.length === 0) return;
 
     setScanError(null);
     setCopiedScanDetail(false);
     setErrorMsg(null);
 
-    const mime = (file.type || '').toLowerCase();
-    const validType =
-      (mime && ALLOWED_SCAN_MIME_TYPES.has(mime)) ||
-      ALLOWED_SCAN_EXT_REGEX.test(file.name || '');
+    // Con 1 solo archivo fuera de modo multipágina: lee de inmediato (flujo actual, campo `file`)
+    if (!isMultiPageMode && scanPagesRef.current.length === 0 && incoming.length === 1) {
+      const validationErr = validateInvoiceFilesBatch([], incoming);
+      if (validationErr) {
+        lastScanFilesRef.current = [];
+        setScanError({
+          message: validationErr,
+          detailLine: null,
+          copyText: null,
+          retryable: false,
+        });
+        return;
+      }
+      void runInvoiceScan([incoming[0]]);
+      return;
+    }
 
-    if (!validType) {
-      lastScanFileRef.current = null;
+    // 2+ archivos a la vez, o ya en modo multipágina / sumando páginas: validar y agregar a la lista ordenada
+    const existingFiles = scanPagesRef.current.map((p) => p.file);
+    const validationErr = validateInvoiceFilesBatch(existingFiles, incoming);
+    if (validationErr) {
       setScanError({
-        message:
-          'Formato no permitido. Subí una foto JPG, PNG, WEBP o un archivo PDF.',
+        message: validationErr,
         detailLine: null,
         copyText: null,
         retryable: false,
@@ -622,26 +812,28 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       return;
     }
 
-    if (file.size > MAX_SCAN_FILE_BYTES) {
-      lastScanFileRef.current = null;
-      setScanError({
-        message:
-          'El archivo supera el límite de 10 MB. Probá con una foto más liviana o un PDF más pequeño.',
-        detailLine: null,
-        copyText: null,
-        retryable: false,
-      });
-      return;
-    }
+    const newItems: ScanPageItem[] = incoming.map((file, idx) => ({
+      id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`,
+      file,
+      previewUrl: isInvoicePdfFile(file) ? null : URL.createObjectURL(file),
+    }));
 
-    lastScanFileRef.current = file;
-    await runInvoiceScan(file);
+    setScanPages((prev) => {
+      const next = [...prev, ...newItems];
+      scanPagesRef.current = next;
+      return next;
+    });
+    setIsMultiPageMode(true);
+  };
+
+  const handleScanFileSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+    handleSelectScanFiles(e.target.files);
   };
 
   const handleRetryScan = () => {
-    const file = lastScanFileRef.current;
-    if (!file || isScanning) return;
-    runInvoiceScan(file);
+    const files = lastScanFilesRef.current;
+    if (!files || files.length === 0 || isScanning) return;
+    void runInvoiceScan(files);
   };
 
   const handleCopyScanDetail = async () => {
@@ -753,8 +945,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const submitPurchase = async (opts?: {
     forceDuplicate?: boolean;
     bypassExpiredConfirm?: boolean;
+    priceAction?: 'KEEP_ALL' | 'SELECTED';
+    selectedPriceOverrides?: Record<string, number>;
   }) => {
-    if (submittingRef.current) return;
+    if (submittingRef.current || loadingPricePreviewRef.current) return;
 
     const fromScanReview = step === 'scan_review' && Boolean(scanDraft);
 
@@ -776,6 +970,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           expiryDate: ln.expiryDate,
           supplierCode: ln.supplierCode || undefined,
           presentationId: ln.presentationId || undefined,
+          conversionFactor:
+            ln.conversionFactor != null && Number(ln.conversionFactor) > 0
+              ? Number(ln.conversionFactor)
+              : undefined,
           unresolved: ln.matchStatus !== 'MATCHED' || !ln.productId,
         }))
       : items.map((it) => ({
@@ -790,6 +988,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           expiryDate: it.expiryDate,
           supplierCode: undefined as string | undefined,
           presentationId: undefined as string | undefined,
+          conversionFactor: undefined as number | undefined,
           unresolved: false,
         }));
 
@@ -833,7 +1032,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         }
       }
 
-      if (!opts?.bypassExpiredConfirm && !opts?.forceDuplicate) {
+      if (!opts?.bypassExpiredConfirm && !opts?.forceDuplicate && !opts?.priceAction) {
         const expired: ExpiredConfirmRow[] = normalizedItems
           .filter((it) => it.tracksBatches && it.expiryDate && it.expiryDate < todayYMD)
           .map((it) => ({
@@ -847,6 +1046,69 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         }
       }
     }
+
+    const autoUpdatePriceOnPurchase = Boolean(
+      (business as any)?.autoUpdatePriceOnPurchase ??
+        (posSettings as any)?.autoUpdatePriceOnPurchase ??
+        (user as any)?.business?.autoUpdatePriceOnPurchase,
+    );
+
+    const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    // 386f: Vista previa de precios sugeridos por proveedor (solo lectura, timeout 5 s, fallback silencioso)
+    if (
+      !autoUpdatePriceOnPurchase &&
+      !opts?.forceDuplicate &&
+      !opts?.priceAction &&
+      Boolean(activeSupplierId) &&
+      !isOfflineNow
+    ) {
+      loadingPricePreviewRef.current = true;
+      setIsLoadingPricePreview(true);
+      let preview: PurchasePriceSuggestions | null = null;
+      try {
+        preview = await previewPosPurchasePriceSuggestions({
+          supplierId: activeSupplierId,
+          items: normalizedItems.map((it) => ({
+            productId: it.productId,
+            unitCost: it.unitCost,
+            ...(it.conversionFactor != null ? { conversionFactor: it.conversionFactor } : {}),
+            ...(it.presentationId ? { presentationId: it.presentationId } : {}),
+          })),
+        });
+      } finally {
+        loadingPricePreviewRef.current = false;
+        setIsLoadingPricePreview(false);
+      }
+
+      if (preview !== null) {
+        const sameGroup = [
+          ...(preview.sameSupplier || []),
+          ...(preview.general || []),
+        ];
+        const otherGroup = preview.otherSupplier || [];
+        if (sameGroup.length > 0 || otherGroup.length > 0) {
+          const initialChecked: Record<string, boolean> = {};
+          for (const s of sameGroup) initialChecked[s.productId] = true;
+          for (const s of otherGroup) initialChecked[s.productId] = false;
+          setSelectedSuggestionIds(initialChecked);
+          setPriceSuggestionsModal(preview);
+          return;
+        }
+      }
+    }
+
+    const resolvedPriceAction =
+      opts?.priceAction ??
+      (opts?.forceDuplicate ? lastPriceDecisionRef.current.priceAction : undefined);
+    const resolvedPriceOverrides =
+      opts?.selectedPriceOverrides ??
+      (opts?.forceDuplicate ? lastPriceDecisionRef.current.selectedPriceOverrides : undefined);
+
+    lastPriceDecisionRef.current = {
+      priceAction: resolvedPriceAction,
+      selectedPriceOverrides: resolvedPriceOverrides,
+    };
 
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = generateIdempotencyKey('pur');
@@ -868,6 +1130,18 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           const isItemBatchTracked = businessTracksBatches && it.tracksBatches;
           const cleanLot = it.lotNumber.trim();
           const cleanSupplierCode = it.supplierCode?.trim();
+          const hasSelectedOverride =
+            resolvedPriceAction === 'SELECTED' &&
+            resolvedPriceOverrides !== undefined &&
+            Object.prototype.hasOwnProperty.call(resolvedPriceOverrides, it.productId);
+          const priceFields =
+            resolvedPriceAction === 'SELECTED'
+              ? hasSelectedOverride
+                ? { updatePrice: true, newPrice: resolvedPriceOverrides![it.productId] }
+                : { updatePrice: false }
+              : resolvedPriceAction === 'KEEP_ALL'
+                ? { updatePrice: false }
+                : {};
           return {
             productId: it.productId,
             ...(it.presentationId ? { presentationId: it.presentationId } : {}),
@@ -876,6 +1150,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
             ...(cleanSupplierCode ? { supplierCode: cleanSupplierCode } : {}),
             ...(cleanLot ? { lotNumber: cleanLot } : {}),
             ...(isItemBatchTracked && it.expiryDate ? { expiryDate: it.expiryDate } : {}),
+            ...priceFields,
           };
         }),
       };
@@ -890,6 +1165,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       idempotencyKeyRef.current = generateIdempotencyKey('pur');
       setExpiredItemsToConfirm(null);
       setDuplicateConfirmMessage(null);
+      setPriceSuggestionsModal(null);
+      setSelectedSuggestionIds({});
+      lastPriceDecisionRef.current = {};
       clearScanState();
       setSavedPurchase(res);
 
@@ -965,7 +1243,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoadingPricePreview}
               aria-label="Cerrar modal"
               className="w-11 h-11 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-950/60 text-nx-ink-2 hover:text-nx-ink flex items-center justify-center transition-colors shrink-0 cursor-pointer disabled:opacity-50"
             >
@@ -1075,7 +1353,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
               products={allProducts}
               businessCurrency={currency}
               businessTracksBatches={businessTracksBatches}
-              isSubmitting={isSubmitting}
+              isSubmitting={isSubmitting || isLoadingPricePreview}
               errorMsg={errorMsg}
               onClearError={() => setErrorMsg(null)}
               onBack={() => {
@@ -1090,12 +1368,14 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           ) : (
             /* Formulario de captura */
             <form onSubmit={handleFormSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
-              {/* Inputs ocultos para lectura de factura con IA (archivo general + cámara en celular) */}
+              {/* Inputs ocultos para lectura de factura con IA (archivo múltiple + cámara en celular) */}
               {canScanInvoice && (
                 <>
                   <input
                     ref={fileInputRef}
+                    data-testid="scan-file-input"
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"
                     onChange={handleScanFileSelected}
                     className="hidden"
@@ -1103,6 +1383,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                   />
                   <input
                     ref={cameraInputRef}
+                    data-testid="scan-camera-input"
                     type="file"
                     accept="image/*"
                     capture="environment"
@@ -1111,9 +1392,30 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                     aria-hidden="true"
                   />
 
-                  <div className="p-3.5 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/30 space-y-2.5">
+                  <div
+                    onDragOver={(e) => {
+                      if (isScanning || isSubmitting) return;
+                      e.preventDefault();
+                      setIsDraggingFile(true);
+                    }}
+                    onDragLeave={() => setIsDraggingFile(false)}
+                    onDrop={(e) => {
+                      if (isScanning || isSubmitting) return;
+                      e.preventDefault();
+                      setIsDraggingFile(false);
+                      handleSelectScanFiles(e.dataTransfer.files);
+                    }}
+                    className={`p-3.5 rounded-2xl border transition-colors space-y-2.5 ${
+                      isDraggingFile
+                        ? 'border-blue-500 dark:border-blue-400 border-dashed bg-blue-100/60 dark:bg-blue-950/50'
+                        : 'border-blue-200 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/30'
+                    }`}
+                  >
                     {isScanning ? (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div
+                        data-testid="scan-loading-state"
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="w-5 h-5 border-2 border-blue-600 dark:border-blue-300 border-t-transparent rounded-full animate-spin shrink-0" />
                           <div className="min-w-0">
@@ -1125,8 +1427,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                                 data-testid="scan-slow-notice"
                                 className="text-xs text-amber-800 dark:text-amber-300"
                               >
-                                Está tardando más de lo normal. Google tiene mucha demanda;
-                                seguimos intentando.
+                                Está tardando más de lo normal; seguimos intentando.
                               </p>
                             ) : (
                               <p className="text-xs text-blue-800 dark:text-blue-200">
@@ -1137,48 +1438,222 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                         </div>
                         <button
                           type="button"
+                          data-testid="scan-cancel-btn"
                           onClick={handleCancelScan}
                           className="w-full sm:w-auto min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer shrink-0"
                         >
                           Cancelar
                         </button>
                       </div>
-                    ) : (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className="flex items-start gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
-                            <Sparkle size={18} weight="duotone" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-nx-ink">
-                              Cargar desde factura del proveedor
-                            </p>
-                            <p className="text-xs text-nx-ink-2">
-                              Subí una foto o PDF (JPG, PNG, WEBP o PDF · máx. 10 MB) y revisá
-                              el borrador antes de guardar.
-                            </p>
-                          </div>
+                    ) : isMultiPageMode || scanPages.length > 0 ? (
+                      <div data-testid="scan-multipage-panel" className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-nx-ink-2">
+                            Si la factura viene en varias fotos, agregalas en orden y sin repetir
+                            renglones.
+                          </p>
+                          <span
+                            data-testid="scan-pages-counter"
+                            className="text-xs font-semibold text-nx-ink tabular-nums shrink-0"
+                          >
+                            {scanPages.length} de {MAX_SCAN_FILES} archivos ·{' '}
+                            {formatInvoiceFileSize(
+                              scanPages.reduce((sum, p) => sum + p.file.size, 0),
+                            )}{' '}
+                            / 12 MB
+                          </span>
                         </div>
 
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                        {scanPages.length === 0 ? (
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={isSubmitting}
-                            className="min-h-[42px] px-3.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="w-full py-6 px-4 rounded-xl border-2 border-dashed border-nx-border-strong hover:border-nx-ink bg-nx-surface text-center space-y-1 cursor-pointer disabled:opacity-50"
                           >
-                            <FileText size={16} weight="bold" />
-                            <span>Leer factura con foto o PDF</span>
+                            <p className="text-xs font-semibold text-nx-ink">
+                              Agregá las fotos o documentos de la factura en orden
+                            </p>
+                            <p className="text-xs text-nx-ink-2">
+                              JPG, PNG, WEBP o PDF · Hasta {MAX_SCAN_FILES} páginas, 12 MB en total
+                            </p>
                           </button>
+                        ) : (
+                          <div
+                            data-testid="scan-pages-list"
+                            className="space-y-2 max-h-60 overflow-y-auto pr-0.5"
+                          >
+                            {scanPages.map((page, idx) => (
+                              <div
+                                key={page.id}
+                                data-testid={`scan-page-row-${idx}`}
+                                className="p-2.5 rounded-xl bg-nx-surface border border-nx-border-strong flex items-center gap-2.5"
+                              >
+                                {page.previewUrl ? (
+                                  <img
+                                    src={page.previewUrl}
+                                    alt={`Página ${idx + 1}`}
+                                    className="w-12 h-12 rounded-lg object-cover border border-nx-border shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-12 h-12 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/60 flex items-center justify-center shrink-0">
+                                    <FilePdf size={22} weight="regular" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-xs font-semibold text-nx-ink">
+                                    Página {idx + 1} de {scanPages.length}
+                                  </div>
+                                  <div className="text-xs text-nx-ink-2 truncate">
+                                    {page.file.name} · {formatInvoiceFileSize(page.file.size)}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    data-testid={`scan-page-up-${idx}`}
+                                    disabled={idx === 0 || isSubmitting}
+                                    onClick={() => handleMoveScanPage(idx, -1)}
+                                    title="Subir página"
+                                    aria-label="Subir página"
+                                    className="w-8 h-8 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 text-nx-ink-2 hover:text-nx-ink inline-flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                  >
+                                    <ArrowUp size={14} weight="bold" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-testid={`scan-page-down-${idx}`}
+                                    disabled={idx === scanPages.length - 1 || isSubmitting}
+                                    onClick={() => handleMoveScanPage(idx, 1)}
+                                    title="Bajar página"
+                                    aria-label="Bajar página"
+                                    className="w-8 h-8 rounded-lg border border-nx-border-strong hover:bg-nx-surface-2 text-nx-ink-2 hover:text-nx-ink inline-flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                  >
+                                    <ArrowDown size={14} weight="bold" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-testid={`scan-page-remove-${idx}`}
+                                    disabled={isSubmitting}
+                                    onClick={() => handleRemoveScanPage(page.id)}
+                                    title="Quitar página"
+                                    aria-label="Quitar página"
+                                    className="w-8 h-8 rounded-lg border border-nx-border-strong hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-700 dark:hover:text-red-300 hover:border-red-300 dark:hover:border-red-700 text-nx-ink-2 inline-flex items-center justify-center cursor-pointer"
+                                  >
+                                    <Trash size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              data-testid="scan-add-page-btn"
+                              disabled={scanPages.length >= MAX_SCAN_FILES || isSubmitting}
+                              onClick={() => fileInputRef.current?.click()}
+                              className="min-h-[40px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <Plus size={14} weight="bold" />
+                              <span>Agregar otra página</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={scanPages.length >= MAX_SCAN_FILES || isSubmitting}
+                              onClick={() => cameraInputRef.current?.click()}
+                              className="sm:hidden min-h-[40px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <Camera size={15} weight="bold" />
+                              <span>Tomar foto</span>
+                            </button>
+                            {scanPages.length === 0 && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setScanError(null);
+                                  setIsMultiPageMode(false);
+                                }}
+                                className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-nx-ink-2 hover:text-nx-ink cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            )}
+                          </div>
 
                           <button
                             type="button"
-                            onClick={() => cameraInputRef.current?.click()}
-                            disabled={isSubmitting}
-                            className="sm:hidden min-h-[42px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            data-testid="scan-submit-pages-btn"
+                            disabled={scanPages.length === 0 || isSubmitting}
+                            onClick={() => {
+                              void runInvoiceScan(scanPages.map((p) => p.file));
+                            }}
+                            className="w-full sm:w-auto min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            <Camera size={16} weight="bold" />
-                            <span>Tomar foto</span>
+                            <Sparkle size={14} weight="fill" />
+                            <span>Leer factura</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-xl bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+                              <Sparkle size={18} weight="duotone" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-nx-ink">
+                                Cargar desde factura del proveedor
+                              </p>
+                              <p className="text-xs text-nx-ink-2">
+                                Subí hasta {MAX_SCAN_FILES} fotos o PDF de la misma factura (JPG,
+                                PNG, WEBP o PDF · máx. 10 MB por archivo, 12 MB en total).
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              disabled={isSubmitting}
+                              className="min-h-[42px] px-3.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <FileText size={16} weight="bold" />
+                              <span>Leer factura con foto o PDF</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => cameraInputRef.current?.click()}
+                              disabled={isSubmitting}
+                              className="sm:hidden min-h-[42px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            >
+                              <Camera size={16} weight="bold" />
+                              <span>Tomar foto</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-blue-200/70 dark:border-blue-800/50">
+                          <span className="text-xs text-nx-ink-2">
+                            ¿Tu factura viene en varias páginas o fotos?
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="scan-multipage-mode-btn"
+                            disabled={isSubmitting}
+                            onClick={() => {
+                              setScanError(null);
+                              setIsMultiPageMode(true);
+                            }}
+                            className="min-h-[36px] px-3 rounded-xl border border-blue-300 dark:border-blue-700 bg-nx-surface hover:bg-blue-100/70 dark:hover:bg-blue-900/40 text-xs font-semibold text-blue-800 dark:text-blue-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Plus size={14} weight="bold" />
+                            <span>Armar factura de varias páginas</span>
                           </button>
                         </div>
                       </div>
@@ -1255,7 +1730,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    {scanError.retryable && lastScanFileRef.current && (
+                    {scanError.retryable && lastScanFilesRef.current.length > 0 && (
                       <button
                         type="button"
                         data-testid="scan-retry-btn"
@@ -1589,17 +2064,18 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isLoadingPricePreview}
                   className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl border border-nx-border-strong text-nx-ink-2 hover:bg-nx-surface-2 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || items.length === 0}
+                  data-testid="save-purchase-btn"
+                  disabled={isSubmitting || isLoadingPricePreview || items.length === 0}
                   className="w-full sm:w-auto min-h-[44px] px-6 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
                 >
-                  {isSubmitting ? (
+                  {isSubmitting || isLoadingPricePreview ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <>
@@ -1715,6 +2191,199 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Aviso de precios sugeridos por cambio de costo antes de guardar (386f) */}
+      {priceSuggestionsModal && (() => {
+        const sameGroup: PurchasePriceSuggestionItem[] = [
+          ...(priceSuggestionsModal.sameSupplier || []),
+          ...(priceSuggestionsModal.general || []),
+        ];
+        const otherGroup: PurchasePriceSuggestionItem[] =
+          priceSuggestionsModal.otherSupplier || [];
+        const allGroup = [...sameGroup, ...otherGroup];
+        const selectedCount = allGroup.filter((item) =>
+          Boolean(selectedSuggestionIds[item.productId]),
+        ).length;
+
+        const renderSuggestionRow = (item: PurchasePriceSuggestionItem) => {
+          const checked = Boolean(selectedSuggestionIds[item.productId]);
+          const hasPct =
+            item.costChangePercent !== null &&
+            item.costChangePercent !== undefined &&
+            Number.isFinite(Number(item.costChangePercent));
+          const pct = hasPct ? Number(item.costChangePercent) : 0;
+          const pctSign = pct > 0 ? '+' : '';
+          const isBigChange = hasPct && Math.abs(pct) >= BIG_COST_CHANGE_PCT;
+
+          return (
+            <label
+              key={item.productId}
+              data-testid={`price-suggestion-row-${item.productId}`}
+              className="py-2.5 px-2.5 flex items-start gap-2.5 cursor-pointer hover:bg-nx-surface-2/60 transition-colors"
+            >
+              <input
+                type="checkbox"
+                data-testid={`price-suggestion-checkbox-${item.productId}`}
+                checked={checked}
+                onChange={(e) => {
+                  const isChecked = e.target.checked;
+                  setSelectedSuggestionIds((prev) => ({
+                    ...prev,
+                    [item.productId]: isChecked,
+                  }));
+                }}
+                className="mt-0.5 h-4 w-4 rounded border-nx-border-strong text-nx-ink focus:ring-0 shrink-0 cursor-pointer"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-nx-ink text-xs break-words">
+                    {item.name}
+                  </span>
+                  {item.sku && (
+                    <span className="font-mono text-xs text-nx-ink-2">
+                      ({item.sku})
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs text-nx-ink-2 break-words">
+                  {item.comparisonLabel}
+                </div>
+                <div className="text-xs text-nx-ink-2 tabular-nums break-words">
+                  Costo {formatCurrency(item.previousCost, currency)} →{' '}
+                  <strong className="text-nx-ink font-semibold">
+                    {formatCurrency(item.newCost, currency)}
+                  </strong>
+                  {hasPct ? ` (${pctSign}${pct.toFixed(1)} %)` : ''} · Precio sugerido{' '}
+                  <strong className="text-nx-ink font-semibold">
+                    {formatCurrency(item.suggestedPrice, currency)}
+                  </strong>{' '}
+                  (actual {formatCurrency(item.currentPrice, currency)})
+                </div>
+                {isBigChange && (
+                  <div
+                    data-testid={`price-suggestion-big-change-${item.productId}`}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium"
+                  >
+                    <WarningCircle size={13} weight="fill" className="shrink-0" />
+                    <span>Cambio grande de costo: revisalo</span>
+                  </div>
+                )}
+              </div>
+            </label>
+          );
+        };
+
+        return (
+          <div
+            data-testid="price-suggestions-modal"
+            className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          >
+            <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
+              <div className="p-5 pb-3 flex items-start gap-3 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <WarningCircle size={22} weight="fill" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    Precios sugeridos por cambio de costo
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 mt-0.5">
+                    Elegí a qué productos querés actualizarles el precio de venta al guardar esta
+                    compra.
+                  </p>
+                </div>
+              </div>
+
+              <div className="px-5 pb-3 overflow-y-auto space-y-3 flex-1">
+                {sameGroup.length > 0 && (
+                  <div
+                    data-testid="price-suggestions-same-section"
+                    className="border border-nx-border-strong rounded-xl overflow-hidden bg-nx-surface-2/60"
+                  >
+                    <div className="px-3 py-2 bg-nx-surface border-b border-nx-border text-xs font-semibold text-nx-ink">
+                      Cambió el costo con este proveedor
+                    </div>
+                    <div className="divide-y divide-nx-border">
+                      {sameGroup.map(renderSuggestionRow)}
+                    </div>
+                  </div>
+                )}
+
+                {otherGroup.length > 0 && (
+                  <div
+                    data-testid="price-suggestions-other-section"
+                    className="border border-nx-border-strong rounded-xl overflow-hidden bg-nx-surface-2/60"
+                  >
+                    <div className="px-3 py-2 bg-nx-surface border-b border-nx-border space-y-0.5">
+                      <div className="text-xs font-semibold text-nx-ink">
+                        Costo anterior de otro proveedor
+                      </div>
+                      <p className="text-xs text-nx-ink-2">
+                        Antes lo comprabas a otro proveedor; el costo puede ser distinto sin que
+                        haya subido o bajado.
+                      </p>
+                    </div>
+                    <div className="divide-y divide-nx-border">
+                      {otherGroup.map(renderSuggestionRow)}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="px-5 py-3.5 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="price-suggestions-revisar-btn"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setPriceSuggestionsModal(null);
+                  }}
+                  className="w-full sm:w-auto min-h-[42px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Revisar
+                </button>
+                <button
+                  type="button"
+                  data-testid="price-suggestions-mantener-btn"
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setPriceSuggestionsModal(null);
+                    void submitPurchase({
+                      bypassExpiredConfirm: true,
+                      priceAction: 'KEEP_ALL',
+                    });
+                  }}
+                  className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink hover:bg-nx-surface-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Mantener
+                </button>
+                <button
+                  type="button"
+                  data-testid="price-suggestions-update-selected-btn"
+                  disabled={isSubmitting || selectedCount === 0}
+                  onClick={() => {
+                    const overrides: Record<string, number> = {};
+                    for (const item of allGroup) {
+                      if (selectedSuggestionIds[item.productId]) {
+                        overrides[item.productId] = item.suggestedPrice;
+                      }
+                    }
+                    setPriceSuggestionsModal(null);
+                    void submitPurchase({
+                      bypassExpiredConfirm: true,
+                      priceAction: 'SELECTED',
+                      selectedPriceOverrides: overrides,
+                    });
+                  }}
+                  className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  Actualizar seleccionados
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Alta rápida de proveedor */}
       <SupplierModal
