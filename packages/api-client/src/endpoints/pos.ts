@@ -1208,6 +1208,38 @@ export interface CreatePurchaseItemDto {
   newPrice?: number;
 }
 
+export interface PurchasePriceSuggestionItem {
+  productId: string;
+  name: string;
+  sku?: string | null;
+  previousCost: number;
+  newCost: number;
+  costChangePercent: number | null;
+  currentPrice: number;
+  suggestedPrice: number;
+  previousSupplierName?: string | null;
+  comparisonLabel: string;
+}
+
+export interface PurchasePriceSuggestions {
+  sameSupplier: PurchasePriceSuggestionItem[];
+  otherSupplier: PurchasePriceSuggestionItem[];
+  general: PurchasePriceSuggestionItem[];
+}
+
+export interface PreviewPriceSuggestionItemDto {
+  productId: string;
+  unitCost: number;
+  conversionFactor?: number;
+  presentationId?: string;
+  updatePrice?: boolean;
+}
+
+export interface PreviewPriceSuggestionsDto {
+  supplierId?: string;
+  items: PreviewPriceSuggestionItemDto[];
+}
+
 export interface CreatePurchaseDto {
   supplierId?: string;
   invoiceNumber?: string;
@@ -1507,15 +1539,54 @@ export const createPosPurchase = async (
   return res.data;
 };
 
+export const previewPosPurchasePriceSuggestions = async (
+  dto: PreviewPriceSuggestionsDto,
+  businessId?: string,
+): Promise<PurchasePriceSuggestions | null> => {
+  try {
+    const res = await apiClient.post<{
+      priceSuggestions?: PurchasePriceSuggestions | null;
+    }>('/pos/purchases/price-suggestions', dto, {
+      params: businessId ? { businessId } : undefined,
+      timeout: 5000,
+    });
+    const data = res.data?.priceSuggestions;
+    if (!data || typeof data !== 'object') {
+      return null;
+    }
+    return {
+      sameSupplier: Array.isArray(data.sameSupplier) ? data.sameSupplier : [],
+      otherSupplier: Array.isArray(data.otherSupplier) ? data.otherSupplier : [],
+      general: Array.isArray(data.general) ? data.general : [],
+    };
+  } catch {
+    return null;
+  }
+};
+
 export const scanPosPurchaseInvoice = async (
-  file: File | Blob,
+  fileOrFiles: File | Blob | Array<File | Blob>,
   options?: { businessId?: string; supplierId?: string; signal?: AbortSignal },
 ): Promise<AiInvoiceScanResponse> => {
+  const list = Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles];
   const formData = new FormData();
-  if (file instanceof File) {
-    formData.append('file', file, file.name);
+  if (list.length <= 1) {
+    const single = list[0];
+    if (single) {
+      if (single instanceof File) {
+        formData.append('file', single, single.name);
+      } else {
+        formData.append('file', single, 'factura.jpg');
+      }
+    }
   } else {
-    formData.append('file', file, 'factura.jpg');
+    list.forEach((item, idx) => {
+      if (item instanceof File) {
+        formData.append('files', item, item.name);
+      } else {
+        formData.append('files', item, `factura-${idx + 1}.jpg`);
+      }
+    });
   }
   const params: Record<string, string> = {};
   if (options?.businessId) params.businessId = options.businessId;
