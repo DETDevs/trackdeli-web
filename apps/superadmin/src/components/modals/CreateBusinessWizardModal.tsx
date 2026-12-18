@@ -12,9 +12,11 @@ import {
   LockSimple,
 } from "@phosphor-icons/react";
 import apiClient from "../../lib/apiClient";
+import toast from "react-hot-toast";
 import { Modal } from "../ui/Modal";
 import { useBusinesses, useCreateBusiness } from "../../hooks/useBusinesses";
 import { type CobrosVertical } from "../../hooks/useBusinessProducts";
+import { extractCobrosApiError } from "../../hooks/useCobrosUnits";
 import { useIndustries } from "../../hooks/useIndustries";
 import {
   ORGANIZATIONS_KEY,
@@ -138,6 +140,14 @@ interface EquipmentPieceItem {
   model?: string;
 }
 
+interface WizardCobrosUnitDraft {
+  id: string;
+  name: string;
+  verticalType: CobrosVertical;
+  receiptPrefix: string;
+  studentPrefix: string;
+}
+
 const DEFAULT_COMBO_PIECES: Array<{
   equipmentType: CommercialEquipmentType;
   name: string;
@@ -233,6 +243,10 @@ export const CreateBusinessWizardModal: React.FC<
   const [cobrosOfflineLoginEnabled, setCobrosOfflineLoginEnabled] =
     useState(true);
   const [cobrosMaxOfflineDays, setCobrosMaxOfflineDays] = useState("3");
+  const [cobrosMultiUnitEnabled, setCobrosMultiUnitEnabled] = useState(false);
+  const [cobrosInitialUnits, setCobrosInitialUnits] = useState<
+    WizardCobrosUnitDraft[]
+  >([]);
 
   const lastAppliedIndustryIdRef = useRef<string | null>(null);
   const lastAppliedIndustryWasCobrosRef = useRef<boolean>(false);
@@ -541,6 +555,8 @@ export const CreateBusinessWizardModal: React.FC<
     setCobrosMonthlyFee("");
     setCobrosOfflineLoginEnabled(true);
     setCobrosMaxOfflineDays("3");
+    setCobrosMultiUnitEnabled(false);
+    setCobrosInitialUnits([]);
     lastAppliedIndustryIdRef.current = null;
     lastAppliedIndustryWasCobrosRef.current = false;
     setSaleModality("MEMBRESIA_MENSUAL");
@@ -833,6 +849,36 @@ export const CreateBusinessWizardModal: React.FC<
       ) {
         newErrors.cobrosMonthlyFee =
           "Ingresá una tarifa válida para NEXOL Cobros.";
+      }
+      if (hasCobros && cobrosMultiUnitEnabled) {
+        if (cobrosInitialUnits.length < 2) {
+          newErrors.cobrosInitialUnits =
+            "Agregá al menos 2 unidades de cobro o desactivá la opción de múltiples unidades.";
+        } else {
+          const seenPrefixes = new Set<string>();
+          for (let idx = 0; idx < cobrosInitialUnits.length; idx++) {
+            const u = cobrosInitialUnits[idx];
+            if (!u.name.trim()) {
+              newErrors.cobrosInitialUnits = `Ingresá el nombre de la unidad ${idx + 1}.`;
+              break;
+            }
+            const pref = u.receiptPrefix.trim().toUpperCase();
+            if (!/^[A-Z0-9-]{1,10}$/.test(pref)) {
+              newErrors.cobrosInitialUnits = `El prefijo de recibo de «${u.name.trim()}» debe tener entre 1 y 10 caracteres (letras, números o guion).`;
+              break;
+            }
+            if (seenPrefixes.has(pref)) {
+              newErrors.cobrosInitialUnits = `El prefijo de recibo «${pref}» está repetido. Cada unidad debe tener un prefijo distinto.`;
+              break;
+            }
+            seenPrefixes.add(pref);
+            const sp = u.studentPrefix.trim().toUpperCase();
+            if (sp && !/^[A-Z0-9-]{1,10}$/.test(sp)) {
+              newErrors.cobrosInitialUnits = `El prefijo de código de «${u.name.trim()}» debe tener entre 1 y 10 caracteres (letras, números o guion).`;
+              break;
+            }
+          }
+        }
       }
       if (hasPOS && (posMonthlyFee === "" || Number(posMonthlyFee) < 0)) {
         newErrors.posMonthlyFee = "Ingresá una tarifa válida para POS.";
@@ -1190,6 +1236,108 @@ export const CreateBusinessWizardModal: React.FC<
         }
       }
 
+      // Si activó múltiples unidades de cobro, habilitar el interruptor y configurar las unidades
+      const unitWarnings: string[] = [];
+      if (hasCobros && cobrosMultiUnitEnabled && createdBizId) {
+        try {
+          await apiClient.patch(`/superadmin/businesses/${createdBizId}`, {
+            cobrosMultiUnitEnabled: true,
+          });
+
+          const unitsRes = await apiClient.get<{
+            data?: Array<{ id: string; isDefault?: boolean }>;
+          }>("/cobros/units", {
+            params: { businessId: createdBizId, includeInactive: "true" },
+          });
+          const existingList = Array.isArray(unitsRes.data?.data)
+            ? unitsRes.data.data
+            : [];
+          const defaultUnit =
+            existingList.find((u) => u.isDefault) || existingList[0] || null;
+
+          const firstDraft = cobrosInitialUnits[0];
+          if (firstDraft) {
+            const firstPayload = {
+              name: firstDraft.name.trim(),
+              verticalType: firstDraft.verticalType,
+              receiptPrefix: firstDraft.receiptPrefix.trim().toUpperCase(),
+              studentPrefix:
+                firstDraft.studentPrefix.trim().toUpperCase() ||
+                (firstDraft.verticalType === "COLEGIO" ? "A" : "C"),
+              receiptTitle: firstDraft.name.trim(),
+              isDefault: true,
+            };
+            try {
+              if (defaultUnit?.id) {
+                await apiClient.patch(
+                  `/cobros/units/${defaultUnit.id}`,
+                  firstPayload,
+                  { params: { businessId: createdBizId } },
+                );
+              } else {
+                await apiClient.post("/cobros/units", firstPayload, {
+                  params: { businessId: createdBizId },
+                });
+              }
+            } catch (unitErr: any) {
+              const reason = extractCobrosApiError(
+                unitErr,
+                "error al guardar la unidad principal",
+              );
+              const warnMsg = `El negocio se creó, pero no se pudo actualizar la unidad «${firstDraft.name.trim()}» (${reason}). Podés completarla en Configuración del negocio.`;
+              unitWarnings.push(warnMsg);
+              toast.error(warnMsg);
+            }
+          }
+
+          for (const extraDraft of cobrosInitialUnits.slice(1)) {
+            const extraPayload = {
+              name: extraDraft.name.trim(),
+              verticalType: extraDraft.verticalType,
+              receiptPrefix: extraDraft.receiptPrefix.trim().toUpperCase(),
+              studentPrefix:
+                extraDraft.studentPrefix.trim().toUpperCase() ||
+                (extraDraft.verticalType === "COLEGIO" ? "A" : "C"),
+              receiptTitle: extraDraft.name.trim(),
+            };
+            try {
+              await apiClient.post("/cobros/units", extraPayload, {
+                params: { businessId: createdBizId },
+              });
+            } catch (unitErr: any) {
+              const reason = extractCobrosApiError(
+                unitErr,
+                "error al crear la unidad",
+              );
+              const warnMsg = `El negocio se creó, pero no se pudo crear la unidad «${extraDraft.name.trim()}» (${reason}). Podés agregarla en Configuración del negocio.`;
+              unitWarnings.push(warnMsg);
+              toast.error(warnMsg);
+            }
+          }
+
+          queryClient.invalidateQueries({
+            queryKey: ["superadmin-business", createdBizId],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["superadmin-businesses"],
+          });
+          queryClient.invalidateQueries({
+            queryKey: ["superadmin-cobros-units", createdBizId],
+          });
+        } catch (multiErr: any) {
+          const reason = extractCobrosApiError(
+            multiErr,
+            "error al activar múltiples unidades",
+          );
+          const warnMsg = `El negocio se creó, pero no se pudieron configurar las unidades de cobro (${reason}). Podés hacerlo desde Configuración del negocio.`;
+          unitWarnings.push(warnMsg);
+          toast.error(warnMsg);
+        }
+      }
+
+      const apiWarnings = Array.isArray(result?.warnings)
+        ? result.warnings
+        : [];
       onSuccess({
         businessId: createdBizId,
         businessName: name.trim(),
@@ -1197,7 +1345,7 @@ export const CreateBusinessWizardModal: React.FC<
         password: includeNewEncargado ? encargadoPassword : undefined,
         organization: result?.organization || null,
         catalogSync: result?.catalogSync || null,
-        warnings: Array.isArray(result?.warnings) ? result.warnings : [],
+        warnings: [...apiWarnings, ...unitWarnings],
       });
       onClose();
     } catch (err: any) {
@@ -2680,6 +2828,10 @@ export const CreateBusinessWizardModal: React.FC<
                           onChange={(e) => {
                             const next = e.target.checked;
                             setHasCobros(next);
+                            if (!next) {
+                              setCobrosMultiUnitEnabled(false);
+                              setCobrosInitialUnits([]);
+                            }
                             if (errors.products)
                               setErrors((prev) => ({ ...prev, products: "" }));
                           }}
@@ -2723,7 +2875,7 @@ export const CreateBusinessWizardModal: React.FC<
                     </div>
 
                     {hasCobros && (
-                      <div className="pl-6 pt-2 border-t border-nx-border space-y-2">
+                      <div className="pl-6 pt-2 border-t border-nx-border space-y-3">
                         <div>
                           <label className="block text-xs font-medium text-nx-ink-2 mb-1.5">
                             Vertical de NEXOL Cobros
@@ -2744,6 +2896,278 @@ export const CreateBusinessWizardModal: React.FC<
                               </button>
                             ))}
                           </div>
+                        </div>
+
+                        {/* Múltiples unidades de cobro */}
+                        <div className="pt-2 border-t border-nx-border space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <span className="text-xs font-semibold text-nx-ink block">
+                                Múltiples unidades de cobro
+                              </span>
+                              <span className="text-xs text-nx-ink-2 block">
+                                Activá si cobra varios rubros en una misma caja (ej. Colegio y Parroquia).
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={cobrosMultiUnitEnabled}
+                              aria-label="Múltiples unidades de cobro"
+                              onClick={() => {
+                                const next = !cobrosMultiUnitEnabled;
+                                setCobrosMultiUnitEnabled(next);
+                                if (next && cobrosInitialUnits.length < 2) {
+                                  const defaultFirstName =
+                                    name.trim() ||
+                                    (cobrosVertical === "COLEGIO"
+                                      ? "Colegio"
+                                      : cobrosVertical === "AGUA"
+                                        ? "Comité de agua"
+                                        : "Principal");
+                                  setCobrosInitialUnits([
+                                    {
+                                      id: "unit-1",
+                                      name: defaultFirstName,
+                                      verticalType: cobrosVertical,
+                                      receiptPrefix: "REC",
+                                      studentPrefix:
+                                        cobrosVertical === "COLEGIO" ? "A" : "C",
+                                    },
+                                    {
+                                      id: "unit-2",
+                                      name: "",
+                                      verticalType: "GENERICO",
+                                      receiptPrefix: "",
+                                      studentPrefix: "C",
+                                    },
+                                  ]);
+                                }
+                                if (errors.cobrosInitialUnits) {
+                                  setErrors((prev) => ({
+                                    ...prev,
+                                    cobrosInitialUnits: "",
+                                  }));
+                                }
+                              }}
+                              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                                cobrosMultiUnitEnabled
+                                  ? "bg-purple-700"
+                                  : "bg-nx-border-strong"
+                              }`}
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
+                                  cobrosMultiUnitEnabled
+                                    ? "translate-x-6"
+                                    : "translate-x-1"
+                                }`}
+                              />
+                            </button>
+                          </div>
+
+                          {cobrosMultiUnitEnabled && (
+                            <div className="space-y-2.5 p-3 rounded-xl bg-nx-surface-2/60 border border-nx-border">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-nx-ink">
+                                  Unidades iniciales ({cobrosInitialUnits.length})
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCobrosInitialUnits((prev) => [
+                                      ...prev,
+                                      {
+                                        id: `unit-${Date.now()}`,
+                                        name: "",
+                                        verticalType: "GENERICO",
+                                        receiptPrefix: "",
+                                        studentPrefix: "C",
+                                      },
+                                    ]);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
+                                >
+                                  <Plus size={12} weight="bold" />
+                                  <span>Agregar unidad</span>
+                                </button>
+                              </div>
+
+                              <div className="space-y-2">
+                                {cobrosInitialUnits.map((unit, idx) => (
+                                  <div
+                                    key={unit.id}
+                                    data-testid={`wizard-cobros-unit-${idx}`}
+                                    className="p-2.5 rounded-lg border border-nx-border bg-nx-surface space-y-2"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-semibold text-nx-ink">
+                                        Unidad {idx + 1}
+                                        {idx === 0 ? " (principal)" : ""}
+                                      </span>
+                                      {idx > 0 && cobrosInitialUnits.length > 2 && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setCobrosInitialUnits((prev) =>
+                                              prev.filter((u) => u.id !== unit.id),
+                                            )
+                                          }
+                                          className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                                        >
+                                          <Trash size={12} />
+                                          <span>Quitar</span>
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                      <div className="sm:col-span-5">
+                                        <label className="block text-xs text-nx-ink-2 mb-1">
+                                          Nombre *
+                                        </label>
+                                        <input
+                                          type="text"
+                                          maxLength={120}
+                                          value={unit.name}
+                                          onChange={(e) => {
+                                            const val = e.target.value;
+                                            setCobrosInitialUnits((prev) =>
+                                              prev.map((u) =>
+                                                u.id === unit.id
+                                                  ? { ...u, name: val }
+                                                  : u,
+                                              ),
+                                            );
+                                            if (errors.cobrosInitialUnits) {
+                                              setErrors((prev) => ({
+                                                ...prev,
+                                                cobrosInitialUnits: "",
+                                              }));
+                                            }
+                                          }}
+                                          placeholder={
+                                            idx === 0
+                                              ? "Ej. Colegio"
+                                              : "Ej. Parroquia"
+                                          }
+                                          className="w-full h-9 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
+                                        />
+                                      </div>
+
+                                      <div className="sm:col-span-3">
+                                        <label className="block text-xs text-nx-ink-2 mb-1">
+                                          Vertical *
+                                        </label>
+                                        <select
+                                          value={unit.verticalType}
+                                          onChange={(e) => {
+                                            const nextV = e.target
+                                              .value as CobrosVertical;
+                                            setCobrosInitialUnits((prev) =>
+                                              prev.map((u) => {
+                                                if (u.id !== unit.id) return u;
+                                                const prevAuto =
+                                                  u.verticalType === "COLEGIO"
+                                                    ? "A"
+                                                    : "C";
+                                                const nextSp =
+                                                  u.studentPrefix === prevAuto ||
+                                                  !u.studentPrefix.trim()
+                                                    ? nextV === "COLEGIO"
+                                                      ? "A"
+                                                      : "C"
+                                                    : u.studentPrefix;
+                                                return {
+                                                  ...u,
+                                                  verticalType: nextV,
+                                                  studentPrefix: nextSp,
+                                                };
+                                              }),
+                                            );
+                                          }}
+                                          className="w-full h-9 px-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
+                                        >
+                                          {COBROS_VERTICAL_OPTIONS.map((opt) => (
+                                            <option
+                                              key={opt.value}
+                                              value={opt.value}
+                                            >
+                                              {opt.label}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+
+                                      <div className="sm:col-span-2">
+                                        <label className="block text-xs text-nx-ink-2 mb-1">
+                                          Prefijo recibo *
+                                        </label>
+                                        <input
+                                          type="text"
+                                          maxLength={10}
+                                          value={unit.receiptPrefix}
+                                          onChange={(e) => {
+                                            const val =
+                                              e.target.value.toUpperCase();
+                                            setCobrosInitialUnits((prev) =>
+                                              prev.map((u) =>
+                                                u.id === unit.id
+                                                  ? { ...u, receiptPrefix: val }
+                                                  : u,
+                                              ),
+                                            );
+                                            if (errors.cobrosInitialUnits) {
+                                              setErrors((prev) => ({
+                                                ...prev,
+                                                cobrosInitialUnits: "",
+                                              }));
+                                            }
+                                          }}
+                                          placeholder={idx === 0 ? "REC" : "PAR"}
+                                          className="w-full h-9 px-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono uppercase text-nx-ink focus:outline-none focus:border-purple-600"
+                                        />
+                                      </div>
+
+                                      <div className="sm:col-span-2">
+                                        <label className="block text-xs text-nx-ink-2 mb-1">
+                                          Prefijo cód.
+                                        </label>
+                                        <input
+                                          type="text"
+                                          maxLength={10}
+                                          value={unit.studentPrefix}
+                                          onChange={(e) => {
+                                            const val =
+                                              e.target.value.toUpperCase();
+                                            setCobrosInitialUnits((prev) =>
+                                              prev.map((u) =>
+                                                u.id === unit.id
+                                                  ? { ...u, studentPrefix: val }
+                                                  : u,
+                                              ),
+                                            );
+                                          }}
+                                          placeholder={
+                                            unit.verticalType === "COLEGIO"
+                                              ? "A"
+                                              : "C"
+                                          }
+                                          className="w-full h-9 px-2 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono uppercase text-nx-ink focus:outline-none focus:border-purple-600"
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              {errors.cobrosInitialUnits && (
+                                <p className="text-xs text-rose-600 dark:text-rose-400">
+                                  {errors.cobrosInitialUnits}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         {errors.cobrosMonthlyFee && (
@@ -4300,17 +4724,32 @@ export const CreateBusinessWizardModal: React.FC<
                         </div>
                       )}
                       {hasCobros && (
-                        <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                          <span className="font-semibold text-nx-ink">
-                            NEXOL Cobros ({getCobrosWizardVerticalLabel(cobrosVertical)})
-                          </span>
-                          <span className="text-nx-ink-2 text-right">
-                            <span className="font-mono font-semibold">
-                              ${Number(cobrosMonthlyFee || 0).toFixed(2)}/mes
+                        <div className="space-y-1">
+                          <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                            <span className="font-semibold text-nx-ink">
+                              NEXOL Cobros ({getCobrosWizardVerticalLabel(cobrosVertical)})
                             </span>
-                            {cobrosMonthlyFee.trim() === "" ? " (sin cuota fija)" : ""}
-                            {" · "}Junto con la membresía
-                          </span>
+                            <span className="text-nx-ink-2 text-right">
+                              <span className="font-mono font-semibold">
+                                ${Number(cobrosMonthlyFee || 0).toFixed(2)}/mes
+                              </span>
+                              {cobrosMonthlyFee.trim() === "" ? " (sin cuota fija)" : ""}
+                              {" · "}Junto con la membresía
+                            </span>
+                          </div>
+                          {cobrosMultiUnitEnabled && cobrosInitialUnits.length > 0 && (
+                            <p className="text-xs text-nx-ink-2">
+                              Unidades de cobro:{" "}
+                              <span className="font-medium text-nx-ink">
+                                {cobrosInitialUnits
+                                  .map(
+                                    (u) =>
+                                      `${u.name.trim() || "Sin nombre"} (${u.receiptPrefix.trim().toUpperCase() || "—"})`,
+                                  )
+                                  .join(", ")}
+                              </span>
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>

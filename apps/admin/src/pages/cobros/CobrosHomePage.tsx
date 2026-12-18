@@ -9,25 +9,26 @@ import {
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../../store/auth.store';
 import { useMyProducts } from '../../hooks/useMyProducts';
+import { getCobrosVocabulary } from '../../utils/cobrosVocabulary';
 
 function getVerticalMeta(vertical?: string | null) {
-  switch (vertical) {
+  const vocab = getCobrosVocabulary(vertical);
+  switch (vocab.vertical) {
     case 'AGUA':
-      return { label: 'Agua', Icon: Drop };
+      return { label: vocab.homeBadgeLabel, Icon: Drop };
     case 'GENERICO':
-      return { label: 'Cobros recurrentes', Icon: Buildings };
+      return { label: vocab.homeBadgeLabel, Icon: Buildings };
     case 'COLEGIO':
     default:
-      return { label: 'Colegio', Icon: GraduationCap };
+      return { label: vocab.homeBadgeLabel, Icon: GraduationCap };
   }
 }
 
 export const CobrosHomePage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const branches = useAuthStore((s) => s.branches);
-  const { data: productsData, cobrosVertical } = useMyProducts(
-    user?.role !== 'SUPERADMIN',
-  );
+  const { data: productsData, cobrosVertical, cobrosMultiUnitEnabled, cobrosUnits } =
+    useMyProducts(user?.role !== 'SUPERADMIN');
 
   const activeBranch = branches?.find((b) => b.id === user?.businessId);
   const businessName =
@@ -55,6 +56,25 @@ export const CobrosHomePage: React.FC = () => {
           <p className="text-sm text-nx-ink-2 mt-1">
             Panel de control y consulta de NEXOL Cobros
           </p>
+          {cobrosMultiUnitEnabled && cobrosUnits.length > 0 && (
+            <div
+              data-testid="cobros-home-units"
+              className="flex items-center gap-1.5 flex-wrap mt-2"
+            >
+              <span className="text-xs text-nx-ink-2">Unidades:</span>
+              {cobrosUnits.map((unit) => (
+                <span
+                  key={unit.id}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink border border-nx-border"
+                >
+                  <span>{unit.name}</span>
+                  <span className="font-mono text-nx-ink-2">
+                    ({unit.receiptPrefix})
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <Link

@@ -63,6 +63,7 @@ import { EditMembershipModal } from '../components/modals/EditMembershipModal';
 import { DeactivateBusinessModal } from '../components/modals/DeactivateBusinessModal';
 import { ImageViewerModal } from '../components/modals/ImageViewerModal';
 import { BusinessProductsSection } from '../components/business/BusinessProductsSection';
+import { CobrosMultiUnitSection } from '../components/business/CobrosMultiUnitSection';
 import { BusinessProductFieldsSection } from '../components/business/BusinessProductFieldsSection';
 import { BusinessPosDevicesSection } from '../components/business/BusinessPosDevicesSection';
 import { BusinessOrganizationSection } from '../components/business/BusinessOrganizationSection';
@@ -915,6 +916,9 @@ export const BusinessDetailPage = () => {
     const v = productsData.products.COBROS.cobrosVertical;
     const vLabel = v === 'AGUA' ? 'Agua' : v === 'GENERICO' ? 'Genérico' : 'Colegio';
     activeFeatureTags.push(`NEXOL Cobros (${vLabel})`);
+    if (business.cobrosMultiUnitEnabled) {
+      activeFeatureTags.push('Múltiples unidades de cobro');
+    }
   }
   if (business.hasPOS || productsData?.products?.POS?.status === 'ACTIVE') {
     activeFeatureTags.push(
@@ -2655,6 +2659,15 @@ export const BusinessDetailPage = () => {
                     </p>
                   )}
                 </div>
+
+                {/* Múltiples unidades de cobro (solo si NEXOL Cobros está activo) */}
+                {productsData?.products?.COBROS?.status === 'ACTIVE' && (
+                  <CobrosMultiUnitSection
+                    businessId={business.id}
+                    cobrosMultiUnitEnabled={Boolean(business.cobrosMultiUnitEnabled)}
+                    defaultVertical={productsData.products.COBROS.cobrosVertical}
+                  />
+                )}
 
                 {/* Perfil del salón */}
                 <div className="py-4 space-y-3">
