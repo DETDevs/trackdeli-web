@@ -1,4 +1,5 @@
 import { apiClient } from '../client';
+import type { CobrosUnitSummary } from './cobros';
 
 export interface Branch {
   id: string;
@@ -30,6 +31,8 @@ export interface AuthUserBusiness {
   activeProducts?: string[];
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
+  cobrosMultiUnitEnabled?: boolean;
+  cobrosUnits?: CobrosUnitSummary[];
   salonProfile?: string | null;
   salonLabels?: Record<string, any> | null;
   [key: string]: any;

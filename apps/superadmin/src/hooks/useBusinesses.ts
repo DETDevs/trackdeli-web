@@ -266,6 +266,7 @@ export interface BusinessItem {
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
   aiInvoiceScanEnabled?: boolean;
   aiInvoiceScanDailyLimit?: number;
+  cobrosMultiUnitEnabled?: boolean;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -643,6 +644,7 @@ export interface UpdateBusinessInput {
   warrantyReplacementPolicy?: 'CONTINUE_ORIGINAL' | 'RESTART';
   aiInvoiceScanEnabled?: boolean;
   aiInvoiceScanDailyLimit?: number;
+  cobrosMultiUnitEnabled?: boolean;
   confirm?: boolean;
 }
 

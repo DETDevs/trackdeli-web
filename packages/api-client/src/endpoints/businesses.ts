@@ -99,6 +99,7 @@ export interface Business {
   activeProducts?: string[];
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
+  cobrosMultiUnitEnabled?: boolean;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -157,6 +158,7 @@ export interface UpdateBusinessInput {
   activeProducts?: string[];
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
+  cobrosMultiUnitEnabled?: boolean;
   maxMobileDevices?: number | null;
 }
 

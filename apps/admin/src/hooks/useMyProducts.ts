@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiClient, type CobrosVertical } from 'api-client';
+import {
+  apiClient,
+  getCobrosSettings,
+  type CobrosSettings,
+  type CobrosUnitSummary,
+  type CobrosVertical,
+} from 'api-client';
 import { useAuthStore } from '../store/auth.store';
 
 export type BusinessProductStatus = 'ACTIVE' | 'INACTIVE';
@@ -14,6 +20,7 @@ export interface BusinessProductItem {
   routeSellersUsed?: number;
   cobrosVertical?: CobrosVertical | null;
   cobrosMonthlyFee?: number | null;
+  cobrosMultiUnitEnabled?: boolean;
   maxDevices?: number | null;
   offlineLoginEnabled?: boolean;
   maxOfflineDays?: number | null;
@@ -25,6 +32,7 @@ export interface BusinessProductItem {
 export interface MyProductsResponse {
   businessId: string;
   businessName: string;
+  cobrosMultiUnitEnabled?: boolean;
   products: {
     DELIVERY?: BusinessProductItem | null;
     POS?: BusinessProductItem | null;
@@ -80,6 +88,41 @@ export function useMyProducts(enabled: boolean = true) {
       null)
     : (userBusiness?.cobrosVertical ?? null);
 
+  // El API 388d devuelve cobrosMultiUnitEnabled y cobrosUnits en vivo en GET /cobros/settings
+  // (y en /auth/me), no en GET /businesses/me/products. Solo consultamos si el negocio tiene COBROS activo.
+  const canReadCobrosSettings =
+    enabled &&
+    !isPreventista &&
+    !isSuperAdmin &&
+    hasCobros &&
+    userRole !== 'VENDEDOR' &&
+    userRole !== 'REPARTIDOR' &&
+    userRole !== 'WAITER';
+
+  const cobrosSettingsQuery = useQuery<CobrosSettings>({
+    queryKey: ['cobros', 'settings', user?.businessId],
+    queryFn: () => getCobrosSettings(),
+    enabled: canReadCobrosSettings,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+    retry: (failureCount, err: any) => {
+      const status = err?.response?.status;
+      if (status === 402 || status === 403) return false;
+      return failureCount < 1;
+    },
+  });
+
+  const cobrosMultiUnitEnabled = Boolean(
+    cobrosSettingsQuery.data?.cobrosMultiUnitEnabled ??
+      query.data?.cobrosMultiUnitEnabled ??
+      cobrosSub?.cobrosMultiUnitEnabled ??
+      userBusiness?.cobrosMultiUnitEnabled ??
+      false,
+  );
+
+  const cobrosUnits: CobrosUnitSummary[] =
+    cobrosSettingsQuery.data?.cobrosUnits ?? userBusiness?.cobrosUnits ?? [];
+
   const rawPosActive = hasLiveProducts
     ? query.data?.products?.POS?.status === 'ACTIVE'
     : Boolean(userBusiness?.activeProducts?.includes('POS'));
@@ -98,6 +141,8 @@ export function useMyProducts(enabled: boolean = true) {
     isPreventaReadOnly,
     hasCobros,
     cobrosVertical,
+    cobrosMultiUnitEnabled,
+    cobrosUnits,
     isCobrosOnly,
     hasSessionProducts,
   };
