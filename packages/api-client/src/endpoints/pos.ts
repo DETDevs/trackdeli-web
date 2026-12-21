@@ -1195,9 +1195,69 @@ export const registerCreditPayment = async (
   return res.data;
 };
 
+export type PackagingProposalSource =
+  | 'SUPPLIER_CODE'
+  | 'SUPPLIER_HISTORY'
+  | 'PRODUCT_PRESENTATION'
+  | 'TEXT_AND_COST'
+  | 'TEXT_ONLY'
+  | 'COST_RATIO'
+  | 'BASE_UNIT';
+
+export type PackagingSaveMode = 'PURCHASE_ONLY' | 'SAVE_TO_PRODUCT';
+
+export interface PackagingLevelItem {
+  name: string;
+  containsNext: number;
+  factorToBase?: number;
+  presentationId?: string | null;
+  sellEnabled?: boolean;
+  currentPrice?: number | null;
+  suggestedPrice?: number | null;
+  price?: number | null;
+  barcode?: string | null;
+  confirmFactorChange?: boolean;
+}
+
+export interface PackagingProposal {
+  source: PackagingProposalSource | string;
+  confidence: 'high' | 'medium' | 'low' | string;
+  presentationId?: string | null;
+  packagingName?: string | null;
+  conversionFactor: number;
+  levels: PackagingLevelItem[];
+  baseUnitLabel?: string | null;
+  estimatedBaseUnitCost?: number | null;
+  lastBaseUnitCost?: number | null;
+  lastBaseCostSource?: string | null;
+  ratioVsLastCost?: number | null;
+}
+
+export interface PackagingAlert {
+  severity: 'NONE' | 'YELLOW' | 'RED' | string;
+  code?: string | null;
+  message?: string | null;
+  suggestedQuantity?: number | null;
+}
+
+export interface SavedPurchasePresentation {
+  productId: string;
+  presentationId: string;
+  name: string;
+  factor: number;
+  sellEnabled: boolean;
+  cost?: number | null;
+  price?: number | null;
+  action?: string;
+}
+
 export interface CreatePurchaseItemDto {
   productId: string;
   presentationId?: string | null;
+  presentationName?: string | null;
+  conversionFactor?: number;
+  packagingLevels?: PackagingLevelItem[];
+  packagingSaveMode?: PackagingSaveMode;
   quantity: number;
   unitCost: number;
   supplierCode?: string;
@@ -1206,6 +1266,18 @@ export interface CreatePurchaseItemDto {
   expiryDate?: string;
   updatePrice?: boolean;
   newPrice?: number;
+}
+
+export interface PurchasePriceSuggestionPresentation {
+  presentationId: string | null;
+  name: string;
+  factor: number;
+  isNew?: boolean;
+  sellEnabled: boolean;
+  previousCost?: number | null;
+  newCost: number;
+  currentPrice?: number | null;
+  suggestedPrice: number;
 }
 
 export interface PurchasePriceSuggestionItem {
@@ -1219,6 +1291,7 @@ export interface PurchasePriceSuggestionItem {
   suggestedPrice: number;
   previousSupplierName?: string | null;
   comparisonLabel: string;
+  presentations?: PurchasePriceSuggestionPresentation[];
 }
 
 export interface PurchasePriceSuggestions {
@@ -1232,6 +1305,8 @@ export interface PreviewPriceSuggestionItemDto {
   unitCost: number;
   conversionFactor?: number;
   presentationId?: string;
+  packagingLevels?: PackagingLevelItem[];
+  packagingSaveMode?: PackagingSaveMode;
   updatePrice?: boolean;
 }
 
@@ -1260,6 +1335,10 @@ export interface PosPurchaseItem {
   productId: string;
   product?: PosProductItem | null;
   presentationId?: string | null;
+  presentationName?: string | null;
+  conversionFactor?: number | null;
+  baseQty?: number | null;
+  packagingLevels?: PackagingLevelItem[] | null;
   presentation?: { id: string; name: string; factor?: number } | null;
   quantity: number;
   unitCost: number;
@@ -1311,6 +1390,8 @@ export interface PosPurchase {
   downPayment?: number | null;
   dueDate?: string | null;
   revision?: number;
+  savedPresentations?: SavedPurchasePresentation[];
+  priceSuggestions?: PurchasePriceSuggestions | null;
   correctedAt?: string | null;
   correctedById?: string | null;
   correctedByName?: string | null;
@@ -1341,6 +1422,9 @@ export interface UpdatePurchaseItemDto {
   id?: string;
   productId: string;
   presentationId?: string | null;
+  presentationName?: string | null;
+  conversionFactor?: number;
+  packagingLevels?: PackagingLevelItem[] | null;
   quantity: number;
   unitCost: number;
   lotNumber?: string | null;
@@ -1462,6 +1546,9 @@ export interface AiInvoiceScanLine {
   presentationId: string | null;
   presentationName: string | null;
   conversionFactor: number | null;
+  packagingProposal?: PackagingProposal | null;
+  packagingAlert?: PackagingAlert | null;
+  detectedPackaging?: unknown;
   candidates: AiInvoiceScanCandidate[];
   sharedCandidateWith?: number[];
 }
@@ -1537,6 +1624,92 @@ export const createPosPurchase = async (
     params: businessId ? { businessId } : undefined,
   });
   return res.data;
+};
+
+export interface PackagingSuggestionItemInput {
+  productId: string;
+  quantity: number;
+  unitCost: number;
+  unitText?: string | null;
+  description?: string | null;
+}
+
+export interface PackagingSuggestionItemResult {
+  index: number;
+  productId: string;
+  packagingProposal: PackagingProposal | null;
+  packagingAlert: PackagingAlert | null;
+}
+
+export const fetchPosPurchasePackagingSuggestions = async (
+  params: {
+    supplierId?: string;
+    items: PackagingSuggestionItemInput[];
+  },
+  businessId?: string,
+): Promise<PackagingSuggestionItemResult[] | null> => {
+  if (!params.items || params.items.length === 0) return [];
+  try {
+    const res = await apiClient.post<{ items?: PackagingSuggestionItemResult[] }>(
+      '/pos/purchases/packaging-suggestion',
+      {
+        ...(params.supplierId ? { supplierId: params.supplierId } : {}),
+        items: params.items.slice(0, 200).map((it) => ({
+          productId: it.productId,
+          quantity: Number(it.quantity) > 0 ? Number(it.quantity) : 1,
+          unitCost: Number(it.unitCost) >= 0 ? Number(it.unitCost) : 0,
+          ...(it.unitText ? { unitText: it.unitText } : {}),
+          ...(it.description ? { description: it.description } : {}),
+        })),
+      },
+      {
+        params: businessId ? { businessId } : undefined,
+        timeout: 5000,
+      },
+    );
+    return Array.isArray(res.data?.items) ? res.data.items : null;
+  } catch {
+    return null;
+  }
+};
+
+export interface ApplyPurchasePresentationUpdateInput {
+  presentationId: string;
+  newPrice?: number;
+  sellEnabled?: boolean;
+}
+
+export interface ApplyPurchasePriceUpdateInput {
+  productId: string;
+  newPrice?: number;
+  markupPct?: number;
+  presentationUpdates?: ApplyPurchasePresentationUpdateInput[];
+}
+
+export const applyPosPurchasePriceUpdates = async (
+  purchaseId: string,
+  payload: {
+    items?: ApplyPurchasePriceUpdateInput[];
+  },
+  businessId?: string,
+): Promise<{
+  updatedProducts?: Array<{ productId: string; price: number }>;
+  updatedPresentations?: Array<{
+    presentationId: string;
+    price: number;
+    sellEnabled?: boolean;
+  }>;
+}> => {
+  const res = await apiClient.post(
+    `/pos/purchases/${purchaseId}/apply-price-updates`,
+    {
+      ...(payload.items && payload.items.length > 0 ? { items: payload.items } : {}),
+    },
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data || {};
 };
 
 export const previewPosPurchasePriceSuggestions = async (
@@ -3847,6 +4020,10 @@ export interface PosProductPresentation {
   isDefaultPurchase?: boolean;
   sortOrder?: number;
   isActive?: boolean;
+  /** 390c: false = solo compra (no aparece en POS ni ventas) */
+  sellEnabled?: boolean;
+  childPresentationId?: string | null;
+  unitsPerParent?: number | null;
   availableUnits?: number;
   sharedPresentationId?: string | null;
   priceOverridden?: boolean;
@@ -3868,6 +4045,7 @@ export interface CreatePosPresentationDto {
   cost?: number | null;
   isDefaultPurchase?: boolean;
   sortOrder?: number;
+  sellEnabled?: boolean;
   priceOverridden?: boolean;
 }
 
@@ -3884,15 +4062,20 @@ export interface UpdatePosPresentationDto {
   isDefaultPurchase?: boolean;
   sortOrder?: number;
   isActive?: boolean;
+  sellEnabled?: boolean;
   priceOverridden?: boolean;
 }
 
 export const getPosPresentations = async (
   productId: string,
   businessId?: string,
+  options?: { includePurchaseOnly?: boolean },
 ): Promise<PosProductPresentation[]> => {
+  const params: Record<string, string> = {};
+  if (businessId) params.businessId = businessId;
+  if (options?.includePurchaseOnly) params.includePurchaseOnly = 'true';
   const res = await apiClient.get<PosProductPresentation[]>(`/pos/products/${productId}/presentations`, {
-    params: businessId ? { businessId } : undefined,
+    params: Object.keys(params).length > 0 ? params : undefined,
   });
   return res.data;
 };

@@ -1068,7 +1068,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setCreatedProductId(null);
       if (product.id && nextType !== "SERVICE" && !product.isVariantParent) {
         setIsLoadingSaleForms(true);
-        getPosPresentations(product.id, business?.id)
+        getPosPresentations(product.id, business?.id, {
+          includePurchaseOnly: true,
+        })
           .then((list) => {
             const active = (Array.isArray(list) ? list : [])
               .filter((p) => p.isActive !== false)

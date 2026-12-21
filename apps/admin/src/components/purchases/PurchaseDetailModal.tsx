@@ -18,6 +18,13 @@ import {
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { formatManaguaDate, formatManaguaDateTime } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
+import {
+  computeBaseUnitCost,
+  computeBaseUnitsTotal,
+  pluralizeUnitLabel,
+  resolveBaseUnitLabel,
+  roundFactor,
+} from '../../utils/packagingLevels';
 
 export interface PurchaseDetailModalProps {
   isOpen: boolean;
@@ -260,6 +267,19 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                 <div className="sm:hidden space-y-2.5">
                   {items.map((it) => {
                     const lot = it.lotNumber || it.batchNumber;
+                    const factor = roundFactor(Number(it.conversionFactor || 1));
+                    const hasPackaging = factor > 1;
+                    const baseLabel = resolveBaseUnitLabel(it.product);
+                    const baseQty =
+                      it.baseQty != null && Number(it.baseQty) > 0
+                        ? Number(it.baseQty)
+                        : computeBaseUnitsTotal(Number(it.quantity), factor);
+                    const pkgRaw = (it.presentationName || 'caja').trim();
+                    const pkgSingular = pkgRaw.toLowerCase();
+                    const pkgPlural = pluralizeUnitLabel(pkgRaw, Number(it.quantity)).toLowerCase();
+                    const baseSingular = baseLabel.toLowerCase();
+                    const basePlural = pluralizeUnitLabel(baseLabel, baseQty).toLowerCase();
+                    const baseCost = computeBaseUnitCost(Number(it.unitCost), factor);
                     return (
                       <div
                         key={it.id}
@@ -282,10 +302,27 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs text-nx-ink-2">
-                          <span>
-                            {formatQuantity(it.quantity, it.product?.unit || 'UND')} ×{' '}
-                            {formatCurrency(Number(it.unitCost), currency)}
-                          </span>
+                          {hasPackaging ? (
+                            <div className="space-y-0.5">
+                              <div>
+                                <span className="font-medium text-nx-ink">
+                                  {it.quantity} {pkgPlural}
+                                </span>{' '}
+                                <span className="text-nx-ink-2">
+                                  ({baseQty} {basePlural})
+                                </span>
+                              </div>
+                              <div className="font-mono text-nx-ink-2">
+                                {formatCurrency(Number(it.unitCost), currency)}/{pkgSingular} ·{' '}
+                                {formatCurrency(baseCost, currency)}/{baseSingular}
+                              </div>
+                            </div>
+                          ) : (
+                            <span>
+                              {formatQuantity(it.quantity, it.product?.unit || 'UND')} ×{' '}
+                              {formatCurrency(Number(it.unitCost), currency)}
+                            </span>
+                          )}
                           {lot && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 font-mono font-semibold text-xs">
                               Lote: {lot}
@@ -318,6 +355,19 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                     <tbody className="divide-y divide-nx-border bg-nx-surface">
                       {items.map((it) => {
                         const lot = it.lotNumber || it.batchNumber;
+                        const factor = roundFactor(Number(it.conversionFactor || 1));
+                        const hasPackaging = factor > 1;
+                        const baseLabel = resolveBaseUnitLabel(it.product);
+                        const baseQty =
+                          it.baseQty != null && Number(it.baseQty) > 0
+                            ? Number(it.baseQty)
+                            : computeBaseUnitsTotal(Number(it.quantity), factor);
+                        const pkgRaw = (it.presentationName || 'caja').trim();
+                        const pkgSingular = pkgRaw.toLowerCase();
+                        const pkgPlural = pluralizeUnitLabel(pkgRaw, Number(it.quantity)).toLowerCase();
+                        const baseSingular = baseLabel.toLowerCase();
+                        const basePlural = pluralizeUnitLabel(baseLabel, baseQty).toLowerCase();
+                        const baseCost = computeBaseUnitCost(Number(it.unitCost), factor);
                         return (
                           <tr key={it.id} className="hover:bg-nx-surface-2/70">
                             <td className="py-2.5 px-3.5">
@@ -347,10 +397,32 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                               </td>
                             )}
                             <td className="py-2.5 px-3 text-right font-mono font-medium whitespace-nowrap">
-                              {formatQuantity(it.quantity, it.product?.unit || 'UND')}
+                              {hasPackaging ? (
+                                <div>
+                                  <div className="text-nx-ink">
+                                    {it.quantity} {pkgPlural}
+                                  </div>
+                                  <div className="text-xs text-nx-ink-2 font-normal">
+                                    ({baseQty} {basePlural})
+                                  </div>
+                                </div>
+                              ) : (
+                                formatQuantity(it.quantity, it.product?.unit || 'UND')
+                              )}
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono whitespace-nowrap">
-                              {formatCurrency(Number(it.unitCost), currency)}
+                              {hasPackaging ? (
+                                <div>
+                                  <div className="text-nx-ink">
+                                    {formatCurrency(Number(it.unitCost), currency)}/{pkgSingular}
+                                  </div>
+                                  <div className="text-xs text-nx-ink-2">
+                                    {formatCurrency(baseCost, currency)}/{baseSingular}
+                                  </div>
+                                </div>
+                              ) : (
+                                formatCurrency(Number(it.unitCost), currency)
+                              )}
                             </td>
                             <td className="py-2.5 px-3.5 text-right font-mono font-semibold text-nx-ink whitespace-nowrap">
                               {formatCurrency(Number(it.subtotal), currency)}

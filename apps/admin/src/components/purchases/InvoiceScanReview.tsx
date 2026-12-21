@@ -15,16 +15,34 @@ import {
 } from '@phosphor-icons/react';
 import {
   checkPosPurchaseInvoice,
+  fetchPosPurchasePackagingSuggestions,
   type AiInvoiceScanCandidate,
   type AiInvoiceScanDuplicateInvoice,
   type AiInvoiceScanMatchSource,
   type AiInvoiceScanMatchStatus,
   type AiInvoiceScanResponse,
+  type PackagingAlert,
+  type PackagingProposal,
+  type PackagingSaveMode,
   type PosProductItem,
   type PosSupplier,
 } from 'api-client';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
+import type { SuggestedSaleForm } from '../../utils/presentationHelpers';
+import {
+  type EditablePackagingLevel,
+  buildEditableLevelsFromProposal,
+  computeBaseUnitsTotal,
+  formatSuggestedQuantityButtonLabel,
+  pluralizeUnitLabel,
+  resolveBaseUnitLabel,
+  roundFactor,
+} from '../../utils/packagingLevels';
+import {
+  PurchasePackagingEditor,
+  PurchaseUnitButton,
+} from './PurchasePackagingEditor';
 
 export type ScanCostMode = 'WITHOUT_TAX' | 'WITH_TAX';
 
@@ -52,7 +70,12 @@ export interface ScanReviewLine {
   tracksBatches: boolean;
   presentationId: string | null;
   presentationName: string | null;
-  conversionFactor: number | null;
+  conversionFactor: number;
+  packagingLevels: EditablePackagingLevel[];
+  packagingSaveMode: PackagingSaveMode;
+  packagingProposal: PackagingProposal | null;
+  packagingAlert: PackagingAlert | null;
+  baseUnitLabel: string | null;
   candidates: AiInvoiceScanCandidate[];
   sharedCandidateWith: number[];
 }
@@ -144,6 +167,8 @@ const LOOSE_UNIT_TOKENS = new Set([
   'cu',
   'c.u',
   'c.u.',
+  'uni',
+  'uni.',
   'und',
   'und.',
   'unid',
@@ -154,6 +179,7 @@ const LOOSE_UNIT_TOKENS = new Set([
   'piezas',
   'pza',
   'pza.',
+  'pzas',
   'u',
   'u.',
 ]);
@@ -199,6 +225,34 @@ export function buildScanReviewDraft(
         ? rawWithTax
         : null;
 
+    // 390e: la raíz solo refleja presentación real guardada; la propuesta inferida llega en `packagingProposal`
+    const proposal = ln.packagingProposal ?? null;
+    const proposalLevels = buildEditableLevelsFromProposal(proposal);
+    const rootFactor = roundFactor(Number(ln.conversionFactor || 1));
+    const hasRealRootPresentation = Boolean(ln.presentationId && rootFactor > 1);
+    const initialLevels: EditablePackagingLevel[] =
+      proposalLevels.length > 0
+        ? proposalLevels
+        : hasRealRootPresentation
+          ? [
+              {
+                name: String(ln.presentationName || 'Caja').trim() || 'Caja',
+                containsNext: rootFactor,
+                containsNextText: String(rootFactor),
+                presentationId: ln.presentationId ?? null,
+              },
+            ]
+          : [];
+    const effectiveFactor =
+      proposal && Number(proposal.conversionFactor) > 1
+        ? roundFactor(Number(proposal.conversionFactor))
+        : hasRealRootPresentation
+          ? rootFactor
+          : 1;
+    const effectivePresId = ln.presentationId ?? proposal?.presentationId ?? null;
+    const effectivePresName =
+      ln.presentationName || proposal?.packagingName || initialLevels[0]?.name || null;
+
     return {
       lineKey: `scan-${scan.scanId}-${ln.lineNumber ?? idx}-${idx}`,
       lineNumber: ln.lineNumber ?? idx + 1,
@@ -221,9 +275,14 @@ export function buildScanReviewDraft(
       productName: ln.productName || matchedProd?.name || null,
       productUnit: matchedProd?.unit || 'UND',
       tracksBatches: Boolean(matchedProd?.tracksBatches),
-      presentationId: ln.presentationId || null,
-      presentationName: ln.presentationName || null,
-      conversionFactor: ln.conversionFactor ?? null,
+      presentationId: effectivePresId,
+      presentationName: effectivePresName,
+      conversionFactor: effectiveFactor,
+      packagingLevels: initialLevels,
+      packagingSaveMode: 'PURCHASE_ONLY',
+      packagingProposal: proposal,
+      packagingAlert: ln.packagingAlert ?? null,
+      baseUnitLabel: proposal?.baseUnitLabel ?? null,
       candidates: Array.isArray(ln.candidates) ? ln.candidates : [],
       sharedCandidateWith: Array.isArray(ln.sharedCandidateWith)
         ? ln.sharedCandidateWith.filter((n) => typeof n === 'number' && Number.isFinite(n))
@@ -260,6 +319,7 @@ export interface InvoiceScanReviewProps {
   onOpenCreateSupplier: (initial: { name: string; taxId: string }) => void;
   onOpenCreateProductForLine: (line: ScanReviewLine) => void;
   onViewPurchase?: (purchaseId: string) => void;
+  formSuggestions?: SuggestedSaleForm[];
 }
 
 export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
@@ -277,8 +337,10 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   onOpenCreateSupplier,
   onOpenCreateProductForLine,
   onViewPurchase,
+  formSuggestions = [],
 }) => {
   const [searchingLineKey, setSearchingLineKey] = useState<string | null>(null);
+  const [expandedPackagingLineKey, setExpandedPackagingLineKey] = useState<string | null>(null);
   const [lineSearchQuery, setLineSearchQuery] = useState('');
   const [showLegend, setShowLegend] = useState<boolean>(() => !readLegendDismissed());
   const [duplicateProductConfirm, setDuplicateProductConfirm] = useState<{
@@ -479,6 +541,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     productUnit: string;
     tracksBatches: boolean;
   }) => {
+    const currentLine = draft.lines.find((ln) => ln.lineKey === params.lineKey);
     onChangeDraft((prev) => ({
       ...prev,
       lines: prev.lines.map((ln) =>
@@ -490,6 +553,14 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
               productName: params.productName,
               productUnit: params.productUnit,
               tracksBatches: params.tracksBatches,
+              presentationId: null,
+              presentationName: null,
+              conversionFactor: 1,
+              packagingLevels: [],
+              packagingSaveMode: 'PURCHASE_ONLY',
+              packagingProposal: null,
+              packagingAlert: null,
+              baseUnitLabel: null,
             }
           : ln,
       ),
@@ -497,6 +568,49 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     setSearchingLineKey(null);
     setLineSearchQuery('');
     onClearError();
+
+    // 390e: Al cambiar el producto de una línea, pedir propuesta y semáforo al API
+    if (currentLine) {
+      void fetchPosPurchasePackagingSuggestions({
+        supplierId: draft.supplierId || undefined,
+        items: [
+          {
+            productId: params.productId,
+            quantity: Number(currentLine.quantity) || 1,
+            unitCost: Number(currentLine.unitCost) || 0,
+            unitText: currentLine.unit,
+            description: currentLine.description,
+          },
+        ],
+      }).then((suggestions) => {
+        const hit = suggestions?.[0];
+        if (!hit) return;
+        const prop = hit.packagingProposal ?? null;
+        const nextLevels = buildEditableLevelsFromProposal(prop);
+        const nextFactor =
+          prop && Number(prop.conversionFactor) > 1
+            ? roundFactor(Number(prop.conversionFactor))
+            : 1;
+        onChangeDraft((prev) => ({
+          ...prev,
+          lines: prev.lines.map((curr) => {
+            if (curr.lineKey !== params.lineKey || curr.productId !== params.productId) {
+              return curr;
+            }
+            return {
+              ...curr,
+              packagingProposal: prop,
+              packagingAlert: hit.packagingAlert ?? null,
+              packagingLevels: nextLevels,
+              conversionFactor: nextFactor,
+              presentationId: prop?.presentationId ?? null,
+              presentationName: prop?.packagingName || nextLevels[0]?.name || null,
+              baseUnitLabel: prop?.baseUnitLabel ?? null,
+            };
+          }),
+        }));
+      });
+    }
   };
 
   const requestAssignProduct = (params: {
@@ -599,6 +713,9 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     if (searchingLineKey === lineKey) {
       setSearchingLineKey(null);
       setLineSearchQuery('');
+    }
+    if (expandedPackagingLineKey === lineKey) {
+      setExpandedPackagingLineKey(null);
     }
     onClearError();
   };
@@ -1042,10 +1159,25 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 const isLowConfidence = ln.confidence === 'low';
                 const isMatched = ln.matchStatus === 'MATCHED' && Boolean(ln.productId);
                 const isSuggested = ln.matchStatus === 'SUGGESTED';
+                const matchedProd = ln.productId ? productsById.get(ln.productId) : undefined;
+                const apiAlert = ln.packagingAlert ?? null;
+                const apiAlertSeverity = String(apiAlert?.severity || 'NONE').toUpperCase();
+                const showApiAlert =
+                  isMatched &&
+                  Boolean(apiAlert) &&
+                  (apiAlertSeverity === 'YELLOW' || apiAlertSeverity === 'RED') &&
+                  Boolean(apiAlert?.message);
+                // Compatible con API viejo: solo si NO llegó `packagingAlert`, mostrar aviso genérico de unidad
                 const showUnitWarning =
+                  !apiAlert &&
+                  isMatched &&
                   !ln.presentationId &&
+                  Number(ln.conversionFactor || 1) <= 1 &&
                   Boolean(ln.unit) &&
                   !isLooseInvoiceUnit(ln.unit);
+                const baseUnitLabel = resolveBaseUnitLabel(matchedProd, ln.baseUnitLabel);
+                const baseUnitsTotal = computeBaseUnitsTotal(ln.quantity, ln.conversionFactor);
+                const isPkgOpen = expandedPackagingLineKey === ln.lineKey;
                 const requiresLot = businessTracksBatches && ln.tracksBatches;
                 const showLotBlock =
                   requiresLot || Boolean(ln.lotNumber || ln.expiryDate);
@@ -1416,9 +1548,76 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       )}
                     </div>
 
-                    {/* Aviso de unidad distinta a unidad suelta (solo aviso, no bloquea) */}
+                    {/* Aviso de empaque del API (390e: YELLOW ámbar / RED rojo + botón cantidad sugerida) */}
+                    {showApiAlert && apiAlert && (
+                      <div
+                        data-testid={`scan-packaging-alert-${ln.lineNumber}`}
+                        className={`p-2.5 rounded-xl border text-xs space-y-2 ${
+                          apiAlertSeverity === 'RED'
+                            ? 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800/70 text-red-900 dark:text-red-200'
+                            : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <WarningCircle
+                            size={16}
+                            weight="fill"
+                            className={`shrink-0 mt-0.5 ${
+                              apiAlertSeverity === 'RED'
+                                ? 'text-red-600 dark:text-red-300'
+                                : 'text-amber-600 dark:text-amber-300'
+                            }`}
+                          />
+                          <span className="break-words">{apiAlert.message}</span>
+                        </div>
+                        {apiAlert.suggestedQuantity != null &&
+                          Number(apiAlert.suggestedQuantity) > 0 && (
+                            <button
+                              type="button"
+                              data-testid={`scan-apply-suggested-qty-${ln.lineNumber}`}
+                              onClick={() => {
+                                const nextQty = Number(apiAlert.suggestedQuantity);
+                                onChangeDraft((prev) => ({
+                                  ...prev,
+                                  lines: prev.lines.map((curr) =>
+                                    curr.lineKey === ln.lineKey
+                                      ? {
+                                          ...curr,
+                                          quantity: nextQty,
+                                          quantityInput: String(nextQty),
+                                          packagingAlert: {
+                                            ...apiAlert,
+                                            severity: 'NONE',
+                                            suggestedQuantity: null,
+                                          },
+                                        }
+                                      : curr,
+                                  ),
+                                }));
+                              }}
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink font-semibold text-xs hover:bg-nx-surface-2 transition-colors cursor-pointer"
+                            >
+                              {formatSuggestedQuantityButtonLabel({
+                                suggestedQuantity: Number(apiAlert.suggestedQuantity),
+                                packagingName:
+                                  ln.packagingLevels[0]?.name ||
+                                  ln.presentationName ||
+                                  ln.packagingProposal?.packagingName ||
+                                  'caja',
+                                conversionFactor: ln.conversionFactor,
+                                baseUnitLabel,
+                              })}
+                            </button>
+                          )}
+                      </div>
+                    )}
+
+                    {/* Aviso genérico legado (solo si el API viejo no envió packagingAlert) */}
                     {showUnitWarning && (
-                      <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200">
+                      <div
+                        data-testid={`scan-unit-warning-${ln.lineNumber}`}
+                        className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200"
+                      >
                         <Warning
                           size={16}
                           weight="fill"
@@ -1431,17 +1630,18 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </div>
                     )}
 
-                    {/* Cantidad, costo y total */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {/* Cantidad, presentación, costo y total */}
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                       <div>
                         <label
                           htmlFor={`scan-qty-${ln.lineKey}`}
                           className="text-xs text-nx-ink-2 block font-semibold mb-1"
                         >
-                          Cantidad ({ln.presentationName || ln.productUnit})
+                          Cantidad ({ln.presentationName || baseUnitLabel})
                         </label>
                         <input
                           id={`scan-qty-${ln.lineKey}`}
+                          data-testid={`scan-qty-${ln.lineNumber}`}
                           type="number"
                           step="any"
                           min="0.001"
@@ -1454,6 +1654,32 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </div>
 
                       <div>
+                        <span className="text-xs text-nx-ink-2 block font-semibold mb-1">
+                          Unidad / empaque
+                        </span>
+                        {isMatched && ln.productId ? (
+                          <div className="h-11 flex items-center">
+                            <PurchaseUnitButton
+                              testId={`scan-unit-btn-${ln.lineNumber}`}
+                              levels={ln.packagingLevels}
+                              presentationName={ln.presentationName}
+                              conversionFactor={ln.conversionFactor}
+                              baseUnitLabel={baseUnitLabel}
+                              isOpen={isPkgOpen}
+                              alertSeverity={apiAlert?.severity}
+                              onToggle={() =>
+                                setExpandedPackagingLineKey(isPkgOpen ? null : ln.lineKey)
+                              }
+                            />
+                          </div>
+                        ) : (
+                          <div className="h-11 px-3 rounded-xl border border-nx-border bg-nx-surface-2 flex items-center text-xs text-nx-ink-2 font-medium">
+                            {ln.unit || 'UND'}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
                         <label
                           htmlFor={`scan-cost-${ln.lineKey}`}
                           className="text-xs text-nx-ink-2 block font-semibold mb-1"
@@ -1462,6 +1688,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                         </label>
                         <input
                           id={`scan-cost-${ln.lineKey}`}
+                          data-testid={`scan-cost-${ln.lineNumber}`}
                           type="number"
                           step="any"
                           min="0"
@@ -1475,11 +1702,62 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
                       <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center">
                         <span className="text-xs text-nx-ink-2 font-semibold">Total línea</span>
-                        <span className="text-sm font-bold font-mono text-nx-ink">
-                          {formatCurrency(lineSubtotal, displayCurrency)}
-                        </span>
+                        <div className="text-right">
+                          <span
+                            data-testid={`scan-line-total-${ln.lineNumber}`}
+                            className="text-sm font-bold font-mono text-nx-ink block"
+                          >
+                            {formatCurrency(lineSubtotal, displayCurrency)}
+                          </span>
+                          {Number(ln.conversionFactor || 1) > 1 && (
+                            <span
+                              data-testid={`scan-line-base-units-${ln.lineNumber}`}
+                              className="text-xs text-nx-ink-2 block whitespace-nowrap"
+                            >
+                              {baseUnitsTotal}{' '}
+                              {pluralizeUnitLabel(baseUnitLabel, baseUnitsTotal).toLowerCase()}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Editor de niveles inline */}
+                    {isPkgOpen && isMatched && ln.productId && (
+                      <PurchasePackagingEditor
+                        testId={`scan-packaging-editor-${ln.lineNumber}`}
+                        productId={ln.productId}
+                        product={matchedProd}
+                        quantity={ln.quantity}
+                        unitCost={ln.unitCost}
+                        baseUnitLabel={baseUnitLabel}
+                        levels={ln.packagingLevels}
+                        presentationId={ln.presentationId}
+                        presentationName={ln.presentationName}
+                        conversionFactor={ln.conversionFactor}
+                        saveMode={ln.packagingSaveMode}
+                        currency={displayCurrency}
+                        formSuggestions={formSuggestions}
+                        onChange={(next) => {
+                          onChangeDraft((prev) => ({
+                            ...prev,
+                            lines: prev.lines.map((curr) =>
+                              curr.lineKey === ln.lineKey
+                                ? {
+                                    ...curr,
+                                    packagingLevels: next.levels,
+                                    conversionFactor: next.conversionFactor,
+                                    presentationId: next.presentationId,
+                                    presentationName: next.presentationName,
+                                    packagingSaveMode: next.saveMode,
+                                  }
+                                : curr,
+                            ),
+                          }));
+                        }}
+                        onClose={() => setExpandedPackagingLineKey(null)}
+                      />
+                    )}
 
                     {/* Lote y vencimiento si aplica o si vino en la factura */}
                     {showLotBlock && (
