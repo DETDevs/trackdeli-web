@@ -17,6 +17,10 @@ import {
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
 import {
+  formatSuggestedPriceInput,
+  roundUpSuggestedPrice,
+} from '../../../utils/productCost';
+import {
   getBaseUnitDisplayName,
   getMeasureLabels,
   type SuggestedBaseUnit,
@@ -24,6 +28,7 @@ import {
 } from '../../../utils/presentationHelpers';
 
 export const MAX_ACTIVE_PRESENTATIONS = 5;
+export const MAX_TOTAL_PRESENTATIONS = 8;
 
 export interface SaleFormDraftRow {
   key: string;
@@ -32,12 +37,14 @@ export interface SaleFormDraftRow {
   factorText: string;
   priceText: string;
   barcode: string;
+  sellEnabled?: boolean;
   priceOverridden?: boolean;
   original?: {
     name: string;
     factor: number;
     price: number;
     barcode: string;
+    sellEnabled: boolean;
     priceOverridden?: boolean;
   };
   error?: string | null;
@@ -60,6 +67,7 @@ const formatQtyClean = (n: number): string => {
 };
 
 export function draftRowFromPresentation(p: PosProductPresentation): SaleFormDraftRow {
+  const sellEnabled = p.sellEnabled !== false;
   return {
     key: p.id,
     existingId: p.id,
@@ -67,12 +75,14 @@ export function draftRowFromPresentation(p: PosProductPresentation): SaleFormDra
     factorText: String(Number(p.factor)),
     priceText: String(Number(p.price)),
     barcode: p.barcode || '',
+    sellEnabled,
     priceOverridden: Boolean(p.priceOverridden),
     original: {
       name: p.name,
       factor: Number(p.factor),
       price: Number(p.price),
       barcode: p.barcode || '',
+      sellEnabled,
       priceOverridden: Boolean(p.priceOverridden),
     },
   };
@@ -100,10 +110,14 @@ export function validateSaleFormRows(rows: SaleFormDraftRow[]): {
     const name = r.name.trim();
     const factor = parseNum(r.factorText);
     const price = parseNum(r.priceText);
+    const sellEnabled = r.sellEnabled !== false;
     if (!name) rowErr = 'Escribí el nombre de la forma de venta.';
     else if (names.has(name.toLowerCase())) rowErr = 'Ya hay otra forma con ese nombre.';
     else if (!(factor > 0)) rowErr = '«Contiene» debe ser un número mayor a 0.';
     else if (isNaN(price) || price < 0) rowErr = 'Ingresá un precio válido (0 o mayor).';
+    else if (sellEnabled && price <= 0) {
+      rowErr = 'Poné un precio de venta antes de habilitar la venta de esta presentación.';
+    }
     if (name) names.add(name.toLowerCase());
     if (rowErr && !error) error = rowErr;
     return { ...r, error: rowErr };
@@ -133,6 +147,7 @@ export async function syncSaleFormRows(
     const factor = parseNum(r.factorText);
     const price = parseNum(r.priceText);
     const barcode = r.barcode.trim();
+    const nextSellEnabled = r.sellEnabled !== false;
     const nextPriceOverridden = Boolean(r.priceOverridden);
 
     try {
@@ -144,6 +159,7 @@ export async function syncSaleFormRows(
             factor,
             price,
             barcode: barcode || null,
+            sellEnabled: nextSellEnabled,
             sortOrder: i + 1,
             ...(isSharedCatalog && nextPriceOverridden ? { priceOverridden: true } : {}),
           },
@@ -157,6 +173,7 @@ export async function syncSaleFormRows(
         const o = r.original;
         const patch: Record<string, any> = {};
         const priceChanged = !o || o.price !== price;
+        const sellEnabledChanged = !o || o.sellEnabled !== nextSellEnabled;
         const overrideChanged =
           isSharedCatalog && Boolean(o?.priceOverridden) !== nextPriceOverridden;
 
@@ -164,6 +181,7 @@ export async function syncSaleFormRows(
         if (!o || o.factor !== factor) patch.factor = factor;
         if (priceChanged) patch.price = price;
         if (!o || o.barcode !== barcode) patch.barcode = barcode || null;
+        if (sellEnabledChanged) patch.sellEnabled = nextSellEnabled;
         if (overrideChanged) {
           patch.priceOverridden = nextPriceOverridden;
         }
@@ -277,9 +295,12 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
   };
 
   const handleAddEmptyRow = () => {
-    if (isReadOnly || rows.length >= MAX_ACTIVE_PRESENTATIONS) return;
+    if (isReadOnly || rows.length >= MAX_TOTAL_PRESENTATIONS) return;
     const key = newRowKey();
-    onChange([...rows, { key, name: '', factorText: '', priceText: '', barcode: '' }]);
+    onChange([
+      ...rows,
+      { key, name: '', factorText: '', priceText: '', barcode: '', sellEnabled: true },
+    ]);
     setTimeout(() => {
       nameInputRefs.current[key]?.focus();
     }, 30);
@@ -301,7 +322,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
         ),
       );
     } else {
-      if (rows.length >= MAX_ACTIVE_PRESENTATIONS) return;
+      if (rows.length >= MAX_TOTAL_PRESENTATIONS) return;
       targetKey = newRowKey();
       onChange([
         ...rows,
@@ -311,6 +332,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
           factorText: factorStr,
           priceText: '',
           barcode: '',
+          sellEnabled: true,
         },
       ]);
     }
@@ -422,7 +444,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
               <button
                 key={s.name}
                 type="button"
-                disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+                disabled={rows.length >= MAX_TOTAL_PRESENTATIONS}
                 onClick={() => handlePickSuggestion(s)}
                 className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-purple-50 dark:hover:bg-purple-950/60 text-nx-ink hover:text-purple-800 dark:hover:text-purple-200 border border-nx-border-strong hover:border-purple-300 transition-colors cursor-pointer disabled:opacity-50"
               >
@@ -432,7 +454,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
           })}
           <button
             type="button"
-            disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+            disabled={rows.length >= MAX_TOTAL_PRESENTATIONS}
             onClick={handleAddEmptyRow}
             className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border border-dashed border-nx-border-strong hover:border-nx-ink-2 transition-colors cursor-pointer disabled:opacity-50"
           >
@@ -491,16 +513,17 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
               row.priceText.trim() !== '' && !isNaN(priceNum) && priceNum >= 0;
             const suggested =
               factor > 0 && basePrice > 0
-                ? Math.round(basePrice * factor * 100) / 100
+                ? roundUpSuggestedPrice(basePrice * factor)
                 : null;
             const rowNameClean = row.name.trim();
             const rowNameLower = rowNameClean.toLowerCase() || 'forma';
+            const isSellEnabled = row.sellEnabled !== false;
             const unitCostTotal =
               baseCost !== null && baseCost >= 0 && factor > 0
-                ? Math.round(baseCost * factor * 100) / 100
+                ? baseCost * factor
                 : null;
             const formProfit =
-              unitCostTotal !== null && hasValidPrice
+              isSellEnabled && unitCostTotal !== null && hasValidPrice
                 ? Math.round((priceNum - unitCostTotal) * 100) / 100
                 : null;
 
@@ -511,6 +534,9 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                   factor === 1 ? measureSingular : measurePlural
                 }`,
               );
+            }
+            if (unitCostTotal !== null) {
+              summaryParts.push(`Costo ${formatCurrency(unitCostTotal, currency)}`);
             }
             if (suggested != null) {
               summaryParts.push(`Sugerido ${formatCurrency(suggested, currency)}`);
@@ -523,6 +549,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
 
             const warnContainsOne = factor === 1;
             const warnLossAmount =
+              isSellEnabled &&
               unitCostTotal !== null &&
               unitCostTotal > 0 &&
               hasValidPrice &&
@@ -605,7 +632,9 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                             updateRow(row.key, { priceText: v, error: null });
                           }
                         }}
-                        placeholder={suggested != null ? String(suggested) : '0.00'}
+                        placeholder={
+                          suggested != null ? formatSuggestedPriceInput(suggested) : '0.00'
+                        }
                         className="w-full h-10 border border-nx-border-strong rounded-lg px-2.5 text-xs font-mono font-semibold tabular-nums text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                     </div>
@@ -679,11 +708,45 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                   )}
                 </div>
 
-                {summaryParts.length > 0 && (
-                  <p className="text-xs text-nx-ink-2 tabular-nums">
-                    {summaryParts.join(' · ')}
-                  </p>
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    {!isSellEnabled && (
+                      <span
+                        data-testid={`sale-form-purchase-only-badge-${row.key}`}
+                        className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong"
+                      >
+                        Solo compra
+                      </span>
+                    )}
+                    <label className="inline-flex items-center gap-1.5 text-xs text-nx-ink cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        data-testid={`sale-form-sell-enabled-${row.key}`}
+                        disabled={isReadOnly || row.busy}
+                        checked={isSellEnabled}
+                        onChange={(e) => {
+                          const nextVal = e.target.checked;
+                          if (nextVal && (!hasValidPrice || priceNum <= 0)) {
+                            updateRow(row.key, {
+                              sellEnabled: false,
+                              error:
+                                'Poné un precio de venta antes de habilitar la venta de esta presentación.',
+                            });
+                            return;
+                          }
+                          updateRow(row.key, { sellEnabled: nextVal, error: null });
+                        }}
+                        className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 disabled:opacity-60"
+                      />
+                      <span className="font-medium">Se vende así</span>
+                    </label>
+                  </div>
+                  {summaryParts.length > 0 && (
+                    <p className="text-xs text-nx-ink-2 tabular-nums">
+                      {summaryParts.join(' · ')}
+                    </p>
+                  )}
+                </div>
 
                 {isSharedCatalog && (
                   <label className="inline-flex items-start gap-2 pt-0.5 text-xs text-nx-ink-2 cursor-pointer select-none">
@@ -760,16 +823,16 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            disabled={rows.length >= MAX_ACTIVE_PRESENTATIONS}
+            disabled={rows.length >= MAX_TOTAL_PRESENTATIONS}
             onClick={handleAddEmptyRow}
             className="min-h-[34px] px-2.5 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-200 hover:bg-purple-50 dark:hover:bg-purple-950/60 flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={13} weight="bold" />
             <span>Agregar forma de venta</span>
           </button>
-          {rows.length >= MAX_ACTIVE_PRESENTATIONS && (
+          {rows.length >= MAX_TOTAL_PRESENTATIONS && (
             <span className="text-xs text-nx-ink-2">
-              Máximo {MAX_ACTIVE_PRESENTATIONS} formas activas.
+              Máximo {MAX_TOTAL_PRESENTATIONS} presentaciones activas.
             </span>
           )}
         </div>

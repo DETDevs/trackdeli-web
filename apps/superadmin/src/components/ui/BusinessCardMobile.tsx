@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BusinessItem } from '../../hooks/useBusinesses';
+import { BusinessHealthItem, BusinessItem } from '../../hooks/useBusinesses';
 import { Badge } from './Badge';
 import {
   ArrowRight,
@@ -9,14 +9,21 @@ import {
   Trash,
   Desktop,
   Users,
-  Clock,
   WhatsappLogo,
 } from '@phosphor-icons/react';
-import { formatDueText, getMembershipPillInfo, formatDateClean } from '../../utils/membershipDates';
-import { formatRelativeTime, formatDateShort, formatCurrency } from '../../utils/format';
+import { formatDueText, getMembershipPillInfo } from '../../utils/membershipDates';
+import { formatDateShort, formatCurrency } from '../../utils/format';
+import {
+  formatManaguaFullDateTime,
+  formatManaguaRelativeTime,
+  getBusinessHealthStatusMeta,
+} from '../../utils/businessHealth';
 
 interface BusinessCardMobileProps {
   business: BusinessItem;
+  health?: BusinessHealthItem | null;
+  desktopVersion?: string | null;
+  isOutdatedVersion?: boolean;
   onToggle: (business: BusinessItem) => void;
   onDelete?: (business: BusinessItem) => void;
   onRegisterPayment?: (business: BusinessItem) => void;
@@ -31,12 +38,16 @@ function cleanWhatsappDigits(raw?: string | null): string | null {
 
 export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
   business,
+  health,
+  desktopVersion,
+  isOutdatedVersion = false,
   onToggle,
   onDelete,
   onRegisterPayment,
 }) => {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [expandedTimeField, setExpandedTimeField] = useState<'activity' | 'sale' | null>(null);
 
   const acct = business.accountType || 'CLIENTE';
   const isDemoOrInterno = acct === 'DEMO' || acct === 'INTERNO';
@@ -48,10 +59,15 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
   );
   const dueText = formatDueText(business.due_date, business.days_until_due);
 
-  const lastActivityDate = business.last_sale_at || business.last_seen_at;
-  const lastActivityText = lastActivityDate
-    ? formatRelativeTime(lastActivityDate)
-    : 'Sin actividad';
+  const effectiveLastActivity =
+    health?.lastActivityAt ?? business.lastActivityAt ?? business.last_seen_at ?? null;
+  const effectiveLastSale = health?.lastSaleAt ?? business.last_sale_at ?? null;
+  const effectiveDesktopVersion =
+    desktopVersion ?? health?.desktopVersion ?? business.desktopVersion ?? null;
+
+  const healthMeta = health
+    ? getBusinessHealthStatusMeta(health.status, health.daysInactive, acct)
+    : null;
 
   const rawProducts =
     business.products && business.products.length > 0
@@ -80,6 +96,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
 
   return (
     <div
+      data-testid={`business-card-mobile-${business.id}`}
       onClick={() => navigate(`/businesses/${business.id}`)}
       className={`border border-nx-border rounded-2xl p-4 hover:border-nx-border-strong transition-all cursor-pointer space-y-3 relative ${
         isDemoOrInterno ? 'bg-nx-surface-2' : 'bg-nx-surface'
@@ -101,7 +118,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
           </div>
           <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="font-semibold text-sm text-nx-ink truncate">{business.name}</h4>
+              <h4 className="font-semibold text-sm text-nx-ink break-words">{business.name}</h4>
               {isDemoOrInterno && (
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong">
                   {acct === 'INTERNO' ? 'Interno' : 'Demo'}
@@ -119,7 +136,9 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
                 className="flex items-center gap-1.5 flex-wrap text-xs text-nx-ink-2 pt-0.5"
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="truncate">{[cName, cPhone].filter(Boolean).join(' · ')}</span>
+                <span className="truncate max-w-full">
+                  {[cName, cPhone].filter(Boolean).join(' · ')}
+                </span>
                 {waDigits && (
                   <a
                     href={`https://wa.me/${waDigits}`}
@@ -153,6 +172,7 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
             onClick={() => setMenuOpen(!menuOpen)}
             className="p-1.5 text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 rounded-lg transition-colors cursor-pointer"
             title="Más opciones"
+            aria-label="Más opciones"
           >
             <DotsThreeVertical size={16} weight="bold" />
           </button>
@@ -190,6 +210,101 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
               </div>
             </>
           )}
+        </div>
+      </div>
+
+      {/* Semáforo de salud y alertas */}
+      {(healthMeta ||
+        (health && (health.offlineIssuesCount > 0 || health.aiErrors24h > 0 || health.hasOpenShift)) ||
+        isOutdatedVersion) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {healthMeta && (
+            <Badge
+              variant={healthMeta.variant}
+              dot={healthMeta.dot}
+              size="sm"
+              className="max-w-full"
+            >
+              {healthMeta.label}
+            </Badge>
+          )}
+          {health && health.offlineIssuesCount > 0 && (
+            <Badge variant="warning" size="sm">
+              Problemas offline ({health.offlineIssuesCount})
+            </Badge>
+          )}
+          {health && health.aiErrors24h > 0 && (
+            <Badge variant="danger" size="sm">
+              Errores de IA ({health.aiErrors24h})
+            </Badge>
+          )}
+          {health?.hasOpenShift && (
+            <Badge variant="info" size="sm">
+              Caja abierta
+            </Badge>
+          )}
+          {isOutdatedVersion && (
+            <Badge variant="neutral" size="sm">
+              Versión vieja
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {/* Actividad, venta y versión del desktop */}
+      <div
+        className="pt-2 border-t border-nx-border grid grid-cols-1 gap-1.5 text-xs text-nx-ink-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-nx-ink-3 shrink-0">Última actividad</span>
+          {effectiveLastActivity ? (
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedTimeField((prev) => (prev === 'activity' ? null : 'activity'))
+              }
+              title={formatManaguaFullDateTime(effectiveLastActivity)}
+              className="font-medium text-nx-ink text-right underline decoration-dotted underline-offset-2 cursor-pointer"
+            >
+              {formatManaguaRelativeTime(effectiveLastActivity)}
+            </button>
+          ) : (
+            <span className="font-medium text-nx-ink-3">—</span>
+          )}
+        </div>
+        {expandedTimeField === 'activity' && effectiveLastActivity && (
+          <p className="text-xs text-nx-ink-3 text-right">
+            {formatManaguaFullDateTime(effectiveLastActivity)}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-nx-ink-3 shrink-0">Última venta</span>
+          {effectiveLastSale ? (
+            <button
+              type="button"
+              onClick={() => setExpandedTimeField((prev) => (prev === 'sale' ? null : 'sale'))}
+              title={formatManaguaFullDateTime(effectiveLastSale)}
+              className="font-medium text-nx-ink text-right underline decoration-dotted underline-offset-2 cursor-pointer"
+            >
+              {formatManaguaRelativeTime(effectiveLastSale)}
+            </button>
+          ) : (
+            <span className="font-medium text-nx-ink-3">—</span>
+          )}
+        </div>
+        {expandedTimeField === 'sale' && effectiveLastSale && (
+          <p className="text-xs text-nx-ink-3 text-right">
+            {formatManaguaFullDateTime(effectiveLastSale)}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-nx-ink-3 shrink-0">Versión del desktop</span>
+          <span className="font-mono font-medium text-nx-ink">
+            {effectiveDesktopVersion || '—'}
+          </span>
         </div>
       </div>
 
@@ -240,38 +355,39 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
         )}
       </div>
 
-      {/* Productos contratados */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {productsList.length === 0 && !business.is_trial ? (
-          <span className="text-xs text-nx-ink-3">Sin productos</span>
-        ) : (
-          productsList.map((p) => {
-            const displayName =
-              p.type === 'CARTERA_COBRO'
-                ? 'Finanzas'
-                : p.type === 'DELIVERY'
-                ? 'Delivery'
-                : p.name || p.type;
-            return (
-              <span
-                key={p.id}
-                className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border"
-              >
-                {displayName}
-              </span>
-            );
-          })
-        )}
-        {business.is_trial && (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
-            Prueba
-          </span>
-        )}
-      </div>
+      {/* Productos contratados y equipos/usuarios */}
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {productsList.length === 0 && !business.is_trial ? (
+            <span className="text-xs text-nx-ink-3">Sin productos</span>
+          ) : (
+            productsList.map((p) => {
+              const displayName =
+                p.type === 'CARTERA_COBRO'
+                  ? 'Finanzas'
+                  : p.type === 'DELIVERY'
+                  ? 'Delivery'
+                  : p.type === 'PREVENTA'
+                  ? 'Preventa'
+                  : p.name || p.type;
+              return (
+                <span
+                  key={p.id}
+                  className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border"
+                >
+                  {displayName}
+                </span>
+              );
+            })
+          )}
+          {business.is_trial && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+              Prueba
+            </span>
+          )}
+        </div>
 
-      {/* Uso & última actividad */}
-      <div className="flex items-center justify-between pt-2 border-t border-nx-border text-xs text-nx-ink-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 text-xs text-nx-ink-2">
           <span className="flex items-center gap-1 font-medium" title="Equipos activos / permitidos">
             <Desktop size={13} className="text-nx-ink-3" />
             <span>
@@ -285,18 +401,13 @@ export const BusinessCardMobile: React.FC<BusinessCardMobileProps> = ({
             </span>
           </span>
         </div>
-
-        <div
-          className="flex items-center gap-1"
-          title={lastActivityDate ? formatDateClean(lastActivityDate) : 'Sin actividad registrada'}
-        >
-          <Clock size={13} className="text-nx-ink-3" />
-          <span>{lastActivityText}</span>
-        </div>
       </div>
 
       {/* Botones de acción */}
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="flex flex-wrap items-center justify-end gap-2 pt-1 border-t border-nx-border"
+        onClick={(e) => e.stopPropagation()}
+      >
         {!isDemoOrInterno && onRegisterPayment && (
           <button
             type="button"

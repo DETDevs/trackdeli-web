@@ -27,10 +27,14 @@ import {
   type PosCategory,
   type PosSettingsData,
   type AiInvoiceScanErrorPayload,
+  type PackagingSaveMode,
   type PurchasePriceSuggestions,
   type PurchasePriceSuggestionItem,
+  type ApplyPurchasePresentationUpdateInput,
   createPosPurchase,
   previewPosPurchasePriceSuggestions,
+  fetchPosPurchasePackagingSuggestions,
+  applyPosPurchasePriceUpdates,
   scanPosPurchaseInvoice,
   getPosSuppliers,
   getPosProducts,
@@ -48,8 +52,23 @@ import {
 import { formatCalendarDate } from '../../utils/batchExpiry';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
+import { resolveSaleUnitsConfig } from '../../utils/presentationHelpers';
+import {
+  type EditablePackagingLevel,
+  buildEditableLevelsFromProposal,
+  computeBaseUnitCost,
+  computeBaseUnitsTotal,
+  pluralizeUnitLabel,
+  resolveBaseUnitLabel,
+  roundFactor,
+  serializePackagingLevelsForApi,
+} from '../../utils/packagingLevels';
+import {
+  PurchasePackagingEditor,
+  PurchaseUnitButton,
+} from './PurchasePackagingEditor';
 import { SupplierModal } from '../pos/inventory/SupplierModal';
-import { ProductModal } from '../pos/inventory/ProductModal';
+import { ProductModal, type ProductQuickCreateDraft } from '../pos/inventory/ProductModal';
 import {
   InvoiceScanReview,
   buildScanReviewDraft,
@@ -176,6 +195,12 @@ interface PurchaseDraftItem {
   unit: string;
   previousCost: number | null;
   tracksBatches: boolean;
+  presentationId: string | null;
+  presentationName: string | null;
+  conversionFactor: number;
+  packagingLevels: EditablePackagingLevel[];
+  packagingSaveMode: PackagingSaveMode;
+  baseUnitLabel: string | null;
   quantityInput: string;
   quantity: number;
   unitCostInput: string;
@@ -183,6 +208,30 @@ interface PurchaseDraftItem {
   subtotal: number;
   lotNumber: string;
   expiryDate: string;
+}
+
+interface PendingPresentationPriceUpdate {
+  productId: string;
+  presentationId: string | null;
+  name: string;
+  newPrice: number;
+  sellEnabled: boolean;
+}
+
+interface FactorChangeConfirmState {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  targetProductId: string | null;
+  targetPresentationId: string | null;
+  presentationName: string;
+  retryOpts?: {
+    forceDuplicate?: boolean;
+    bypassExpiredConfirm?: boolean;
+    priceAction?: 'KEEP_ALL' | 'SELECTED';
+    selectedPriceOverrides?: Record<string, number>;
+    selectedPresentationUpdates?: PendingPresentationPriceUpdate[];
+  };
 }
 
 export interface CreatePurchaseModalProps {
@@ -228,10 +277,15 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [quickProductInitialName, setQuickProductInitialName] = useState('');
   const [quickProductInitialBarcode, setQuickProductInitialBarcode] = useState('');
-  const [quickProductInitialCost, setQuickProductInitialCost] = useState('');
+  const [quickProductInitialSku, setQuickProductInitialSku] = useState('');
+  const [quickProductInitialUnit, setQuickProductInitialUnit] = useState<string | undefined>(
+    undefined,
+  );
+  const [quickProductInitialCost, setQuickProductInitialCost] = useState<string | number>('');
   const [creatingProductForLineKey, setCreatingProductForLineKey] = useState<string | null>(
     null,
   );
+  const scanCreateDraftsRef = useRef<Map<string, ProductQuickCreateDraft>>(new Map());
 
   // Lectura de factura con IA (paso en memoria; nunca se persiste)
   const [step, setStep] = useState<'manual' | 'scan_review'>('manual');
@@ -250,9 +304,18 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     null,
   );
   const [duplicateConfirmMessage, setDuplicateConfirmMessage] = useState<string | null>(null);
+  const [factorChangeConfirm, setFactorChangeConfirm] =
+    useState<FactorChangeConfirmState | null>(null);
   const [priceSuggestionsModal, setPriceSuggestionsModal] =
     useState<PurchasePriceSuggestions | null>(null);
   const [selectedSuggestionIds, setSelectedSuggestionIds] = useState<Record<string, boolean>>({});
+  const [presentationPriceDrafts, setPresentationPriceDrafts] = useState<
+    Record<string, Record<string, { priceText: string; sellEnabled: boolean }>>
+  >({});
+  const [presPriceError, setPresPriceError] = useState<string | null>(null);
+  const [expandedManualPkgProductId, setExpandedManualPkgProductId] = useState<string | null>(
+    null,
+  );
   const [isLoadingPricePreview, setIsLoadingPricePreview] = useState(false);
   const [savedPurchase, setSavedPurchase] = useState<PosPurchase | null>(null);
 
@@ -264,6 +327,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const lastPriceDecisionRef = useRef<{
     priceAction?: 'KEEP_ALL' | 'SELECTED';
     selectedPriceOverrides?: Record<string, number>;
+    selectedPresentationUpdates?: PendingPresentationPriceUpdate[];
   }>({});
   const idempotencyKeyRef = useRef<string>('');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -316,6 +380,20 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
+  );
+
+  const saleUnitsConfig = useMemo(
+    () =>
+      resolveSaleUnitsConfig({
+        settingsSaleUnits: (posSettings as any)?.saleUnits,
+        businessSaleUnits: (business as any)?.saleUnits,
+        currentBusinessId: user?.businessId,
+        industryCode: (business as any)?.industry?.code ?? (user as any)?.business?.industry?.code,
+        industryName: (business as any)?.industry?.name ?? (user as any)?.business?.industry?.name,
+        businessType: (business as any)?.businessType,
+        posVertical: (business as any)?.posVertical,
+      }),
+    [posSettings, business, user?.businessId, user?.business],
   );
 
   const userRole = String(user?.role || '').toUpperCase();
@@ -388,6 +466,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setQuickSupplierInitialName('');
     setQuickSupplierInitialTaxId('');
     setQuickProductInitialCost('');
+    setQuickProductInitialSku('');
+    setQuickProductInitialUnit(undefined);
+    scanCreateDraftsRef.current.clear();
   };
 
   const resetDraft = (generateNewKey: boolean) => {
@@ -403,8 +484,12 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setIsSearchingProduct(false);
     setExpiredItemsToConfirm(null);
     setDuplicateConfirmMessage(null);
+    setFactorChangeConfirm(null);
     setPriceSuggestionsModal(null);
     setSelectedSuggestionIds({});
+    setPresentationPriceDrafts({});
+    setPresPriceError(null);
+    setExpandedManualPkgProductId(null);
     setIsLoadingPricePreview(false);
     loadingPricePreviewRef.current = false;
     lastPriceDecisionRef.current = {};
@@ -493,6 +578,12 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           unit: p.unit || 'UND',
           previousCost: prevCost,
           tracksBatches: Boolean(p.tracksBatches),
+          presentationId: null,
+          presentationName: null,
+          conversionFactor: 1,
+          packagingLevels: [],
+          packagingSaveMode: 'PURCHASE_ONLY',
+          baseUnitLabel: null,
           quantityInput: '1',
           quantity: 1,
           unitCostInput: prevCost !== null ? String(initialCost) : '',
@@ -504,6 +595,35 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       ];
     });
 
+    // 390e: En compra manual, pedir propuesta de empaque (ej. última compra a este proveedor)
+    void fetchPosPurchasePackagingSuggestions({
+      supplierId: supplierId || undefined,
+      items: [{ productId: p.id, quantity: 1, unitCost: Math.max(0, initialCost || 0) }],
+    }).then((suggestions) => {
+      const prop = suggestions?.[0]?.packagingProposal;
+      if (!prop) return;
+      const propLevels = buildEditableLevelsFromProposal(prop);
+      const propFactor = roundFactor(Number(prop.conversionFactor) || 1);
+      if (propFactor <= 1 && propLevels.length === 0) return;
+      setItems((prev) =>
+        prev.map((curr) => {
+          if (curr.productId !== p.id) return curr;
+          // No pisar si el usuario ya configuró un empaque manualmente
+          if (curr.packagingLevels.length > 0 || Number(curr.conversionFactor || 1) > 1) {
+            return curr;
+          }
+          return {
+            ...curr,
+            packagingLevels: propLevels,
+            conversionFactor: propFactor,
+            presentationId: prop.presentationId ?? null,
+            presentationName: prop.packagingName || propLevels[0]?.name || null,
+            baseUnitLabel: prop.baseUnitLabel ?? null,
+          };
+        }),
+      );
+    });
+
     setProductSearch('');
     setIsSearchingProduct(false);
     setErrorMsg(null);
@@ -513,6 +633,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     const clean = term.trim();
     setCreatingProductForLineKey(null);
     setQuickProductInitialCost('');
+    setQuickProductInitialSku('');
+    setQuickProductInitialUnit(undefined);
     if (isBarcodeLikeQuery(clean)) {
       setQuickProductInitialBarcode(clean);
       setQuickProductInitialName('');
@@ -525,11 +647,20 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   };
 
   const handleOpenQuickCreateProductForScanLine = (line: ScanReviewLine) => {
+    const factor = roundFactor(Number(line.conversionFactor || 1));
+    const rawBaseCost =
+      factor > 1
+        ? computeBaseUnitCost(Number(line.unitCost || 0), factor)
+        : Number(line.unitCost || 0);
+    const baseCost4 = Math.round(rawBaseCost * 10000) / 10000;
+
     setCreatingProductForLineKey(line.lineKey);
     setQuickProductInitialName((line.description || '').trim());
     setQuickProductInitialBarcode((line.barcode || '').trim());
+    setQuickProductInitialSku((line.supplierCode || '').trim());
+    setQuickProductInitialUnit((line.unit || '').trim());
     setQuickProductInitialCost(
-      Number.isFinite(line.unitCost) && line.unitCost > 0 ? String(line.unitCost) : '',
+      Number.isFinite(baseCost4) && baseCost4 > 0 ? baseCost4 : '',
     );
     setIsProductModalOpen(true);
   };
@@ -938,6 +1069,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
   const handleRemoveItem = (productId: string) => {
     setItems((prev) => prev.filter((it) => it.productId !== productId));
+    if (expandedManualPkgProductId === productId) {
+      setExpandedManualPkgProductId(null);
+    }
   };
 
   const totalPurchasePreview = items.reduce((sum, it) => sum + it.subtotal, 0);
@@ -947,6 +1081,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     bypassExpiredConfirm?: boolean;
     priceAction?: 'KEEP_ALL' | 'SELECTED';
     selectedPriceOverrides?: Record<string, number>;
+    selectedPresentationUpdates?: PendingPresentationPriceUpdate[];
+    manualItemsOverride?: PurchaseDraftItem[];
+    scanLinesOverride?: ScanReviewLine[];
   }) => {
     if (submittingRef.current || loadingPricePreviewRef.current) return;
 
@@ -957,40 +1094,58 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     const activePurchaseDate = fromScanReview ? scanDraft!.purchaseDate : purchaseDate;
     const activeNotes = fromScanReview ? scanDraft!.notes : notes;
 
+    const effectiveScanLines = opts?.scanLinesOverride ?? scanDraft?.lines ?? [];
+    const effectiveManualItems = opts?.manualItemsOverride ?? items;
+
     const normalizedItems = fromScanReview
-      ? scanDraft!.lines.map((ln) => ({
-          key: ln.lineKey,
-          productId: ln.productId || '',
-          productName: ln.productName || ln.description,
-          unit: ln.presentationName || ln.productUnit || 'UND',
-          tracksBatches: ln.tracksBatches,
-          quantity: ln.quantity,
-          unitCost: ln.unitCost,
-          lotNumber: ln.lotNumber,
-          expiryDate: ln.expiryDate,
-          supplierCode: ln.supplierCode || undefined,
-          presentationId: ln.presentationId || undefined,
-          conversionFactor:
-            ln.conversionFactor != null && Number(ln.conversionFactor) > 0
-              ? Number(ln.conversionFactor)
-              : undefined,
-          unresolved: ln.matchStatus !== 'MATCHED' || !ln.productId,
-        }))
-      : items.map((it) => ({
-          key: it.productId,
-          productId: it.productId,
-          productName: it.productName,
-          unit: it.unit,
-          tracksBatches: it.tracksBatches,
-          quantity: it.quantity,
-          unitCost: it.unitCost,
-          lotNumber: it.lotNumber,
-          expiryDate: it.expiryDate,
-          supplierCode: undefined as string | undefined,
-          presentationId: undefined as string | undefined,
-          conversionFactor: undefined as number | undefined,
-          unresolved: false,
-        }));
+      ? effectiveScanLines.map((ln) => {
+          const factor = roundFactor(Number(ln.conversionFactor || 1));
+          const serializedLevels = serializePackagingLevelsForApi(ln.packagingLevels || []);
+          const saveMode: PackagingSaveMode =
+            ln.packagingSaveMode === 'SAVE_TO_PRODUCT' ? 'SAVE_TO_PRODUCT' : 'PURCHASE_ONLY';
+          return {
+            key: ln.lineKey,
+            productId: ln.productId || '',
+            productName: ln.productName || ln.description,
+            unit: ln.presentationName || ln.productUnit || 'UND',
+            tracksBatches: ln.tracksBatches,
+            quantity: ln.quantity,
+            unitCost: ln.unitCost,
+            lotNumber: ln.lotNumber,
+            expiryDate: ln.expiryDate,
+            supplierCode: ln.supplierCode || undefined,
+            presentationId: ln.presentationId || undefined,
+            presentationName: ln.presentationName || ln.packagingLevels?.[0]?.name || undefined,
+            conversionFactor: factor,
+            packagingLevels: serializedLevels,
+            packagingSaveMode: saveMode,
+            unresolved: ln.matchStatus !== 'MATCHED' || !ln.productId,
+          };
+        })
+      : effectiveManualItems.map((it) => {
+          const factor = roundFactor(Number(it.conversionFactor || 1));
+          const serializedLevels = serializePackagingLevelsForApi(it.packagingLevels || []);
+          const saveMode: PackagingSaveMode =
+            it.packagingSaveMode === 'SAVE_TO_PRODUCT' ? 'SAVE_TO_PRODUCT' : 'PURCHASE_ONLY';
+          return {
+            key: it.productId,
+            productId: it.productId,
+            productName: it.productName,
+            unit: it.presentationName || it.unit,
+            tracksBatches: it.tracksBatches,
+            quantity: it.quantity,
+            unitCost: it.unitCost,
+            lotNumber: it.lotNumber,
+            expiryDate: it.expiryDate,
+            supplierCode: undefined as string | undefined,
+            presentationId: it.presentationId || undefined,
+            presentationName: it.presentationName || it.packagingLevels?.[0]?.name || undefined,
+            conversionFactor: factor,
+            packagingLevels: serializedLevels,
+            packagingSaveMode: saveMode,
+            unresolved: false,
+          };
+        });
 
     if (normalizedItems.length === 0) {
       setErrorMsg('Debés agregar al menos un producto a la compra.');
@@ -1054,13 +1209,19 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     );
 
     const isOfflineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const hasAnySaveToProductPackaging = normalizedItems.some(
+      (it) =>
+        it.packagingSaveMode === 'SAVE_TO_PRODUCT' &&
+        Array.isArray(it.packagingLevels) &&
+        it.packagingLevels.length > 0,
+    );
 
-    // 386f: Vista previa de precios sugeridos por proveedor (solo lectura, timeout 5 s, fallback silencioso)
+    // 386f + 390e: Vista previa de precios sugeridos por proveedor o presentaciones nuevas (solo lectura, timeout 5 s, fallback silencioso)
     if (
-      !autoUpdatePriceOnPurchase &&
+      (!autoUpdatePriceOnPurchase || hasAnySaveToProductPackaging) &&
       !opts?.forceDuplicate &&
       !opts?.priceAction &&
-      Boolean(activeSupplierId) &&
+      (Boolean(activeSupplierId) || hasAnySaveToProductPackaging) &&
       !isOfflineNow
     ) {
       loadingPricePreviewRef.current = true;
@@ -1068,12 +1229,16 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       let preview: PurchasePriceSuggestions | null = null;
       try {
         preview = await previewPosPurchasePriceSuggestions({
-          supplierId: activeSupplierId,
+          ...(activeSupplierId ? { supplierId: activeSupplierId } : {}),
           items: normalizedItems.map((it) => ({
             productId: it.productId,
             unitCost: it.unitCost,
-            ...(it.conversionFactor != null ? { conversionFactor: it.conversionFactor } : {}),
+            ...(it.conversionFactor > 1 ? { conversionFactor: it.conversionFactor } : {}),
             ...(it.presentationId ? { presentationId: it.presentationId } : {}),
+            ...(it.packagingLevels ? { packagingLevels: it.packagingLevels } : {}),
+            ...(it.conversionFactor > 1 || it.packagingLevels
+              ? { packagingSaveMode: it.packagingSaveMode }
+              : {}),
           })),
         });
       } finally {
@@ -1089,9 +1254,32 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         const otherGroup = preview.otherSupplier || [];
         if (sameGroup.length > 0 || otherGroup.length > 0) {
           const initialChecked: Record<string, boolean> = {};
-          for (const s of sameGroup) initialChecked[s.productId] = true;
-          for (const s of otherGroup) initialChecked[s.productId] = false;
+          const initialPresDrafts: Record<
+            string,
+            Record<string, { priceText: string; sellEnabled: boolean }>
+          > = {};
+          for (const s of [...sameGroup, ...otherGroup]) {
+            initialChecked[s.productId] = sameGroup.includes(s);
+            if (Array.isArray(s.presentations) && s.presentations.length > 0) {
+              initialPresDrafts[s.productId] = {};
+              for (const pr of s.presentations) {
+                const pKey = pr.presentationId || pr.name;
+                const initPrice =
+                  Number(pr.suggestedPrice) > 0
+                    ? Number(pr.suggestedPrice)
+                    : Number(pr.currentPrice) > 0
+                      ? Number(pr.currentPrice)
+                      : 0;
+                initialPresDrafts[s.productId][pKey] = {
+                  priceText: initPrice > 0 ? String(Math.round(initPrice * 100) / 100) : '',
+                  sellEnabled: Boolean(pr.sellEnabled),
+                };
+              }
+            }
+          }
           setSelectedSuggestionIds(initialChecked);
+          setPresentationPriceDrafts(initialPresDrafts);
+          setPresPriceError(null);
           setPriceSuggestionsModal(preview);
           return;
         }
@@ -1104,10 +1292,14 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     const resolvedPriceOverrides =
       opts?.selectedPriceOverrides ??
       (opts?.forceDuplicate ? lastPriceDecisionRef.current.selectedPriceOverrides : undefined);
+    const resolvedPresUpdatesInput =
+      opts?.selectedPresentationUpdates ??
+      (opts?.forceDuplicate ? lastPriceDecisionRef.current.selectedPresentationUpdates : undefined);
 
     lastPriceDecisionRef.current = {
       priceAction: resolvedPriceAction,
       selectedPriceOverrides: resolvedPriceOverrides,
+      selectedPresentationUpdates: resolvedPresUpdatesInput,
     };
 
     if (!idempotencyKeyRef.current) {
@@ -1119,6 +1311,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setErrorMsg(null);
 
     try {
+      const detectedTaxLinePrices =
+        fromScanReview &&
+        (scanDraft?.response?.taxDetection?.linePrices === 'INCLUDED' ||
+          scanDraft?.response?.taxDetection?.linePrices === 'EXCLUDED')
+          ? scanDraft.response.taxDetection.linePrices
+          : undefined;
+
       const payload = {
         supplierId: activeSupplierId || undefined,
         invoiceNumber: activeInvoiceNumber.trim() || undefined,
@@ -1126,6 +1325,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         notes: activeNotes.trim() || undefined,
         paymentCondition: 'CONTADO' as const,
         ...(opts?.forceDuplicate ? { force: true } : {}),
+        ...(detectedTaxLinePrices ? { taxLinePrices: detectedTaxLinePrices } : {}),
         items: normalizedItems.map((it) => {
           const isItemBatchTracked = businessTracksBatches && it.tracksBatches;
           const cleanLot = it.lotNumber.trim();
@@ -1142,9 +1342,14 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
               : resolvedPriceAction === 'KEEP_ALL'
                 ? { updatePrice: false }
                 : {};
+          const hasPackagingPayload = it.conversionFactor > 1 || Boolean(it.packagingLevels);
           return {
             productId: it.productId,
             ...(it.presentationId ? { presentationId: it.presentationId } : {}),
+            ...(hasPackagingPayload ? { conversionFactor: it.conversionFactor } : {}),
+            ...(it.presentationName ? { presentationName: it.presentationName } : {}),
+            ...(it.packagingLevels ? { packagingLevels: it.packagingLevels } : {}),
+            ...(hasPackagingPayload ? { packagingSaveMode: it.packagingSaveMode } : {}),
             quantity: it.quantity,
             unitCost: it.unitCost,
             ...(cleanSupplierCode ? { supplierCode: cleanSupplierCode } : {}),
@@ -1161,12 +1366,66 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         'Idempotency-Key': idempotencyKeyRef.current,
       });
 
+      // 390e: Aplicar precios y "Se vende así" de presentaciones (resolviendo IDs recién creados en savedPresentations)
+      if (
+        res?.id &&
+        Array.isArray(resolvedPresUpdatesInput) &&
+        resolvedPresUpdatesInput.length > 0
+      ) {
+        const savedPres = Array.isArray(res.savedPresentations) ? res.savedPresentations : [];
+        const byProduct = new Map<string, ApplyPurchasePresentationUpdateInput[]>();
+        for (const u of resolvedPresUpdatesInput) {
+          let targetId = u.presentationId;
+          if (!targetId) {
+            const found = savedPres.find(
+              (sp) =>
+                sp.productId === u.productId &&
+                String(sp.name || '').trim().toLowerCase() ===
+                  String(u.name || '').trim().toLowerCase(),
+            );
+            targetId = found?.presentationId ?? null;
+          }
+          if (targetId) {
+            const list = byProduct.get(u.productId) || [];
+            list.push({
+              presentationId: targetId,
+              newPrice: u.newPrice,
+              sellEnabled: u.sellEnabled,
+            });
+            byProduct.set(u.productId, list);
+          }
+        }
+        const itemsPayload = Array.from(byProduct.entries()).map(
+          ([productId, presentationUpdates]) => ({
+            productId,
+            presentationUpdates,
+          }),
+        );
+        if (itemsPayload.length > 0) {
+          try {
+            await applyPosPurchasePriceUpdates(res.id, {
+              items: itemsPayload,
+            });
+          } catch (presErr: any) {
+            setErrorMsg(
+              extractApiErrorMessage(
+                presErr,
+                'La compra se guardó, pero no se pudieron actualizar algunos precios de presentación.',
+              ),
+            );
+          }
+        }
+      }
+
       // Solo rotamos la clave tras éxito 2xx y descartamos el borrador de escaneo
       idempotencyKeyRef.current = generateIdempotencyKey('pur');
       setExpiredItemsToConfirm(null);
       setDuplicateConfirmMessage(null);
+      setFactorChangeConfirm(null);
       setPriceSuggestionsModal(null);
       setSelectedSuggestionIds({});
+      setPresentationPriceDrafts({});
+      setPresPriceError(null);
       lastPriceDecisionRef.current = {};
       clearScanState();
       setSavedPurchase(res);
@@ -1182,10 +1441,11 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
       onSuccess(res);
     } catch (err: any) {
-      if (
-        err?.response?.status === 409 &&
-        err?.response?.data?.code === 'DUPLICATE_PURCHASE_INVOICE'
-      ) {
+      const status = err?.response?.status;
+      const errData = err?.response?.data;
+      const errCode = errData?.code;
+
+      if (status === 409 && errCode === 'DUPLICATE_PURCHASE_INVOICE') {
         setDuplicateConfirmMessage(
           extractApiErrorMessage(
             err,
@@ -1195,11 +1455,142 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         return;
       }
 
+      // 390e: 409 cambio de contenido en una presentación existente sin ventas
+      if (status === 409 && errCode === 'PRESENTATION_FACTOR_CHANGE_REQUIRES_CONFIRMATION') {
+        const targetPresId: string | null = errData?.presentationId || null;
+        const targetProductId: string | null =
+          errData?.productId ||
+          normalizedItems.find(
+            (it) =>
+              (targetPresId &&
+                (it.presentationId === targetPresId ||
+                  (it.packagingLevels || []).some((lv) => lv.presentationId === targetPresId))) ||
+              false,
+          )?.productId ||
+          null;
+        const matchedItem =
+          (targetProductId
+            ? normalizedItems.find((it) => it.productId === targetProductId)
+            : null) ||
+          normalizedItems.find(
+            (it) =>
+              it.packagingSaveMode === 'SAVE_TO_PRODUCT' &&
+              (it.packagingLevels || []).length > 0,
+          ) ||
+          null;
+        const matchedLevel =
+          (targetPresId
+            ? (matchedItem?.packagingLevels || []).find(
+                (lv) => lv.presentationId === targetPresId,
+              )
+            : null) || matchedItem?.packagingLevels?.[0];
+        const presName = String(
+          errData?.presentationName ||
+            errData?.name ||
+            errData?.details?.presentationName ||
+            matchedLevel?.name ||
+            matchedItem?.presentationName ||
+            '',
+        ).trim();
+        const currentFactor = errData?.currentFactor ?? errData?.existingFactor ?? '';
+        const nextFactor = errData?.requestedFactor ?? errData?.newFactor ?? '';
+        const msgText =
+          currentFactor && nextFactor
+            ? presName
+              ? `La presentación "${presName}" tiene ${currentFactor} unidades. ¿Cambiarla a ${nextFactor}?`
+              : `Esta presentación tiene ${currentFactor} unidades. ¿Cambiarla a ${nextFactor}?`
+            : errData?.message ||
+              (presName
+                ? `La presentación "${presName}" tiene otro contenido guardado. ¿Querés actualizarla?`
+                : 'Esta presentación tiene otro contenido guardado. ¿Querés actualizarla?');
+
+        idempotencyKeyRef.current = generateIdempotencyKey('pur');
+        setFactorChangeConfirm({
+          title: 'Cambiar contenido de presentación',
+          message: msgText,
+          confirmLabel: nextFactor ? `Sí, cambiar a ${nextFactor}` : 'Sí, cambiar',
+          targetProductId,
+          targetPresentationId: targetPresId,
+          presentationName: presName,
+          retryOpts: {
+            forceDuplicate: opts?.forceDuplicate,
+            bypassExpiredConfirm: true,
+            priceAction: resolvedPriceAction,
+            selectedPriceOverrides: resolvedPriceOverrides,
+            selectedPresentationUpdates: resolvedPresUpdatesInput,
+          },
+        });
+        return;
+      }
+
       setErrorMsg(extractApiErrorMessage(err, 'No se pudo registrar la compra.'));
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
     }
+  };
+
+  const handleResolveFactorChangeConfirm = (confirmChange: boolean) => {
+    if (!factorChangeConfirm) return;
+    const {
+      targetProductId,
+      targetPresentationId,
+      presentationName,
+      retryOpts,
+    } = factorChangeConfirm;
+    setFactorChangeConfirm(null);
+
+    const applyConfirmToLevels = (levels: EditablePackagingLevel[]) => {
+      const matchedAny = levels.some(
+        (lv) =>
+          (targetPresentationId && lv.presentationId === targetPresentationId) ||
+          (presentationName &&
+            lv.name.trim().toLowerCase() === presentationName.toLowerCase()),
+      );
+      return levels.map((lv) => {
+        const matchesPres =
+          !matchedAny ||
+          (targetPresentationId && lv.presentationId === targetPresentationId) ||
+          (presentationName &&
+            lv.name.trim().toLowerCase() === presentationName.toLowerCase());
+        return matchesPres ? { ...lv, confirmFactorChange: true } : lv;
+      });
+    };
+
+    if (step === 'scan_review' && scanDraft) {
+      const nextLines = scanDraft.lines.map((ln) => {
+        if (targetProductId && ln.productId !== targetProductId) return ln;
+        if (confirmChange) {
+          return {
+            ...ln,
+            packagingLevels: applyConfirmToLevels(ln.packagingLevels || []),
+          };
+        }
+        return { ...ln, packagingSaveMode: 'PURCHASE_ONLY' as PackagingSaveMode };
+      });
+      setScanDraft((prev) => (prev ? { ...prev, lines: nextLines } : prev));
+      void submitPurchase({
+        ...retryOpts,
+        scanLinesOverride: nextLines,
+      });
+      return;
+    }
+
+    const nextManual = items.map((it) => {
+      if (targetProductId && it.productId !== targetProductId) return it;
+      if (confirmChange) {
+        return {
+          ...it,
+          packagingLevels: applyConfirmToLevels(it.packagingLevels || []),
+        };
+      }
+      return { ...it, packagingSaveMode: 'PURCHASE_ONLY' as PackagingSaveMode };
+    });
+    setItems(nextManual);
+    void submitPurchase({
+      ...retryOpts,
+      manualItemsOverride: nextManual,
+    });
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -1283,6 +1674,20 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 <div className="space-y-2">
                   {(savedPurchase.items || []).map((item) => {
                     const assignedLot = item.lotNumber || item.batchNumber;
+                    const factor = roundFactor(Number(item.conversionFactor || 1));
+                    const hasPkg = factor > 1;
+                    const pkgLabelRaw =
+                      item.presentationName ||
+                      item.packagingLevels?.[0]?.name ||
+                      'caja';
+                    const pkgLabel = pluralizeUnitLabel(pkgLabelRaw, Number(item.quantity)).toLowerCase();
+                    const baseLabel = resolveBaseUnitLabel(item.product);
+                    const baseQty =
+                      item.baseQty != null && Number(item.baseQty) > 0
+                        ? Number(item.baseQty)
+                        : computeBaseUnitsTotal(Number(item.quantity), factor);
+                    const basePlural = pluralizeUnitLabel(baseLabel, baseQty).toLowerCase();
+                    const baseCost = computeBaseUnitCost(Number(item.unitCost || 0), factor);
                     return (
                       <div
                         key={item.id}
@@ -1297,10 +1702,19 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                           </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-nx-ink-2">
-                          <span>
-                            {formatQuantity(item.quantity, item.product?.unit || 'UND')} ×{' '}
-                            {formatCurrency(Number(item.unitCost || 0), currency)}
-                          </span>
+                          {hasPkg ? (
+                            <span>
+                              {item.quantity} {pkgLabel} ({baseQty} {basePlural}) ·{' '}
+                              {formatCurrency(Number(item.unitCost || 0), currency)}/
+                              {pkgLabelRaw.trim().toLowerCase()} ·{' '}
+                              {formatCurrency(baseCost, currency)}/{baseLabel.toLowerCase()}
+                            </span>
+                          ) : (
+                            <span>
+                              {formatQuantity(item.quantity, item.product?.unit || 'UND')} ×{' '}
+                              {formatCurrency(Number(item.unitCost || 0), currency)}
+                            </span>
+                          )}
                           {assignedLot && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 font-mono font-semibold text-xs">
                               Lote: {assignedLot}
@@ -1364,6 +1778,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
               onOpenCreateSupplier={(initial) => handleOpenQuickCreateSupplier(initial)}
               onOpenCreateProductForLine={handleOpenQuickCreateProductForScanLine}
               onViewPurchase={onViewPurchase}
+              formSuggestions={saleUnitsConfig.formSuggestions}
             />
           ) : (
             /* Formulario de captura */
@@ -1933,6 +2348,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 ) : (
                   <div className="space-y-2.5">
                     {items.map((it) => {
+                      const prodObj = allProducts.find((p) => p.id === it.productId);
+                      const itemFactor = roundFactor(Number(it.conversionFactor || 1));
+                      const baseUnitLabel = resolveBaseUnitLabel(prodObj, it.baseUnitLabel);
+                      const baseUnitsTotal = computeBaseUnitsTotal(it.quantity, itemFactor);
+                      const baseUnitCost = computeBaseUnitCost(it.unitCost, itemFactor);
+                      const isManualPkgOpen = expandedManualPkgProductId === it.productId;
+                      const unitDisplay = it.presentationName || baseUnitLabel;
                       const requiresLot = businessTracksBatches && it.tracksBatches;
                       const isExpiredDate = Boolean(
                         requiresLot && it.expiryDate && it.expiryDate < todayYMD,
@@ -1941,6 +2363,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                       return (
                         <div
                           key={it.productId}
+                          data-testid={`manual-purchase-row-${it.productId}`}
                           className="p-3 bg-nx-surface rounded-2xl border border-nx-border shadow-2xs space-y-2.5"
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -1955,8 +2378,14 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                               </div>
                               <p className="text-xs text-nx-ink-2">
                                 {it.previousCost !== null
-                                  ? `Antes ${formatCurrency(it.previousCost, currency)} / ${it.unit}`
-                                  : `Sin costo anterior por ${it.unit}`}
+                                  ? `Antes ${formatCurrency(it.previousCost, currency)} / ${baseUnitLabel.toLowerCase()}`
+                                  : `Sin costo anterior por ${baseUnitLabel.toLowerCase()}`}
+                                {itemFactor > 1 && (
+                                  <span className="ml-1.5 font-mono text-nx-ink">
+                                    · Ahora {formatCurrency(baseUnitCost, currency)} /{' '}
+                                    {baseUnitLabel.toLowerCase()}
+                                  </span>
+                                )}
                               </p>
                             </div>
                             <button
@@ -1969,15 +2398,16 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                             </button>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-nx-border">
+                          <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-nx-border items-end">
                             <div>
                               <label className="text-xs text-nx-ink-2 block font-semibold mb-1">
-                                Cantidad ({it.unit})
+                                Cantidad ({unitDisplay})
                               </label>
                               <input
                                 type="number"
                                 step="any"
                                 min="0.001"
+                                data-testid={`manual-qty-${it.productId}`}
                                 value={it.quantityInput}
                                 onChange={(e) =>
                                   handleQuantityChange(it.productId, e.target.value)
@@ -1988,13 +2418,35 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                             </div>
 
                             <div>
+                              <span className="text-xs text-nx-ink-2 block font-semibold mb-1">
+                                Unidad / empaque
+                              </span>
+                              <div className="h-11 flex items-center">
+                                <PurchaseUnitButton
+                                  testId={`manual-unit-btn-${it.productId}`}
+                                  levels={it.packagingLevels}
+                                  presentationName={it.presentationName}
+                                  conversionFactor={itemFactor}
+                                  baseUnitLabel={baseUnitLabel}
+                                  isOpen={isManualPkgOpen}
+                                  onToggle={() =>
+                                    setExpandedManualPkgProductId(
+                                      isManualPkgOpen ? null : it.productId,
+                                    )
+                                  }
+                                />
+                              </div>
+                            </div>
+
+                            <div>
                               <label className="text-xs text-nx-ink-2 block font-semibold mb-1">
-                                Costo por {it.unit}
+                                Costo por {unitDisplay}
                               </label>
                               <input
                                 type="number"
-                                step="0.01"
+                                step="any"
                                 min="0"
+                                data-testid={`manual-cost-${it.productId}`}
                                 value={it.unitCostInput}
                                 onChange={(e) => handleCostChange(it.productId, e.target.value)}
                                 placeholder="0.00"
@@ -2004,11 +2456,54 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
 
                             <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center">
                               <span className="text-xs text-nx-ink-2 font-semibold">Subtotal</span>
-                              <span className="text-sm font-bold font-mono text-nx-ink">
-                                {formatCurrency(it.subtotal, currency)}
-                              </span>
+                              <div className="text-right">
+                                <span className="text-sm font-bold font-mono text-nx-ink block">
+                                  {formatCurrency(it.subtotal, currency)}
+                                </span>
+                                {itemFactor > 1 && (
+                                  <span className="text-xs text-nx-ink-2 block whitespace-nowrap">
+                                    {baseUnitsTotal}{' '}
+                                    {pluralizeUnitLabel(baseUnitLabel, baseUnitsTotal).toLowerCase()}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
+
+                          {isManualPkgOpen && (
+                            <PurchasePackagingEditor
+                              testId={`manual-packaging-editor-${it.productId}`}
+                              productId={it.productId}
+                              product={prodObj}
+                              quantity={it.quantity}
+                              unitCost={it.unitCost}
+                              baseUnitLabel={baseUnitLabel}
+                              levels={it.packagingLevels}
+                              presentationId={it.presentationId}
+                              presentationName={it.presentationName}
+                              conversionFactor={itemFactor}
+                              saveMode={it.packagingSaveMode}
+                              currency={currency}
+                              formSuggestions={saleUnitsConfig.formSuggestions}
+                              onChange={(next) => {
+                                setItems((prev) =>
+                                  prev.map((curr) =>
+                                    curr.productId === it.productId
+                                      ? {
+                                          ...curr,
+                                          packagingLevels: next.levels,
+                                          conversionFactor: next.conversionFactor,
+                                          presentationId: next.presentationId,
+                                          presentationName: next.presentationName,
+                                          packagingSaveMode: next.saveMode,
+                                        }
+                                      : curr,
+                                  ),
+                                );
+                              }}
+                              onClose={() => setExpandedManualPkgProductId(null)}
+                            />
+                          )}
 
                           {requiresLot && (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-nx-border bg-purple-50/40 dark:bg-purple-950/40 p-2.5 rounded-xl">
@@ -2192,7 +2687,56 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         </div>
       )}
 
-      {/* Aviso de precios sugeridos por cambio de costo antes de guardar (386f) */}
+      {/* Confirmación 409 PRESENTATION_FACTOR_CHANGE_REQUIRES_CONFIRMATION (390e) */}
+      {factorChangeConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="factor-change-confirm-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <WarningCircle size={22} weight="fill" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    {factorChangeConfirm.title}
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 leading-relaxed break-words">
+                    {factorChangeConfirm.message}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                data-testid="factor-change-purchase-only-btn"
+                disabled={isSubmitting}
+                onClick={() => handleResolveFactorChangeConfirm(false)}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-semibold text-nx-ink hover:bg-nx-surface-2 cursor-pointer disabled:opacity-50"
+              >
+                Solo para esta compra
+              </button>
+              <button
+                type="button"
+                data-testid="factor-change-confirm-btn"
+                disabled={isSubmitting}
+                onClick={() => handleResolveFactorChangeConfirm(true)}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {factorChangeConfirm.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso de precios sugeridos por cambio de costo antes de guardar (386f + 390e presentaciones) */}
       {priceSuggestionsModal && (() => {
         const sameGroup: PurchasePriceSuggestionItem[] = [
           ...(priceSuggestionsModal.sameSupplier || []),
@@ -2201,6 +2745,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         const otherGroup: PurchasePriceSuggestionItem[] =
           priceSuggestionsModal.otherSupplier || [];
         const allGroup = [...sameGroup, ...otherGroup];
+        const hasAnyPresentations = allGroup.some(
+          (item) => Array.isArray(item.presentations) && item.presentations.length > 0,
+        );
         const selectedCount = allGroup.filter((item) =>
           Boolean(selectedSuggestionIds[item.productId]),
         ).length;
@@ -2214,62 +2761,162 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           const pct = hasPct ? Number(item.costChangePercent) : 0;
           const pctSign = pct > 0 ? '+' : '';
           const isBigChange = hasPct && Math.abs(pct) >= BIG_COST_CHANGE_PCT;
+          const presList = Array.isArray(item.presentations) ? item.presentations : [];
 
           return (
-            <label
+            <div
               key={item.productId}
               data-testid={`price-suggestion-row-${item.productId}`}
-              className="py-2.5 px-2.5 flex items-start gap-2.5 cursor-pointer hover:bg-nx-surface-2/60 transition-colors"
+              className="py-2.5 px-2.5 space-y-2 hover:bg-nx-surface-2/60 transition-colors"
             >
-              <input
-                type="checkbox"
-                data-testid={`price-suggestion-checkbox-${item.productId}`}
-                checked={checked}
-                onChange={(e) => {
-                  const isChecked = e.target.checked;
-                  setSelectedSuggestionIds((prev) => ({
-                    ...prev,
-                    [item.productId]: isChecked,
-                  }));
-                }}
-                className="mt-0.5 h-4 w-4 rounded border-nx-border-strong text-nx-ink focus:ring-0 shrink-0 cursor-pointer"
-              />
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-nx-ink text-xs break-words">
-                    {item.name}
-                  </span>
-                  {item.sku && (
-                    <span className="font-mono text-xs text-nx-ink-2">
-                      ({item.sku})
+              <label className="flex items-start gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  data-testid={`price-suggestion-checkbox-${item.productId}`}
+                  checked={checked}
+                  onChange={(e) => {
+                    const isChecked = e.target.checked;
+                    setSelectedSuggestionIds((prev) => ({
+                      ...prev,
+                      [item.productId]: isChecked,
+                    }));
+                  }}
+                  className="mt-0.5 h-4 w-4 rounded border-nx-border-strong text-nx-ink focus:ring-0 shrink-0 cursor-pointer"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-nx-ink text-xs break-words">
+                      {item.name}
                     </span>
+                    {item.sku && (
+                      <span className="font-mono text-xs text-nx-ink-2">
+                        ({item.sku})
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs text-nx-ink-2 break-words">
+                    {item.comparisonLabel}
+                  </div>
+                  <div className="text-xs text-nx-ink-2 tabular-nums break-words">
+                    Costo {formatCurrency(item.previousCost, currency)} →{' '}
+                    <strong className="text-nx-ink font-semibold">
+                      {formatCurrency(item.newCost, currency)}
+                    </strong>
+                    {hasPct ? ` (${pctSign}${pct.toFixed(1)} %)` : ''} · Precio sugerido{' '}
+                    <strong className="text-nx-ink font-semibold">
+                      {formatCurrency(item.suggestedPrice, currency)}
+                    </strong>{' '}
+                    (actual {formatCurrency(item.currentPrice, currency)})
+                  </div>
+                  {isBigChange && (
+                    <div
+                      data-testid={`price-suggestion-big-change-${item.productId}`}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium"
+                    >
+                      <WarningCircle size={13} weight="fill" className="shrink-0" />
+                      <span>Cambio grande de costo: revisalo</span>
+                    </div>
                   )}
                 </div>
-                <div className="text-xs text-nx-ink-2 break-words">
-                  {item.comparisonLabel}
-                </div>
-                <div className="text-xs text-nx-ink-2 tabular-nums break-words">
-                  Costo {formatCurrency(item.previousCost, currency)} →{' '}
-                  <strong className="text-nx-ink font-semibold">
-                    {formatCurrency(item.newCost, currency)}
-                  </strong>
-                  {hasPct ? ` (${pctSign}${pct.toFixed(1)} %)` : ''} · Precio sugerido{' '}
-                  <strong className="text-nx-ink font-semibold">
-                    {formatCurrency(item.suggestedPrice, currency)}
-                  </strong>{' '}
-                  (actual {formatCurrency(item.currentPrice, currency)})
-                </div>
-                {isBigChange && (
-                  <div
-                    data-testid={`price-suggestion-big-change-${item.productId}`}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium"
-                  >
-                    <WarningCircle size={13} weight="fill" className="shrink-0" />
-                    <span>Cambio grande de costo: revisalo</span>
+              </label>
+
+              {/* 390e: Tabla de presentaciones (desktop) y filas apiladas (celular) */}
+              {presList.length > 0 && (
+                <div
+                  data-testid={`price-suggestion-presentations-${item.productId}`}
+                  className="sm:ml-6 rounded-xl border border-nx-border-strong bg-nx-surface overflow-hidden"
+                >
+                  <div className="hidden sm:grid sm:grid-cols-[1.4fr_0.9fr_1fr_0.8fr] gap-2 px-2.5 py-1.5 bg-nx-surface-2 border-b border-nx-border text-xs font-semibold text-nx-ink-2 items-center">
+                    <span>Presentación</span>
+                    <span className="text-right">Costo calc.</span>
+                    <span className="text-right">Precio sugerido</span>
+                    <span className="text-center">Se vende así</span>
                   </div>
-                )}
-              </div>
-            </label>
+                  <div className="divide-y divide-nx-border">
+                    {presList.map((pr) => {
+                      const pKey = pr.presentationId || pr.name;
+                      const draft = presentationPriceDrafts[item.productId]?.[pKey] ?? {
+                        priceText:
+                          Number(pr.suggestedPrice) > 0
+                            ? String(Math.round(Number(pr.suggestedPrice) * 100) / 100)
+                            : '',
+                        sellEnabled: Boolean(pr.sellEnabled),
+                      };
+                      return (
+                        <div
+                          key={pKey}
+                          className="p-2.5 sm:py-1.5 grid grid-cols-1 sm:grid-cols-[1.4fr_0.9fr_1fr_0.8fr] gap-2 items-center text-xs"
+                        >
+                          <div className="font-medium text-nx-ink break-words">
+                            {pr.name} (×{Number(pr.factor)})
+                            {pr.isNew && (
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-nx-accent-soft text-nx-accent-ink border border-nx-accent-border text-xs font-medium">
+                                Nueva
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex sm:block items-center justify-between sm:text-right font-mono text-nx-ink-2 tabular-nums">
+                            <span className="sm:hidden font-sans text-nx-ink-2">Costo calc.:</span>
+                            <span>{formatCurrency(Number(pr.newCost || 0), currency)}</span>
+                          </div>
+                          <div className="flex sm:justify-end items-center justify-between gap-2">
+                            <span className="sm:hidden text-nx-ink-2">Precio sugerido:</span>
+                            <input
+                              type="number"
+                              min={0}
+                              step="0.01"
+                              data-testid={`pres-price-input-${item.productId}-${pKey}`}
+                              value={draft.priceText}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(',', '.');
+                                if (val !== '' && !/^\d*\.?\d*$/.test(val)) return;
+                                setPresPriceError(null);
+                                setPresentationPriceDrafts((prev) => ({
+                                  ...prev,
+                                  [item.productId]: {
+                                    ...(prev[item.productId] || {}),
+                                    [pKey]: { ...draft, priceText: val },
+                                  },
+                                }));
+                              }}
+                              placeholder="0.00"
+                              className="w-24 min-h-[34px] px-2 py-1 text-right font-mono text-xs bg-nx-surface-2 border border-nx-border-strong rounded-lg text-nx-ink focus:outline-none focus:border-nx-ink"
+                            />
+                          </div>
+                          <div className="flex sm:justify-center items-center justify-between gap-2">
+                            <span className="sm:hidden text-nx-ink-2">Se vende así:</span>
+                            <input
+                              type="checkbox"
+                              data-testid={`pres-sell-toggle-${item.productId}-${pKey}`}
+                              checked={Boolean(draft.sellEnabled)}
+                              onChange={(e) => {
+                                const nextSell = e.target.checked;
+                                const numPrice = parseFloat(draft.priceText);
+                                if (nextSell && (!Number.isFinite(numPrice) || numPrice <= 0)) {
+                                  setPresPriceError(
+                                    'Poné un precio de venta antes de habilitar la venta de esta presentación.',
+                                  );
+                                  return;
+                                }
+                                setPresPriceError(null);
+                                setPresentationPriceDrafts((prev) => ({
+                                  ...prev,
+                                  [item.productId]: {
+                                    ...(prev[item.productId] || {}),
+                                    [pKey]: { ...draft, sellEnabled: nextSell },
+                                  },
+                                }));
+                              }}
+                              className="h-4 w-4 rounded border-nx-border-strong text-nx-ink focus:ring-0 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           );
         };
 
@@ -2278,7 +2925,11 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
             data-testid="price-suggestions-modal"
             className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           >
-            <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-200">
+            <div
+              className={`bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full ${
+                hasAnyPresentations ? 'max-w-2xl' : 'max-w-xl'
+              } max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in duration-200`}
+            >
               <div className="p-5 pb-3 flex items-start gap-3 shrink-0">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                   <WarningCircle size={22} weight="fill" />
@@ -2293,6 +2944,17 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                   </p>
                 </div>
               </div>
+
+              {presPriceError && (
+                <div
+                  role="alert"
+                  data-testid="price-suggestions-pres-error"
+                  className="mx-5 mb-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800/70 text-red-800 dark:text-red-200 text-xs flex items-center gap-2 shrink-0"
+                >
+                  <WarningCircle size={15} weight="fill" className="shrink-0" />
+                  <span>{presPriceError}</span>
+                </div>
+              )}
 
               <div className="px-5 pb-3 overflow-y-auto space-y-3 flex-1">
                 {sameGroup.length > 0 && (
@@ -2337,6 +2999,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                   disabled={isSubmitting}
                   onClick={() => {
                     setPriceSuggestionsModal(null);
+                    setPresPriceError(null);
                   }}
                   className="w-full sm:w-auto min-h-[42px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink-2 hover:bg-nx-surface-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
@@ -2348,6 +3011,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                   disabled={isSubmitting}
                   onClick={() => {
                     setPriceSuggestionsModal(null);
+                    setPresPriceError(null);
                     void submitPurchase({
                       bypassExpiredConfirm: true,
                       priceAction: 'KEEP_ALL',
@@ -2360,19 +3024,45 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 <button
                   type="button"
                   data-testid="price-suggestions-update-selected-btn"
-                  disabled={isSubmitting || selectedCount === 0}
+                  disabled={isSubmitting || (selectedCount === 0 && !hasAnyPresentations)}
                   onClick={() => {
                     const overrides: Record<string, number> = {};
+                    const presUpdates: PendingPresentationPriceUpdate[] = [];
+
                     for (const item of allGroup) {
                       if (selectedSuggestionIds[item.productId]) {
                         overrides[item.productId] = item.suggestedPrice;
                       }
+                      for (const pr of item.presentations || []) {
+                        const pKey = pr.presentationId || pr.name;
+                        const d = presentationPriceDrafts[item.productId]?.[pKey];
+                        if (!d) continue;
+                        const numPrice = parseFloat(d.priceText);
+                        if (d.sellEnabled && (!Number.isFinite(numPrice) || numPrice <= 0)) {
+                          setPresPriceError(
+                            'Poné un precio de venta antes de habilitar la venta de esta presentación.',
+                          );
+                          return;
+                        }
+                        if (Number.isFinite(numPrice) && numPrice >= 0) {
+                          presUpdates.push({
+                            productId: item.productId,
+                            presentationId: pr.presentationId,
+                            name: pr.name,
+                            newPrice: Math.round(numPrice * 100) / 100,
+                            sellEnabled: Boolean(d.sellEnabled),
+                          });
+                        }
+                      }
                     }
+
                     setPriceSuggestionsModal(null);
+                    setPresPriceError(null);
                     void submitPurchase({
                       bypassExpiredConfirm: true,
                       priceAction: 'SELECTED',
                       selectedPriceOverrides: overrides,
+                      selectedPresentationUpdates: presUpdates,
                     });
                   }}
                   className="w-full sm:w-auto min-h-[42px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors shadow-xs disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
@@ -2423,11 +3113,61 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         currency={currency}
         initialName={quickProductInitialName}
         initialBarcode={quickProductInitialBarcode}
+        initialSku={quickProductInitialSku}
         initialCost={quickProductInitialCost}
+        initialUnit={creatingProductForLineKey ? quickProductInitialUnit : undefined}
+        initialDraft={
+          creatingProductForLineKey
+            ? scanCreateDraftsRef.current.get(creatingProductForLineKey) ?? null
+            : null
+        }
+        onSaveDraftOnClose={
+          creatingProductForLineKey
+            ? (draft) => {
+                scanCreateDraftsRef.current.set(creatingProductForLineKey, draft);
+              }
+            : undefined
+        }
+        availableProducts={allProducts}
+        onSelectExistingProduct={
+          creatingProductForLineKey
+            ? (existing) => {
+                const targetKey = creatingProductForLineKey;
+                scanCreateDraftsRef.current.delete(targetKey);
+                setScanDraft((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        lines: prev.lines.map((ln) =>
+                          ln.lineKey === targetKey
+                            ? {
+                                ...ln,
+                                matchStatus: 'MATCHED',
+                                matchSource: null,
+                                productId: existing.id,
+                                productName: existing.name,
+                                productUnit: existing.unit || 'UND',
+                                tracksBatches: Boolean(existing.tracksBatches),
+                                packagingAlert: null,
+                              }
+                            : ln,
+                        ),
+                      }
+                    : prev,
+                );
+                setCreatingProductForLineKey(null);
+                setQuickProductInitialSku('');
+                setQuickProductInitialUnit(undefined);
+                setIsProductModalOpen(false);
+              }
+            : undefined
+        }
         lockInitialStockZero={true}
         onClose={() => {
           setIsProductModalOpen(false);
           setCreatingProductForLineKey(null);
+          setQuickProductInitialSku('');
+          setQuickProductInitialUnit(undefined);
         }}
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
@@ -2439,6 +3179,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           setSessionProducts((prev) => [newProd, ...prev.filter((p) => p.id !== newProd.id)]);
           if (creatingProductForLineKey) {
             const targetKey = creatingProductForLineKey;
+            scanCreateDraftsRef.current.delete(targetKey);
             setScanDraft((prev) =>
               prev
                 ? {
@@ -2448,10 +3189,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                         ? {
                             ...ln,
                             matchStatus: 'MATCHED',
+                            matchSource: null,
                             productId: newProd.id,
                             productName: newProd.name,
                             productUnit: newProd.unit || 'UND',
                             tracksBatches: Boolean(newProd.tracksBatches),
+                            presentationId: null,
+                            packagingAlert: null,
                           }
                         : ln,
                     ),
@@ -2459,6 +3203,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 : prev,
             );
             setCreatingProductForLineKey(null);
+            setQuickProductInitialSku('');
+            setQuickProductInitialUnit(undefined);
           } else {
             addOrIncrementProduct(newProd);
           }

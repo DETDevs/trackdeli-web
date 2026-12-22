@@ -38,6 +38,22 @@ import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
 import { SupplierModal } from '../pos/inventory/SupplierModal';
 import { ProductModal } from '../pos/inventory/ProductModal';
+import { resolveSaleUnitsConfig } from '../../utils/presentationHelpers';
+import {
+  type EditablePackagingLevel,
+  buildEditableLevelsFromStoredItem,
+  computeBaseUnitCost,
+  computeBaseUnitsTotal,
+  packagingLevelsEqual,
+  pluralizeUnitLabel,
+  resolveBaseUnitLabel,
+  roundFactor,
+  serializePackagingLevelsForApi,
+} from '../../utils/packagingLevels';
+import {
+  PurchasePackagingEditor,
+  PurchaseUnitButton,
+} from './PurchasePackagingEditor';
 
 interface CorrectionDraftItem {
   key: string;
@@ -47,6 +63,10 @@ interface CorrectionDraftItem {
   unit: string;
   tracksBatches: boolean;
   presentationId: string;
+  presentationName: string | null;
+  conversionFactor: number;
+  packagingLevels: EditablePackagingLevel[];
+  baseUnitLabel: string | null;
   quantityInput: string;
   quantity: number;
   unitCostInput: string;
@@ -58,6 +78,9 @@ interface CorrectionDraftItem {
   isRemoved: boolean;
   original?: {
     presentationId: string;
+    presentationName: string | null;
+    conversionFactor: number;
+    packagingLevels: EditablePackagingLevel[];
     quantity: number;
     unitCost: number;
     lotNumber: string;
@@ -93,6 +116,8 @@ const isItemModified = (it: CorrectionDraftItem): boolean => {
     Math.round(it.quantity * 1000) !== Math.round(it.original.quantity * 1000) ||
     Math.round(it.unitCost * 100) !== Math.round(it.original.unitCost * 100) ||
     (it.presentationId || '') !== (it.original.presentationId || '') ||
+    roundFactor(it.conversionFactor) !== roundFactor(it.original.conversionFactor) ||
+    !packagingLevelsEqual(it.packagingLevels, it.original.packagingLevels) ||
     (it.lotNumber.trim() || '') !== (it.original.lotNumber || '') ||
     (it.expiryDate || '') !== (it.original.expiryDate || '')
   );
@@ -159,6 +184,10 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
   );
+  const saleUnitsConfig = useMemo(
+    () => resolveSaleUnitsConfig(business || (user as any)?.business),
+    [business, user],
+  );
 
   // Header & line states
   const [supplierId, setSupplierId] = useState('');
@@ -168,6 +197,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
   const [notes, setNotes] = useState('');
   const [reason, setReason] = useState('');
   const [items, setItems] = useState<CorrectionDraftItem[]>([]);
+  const [expandedPkgKey, setExpandedPkgKey] = useState<string | null>(null);
 
   // Search & quick-create submodals (reutilizando SupplierModal y ProductModal)
   const [productSearch, setProductSearch] = useState('');
@@ -231,6 +261,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       setReasonError(null);
       setReason('');
       setProductSearch('');
+      setExpandedPkgKey(null);
     }
   }, [isOpen]);
 
@@ -264,6 +295,17 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
         const qty = Number(it.quantity) || 0;
         const cost = Number(it.unitCost) || 0;
         const prod = it.product || productsById.get(it.productId);
+        const storedFactor = roundFactor(Number(it.conversionFactor) || 1);
+        const storedLevels = buildEditableLevelsFromStoredItem({
+          packagingLevels: it.packagingLevels,
+          presentationName: it.presentationName,
+          conversionFactor: storedFactor,
+          presentationId: presId || null,
+        });
+        const presName =
+          it.presentationName?.trim() ||
+          storedLevels[0]?.name ||
+          null;
         return {
           key: it.id,
           originalItemId: it.id,
@@ -274,6 +316,10 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
             prod?.tracksBatches || prod?.hasBatches || lot || exp,
           ),
           presentationId: presId,
+          presentationName: presName,
+          conversionFactor: storedFactor,
+          packagingLevels: storedLevels,
+          baseUnitLabel: resolveBaseUnitLabel(prod),
           quantityInput: String(qty),
           quantity: qty,
           unitCostInput: String(cost),
@@ -285,6 +331,9 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           isRemoved: false,
           original: {
             presentationId: presId,
+            presentationName: presName,
+            conversionFactor: storedFactor,
+            packagingLevels: storedLevels.map((lv) => ({ ...lv })),
             quantity: qty,
             unitCost: cost,
             lotNumber: lot,
@@ -294,6 +343,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       },
     );
     setItems(hydratedItems);
+    setExpandedPkgKey(null);
   }, [isOpen, fetchedPurchase, productsById]);
 
   // Debounced live duplicate invoice check
@@ -451,6 +501,10 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       unit: p.unit || 'UND',
       tracksBatches: Boolean(p.tracksBatches || p.hasBatches),
       presentationId: '',
+      presentationName: null,
+      conversionFactor: 1,
+      packagingLevels: [],
+      baseUnitLabel: resolveBaseUnitLabel(p),
       quantityInput: '1',
       quantity: 1,
       unitCostInput: String(initialCost),
@@ -551,10 +605,53 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       ...(force ? { force: true } : {}),
       items: activeItems.map((it) => {
         const parsedNewPrice = Number(it.newPriceInput.replace(',', '.'));
+        const orig = it.original;
+        const factorNow = roundFactor(it.conversionFactor);
+        const factorOrig = orig ? roundFactor(orig.conversionFactor) : 1;
+        const levelsChanged = orig
+          ? !packagingLevelsEqual(it.packagingLevels, orig.packagingLevels)
+          : it.packagingLevels.length > 0;
+        const pkgChanged =
+          !orig ||
+          factorNow !== factorOrig ||
+          levelsChanged ||
+          (it.presentationId || '') !== (orig.presentationId || '');
+
+        const serializedLevels = serializePackagingLevelsForApi(it.packagingLevels);
+
+        // Si el usuario modificó el factor o niveles en modo corrección, desvincular presentationId
+        // cuando ya no coincide con el factor de esa presentación (evita que el API fuerce el factor viejo).
+        let effectivePresId: string | null = it.presentationId || null;
+        if (pkgChanged && effectivePresId) {
+          const prodObj = productsById.get(it.productId);
+          const linkedPres = (prodObj?.presentations || []).find(
+            (pr) => pr.id === effectivePresId,
+          );
+          if (
+            factorNow <= 1 ||
+            !linkedPres ||
+            roundFactor(Number(linkedPres.factor)) !== factorNow
+          ) {
+            effectivePresId = null;
+          }
+        }
+
         return {
           ...(it.originalItemId ? { id: it.originalItemId } : {}),
           productId: it.productId,
-          presentationId: it.presentationId || null,
+          ...(pkgChanged
+            ? {
+                presentationId: effectivePresId,
+                conversionFactor: factorNow,
+                presentationName:
+                  factorNow > 1
+                    ? it.packagingLevels[0]?.name?.trim() || it.presentationName || 'Caja'
+                    : null,
+                packagingLevels: factorNow > 1 ? serializedLevels ?? null : null,
+              }
+            : effectivePresId
+              ? { presentationId: effectivePresId }
+              : {}),
           quantity: Number(it.quantity),
           unitCost: Number(it.unitCost),
           lotNumber: it.lotNumber.trim() || null,
@@ -928,13 +1025,15 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                   <div className="space-y-2.5">
                     {items.map((it) => {
                       const prodObj = productsById.get(it.productId);
-                      const presentations = (prodObj?.presentations || []).filter(
-                        (pr) => pr.isActive !== false,
-                      );
                       const showBatchCols = businessTracksBatches || it.tracksBatches;
                       const modified = isItemModified(it);
                       const added = !it.originalItemId && !it.isRemoved;
                       const subtotal = Math.round(it.quantity * it.unitCost * 100) / 100;
+                      const baseLabel = it.baseUnitLabel || resolveBaseUnitLabel(prodObj);
+                      const factor = roundFactor(it.conversionFactor);
+                      const baseQty = computeBaseUnitsTotal(it.quantity, factor);
+                      const baseCost = computeBaseUnitCost(it.unitCost, factor);
+                      const isPkgOpen = expandedPkgKey === it.key;
 
                       const rowClasses = it.isRemoved
                         ? 'border-red-200 dark:border-red-800/60 bg-red-50/40 dark:bg-red-950/20 opacity-75'
@@ -1001,12 +1100,12 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
                                 <div>
                                   <label className="block text-xs font-medium text-nx-ink-2 mb-1">
-                                    Cantidad ({it.unit})
+                                    Cantidad
                                   </label>
                                   <input
                                     type="number"
-                                    step={it.unit === 'UND' ? '1' : '0.001'}
-                                    min={it.unit === 'UND' ? '1' : '0.001'}
+                                    step={it.unit === 'UND' && factor <= 1 ? '1' : '0.001'}
+                                    min={it.unit === 'UND' && factor <= 1 ? '1' : '0.001'}
                                     value={it.quantityInput}
                                     onChange={(e) => {
                                       const raw = e.target.value;
@@ -1017,6 +1116,25 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                                       });
                                     }}
                                     className="w-full h-10 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
+                                  />
+                                </div>
+
+                                <div>
+                                  <label className="block text-xs font-medium text-nx-ink-2 mb-1">
+                                    Unidad / empaque
+                                  </label>
+                                  <PurchaseUnitButton
+                                    levels={it.packagingLevels}
+                                    presentationName={it.presentationName}
+                                    conversionFactor={factor}
+                                    baseUnitLabel={baseLabel}
+                                    isOpen={isPkgOpen}
+                                    testId={`corr-unit-btn-${it.key}`}
+                                    onToggle={() =>
+                                      setExpandedPkgKey((prev) =>
+                                        prev === it.key ? null : it.key,
+                                      )
+                                    }
                                   />
                                 </div>
 
@@ -1041,37 +1159,47 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                                   />
                                 </div>
 
-                                {presentations.length > 0 && (
-                                  <div>
-                                    <label className="block text-xs font-medium text-nx-ink-2 mb-1">
-                                      Presentación
-                                    </label>
-                                    <select
-                                      value={it.presentationId}
-                                      onChange={(e) =>
-                                        updateLine(it.key, {
-                                          presentationId: e.target.value,
-                                        })
-                                      }
-                                      className="w-full h-10 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600"
-                                    >
-                                      <option value="">Unidad base ({it.unit})</option>
-                                      {presentations.map((pr) => (
-                                        <option key={pr.id} value={pr.id}>
-                                          {pr.name}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                )}
-
                                 <div className="text-right">
                                   <span className="block text-xs text-nx-ink-3">Subtotal</span>
-                                  <span className="font-mono font-bold text-sm text-nx-ink">
+                                  <span className="font-mono font-bold text-sm text-nx-ink block">
                                     {formatCurrency(subtotal, currency)}
                                   </span>
+                                  {factor > 1 && (
+                                    <span className="block text-xs text-nx-ink-2 font-mono">
+                                      = {baseQty} {pluralizeUnitLabel(baseLabel, baseQty).toLowerCase()} ·{' '}
+                                      {formatCurrency(baseCost, currency)}/{baseLabel.toLowerCase()}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
+
+                              {isPkgOpen && (
+                                <PurchasePackagingEditor
+                                  productId={it.productId}
+                                  product={prodObj || null}
+                                  quantity={it.quantity}
+                                  unitCost={it.unitCost}
+                                  baseUnitLabel={baseLabel}
+                                  levels={it.packagingLevels}
+                                  presentationId={it.presentationId || null}
+                                  presentationName={it.presentationName}
+                                  conversionFactor={factor}
+                                  saveMode="PURCHASE_ONLY"
+                                  currency={currency}
+                                  formSuggestions={saleUnitsConfig.formSuggestions}
+                                  isCorrectionMode={true}
+                                  testId={`corr-pkg-editor-${it.key}`}
+                                  onChange={(next) => {
+                                    updateLine(it.key, {
+                                      packagingLevels: next.levels,
+                                      conversionFactor: next.conversionFactor,
+                                      presentationId: next.presentationId || '',
+                                      presentationName: next.presentationName,
+                                    });
+                                  }}
+                                  onClose={() => setExpandedPkgKey(null)}
+                                />
+                              )}
 
                               {showBatchCols && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -1152,30 +1280,95 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                             <strong className="text-nx-ink">{hc.after}</strong>
                           </p>
                         ))}
-                        {diffSummary.modified.map((it) => (
-                          <p key={`mod-${it.key}`}>
-                            <strong>{it.productName}:</strong>{' '}
-                            {formatQuantity(it.original!.quantity, it.unit)} ×{' '}
-                            {formatCurrency(it.original!.unitCost, currency)} →{' '}
-                            <strong className="text-nx-ink">
-                              {formatQuantity(it.quantity, it.unit)} ×{' '}
-                              {formatCurrency(it.unitCost, currency)}
-                            </strong>
-                          </p>
-                        ))}
-                        {diffSummary.added.map((it) => (
-                          <p key={`add-${it.key}`} className="text-emerald-800 dark:text-emerald-300">
-                            <strong>+ Agregado:</strong> {it.productName} (
-                            {formatQuantity(it.quantity, it.unit)} ×{' '}
-                            {formatCurrency(it.unitCost, currency)})
-                          </p>
-                        ))}
-                        {diffSummary.removed.map((it) => (
-                          <p key={`rem-${it.key}`} className="text-red-700 dark:text-red-300">
-                            <strong>− Quitado:</strong> {it.productName} (
-                            {formatQuantity(it.original!.quantity, it.unit)})
-                          </p>
-                        ))}
+                        {diffSummary.modified.map((it) => {
+                          const orig = it.original!;
+                          const baseLbl =
+                            it.baseUnitLabel || resolveBaseUnitLabel(productsById.get(it.productId));
+                          const origF = roundFactor(orig.conversionFactor);
+                          const nowF = roundFactor(it.conversionFactor);
+                          const origBase = computeBaseUnitsTotal(orig.quantity, origF);
+                          const nowBase = computeBaseUnitsTotal(it.quantity, nowF);
+                          const deltaBase = Math.round((nowBase - origBase) * 1000) / 1000;
+                          const origUnitStr =
+                            origF > 1
+                              ? `${orig.quantity} ${pluralizeUnitLabel(
+                                  orig.presentationName || 'caja',
+                                  orig.quantity,
+                                ).toLowerCase()} (${origBase} ${pluralizeUnitLabel(
+                                  baseLbl,
+                                  origBase,
+                                ).toLowerCase()})`
+                              : formatQuantity(orig.quantity, it.unit);
+                          const nowUnitStr =
+                            nowF > 1
+                              ? `${it.quantity} ${pluralizeUnitLabel(
+                                  it.packagingLevels[0]?.name || it.presentationName || 'caja',
+                                  it.quantity,
+                                ).toLowerCase()} (${nowBase} ${pluralizeUnitLabel(
+                                  baseLbl,
+                                  nowBase,
+                                ).toLowerCase()})`
+                              : formatQuantity(it.quantity, it.unit);
+                          return (
+                            <p key={`mod-${it.key}`}>
+                              <strong>{it.productName}:</strong> {origUnitStr} ×{' '}
+                              {formatCurrency(orig.unitCost, currency)} →{' '}
+                              <strong className="text-nx-ink">
+                                {nowUnitStr} × {formatCurrency(it.unitCost, currency)}
+                              </strong>
+                              {(origF > 1 || nowF > 1) && deltaBase !== 0 && (
+                                <span className="ml-1.5 font-mono text-nx-ink-2">
+                                  ({deltaBase > 0 ? `+${deltaBase}` : `−${Math.abs(deltaBase)}`}{' '}
+                                  {pluralizeUnitLabel(baseLbl, deltaBase).toLowerCase()})
+                                </span>
+                              )}
+                            </p>
+                          );
+                        })}
+                        {diffSummary.added.map((it) => {
+                          const nowF = roundFactor(it.conversionFactor);
+                          const baseLbl =
+                            it.baseUnitLabel || resolveBaseUnitLabel(productsById.get(it.productId));
+                          const nowBase = computeBaseUnitsTotal(it.quantity, nowF);
+                          const qtyStr =
+                            nowF > 1
+                              ? `${it.quantity} ${pluralizeUnitLabel(
+                                  it.packagingLevels[0]?.name || it.presentationName || 'caja',
+                                  it.quantity,
+                                ).toLowerCase()} (${nowBase} ${pluralizeUnitLabel(
+                                  baseLbl,
+                                  nowBase,
+                                ).toLowerCase()})`
+                              : formatQuantity(it.quantity, it.unit);
+                          return (
+                            <p key={`add-${it.key}`} className="text-emerald-800 dark:text-emerald-300">
+                              <strong>+ Agregado:</strong> {it.productName} ({qtyStr} ×{' '}
+                              {formatCurrency(it.unitCost, currency)})
+                            </p>
+                          );
+                        })}
+                        {diffSummary.removed.map((it) => {
+                          const orig = it.original!;
+                          const origF = roundFactor(orig.conversionFactor);
+                          const baseLbl =
+                            it.baseUnitLabel || resolveBaseUnitLabel(productsById.get(it.productId));
+                          const origBase = computeBaseUnitsTotal(orig.quantity, origF);
+                          const qtyStr =
+                            origF > 1
+                              ? `${orig.quantity} ${pluralizeUnitLabel(
+                                  orig.presentationName || 'caja',
+                                  orig.quantity,
+                                ).toLowerCase()} (${origBase} ${pluralizeUnitLabel(
+                                  baseLbl,
+                                  origBase,
+                                ).toLowerCase()})`
+                              : formatQuantity(orig.quantity, it.unit);
+                          return (
+                            <p key={`rem-${it.key}`} className="text-red-700 dark:text-red-300">
+                              <strong>− Quitado:</strong> {it.productName} ({qtyStr})
+                            </p>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

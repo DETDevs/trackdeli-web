@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle,
   Eye,
+  Info,
   MagnifyingGlass,
   Plus,
   Sparkle,
@@ -15,16 +16,40 @@ import {
 } from '@phosphor-icons/react';
 import {
   checkPosPurchaseInvoice,
+  fetchPosPurchasePackagingSuggestions,
   type AiInvoiceScanCandidate,
   type AiInvoiceScanDuplicateInvoice,
+  type AiInvoiceScanLineCheck,
   type AiInvoiceScanMatchSource,
   type AiInvoiceScanMatchStatus,
   type AiInvoiceScanResponse,
+  type AiInvoiceScanSuspectLine,
+  type PackagingAlert,
+  type PackagingProposal,
+  type PackagingSaveMode,
   type PosProductItem,
   type PosSupplier,
 } from 'api-client';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
+import type { SuggestedSaleForm } from '../../utils/presentationHelpers';
+import {
+  type EditablePackagingLevel,
+  buildEditableLevelsFromProposal,
+  computeBaseUnitsTotal,
+  formatSuggestedQuantityButtonLabel,
+  pluralizeUnitLabel,
+  resolveBaseUnitLabel,
+  roundFactor,
+} from '../../utils/packagingLevels';
+import {
+  PurchasePackagingEditor,
+  PurchaseUnitButton,
+} from './PurchasePackagingEditor';
+import {
+  buildLiveSuspectLines,
+  checkInvoiceLineLive,
+} from '../../utils/invoiceLineCheck';
 
 export type ScanCostMode = 'WITHOUT_TAX' | 'WITH_TAX';
 
@@ -41,6 +66,11 @@ export interface ScanReviewLine {
   unitCostWithTax: number | null;
   unitCostInput: string;
   unitCost: number;
+  costEditedManually?: boolean;
+  printedLineTotal: number | null;
+  initialLineCheck: AiInvoiceScanLineCheck | null;
+  lastBaseUnitCost: number | null;
+  lineEditedForCheck?: boolean;
   lotNumber: string;
   expiryDate: string;
   confidence: string;
@@ -52,7 +82,12 @@ export interface ScanReviewLine {
   tracksBatches: boolean;
   presentationId: string | null;
   presentationName: string | null;
-  conversionFactor: number | null;
+  conversionFactor: number;
+  packagingLevels: EditablePackagingLevel[];
+  packagingSaveMode: PackagingSaveMode;
+  packagingProposal: PackagingProposal | null;
+  packagingAlert: PackagingAlert | null;
+  baseUnitLabel: string | null;
   candidates: AiInvoiceScanCandidate[];
   sharedCandidateWith: number[];
 }
@@ -144,6 +179,8 @@ const LOOSE_UNIT_TOKENS = new Set([
   'cu',
   'c.u',
   'c.u.',
+  'uni',
+  'uni.',
   'und',
   'und.',
   'unid',
@@ -154,6 +191,7 @@ const LOOSE_UNIT_TOKENS = new Set([
   'piezas',
   'pza',
   'pza.',
+  'pzas',
   'u',
   'u.',
 ]);
@@ -176,6 +214,35 @@ const toYmd = (val?: string | null): string => {
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
 };
 
+const roundCost4Internal = (val: number): number => {
+  if (!Number.isFinite(val) || val < 0) return 0;
+  return Math.round(val * 10000) / 10000;
+};
+
+const formatCostDisplay = (val: number): string => {
+  if (!Number.isFinite(val) || val < 0) return '0';
+  return String(Math.round(val * 100) / 100);
+};
+
+export function resolveScanTaxRate(scan: AiInvoiceScanResponse): number {
+  const rawRate = scan.taxDetection?.taxRate ?? scan.header?.taxRate ?? null;
+  if (
+    rawRate !== null &&
+    rawRate !== undefined &&
+    Number.isFinite(Number(rawRate)) &&
+    Number(rawRate) > 0
+  ) {
+    const n = Number(rawRate);
+    return n > 1 ? n / 100 : n;
+  }
+  const tax = Number(scan.taxDetection?.tax ?? scan.header?.tax ?? 0);
+  const subtotal = Number(scan.taxDetection?.subtotal ?? scan.header?.subtotal ?? 0);
+  if (Number.isFinite(tax) && tax > 0 && Number.isFinite(subtotal) && subtotal > 0) {
+    return tax / subtotal;
+  }
+  return 0;
+}
+
 export function buildScanReviewDraft(
   scan: AiInvoiceScanResponse,
   products: PosProductItem[],
@@ -184,20 +251,84 @@ export function buildScanReviewDraft(
   const productsById = new Map<string, PosProductItem>();
   for (const p of products) productsById.set(p.id, p);
 
+  const taxLinePrices =
+    scan.taxDetection?.linePrices ?? (scan.header?.linesIncludeTax ? 'INCLUDED' : 'UNKNOWN');
+  const taxRate = resolveScanTaxRate(scan);
+
   const lines: ScanReviewLine[] = (scan.lines || []).map((ln, idx) => {
     const matchedProd = ln.productId ? productsById.get(ln.productId) : undefined;
     const qty = Number(ln.quantity);
     const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 1;
-    const costNoTax = Number(ln.unitCost);
-    const safeCostNoTax = Number.isFinite(costNoTax) && costNoTax >= 0 ? costNoTax : 0;
+    const readCostRaw = Number(ln.unitCost ?? ln.rawUnitCost ?? 0);
+    const readCost = Number.isFinite(readCostRaw) && readCostRaw >= 0 ? readCostRaw : 0;
+
     const rawWithTax =
       ln.unitCostWithTax !== undefined && ln.unitCostWithTax !== null
         ? Number(ln.unitCostWithTax)
         : null;
-    const safeCostWithTax =
+    let safeCostWithTax: number | null =
       rawWithTax !== null && Number.isFinite(rawWithTax) && rawWithTax >= 0
-        ? rawWithTax
+        ? roundCost4Internal(rawWithTax)
         : null;
+    let safeCostNoTax = roundCost4Internal(readCost);
+
+    if (taxLinePrices === 'INCLUDED') {
+      // 391c: Los costos leídos ya incluyen IVA
+      safeCostWithTax = safeCostWithTax !== null ? safeCostWithTax : roundCost4Internal(readCost);
+      if (
+        ln.unitCostWithoutTax !== null &&
+        ln.unitCostWithoutTax !== undefined &&
+        Number.isFinite(Number(ln.unitCostWithoutTax)) &&
+        Number(ln.unitCostWithoutTax) >= 0
+      ) {
+        safeCostNoTax = roundCost4Internal(Number(ln.unitCostWithoutTax));
+      } else if (taxRate > 0) {
+        safeCostNoTax = roundCost4Internal(readCost / (1 + taxRate));
+      } else {
+        safeCostNoTax = roundCost4Internal(readCost);
+      }
+    } else if (taxLinePrices === 'EXCLUDED') {
+      // 391c: Los costos leídos son sin IVA; usar unitCostWithTax del API o calcular costo × (1 + taxRate)
+      if (
+        ln.unitCostWithoutTax !== null &&
+        ln.unitCostWithoutTax !== undefined &&
+        Number.isFinite(Number(ln.unitCostWithoutTax)) &&
+        Number(ln.unitCostWithoutTax) >= 0
+      ) {
+        safeCostNoTax = roundCost4Internal(Number(ln.unitCostWithoutTax));
+      }
+      if (safeCostWithTax === null && taxRate > 0) {
+        safeCostWithTax = roundCost4Internal(safeCostNoTax * (1 + taxRate));
+      }
+    }
+
+    // 390e: la raíz solo refleja presentación real guardada; la propuesta inferida llega en `packagingProposal`
+    const proposal = ln.packagingProposal ?? null;
+    const proposalLevels = buildEditableLevelsFromProposal(proposal);
+    const rootFactor = roundFactor(Number(ln.conversionFactor || 1));
+    const hasRealRootPresentation = Boolean(ln.presentationId && rootFactor > 1);
+    const initialLevels: EditablePackagingLevel[] =
+      proposalLevels.length > 0
+        ? proposalLevels
+        : hasRealRootPresentation
+          ? [
+              {
+                name: String(ln.presentationName || 'Caja').trim() || 'Caja',
+                containsNext: rootFactor,
+                containsNextText: String(rootFactor),
+                presentationId: ln.presentationId ?? null,
+              },
+            ]
+          : [];
+    const effectiveFactor =
+      proposal && Number(proposal.conversionFactor) > 1
+        ? roundFactor(Number(proposal.conversionFactor))
+        : hasRealRootPresentation
+          ? rootFactor
+          : 1;
+    const effectivePresId = ln.presentationId ?? proposal?.presentationId ?? null;
+    const effectivePresName =
+      ln.presentationName || proposal?.packagingName || initialLevels[0]?.name || null;
 
     return {
       lineKey: `scan-${scan.scanId}-${ln.lineNumber ?? idx}-${idx}`,
@@ -210,8 +341,24 @@ export function buildScanReviewDraft(
       quantity: safeQty,
       unitCostWithoutTax: safeCostNoTax,
       unitCostWithTax: safeCostWithTax,
-      unitCostInput: String(safeCostNoTax),
+      unitCostInput: formatCostDisplay(safeCostNoTax),
       unitCost: safeCostNoTax,
+      costEditedManually: false,
+      printedLineTotal:
+        ln.lineTotal !== null && ln.lineTotal !== undefined && Number.isFinite(Number(ln.lineTotal))
+          ? Number(ln.lineTotal)
+          : null,
+      initialLineCheck: ln.lineCheck ?? null,
+      lastBaseUnitCost:
+        ln.lineCheck?.lastBaseUnitCost !== null &&
+        ln.lineCheck?.lastBaseUnitCost !== undefined &&
+        Number.isFinite(Number(ln.lineCheck.lastBaseUnitCost)) &&
+        Number(ln.lineCheck.lastBaseUnitCost) > 0
+          ? Number(ln.lineCheck.lastBaseUnitCost)
+          : matchedProd?.cost != null && Number(matchedProd.cost) > 0
+            ? Number(matchedProd.cost)
+            : null,
+      lineEditedForCheck: false,
       lotNumber: (ln.lotNumber || '').trim(),
       expiryDate: toYmd(ln.expiryDate),
       confidence: String(ln.confidence || 'high').toLowerCase(),
@@ -221,9 +368,14 @@ export function buildScanReviewDraft(
       productName: ln.productName || matchedProd?.name || null,
       productUnit: matchedProd?.unit || 'UND',
       tracksBatches: Boolean(matchedProd?.tracksBatches),
-      presentationId: ln.presentationId || null,
-      presentationName: ln.presentationName || null,
-      conversionFactor: ln.conversionFactor ?? null,
+      presentationId: effectivePresId,
+      presentationName: effectivePresName,
+      conversionFactor: effectiveFactor,
+      packagingLevels: initialLevels,
+      packagingSaveMode: 'PURCHASE_ONLY',
+      packagingProposal: proposal,
+      packagingAlert: ln.packagingAlert ?? null,
+      baseUnitLabel: proposal?.baseUnitLabel ?? null,
       candidates: Array.isArray(ln.candidates) ? ln.candidates : [],
       sharedCandidateWith: Array.isArray(ln.sharedCandidateWith)
         ? ln.sharedCandidateWith.filter((n) => typeof n === 'number' && Number.isFinite(n))
@@ -260,6 +412,7 @@ export interface InvoiceScanReviewProps {
   onOpenCreateSupplier: (initial: { name: string; taxId: string }) => void;
   onOpenCreateProductForLine: (line: ScanReviewLine) => void;
   onViewPurchase?: (purchaseId: string) => void;
+  formSuggestions?: SuggestedSaleForm[];
 }
 
 export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
@@ -277,8 +430,10 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   onOpenCreateSupplier,
   onOpenCreateProductForLine,
   onViewPurchase,
+  formSuggestions = [],
 }) => {
   const [searchingLineKey, setSearchingLineKey] = useState<string | null>(null);
+  const [expandedPackagingLineKey, setExpandedPackagingLineKey] = useState<string | null>(null);
   const [lineSearchQuery, setLineSearchQuery] = useState('');
   const [showLegend, setShowLegend] = useState<boolean>(() => !readLegendDismissed());
   const [duplicateProductConfirm, setDuplicateProductConfirm] = useState<{
@@ -289,15 +444,26 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     productUnit: string;
     tracksBatches: boolean;
   } | null>(null);
+  const [costModeConfirm, setCostModeConfirm] = useState<{
+    nextMode: ScanCostMode;
+    editedCount: number;
+  } | null>(null);
+  const [flaggedLinesConfirm, setFlaggedLinesConfirm] = useState<{
+    count: number;
+    hasMismatch: boolean;
+  } | null>(null);
+  const [highlightedLineNumber, setHighlightedLineNumber] = useState<number | null>(null);
 
-  // Bloquear atajos de teclado (Esc, F12) por detrás mientras esté abierto el diálogo de confirmación
+  // Bloquear atajos de teclado (Esc, F12) por detrás mientras esté abierto algún diálogo de confirmación
   useEffect(() => {
-    if (!duplicateProductConfirm) return;
+    if (!duplicateProductConfirm && !costModeConfirm && !flaggedLinesConfirm) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        setDuplicateProductConfirm(null);
+        if (flaggedLinesConfirm) setFlaggedLinesConfirm(null);
+        else if (costModeConfirm) setCostModeConfirm(null);
+        else if (duplicateProductConfirm) setDuplicateProductConfirm(null);
       } else if (e.key === 'F12') {
         e.preventDefault();
         e.stopPropagation();
@@ -305,7 +471,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [duplicateProductConfirm]);
+  }, [duplicateProductConfirm, costModeConfirm, flaggedLinesConfirm]);
   const [liveDuplicateInvoice, setLiveDuplicateInvoice] =
     useState<AiInvoiceScanDuplicateInvoice | null>(
       draft.response.checks?.duplicateInvoice || null,
@@ -358,10 +524,128 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   const { response } = draft;
   const header = response.header;
   const checks = response.checks;
+  const taxDetection = response.taxDetection ?? null;
+  const taxLinePrices =
+    taxDetection?.linePrices ?? (header?.linesIncludeTax ? 'INCLUDED' : 'UNKNOWN');
+  const effectiveTaxRate = useMemo(() => resolveScanTaxRate(response), [response]);
   const warnings = Array.isArray(response.warnings) ? response.warnings : [];
 
   const displayCurrency = businessCurrency || 'NIO';
+  const currencySymbol = displayCurrency.toUpperCase() === 'USD' ? 'US$' : 'C$';
   const invoiceCurrency = header?.currency || displayCurrency;
+
+  // 392c: Compatibilidad con API viejo: solo activar marcas/culpables si el API trajo lineCheck o suspectLines/suspectHint
+  const hasApiLineCheckSupport = useMemo(
+    () =>
+      Boolean(
+        taxDetection?.suspectLines ||
+          taxDetection?.suspectHint ||
+          (response.lines || []).some((l) => l.lineCheck != null),
+      ),
+    [response.lines, taxDetection?.suspectHint, taxDetection?.suspectLines],
+  );
+
+  // Modo de IVA en el que fueron leídas las líneas por la IA
+  const readWasIncluded =
+    taxLinePrices === 'INCLUDED' ||
+    (taxLinePrices !== 'MISMATCH' && Boolean(header?.linesIncludeTax));
+
+  // 392c: Revisión por línea en vivo (copia exacta de la regla del API 392a)
+  const effectiveLineCheckByKey = useMemo(() => {
+    const map = new Map<string, AiInvoiceScanLineCheck | null>();
+    for (const ln of draft.lines) {
+      if (!hasApiLineCheckSupport) {
+        map.set(ln.lineKey, null);
+        continue;
+      }
+      if (!ln.lineEditedForCheck && ln.initialLineCheck) {
+        map.set(ln.lineKey, ln.initialLineCheck);
+        continue;
+      }
+      const costInReadTaxMode = readWasIncluded
+        ? draft.costMode === 'WITHOUT_TAX' && effectiveTaxRate > 0
+          ? ln.unitCost * (1 + effectiveTaxRate)
+          : ln.unitCost
+        : draft.costMode === 'WITH_TAX' && effectiveTaxRate > 0
+          ? ln.unitCost / (1 + effectiveTaxRate)
+          : ln.unitCost;
+      const costWithoutTax = readWasIncluded
+        ? draft.costMode === 'WITH_TAX' && effectiveTaxRate > 0
+          ? ln.unitCost / (1 + effectiveTaxRate)
+          : ln.unitCost
+        : costInReadTaxMode;
+      map.set(
+        ln.lineKey,
+        checkInvoiceLineLive({
+          quantity: ln.quantity,
+          costInReadTaxMode,
+          costWithoutTax,
+          printedLineTotal: ln.printedLineTotal,
+          conversionFactor: ln.conversionFactor,
+          lastBaseUnitCost: ln.lastBaseUnitCost,
+          currencySymbol,
+        }),
+      );
+    }
+    return map;
+  }, [
+    currencySymbol,
+    draft.costMode,
+    draft.lines,
+    effectiveTaxRate,
+    hasApiLineCheckSupport,
+    readWasIncluded,
+  ]);
+
+  const flaggedLines = useMemo(
+    () =>
+      draft.lines.filter((ln) => {
+        const lc = effectiveLineCheckByKey.get(ln.lineKey);
+        return lc?.status === 'LINE_TOTAL_MISMATCH' || lc?.status === 'COST_OUTLIER';
+      }),
+    [draft.lines, effectiveLineCheckByKey],
+  );
+
+  const anyLineEditedForCheck = useMemo(
+    () => draft.lines.some((ln) => Boolean(ln.lineEditedForCheck)),
+    [draft.lines],
+  );
+
+  const liveSuspects = useMemo(() => {
+    if (!hasApiLineCheckSupport) {
+      return {
+        suspectLines: [] as AiInvoiceScanSuspectLine[],
+        suspectHint: undefined as string | undefined,
+      };
+    }
+    if (
+      !anyLineEditedForCheck &&
+      draft.lines.length === (response.lines || []).length &&
+      taxDetection &&
+      (Array.isArray(taxDetection.suspectLines) || taxDetection.suspectHint)
+    ) {
+      return {
+        suspectLines: Array.isArray(taxDetection.suspectLines) ? taxDetection.suspectLines : [],
+        suspectHint: taxDetection.suspectHint || undefined,
+      };
+    }
+    return buildLiveSuspectLines(
+      draft.lines.map((ln) => ({
+        lineNumber: ln.lineNumber,
+        description: ln.description,
+        quantity: ln.quantity,
+        conversionFactor: ln.conversionFactor,
+        lineCheck: effectiveLineCheckByKey.get(ln.lineKey) ?? null,
+      })),
+    );
+  }, [
+    anyLineEditedForCheck,
+    draft.lines,
+    effectiveLineCheckByKey,
+    hasApiLineCheckSupport,
+    response.lines,
+    taxDetection,
+  ]);
 
   const hasAnyWithTaxCost = useMemo(
     () => draft.lines.some((ln) => ln.unitCostWithTax !== null),
@@ -382,54 +666,145 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     [draft.lines],
   );
 
-  // Referencia de cuadre en vivo (misma regla que 382a):
-  // - En "Costo sin IVA": si la factura trae IVA > 0, se compara (suma de líneas + IVA) contra header.total.
-  // - En "Costo con IVA" (o sin IVA): se compara suma de líneas contra header.total.
+  // Referencia de cuadre en vivo (391c, paridad con desktop 391b):
+  // - En "Costo sin IVA" con factura con IVA: cuadra la suma de líneas contra el subtotal neto sin IVA
+  //   (total - tax si ambos vienen, o subtotal, o total / (1 + taxRate)).
+  // - En "Costo con IVA" o facturas sin IVA: cuadra la suma de líneas contra el total de la factura.
   const reconciliation = useMemo(() => {
-    const taxVal =
-      header?.tax !== null && header?.tax !== undefined && Number.isFinite(Number(header.tax))
-        ? Number(header.tax)
-        : null;
-    const totalVal =
-      header?.total !== null && header?.total !== undefined && Number.isFinite(Number(header.total))
-        ? Number(header.total)
-        : null;
-    const subtotalVal =
-      header?.subtotal !== null && header?.subtotal !== undefined && Number.isFinite(Number(header.subtotal))
-        ? Number(header.subtotal)
-        : null;
+    const sumCents = draft.lines.reduce((acc, ln) => {
+      const qty = Number.isFinite(ln.quantity) ? ln.quantity : 0;
+      const cost = Number.isFinite(ln.unitCost) ? ln.unitCost : 0;
+      return acc + Math.round(qty * cost * 100);
+    }, 0);
 
-    const referenceTotal = totalVal ?? subtotalVal;
+    const hasTax = Boolean(
+      effectiveTaxRate > 0 ||
+        (taxDetection?.tax != null && Number(taxDetection.tax) > 0) ||
+        (header?.tax != null && Number(header.tax) > 0) ||
+        (header?.taxRate != null && Number(header.taxRate) > 0),
+    );
+    const totalFromScan =
+      taxDetection?.total != null && Number.isFinite(Number(taxDetection.total))
+        ? Number(taxDetection.total)
+        : header?.total != null && Number.isFinite(Number(header.total))
+          ? Number(header.total)
+          : null;
+    const taxFromScan =
+      taxDetection?.tax != null && Number.isFinite(Number(taxDetection.tax))
+        ? Number(taxDetection.tax)
+        : header?.tax != null && Number.isFinite(Number(header.tax))
+          ? Number(header.tax)
+          : null;
+    const subtotalFromScan =
+      taxDetection?.subtotal != null && Number(taxDetection.subtotal) > 0
+        ? Number(taxDetection.subtotal)
+        : header?.subtotal != null && Number(header.subtotal) > 0
+          ? Number(header.subtotal)
+          : null;
 
-    if (referenceTotal === null) {
+    let targetAmount: number | null = null;
+    let comparedAgainstSubtotal = false;
+    let liveRecoveredIncluded = false;
+
+    // 392c: Si el API devolvió MISMATCH porque una línea estaba mal leída (ej. 54354)
+    // y al corregirla la suma en vivo coincide con el total con IVA (y no con el subtotal),
+    // reconocemos en vivo que los precios incluyen IVA para quitar el naranja y mostrar el azul.
+    if (
+      taxLinePrices === 'MISMATCH' &&
+      draft.costMode === 'WITHOUT_TAX' &&
+      hasTax &&
+      totalFromScan != null
+    ) {
+      const effectiveSub =
+        subtotalFromScan != null
+          ? subtotalFromScan
+          : taxFromScan != null && totalFromScan > taxFromScan
+            ? totalFromScan - taxFromScan
+            : null;
+      const liveSum = sumCents / 100;
+      const tolTotal = Math.max(1, Math.abs(totalFromScan) * 0.001);
+      const matchesTot = Math.abs(liveSum - totalFromScan) <= tolTotal;
+      const matchesSub =
+        effectiveSub != null && Math.abs(liveSum - effectiveSub) <= tolTotal;
+      if (matchesTot && !matchesSub) {
+        targetAmount = totalFromScan;
+        comparedAgainstSubtotal = false;
+        liveRecoveredIncluded = true;
+      }
+    }
+
+    if (targetAmount === null) {
+      if (draft.costMode === 'WITHOUT_TAX' && hasTax) {
+        if (totalFromScan != null && taxFromScan != null && totalFromScan > taxFromScan) {
+          targetAmount = totalFromScan - taxFromScan;
+          comparedAgainstSubtotal = true;
+        } else if (subtotalFromScan != null) {
+          targetAmount = subtotalFromScan;
+          comparedAgainstSubtotal = true;
+        } else if (totalFromScan != null && effectiveTaxRate > 0) {
+          targetAmount = totalFromScan / (1 + effectiveTaxRate);
+          comparedAgainstSubtotal = true;
+        } else if (totalFromScan != null) {
+          targetAmount = totalFromScan;
+        }
+      } else if (totalFromScan != null) {
+        targetAmount = totalFromScan;
+      } else if (subtotalFromScan != null) {
+        targetAmount = subtotalFromScan;
+      }
+    }
+
+    if (targetAmount === null) {
       return {
         hasReference: false,
+        sumCents,
         referenceTotal: 0,
         difference: 0,
         isMismatch: false,
-        appliedTax: null as number | null,
+        comparedAgainstSubtotal: false,
+        totalWithTax: totalFromScan,
+        liveRecoveredIncluded: false,
       };
     }
 
-    const applyTax =
-      draft.costMode === 'WITHOUT_TAX' &&
-      totalVal !== null &&
-      taxVal !== null &&
-      taxVal > 0;
-    const comparedSum = applyTax
-      ? Number((linesSum + taxVal).toFixed(2))
-      : Number(linesSum.toFixed(2));
+    const targetCents = Math.round(targetAmount * 100);
+    const diffCents = sumCents - targetCents;
+    const tolCents = Math.round(Math.max(0.05, Math.abs(targetAmount) * 0.0005) * 100);
 
-    const diff = Number((comparedSum - referenceTotal).toFixed(2));
-    const tolerance = Math.max(0.05, Math.abs(referenceTotal) * 0.0005);
     return {
       hasReference: true,
-      referenceTotal,
-      difference: diff,
-      isMismatch: Math.abs(diff) > tolerance,
-      appliedTax: applyTax ? taxVal : null,
+      sumCents,
+      referenceTotal: targetCents / 100,
+      difference: diffCents / 100,
+      isMismatch: Math.abs(diffCents) > tolCents,
+      comparedAgainstSubtotal,
+      totalWithTax: totalFromScan,
+      liveRecoveredIncluded,
     };
-  }, [draft.costMode, header?.subtotal, header?.tax, header?.total, linesSum]);
+  }, [
+    draft.costMode,
+    draft.lines,
+    effectiveTaxRate,
+    header?.subtotal,
+    header?.tax,
+    header?.taxRate,
+    header?.total,
+    taxDetection?.subtotal,
+    taxDetection?.tax,
+    taxDetection?.total,
+    taxLinePrices,
+  ]);
+
+  const scrollToLineNumber = (lineNumber: number) => {
+    const el = document.getElementById(`scan-line-card-${lineNumber}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setHighlightedLineNumber(lineNumber);
+    window.setTimeout(() => {
+      setHighlightedLineNumber((prev) => (prev === lineNumber ? null : prev));
+    }, 2400);
+  };
 
   const productsById = useMemo(() => {
     const map = new Map<string, PosProductItem>();
@@ -453,23 +828,38 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       .slice(0, 10);
   }, [products, lineSearchQuery]);
 
-  const handleCostModeChange = (nextMode: ScanCostMode) => {
-    if (nextMode === 'WITH_TAX' && !hasAnyWithTaxCost) return;
+  const applyCostModeChange = (nextMode: ScanCostMode, replaceEdited: boolean) => {
     onChangeDraft((prev) => ({
       ...prev,
       costMode: nextMode,
       lines: prev.lines.map((ln) => {
+        if (!replaceEdited && ln.costEditedManually) {
+          return ln;
+        }
         const nextCost =
           nextMode === 'WITH_TAX' && ln.unitCostWithTax !== null
             ? ln.unitCostWithTax
             : ln.unitCostWithoutTax;
+        const internal4 = roundCost4Internal(nextCost);
         return {
           ...ln,
-          unitCost: nextCost,
-          unitCostInput: String(nextCost),
+          unitCost: internal4,
+          unitCostInput: formatCostDisplay(internal4),
+          costEditedManually: false,
         };
       }),
     }));
+  };
+
+  const handleCostModeChange = (nextMode: ScanCostMode) => {
+    if (nextMode === draft.costMode) return;
+    if (nextMode === 'WITH_TAX' && !hasAnyWithTaxCost) return;
+    const editedCount = draft.lines.filter((ln) => Boolean(ln.costEditedManually)).length;
+    if (editedCount > 0) {
+      setCostModeConfirm({ nextMode, editedCount });
+      return;
+    }
+    applyCostModeChange(nextMode, true);
   };
 
   const applyProductAssignment = (params: {
@@ -479,6 +869,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     productUnit: string;
     tracksBatches: boolean;
   }) => {
+    const currentLine = draft.lines.find((ln) => ln.lineKey === params.lineKey);
     onChangeDraft((prev) => ({
       ...prev,
       lines: prev.lines.map((ln) =>
@@ -490,6 +881,14 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
               productName: params.productName,
               productUnit: params.productUnit,
               tracksBatches: params.tracksBatches,
+              presentationId: null,
+              presentationName: null,
+              conversionFactor: 1,
+              packagingLevels: [],
+              packagingSaveMode: 'PURCHASE_ONLY',
+              packagingProposal: null,
+              packagingAlert: null,
+              baseUnitLabel: null,
             }
           : ln,
       ),
@@ -497,6 +896,49 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     setSearchingLineKey(null);
     setLineSearchQuery('');
     onClearError();
+
+    // 390e: Al cambiar el producto de una línea, pedir propuesta y semáforo al API
+    if (currentLine) {
+      void fetchPosPurchasePackagingSuggestions({
+        supplierId: draft.supplierId || undefined,
+        items: [
+          {
+            productId: params.productId,
+            quantity: Number(currentLine.quantity) || 1,
+            unitCost: Number(currentLine.unitCost) || 0,
+            unitText: currentLine.unit,
+            description: currentLine.description,
+          },
+        ],
+      }).then((suggestions) => {
+        const hit = suggestions?.[0];
+        if (!hit) return;
+        const prop = hit.packagingProposal ?? null;
+        const nextLevels = buildEditableLevelsFromProposal(prop);
+        const nextFactor =
+          prop && Number(prop.conversionFactor) > 1
+            ? roundFactor(Number(prop.conversionFactor))
+            : 1;
+        onChangeDraft((prev) => ({
+          ...prev,
+          lines: prev.lines.map((curr) => {
+            if (curr.lineKey !== params.lineKey || curr.productId !== params.productId) {
+              return curr;
+            }
+            return {
+              ...curr,
+              packagingProposal: prop,
+              packagingAlert: hit.packagingAlert ?? null,
+              packagingLevels: nextLevels,
+              conversionFactor: nextFactor,
+              presentationId: prop?.presentationId ?? null,
+              presentationName: prop?.packagingName || nextLevels[0]?.name || null,
+              baseUnitLabel: prop?.baseUnitLabel ?? null,
+            };
+          }),
+        }));
+      });
+    }
   };
 
   const requestAssignProduct = (params: {
@@ -553,7 +995,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       ...prev,
       lines: prev.lines.map((ln) =>
         ln.lineKey === lineKey
-          ? { ...ln, quantityInput: rawVal, quantity: safeQty }
+          ? { ...ln, quantityInput: rawVal, quantity: safeQty, lineEditedForCheck: true }
           : ln,
       ),
     }));
@@ -566,7 +1008,13 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       ...prev,
       lines: prev.lines.map((ln) =>
         ln.lineKey === lineKey
-          ? { ...ln, unitCostInput: rawVal, unitCost: safeCost }
+          ? {
+              ...ln,
+              unitCostInput: rawVal,
+              unitCost: roundCost4Internal(safeCost),
+              costEditedManually: true,
+              lineEditedForCheck: true,
+            }
           : ln,
       ),
     }));
@@ -600,12 +1048,22 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       setSearchingLineKey(null);
       setLineSearchQuery('');
     }
+    if (expandedPackagingLineKey === lineKey) {
+      setExpandedPackagingLineKey(null);
+    }
     onClearError();
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (duplicateProductConfirm) return;
+    if (duplicateProductConfirm || costModeConfirm || flaggedLinesConfirm) return;
+    if (flaggedLines.length > 0) {
+      const hasMismatch = flaggedLines.some(
+        (ln) => effectiveLineCheckByKey.get(ln.lineKey)?.status === 'LINE_TOTAL_MISMATCH',
+      );
+      setFlaggedLinesConfirm({ count: flaggedLines.length, hasMismatch });
+      return;
+    }
     onSubmit();
   };
 
@@ -652,67 +1110,152 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
         {/* Avisos de la lectura */}
         <div className="space-y-2">
-          {/* Cuadre en vivo */}
+          {/* 391c + 392c: Un solo aviso a la vez — el azul solo si el cuadre en vivo sigue bien */}
+          {(taxLinePrices === 'INCLUDED' || reconciliation.liveRecoveredIncluded) &&
+            !reconciliation.isMismatch && (
+              <div
+                data-testid="scan-tax-included-info"
+                className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/70 text-blue-900 dark:text-blue-200 flex items-start gap-2.5 text-xs"
+              >
+                <Info
+                  size={18}
+                  weight="fill"
+                  className="text-blue-600 dark:text-blue-300 shrink-0 mt-0.5"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium break-words">
+                    Los precios de esta factura ya incluyen IVA
+                    {effectiveTaxRate > 0 ? ` (${Math.round(effectiveTaxRate * 100)} %)` : ''}.
+                    {(taxDetection?.total ?? header?.total) != null && (
+                      <>
+                        {' '}
+                        La suma de las líneas coincide con el total de{' '}
+                        <strong className="font-mono">
+                          {formatCurrency(
+                            Number(taxDetection?.total ?? header?.total),
+                            displayCurrency,
+                          )}
+                        </strong>
+                        .
+                      </>
+                    )}
+                  </p>
+                  {taxDetection?.source === 'SUPPLIER_HISTORY' && (
+                    <p className="text-blue-800 dark:text-blue-300">
+                      Este proveedor suele facturar con IVA incluido.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+          {/* Cuadre en vivo (con culpables y botón "Ir a la línea" cuando hay descuadre, 392c) */}
           {reconciliation.hasReference ? (
             <div
               data-testid="invoice-reconciliation"
-              className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+              data-matches={reconciliation.isMismatch ? 'false' : 'true'}
+              className={`p-3 rounded-xl border space-y-2.5 text-xs ${
                 reconciliation.isMismatch
                   ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
                   : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200'
               }`}
             >
-              <div className="flex items-start gap-2 min-w-0">
-                {reconciliation.isMismatch ? (
-                  <Warning
-                    size={18}
-                    weight="fill"
-                    className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
-                  />
-                ) : (
-                  <CheckCircle
-                    size={18}
-                    weight="fill"
-                    className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5"
-                  />
-                )}
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-semibold break-words">
-                    Suma de líneas{' '}
-                    <span className="font-mono font-bold">
-                      {formatCurrency(linesSum, displayCurrency)}
-                    </span>
-                    {reconciliation.appliedTax !== null && (
-                      <>
-                        {' '}
-                        (+ IVA{' '}
-                        <span className="font-mono">
-                          {formatCurrency(reconciliation.appliedTax, displayCurrency)}
-                        </span>
-                        )
-                      </>
-                    )}{' '}
-                    · Total de la factura{' '}
-                    <span className="font-mono font-bold">
-                      {formatCurrency(reconciliation.referenceTotal, displayCurrency)}
-                    </span>{' '}
-                    · Diferencia{' '}
-                    <span className="font-mono font-bold">
-                      {reconciliation.difference > 0 ? '+' : ''}
-                      {formatCurrency(reconciliation.difference, displayCurrency)}
-                    </span>
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  {reconciliation.isMismatch ? (
+                    <Warning
+                      size={18}
+                      weight="fill"
+                      className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                    />
+                  ) : (
+                    <CheckCircle
+                      size={18}
+                      weight="fill"
+                      className="text-emerald-600 dark:text-emerald-300 shrink-0 mt-0.5"
+                    />
+                  )}
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-semibold break-words tabular-nums">
+                      Suma de líneas{' '}
+                      <span className="font-mono font-bold">
+                        {formatCurrency(reconciliation.sumCents / 100, displayCurrency)}
+                      </span>{' '}
+                      ·{' '}
+                      {reconciliation.comparedAgainstSubtotal
+                        ? 'Subtotal de la factura'
+                        : 'Total de la factura'}{' '}
+                      <span className="font-mono font-bold">
+                        {formatCurrency(reconciliation.referenceTotal, displayCurrency)}
+                      </span>{' '}
+                      · Diferencia{' '}
+                      <span className="font-mono font-bold">
+                        {reconciliation.difference > 0 ? '+' : ''}
+                        {formatCurrency(reconciliation.difference, displayCurrency)}
+                      </span>
+                    </p>
+                    {reconciliation.comparedAgainstSubtotal && reconciliation.totalWithTax != null && (
+                      <p className="text-xs opacity-85 font-mono">
+                        Total con IVA: {formatCurrency(reconciliation.totalWithTax, displayCurrency)}
+                      </p>
+                    )}
+                  </div>
                 </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
+                    reconciliation.isMismatch
+                      ? 'bg-amber-100 dark:bg-amber-900/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100'
+                      : 'bg-emerald-100 dark:bg-emerald-900/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100'
+                  }`}
+                >
+                  {reconciliation.isMismatch ? 'Con diferencia' : 'Cuadra'}
+                </span>
               </div>
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${
-                  reconciliation.isMismatch
-                    ? 'bg-amber-100 dark:bg-amber-900/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-100'
-                    : 'bg-emerald-100 dark:bg-emerald-900/60 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100'
-                }`}
-              >
-                {reconciliation.isMismatch ? 'Con diferencia' : 'Cuadra'}
-              </span>
+
+              {/* 392c: Líneas sospechosas (máx. 3) o pista de línea/descuento faltante */}
+              {reconciliation.isMismatch && hasApiLineCheckSupport && (
+                <div className="pt-2 border-t border-amber-300/60 dark:border-amber-800/60 space-y-1.5">
+                  {liveSuspects.suspectLines.length > 0 ? (
+                    <div data-testid="scan-suspect-lines" className="space-y-1.5">
+                      <p className="font-semibold text-amber-950 dark:text-amber-100">
+                        La diferencia sale de:
+                      </p>
+                      <div className="space-y-1.5">
+                        {liveSuspects.suspectLines.slice(0, 3).map((s) => (
+                          <div
+                            key={`${s.lineNumber}-${s.status}`}
+                            data-testid={`scan-suspect-item-${s.lineNumber}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-100/70 dark:bg-amber-950/60 px-2.5 py-1.5"
+                          >
+                            <span className="min-w-0 break-words font-medium">
+                              {s.description}{' '}
+                              <strong className="font-mono">
+                                ({s.contribution > 0 ? '+' : ''}
+                                {formatCurrency(s.contribution, displayCurrency)})
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              data-testid={`scan-goto-line-${s.lineNumber}`}
+                              onClick={() => scrollToLineNumber(s.lineNumber)}
+                              className="min-h-[32px] px-2.5 py-1 rounded-lg bg-nx-surface border border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-100 text-xs font-semibold hover:bg-amber-200/60 dark:hover:bg-amber-900/60 shrink-0 cursor-pointer transition-colors"
+                            >
+                              Ir a la línea
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p
+                      data-testid="scan-suspect-hint"
+                      className="text-xs text-amber-900 dark:text-amber-200"
+                    >
+                      Ninguna línea parece mal leída. Puede faltar una línea o un descuento.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-3 rounded-xl border border-nx-border bg-nx-surface-2 text-xs text-nx-ink-2">
@@ -1042,10 +1585,25 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 const isLowConfidence = ln.confidence === 'low';
                 const isMatched = ln.matchStatus === 'MATCHED' && Boolean(ln.productId);
                 const isSuggested = ln.matchStatus === 'SUGGESTED';
+                const matchedProd = ln.productId ? productsById.get(ln.productId) : undefined;
+                const apiAlert = ln.packagingAlert ?? null;
+                const apiAlertSeverity = String(apiAlert?.severity || 'NONE').toUpperCase();
+                const showApiAlert =
+                  isMatched &&
+                  Boolean(apiAlert) &&
+                  (apiAlertSeverity === 'YELLOW' || apiAlertSeverity === 'RED') &&
+                  Boolean(apiAlert?.message);
+                // Compatible con API viejo: solo si NO llegó `packagingAlert`, mostrar aviso genérico de unidad
                 const showUnitWarning =
+                  !apiAlert &&
+                  isMatched &&
                   !ln.presentationId &&
+                  Number(ln.conversionFactor || 1) <= 1 &&
                   Boolean(ln.unit) &&
                   !isLooseInvoiceUnit(ln.unit);
+                const baseUnitLabel = resolveBaseUnitLabel(matchedProd, ln.baseUnitLabel);
+                const baseUnitsTotal = computeBaseUnitsTotal(ln.quantity, ln.conversionFactor);
+                const isPkgOpen = expandedPackagingLineKey === ln.lineKey;
                 const requiresLot = businessTracksBatches && ln.tracksBatches;
                 const showLotBlock =
                   requiresLot || Boolean(ln.lotNumber || ln.expiryDate);
@@ -1054,20 +1612,30 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 );
                 const isSearchingThis = searchingLineKey === ln.lineKey;
                 const lineSubtotal = ln.quantity * ln.unitCost;
+                const lineCheck = effectiveLineCheckByKey.get(ln.lineKey) ?? null;
+                const isLineCheckFlagged =
+                  lineCheck?.status === 'LINE_TOTAL_MISMATCH' ||
+                  lineCheck?.status === 'COST_OUTLIER';
+                const isHighlighted = highlightedLineNumber === ln.lineNumber;
 
-                const cardBorderClass = isLowConfidence
-                  ? 'border-amber-400 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/25'
-                  : isMatched
-                    ? 'border-nx-border bg-nx-surface'
-                    : isSuggested
-                      ? 'border-amber-300 dark:border-amber-800/70 bg-amber-50/25 dark:bg-amber-950/20'
-                      : 'border-red-300 dark:border-red-800/70 bg-red-50/25 dark:bg-red-950/20';
+                const cardBorderClass = isLineCheckFlagged
+                  ? 'border-red-400 dark:border-red-700 bg-red-50/35 dark:bg-red-950/25'
+                  : isLowConfidence
+                    ? 'border-amber-400 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/25'
+                    : isMatched
+                      ? 'border-nx-border bg-nx-surface'
+                      : isSuggested
+                        ? 'border-amber-300 dark:border-amber-800/70 bg-amber-50/25 dark:bg-amber-950/20'
+                        : 'border-red-300 dark:border-red-800/70 bg-red-50/25 dark:bg-red-950/20';
 
                 return (
                   <div
                     key={ln.lineKey}
+                    id={`scan-line-card-${ln.lineNumber}`}
                     data-testid={`scan-line-${ln.lineNumber}`}
-                    className={`p-3.5 rounded-2xl border shadow-2xs space-y-3 ${cardBorderClass}`}
+                    className={`p-3.5 rounded-2xl border shadow-2xs space-y-3 transition-shadow ${cardBorderClass} ${
+                      isHighlighted ? 'ring-2 ring-amber-500 ring-offset-2 ring-offset-nx-surface' : ''
+                    }`}
                   >
                     {/* Encabezado de la línea */}
                     <div className="flex items-start justify-between gap-2">
@@ -1076,11 +1644,11 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                           <span className="text-xs font-mono font-semibold text-nx-ink-3">
                             #{ln.lineNumber}
                           </span>
-                          {isMatched ? (
+                          {isMatched && !isLineCheckFlagged ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60">
                               Listo
                             </span>
-                          ) : isSuggested ? (
+                          ) : isSuggested || (isMatched && isLineCheckFlagged) ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800/60">
                               Revisar
                             </span>
@@ -1416,9 +1984,76 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       )}
                     </div>
 
-                    {/* Aviso de unidad distinta a unidad suelta (solo aviso, no bloquea) */}
+                    {/* Aviso de empaque del API (390e: YELLOW ámbar / RED rojo + botón cantidad sugerida) */}
+                    {showApiAlert && apiAlert && (
+                      <div
+                        data-testid={`scan-packaging-alert-${ln.lineNumber}`}
+                        className={`p-2.5 rounded-xl border text-xs space-y-2 ${
+                          apiAlertSeverity === 'RED'
+                            ? 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800/70 text-red-900 dark:text-red-200'
+                            : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+                        }`}
+                      >
+                        <div className="flex items-start gap-2">
+                          <WarningCircle
+                            size={16}
+                            weight="fill"
+                            className={`shrink-0 mt-0.5 ${
+                              apiAlertSeverity === 'RED'
+                                ? 'text-red-600 dark:text-red-300'
+                                : 'text-amber-600 dark:text-amber-300'
+                            }`}
+                          />
+                          <span className="break-words">{apiAlert.message}</span>
+                        </div>
+                        {apiAlert.suggestedQuantity != null &&
+                          Number(apiAlert.suggestedQuantity) > 0 && (
+                            <button
+                              type="button"
+                              data-testid={`scan-apply-suggested-qty-${ln.lineNumber}`}
+                              onClick={() => {
+                                const nextQty = Number(apiAlert.suggestedQuantity);
+                                onChangeDraft((prev) => ({
+                                  ...prev,
+                                  lines: prev.lines.map((curr) =>
+                                    curr.lineKey === ln.lineKey
+                                      ? {
+                                          ...curr,
+                                          quantity: nextQty,
+                                          quantityInput: String(nextQty),
+                                          packagingAlert: {
+                                            ...apiAlert,
+                                            severity: 'NONE',
+                                            suggestedQuantity: null,
+                                          },
+                                        }
+                                      : curr,
+                                  ),
+                                }));
+                              }}
+                              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-nx-surface border border-nx-border-strong text-nx-ink font-semibold text-xs hover:bg-nx-surface-2 transition-colors cursor-pointer"
+                            >
+                              {formatSuggestedQuantityButtonLabel({
+                                suggestedQuantity: Number(apiAlert.suggestedQuantity),
+                                packagingName:
+                                  ln.packagingLevels[0]?.name ||
+                                  ln.presentationName ||
+                                  ln.packagingProposal?.packagingName ||
+                                  'caja',
+                                conversionFactor: ln.conversionFactor,
+                                baseUnitLabel,
+                              })}
+                            </button>
+                          )}
+                      </div>
+                    )}
+
+                    {/* Aviso genérico legado (solo si el API viejo no envió packagingAlert) */}
                     {showUnitWarning && (
-                      <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200">
+                      <div
+                        data-testid={`scan-unit-warning-${ln.lineNumber}`}
+                        className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200"
+                      >
                         <Warning
                           size={16}
                           weight="fill"
@@ -1431,17 +2066,18 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </div>
                     )}
 
-                    {/* Cantidad, costo y total */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {/* Cantidad, presentación, costo y total */}
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                       <div>
                         <label
                           htmlFor={`scan-qty-${ln.lineKey}`}
                           className="text-xs text-nx-ink-2 block font-semibold mb-1"
                         >
-                          Cantidad ({ln.presentationName || ln.productUnit})
+                          Cantidad ({ln.presentationName || baseUnitLabel})
                         </label>
                         <input
                           id={`scan-qty-${ln.lineKey}`}
+                          data-testid={`scan-qty-${ln.lineNumber}`}
                           type="number"
                           step="any"
                           min="0.001"
@@ -1454,6 +2090,32 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </div>
 
                       <div>
+                        <span className="text-xs text-nx-ink-2 block font-semibold mb-1">
+                          Unidad / empaque
+                        </span>
+                        {isMatched && ln.productId ? (
+                          <div className="h-11 flex items-center">
+                            <PurchaseUnitButton
+                              testId={`scan-unit-btn-${ln.lineNumber}`}
+                              levels={ln.packagingLevels}
+                              presentationName={ln.presentationName}
+                              conversionFactor={ln.conversionFactor}
+                              baseUnitLabel={baseUnitLabel}
+                              isOpen={isPkgOpen}
+                              alertSeverity={apiAlert?.severity}
+                              onToggle={() =>
+                                setExpandedPackagingLineKey(isPkgOpen ? null : ln.lineKey)
+                              }
+                            />
+                          </div>
+                        ) : (
+                          <div className="h-11 px-3 rounded-xl border border-nx-border bg-nx-surface-2 flex items-center text-xs text-nx-ink-2 font-medium">
+                            {ln.unit || 'UND'}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
                         <label
                           htmlFor={`scan-cost-${ln.lineKey}`}
                           className="text-xs text-nx-ink-2 block font-semibold mb-1"
@@ -1462,6 +2124,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                         </label>
                         <input
                           id={`scan-cost-${ln.lineKey}`}
+                          data-testid={`scan-cost-${ln.lineNumber}`}
                           type="number"
                           step="any"
                           min="0"
@@ -1475,11 +2138,78 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
                       <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center">
                         <span className="text-xs text-nx-ink-2 font-semibold">Total línea</span>
-                        <span className="text-sm font-bold font-mono text-nx-ink">
-                          {formatCurrency(lineSubtotal, displayCurrency)}
-                        </span>
+                        <div className="text-right">
+                          <span
+                            data-testid={`scan-line-total-${ln.lineNumber}`}
+                            className="text-sm font-bold font-mono text-nx-ink block"
+                          >
+                            {formatCurrency(lineSubtotal, displayCurrency)}
+                          </span>
+                          {Number(ln.conversionFactor || 1) > 1 && (
+                            <span
+                              data-testid={`scan-line-base-units-${ln.lineNumber}`}
+                              className="text-xs text-nx-ink-2 block whitespace-nowrap"
+                            >
+                              {baseUnitsTotal}{' '}
+                              {pluralizeUnitLabel(baseUnitLabel, baseUnitsTotal).toLowerCase()}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Editor de niveles inline */}
+                    {isPkgOpen && isMatched && ln.productId && (
+                      <PurchasePackagingEditor
+                        testId={`scan-packaging-editor-${ln.lineNumber}`}
+                        productId={ln.productId}
+                        product={matchedProd}
+                        quantity={ln.quantity}
+                        unitCost={ln.unitCost}
+                        baseUnitLabel={baseUnitLabel}
+                        levels={ln.packagingLevels}
+                        presentationId={ln.presentationId}
+                        presentationName={ln.presentationName}
+                        conversionFactor={ln.conversionFactor}
+                        saveMode={ln.packagingSaveMode}
+                        currency={displayCurrency}
+                        formSuggestions={formSuggestions}
+                        onChange={(next) => {
+                          onChangeDraft((prev) => ({
+                            ...prev,
+                            lines: prev.lines.map((curr) =>
+                              curr.lineKey === ln.lineKey
+                                ? {
+                                    ...curr,
+                                    packagingLevels: next.levels,
+                                    conversionFactor: next.conversionFactor,
+                                    presentationId: next.presentationId,
+                                    presentationName: next.presentationName,
+                                    packagingSaveMode: next.saveMode,
+                                    lineEditedForCheck: true,
+                                  }
+                                : curr,
+                            ),
+                          }));
+                        }}
+                        onClose={() => setExpandedPackagingLineKey(null)}
+                      />
+                    )}
+
+                    {/* 392c: Alerta roja de revisión de línea (LINE_TOTAL_MISMATCH / COST_OUTLIER) */}
+                    {isLineCheckFlagged && lineCheck?.message && (
+                      <div
+                        data-testid={`scan-line-check-error-${ln.lineNumber}`}
+                        className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-800/70 text-red-900 dark:text-red-200 flex items-start gap-2 text-xs"
+                      >
+                        <WarningCircle
+                          size={16}
+                          weight="fill"
+                          className="text-red-600 dark:text-red-300 shrink-0 mt-0.5"
+                        />
+                        <span className="break-words font-medium">{lineCheck.message}</span>
+                      </div>
+                    )}
 
                     {/* Lote y vencimiento si aplica o si vino en la factura */}
                     {showLotBlock && (
@@ -1634,6 +2364,147 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Sí, usar también aquí
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 391c: Confirmación al cambiar modo de costo cuando hay líneas editadas a mano */}
+      {costModeConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cost-mode-confirm-title"
+          data-testid="cost-mode-confirm-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                    <Warning size={22} weight="fill" />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <h4
+                      id="cost-mode-confirm-title"
+                      className="text-sm font-bold text-nx-ink"
+                    >
+                      Cambiar modo de costo
+                    </h4>
+                    <p className="text-xs text-nx-ink-2 break-words">
+                      Editaste el costo a mano en{' '}
+                      {costModeConfirm.editedCount === 1
+                        ? '1 línea'
+                        : `${costModeConfirm.editedCount} líneas`}
+                      . ¿Querés reemplazar también esos costos al cambiar de modo?
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Cancelar cambio de modo"
+                  onClick={() => setCostModeConfirm(null)}
+                  className="w-9 h-9 rounded-xl hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink shrink-0 cursor-pointer"
+                >
+                  <X size={18} weight="bold" />
+                </button>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                data-testid="cost-mode-keep-edited-btn"
+                onClick={() => {
+                  const next = costModeConfirm.nextMode;
+                  setCostModeConfirm(null);
+                  applyCostModeChange(next, false);
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
+              >
+                Mantener los editados
+              </button>
+              <button
+                type="button"
+                data-testid="cost-mode-replace-all-btn"
+                onClick={() => {
+                  const next = costModeConfirm.nextMode;
+                  setCostModeConfirm(null);
+                  applyCostModeChange(next, true);
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Sí, reemplazar todos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 392c: Confirmación al registrar compra con líneas marcadas (descuadre / costo fuera de lo normal) */}
+      {flaggedLinesConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="flagged-lines-confirm-title"
+          data-testid="flagged-lines-confirm-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0">
+                  <Warning size={22} weight="fill" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4
+                    id="flagged-lines-confirm-title"
+                    className="text-sm font-bold text-nx-ink"
+                  >
+                    Revisar antes de registrar
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 break-words">
+                    {flaggedLinesConfirm.hasMismatch
+                      ? `Hay ${
+                          flaggedLinesConfirm.count === 1
+                            ? '1 línea'
+                            : `${flaggedLinesConfirm.count} líneas`
+                        } con el total distinto a la factura. ¿Registrar igual?`
+                      : `Hay ${
+                          flaggedLinesConfirm.count === 1
+                            ? '1 línea'
+                            : `${flaggedLinesConfirm.count} líneas`
+                        } con un costo fuera de lo normal. ¿Registrar igual?`}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                data-testid="flagged-lines-review-btn"
+                onClick={() => {
+                  const first = flaggedLines[0];
+                  setFlaggedLinesConfirm(null);
+                  if (first) scrollToLineNumber(first.lineNumber);
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
+              >
+                Revisar líneas
+              </button>
+              <button
+                type="button"
+                data-testid="flagged-lines-confirm-submit-btn"
+                onClick={() => {
+                  setFlaggedLinesConfirm(null);
+                  onSubmit();
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Registrar igual
               </button>
             </div>
           </div>

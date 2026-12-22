@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
 
 export interface Column<T> {
@@ -31,7 +31,15 @@ export function DataTable<T>({
   const [currentPage, setCurrentPage] = useState(1);
 
   const totalPages = Math.ceil(data.length / pageSize) || 1;
-  const startIndex = (currentPage - 1) * pageSize;
+  const safePage = currentPage > totalPages ? 1 : currentPage;
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
+  const startIndex = (safePage - 1) * pageSize;
   const currentData = data.slice(startIndex, startIndex + pageSize);
 
   const handlePrevPage = (e: React.MouseEvent) => {
@@ -119,17 +127,17 @@ export function DataTable<T>({
           <div className="flex items-center gap-1">
             <button
               onClick={handlePrevPage}
-              disabled={currentPage === 1}
+              disabled={safePage === 1}
               className="p-1.5 rounded-lg border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <CaretLeft size={14} />
             </button>
             <span className="px-2 font-medium text-nx-ink">
-              {currentPage} / {totalPages}
+              {safePage} / {totalPages}
             </span>
             <button
               onClick={handleNextPage}
-              disabled={currentPage === totalPages}
+              disabled={safePage === totalPages}
               className="p-1.5 rounded-lg border border-nx-border-strong text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <CaretRight size={14} />
