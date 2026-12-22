@@ -160,7 +160,8 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   const expectedCash = currentShift?.expectedCash ?? currentShift?.openingCash ?? 0;
   const difference = effectiveClosingCash - expectedCash;
   const tolerance = policies.cashCloseTolerance || 0;
-  const hasDiscrepancy = Math.abs(difference) > tolerance;
+  const hasDiscrepancy = !isBlind && Math.abs(difference) > tolerance;
+  const requiresDiscrepancyFields = showAuthFields || hasDiscrepancy;
 
   const handleDenomNioChange = (val: number, qtyStr: string) => {
     const qty = Math.max(0, parseInt(qtyStr, 10) || 0);
@@ -177,14 +178,14 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
     setErrorMessage(null);
 
     // Si hay descuadre y es 'OTRO', exige al menos 10 caracteres
-    if (hasDiscrepancy && discrepancyReason === 'OTRO' && discrepancyNote.trim().length < 10) {
+    if (requiresDiscrepancyFields && discrepancyReason === 'OTRO' && discrepancyNote.trim().length < 10) {
       setErrorMessage('Para el motivo "Otro motivo", la nota debe tener al menos 10 caracteres explicativos.');
       return;
     }
 
     // Si es cajero y requiere autorización y hay descuadre, pedir PIN
     if (
-      hasDiscrepancy &&
+      requiresDiscrepancyFields &&
       policies.cashCloseDiscrepancyPolicy === 'AUTORIZACION' &&
       !isSupervisor &&
       !authorizerPin.trim()
@@ -208,15 +209,29 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         denominations: denominationsNioPayload.length > 0 ? denominationsNioPayload : undefined,
         countMode: countingMode === 'DENOMINATIONS' ? 'DENOMINATIONS' : 'TOTAL',
         notes: notes.trim() || undefined,
-        discrepancyReason: hasDiscrepancy ? discrepancyReason : undefined,
-        discrepancyNote: hasDiscrepancy ? discrepancyNote.trim() : undefined,
-        authorizerPin: hasDiscrepancy && authorizerPin.trim() ? authorizerPin.trim() : undefined,
+        discrepancyReason: requiresDiscrepancyFields ? discrepancyReason : undefined,
+        discrepancyNote: requiresDiscrepancyFields ? discrepancyNote.trim() : undefined,
+        authorizerPin:
+          requiresDiscrepancyFields && authorizerPin.trim() ? authorizerPin.trim() : undefined,
       };
 
       const result = await onCloseShift(payload);
 
-      const closedTipsSummary: CashRegisterTipsSummary | null =
-        result?.closingBreakdown && 'tipsSummary' in result.closingBreakdown
+      const toNumOrNull = (val: unknown): number | null => {
+        if (val === null || val === undefined || val === '') return null;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : null;
+      };
+
+      // Respetar cierre a ciegas igual que el API y la pantalla: si es cierre ciego
+      // para rol no supervisor o el API ofuscó expectedCash en null, no exponer totales ni cuadre.
+      const isBlindCloseResult = Boolean(
+        (policies.blindCashClose && !isSupervisor) || result?.expectedCash === null,
+      );
+
+      const closedTipsSummary: CashRegisterTipsSummary | null = isBlindCloseResult
+        ? null
+        : result?.closingBreakdown && 'tipsSummary' in result.closingBreakdown
           ? result.closingBreakdown.tipsSummary ?? null
           : result && 'tipsSummary' in result
             ? result.tipsSummary ?? null
@@ -224,22 +239,58 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               ? currentShift?.tipsSummary ?? null
               : null;
 
-      // Preparar datos para reporte PDF
+      const resolvedOpeningCash =
+        toNumOrNull(result?.openingCash ?? result?.initialAmount) ??
+        toNumOrNull(currentShift?.openingCash);
+
+      const resolvedCreditSales = toNumOrNull(
+        result?.totalCredit ??
+          result?.creditSales ??
+          result?.byMethodAndBank?.CREDIT?.expected ??
+          result?.closingBreakdown?.CREDIT?.expected,
+      );
+
+      // Preparar datos para reporte PDF con los totales reales del turno del API
       const printData: ShiftClosePrintData = {
-        shiftId: currentShift?.shiftId || currentShift?.id || 'TURNO',
-        cashierName: currentShift?.cashierName || currentShift?.openedBy?.name || 'Cajero',
-        openedAt: currentShift?.openedAt || new Date().toISOString(),
-        closedAt: new Date().toISOString(),
-        openingCash: Number(currentShift?.openingCash || 0),
-        expectedCash: result?.expectedCash ?? expectedCash,
-        closingCash: effectiveClosingCash,
-        difference: result?.difference ?? difference,
-        closingCashUsd: policies.multiCurrencyEnabled ? effectiveClosingCashUsd : undefined,
+        shiftId: result?.id || currentShift?.shiftId || currentShift?.id || 'TURNO',
+        cashierName:
+          result?.cashier?.name ||
+          result?.openedBy?.name ||
+          currentShift?.cashierName ||
+          currentShift?.openedBy?.name ||
+          'Cajero',
+        openedAt: result?.openedAt || currentShift?.openedAt || new Date().toISOString(),
+        closedAt: result?.closedAt || new Date().toISOString(),
+        openingCash: resolvedOpeningCash,
+        totalSales: isBlindCloseResult ? null : toNumOrNull(result?.totalSales),
+        cashSales: isBlindCloseResult ? null : toNumOrNull(result?.totalCash),
+        cardSales: isBlindCloseResult ? null : toNumOrNull(result?.totalCard),
+        transferSales: isBlindCloseResult ? null : toNumOrNull(result?.totalTransfer),
+        creditSales: isBlindCloseResult ? null : resolvedCreditSales,
+        movementsIn: isBlindCloseResult ? null : toNumOrNull(result?.movementsIn),
+        movementsOut: isBlindCloseResult ? null : toNumOrNull(result?.movementsOut),
+        expectedCash: isBlindCloseResult
+          ? null
+          : (toNumOrNull(result?.expectedCash) ?? expectedCash),
+        closingCash: toNumOrNull(result?.closingCash) ?? effectiveClosingCash,
+        difference: isBlindCloseResult
+          ? null
+          : (toNumOrNull(result?.difference) ?? difference),
+        closingCashUsd: policies.multiCurrencyEnabled
+          ? (toNumOrNull(result?.closingCashUsd) ?? effectiveClosingCashUsd)
+          : undefined,
+        isBlindClose: isBlindCloseResult,
         tipsSummary: closedTipsSummary,
-        notes: notes.trim() || null,
-        discrepancyReason: hasDiscrepancy ? discrepancyReason : null,
-        discrepancyNote: hasDiscrepancy ? discrepancyNote.trim() : null,
-        authorizedByName: result?.discrepancyAuthorizer?.name || (authorizerPin ? 'Encargado (PIN)' : null),
+        notes: result?.notes ?? (notes.trim() || null),
+        discrepancyReason: isBlindCloseResult
+          ? null
+          : (result?.discrepancyReason ?? (hasDiscrepancy ? discrepancyReason : null)),
+        discrepancyNote: isBlindCloseResult
+          ? null
+          : (result?.discrepancyNote ?? (hasDiscrepancy ? discrepancyNote.trim() : null)),
+        authorizedByName: isBlindCloseResult
+          ? null
+          : (result?.discrepancyAuthorizer?.name || (authorizerPin ? 'Encargado (PIN)' : null)),
       };
 
       setClosedResultData(printData);
@@ -282,42 +333,70 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             </p>
           </div>
 
-          <div className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs">
-            <div className="flex justify-between">
-              <span className="text-nx-ink-2">Efectivo esperado:</span>
-              <span className="font-mono font-bold text-nx-ink">
-                {formatCurrency(closedResultData.expectedCash)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-nx-ink-2">Efectivo contado:</span>
-              <span className="font-mono font-bold text-nx-ink">
-                {formatCurrency(closedResultData.closingCash)}
-              </span>
-            </div>
-            <div className="flex justify-between pt-1 border-t border-nx-border-strong font-semibold">
-              <span className="text-nx-ink-2">Diferencia:</span>
-              <span
-                className={`font-mono ${
-                  Math.abs(closedResultData.difference) < 0.01
-                    ? 'text-emerald-700 dark:text-emerald-300'
-                    : closedResultData.difference < 0
-                    ? 'text-red-700 dark:text-red-300'
-                    : 'text-blue-700 dark:text-blue-300'
-                }`}
-              >
-                {formatCurrency(closedResultData.difference)}
-              </span>
-            </div>
+          <div
+            data-testid="close-shift-success-summary"
+            className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs"
+          >
+            {closedResultData.isBlindClose ? (
+              <>
+                {closedResultData.openingCash != null && (
+                  <div className="flex justify-between">
+                    <span className="text-nx-ink-2">Monto inicial:</span>
+                    <span className="font-mono font-bold text-nx-ink">
+                      {formatCurrency(closedResultData.openingCash)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-nx-ink-2">Efectivo contado:</span>
+                  <span className="font-mono font-bold text-nx-ink">
+                    {formatCurrency(closedResultData.closingCash)}
+                  </span>
+                </div>
+                <p className="pt-1.5 border-t border-nx-border-strong text-nx-ink-2 leading-snug">
+                  Arqueo ciego: el efectivo esperado, la diferencia y los totales del turno los revisa el encargado.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-nx-ink-2">Efectivo esperado:</span>
+                  <span className="font-mono font-bold text-nx-ink">
+                    {formatCurrency(closedResultData.expectedCash ?? 0)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-nx-ink-2">Efectivo contado:</span>
+                  <span className="font-mono font-bold text-nx-ink">
+                    {formatCurrency(closedResultData.closingCash)}
+                  </span>
+                </div>
+                <div className="flex justify-between pt-1 border-t border-nx-border-strong font-semibold">
+                  <span className="text-nx-ink-2">Diferencia:</span>
+                  <span
+                    className={`font-mono ${
+                      Math.abs(closedResultData.difference ?? 0) < 0.01
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : (closedResultData.difference ?? 0) < 0
+                        ? 'text-red-700 dark:text-red-300'
+                        : 'text-blue-700 dark:text-blue-300'
+                    }`}
+                  >
+                    {formatCurrency(closedResultData.difference ?? 0)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
 
-          {closedResultData.tipsSummary != null && (
+          {!closedResultData.isBlindClose && closedResultData.tipsSummary != null && (
             <TipsSummaryBlock tipsSummary={closedResultData.tipsSummary} compact />
           )}
 
           <div className="space-y-2 pt-1">
             <button
               type="button"
+              data-testid="download-shift-close-pdf-btn"
               onClick={() => downloadShiftClosePdf(closedResultData, businessInfo)}
               className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >
