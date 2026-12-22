@@ -473,19 +473,20 @@ export interface ShiftClosePrintData {
   cashierName?: string | null;
   openedAt: string;
   closedAt: string;
-  openingCash: number;
-  totalSales?: number;
-  cashSales?: number;
-  cardSales?: number;
-  transferSales?: number;
-  creditSales?: number;
-  movementsIn?: number;
-  movementsOut?: number;
-  expectedCash: number;
+  openingCash: number | null;
+  totalSales?: number | null;
+  cashSales?: number | null;
+  cardSales?: number | null;
+  transferSales?: number | null;
+  creditSales?: number | null;
+  movementsIn?: number | null;
+  movementsOut?: number | null;
+  expectedCash: number | null;
   closingCash: number;
-  difference: number;
+  difference: number | null;
   closingCashUsd?: number | null;
   differenceUsd?: number | null;
+  isBlindClose?: boolean;
   tipsSummary?: CashRegisterTipsSummary | null;
   notes?: string | null;
   discrepancyReason?: string | null;
@@ -500,10 +501,15 @@ export async function generateShiftClosePdfBlob(
   data: ShiftClosePrintData,
   businessInfo?: ReceiptBusinessInfo,
 ): Promise<Blob> {
+  const isBlind = Boolean(data.isBlindClose || data.expectedCash == null);
+  const estimatedHeight = isBlind
+    ? 175
+    : 225 + (data.tipsSummary && Number(data.tipsSummary.totalBase || 0) > 0 ? 35 : 0);
+
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
-    format: [80, 200],
+    format: [80, estimatedHeight],
   });
 
   const pageWidth = 80;
@@ -568,83 +574,115 @@ export async function generateShiftClosePdfBlob(
   // 4. Detalle de Efectivo
   centerText('ARQUEO DE EFECTIVO', 8.5, true);
   cursorY += 1;
-  drawRow('Monto inicial:', formatCurrency(data.openingCash));
-  if (data.cashSales !== undefined) {
-    drawRow('Ventas en efectivo (+):', formatCurrency(data.cashSales));
-  }
-  if (data.movementsIn) {
-    drawRow('Entradas de caja (+):', formatCurrency(data.movementsIn));
-  }
-  if (data.movementsOut) {
-    drawRow('Salidas de caja (-):', formatCurrency(data.movementsOut));
-  }
-  drawDivider(true);
-
-  drawRow('Efectivo esperado:', formatCurrency(data.expectedCash), true, 8.5);
-  drawRow('Efectivo contado:', formatCurrency(data.closingCash), true, 8.5);
-
-  const isExact = Math.abs(data.difference) < 0.01;
-  const isShort = data.difference < -0.01;
-  const diffLabel = isExact ? 'Diferencia (Cuadre exacto):' : isShort ? 'Faltante:' : 'Sobrante:';
-  drawRow(diffLabel, formatCurrency(data.difference), true, 9);
-
-  if (data.closingCashUsd != null && data.closingCashUsd > 0) {
-    cursorY += 1;
-    drawRow('Efectivo contado US$:', `$${Number(data.closingCashUsd).toFixed(2)}`, true);
+  if (data.openingCash != null) {
+    drawRow('Monto inicial:', formatCurrency(data.openingCash));
   }
 
-  // 5. Otros medios de pago si existen
-  if ((data.cardSales && data.cardSales > 0) || (data.transferSales && data.transferSales > 0) || (data.creditSales && data.creditSales > 0)) {
-    drawDivider();
-    centerText('OTROS MEDIOS DE PAGO', 8.5, true);
-    cursorY += 1;
-    if (data.cardSales) drawRow('Ventas con tarjeta:', formatCurrency(data.cardSales));
-    if (data.transferSales) drawRow('Ventas transferencia:', formatCurrency(data.transferSales));
-    if (data.creditSales) drawRow('Ventas al crédito:', formatCurrency(data.creditSales));
-    if (data.totalSales) {
-      drawDivider(true);
-      drawRow('Total ventas turno:', formatCurrency(data.totalSales), true, 9);
+  if (isBlind) {
+    drawDivider(true);
+    drawRow('Efectivo contado:', formatCurrency(data.closingCash), true, 8.5);
+    if (data.closingCashUsd != null && data.closingCashUsd > 0) {
+      cursorY += 1;
+      drawRow('Efectivo contado US$:', `$${Number(data.closingCashUsd).toFixed(2)}`, true);
     }
-  }
-
-  // 5b. Propinas del turno (separadas de las ventas; omitidas en cierre ciego para cajero/vendedor)
-  if (data.tipsSummary && Number(data.tipsSummary.totalBase || 0) > 0) {
-    drawDivider();
-    centerText('PROPINAS DEL TURNO', 8.5, true);
-    cursorY += 1;
-    if (data.tipsSummary.cashNio > 0) {
-      drawRow('Efectivo C$:', formatCurrency(data.tipsSummary.cashNio));
+    cursorY += 2;
+    centerText('Cierre a ciegas: totales y cuadre', 7.5, false);
+    centerText('visibles para el encargado.', 7.5, false);
+  } else {
+    if (data.cashSales != null) {
+      drawRow('Ventas en efectivo (+):', formatCurrency(data.cashSales));
     }
-    if (data.tipsSummary.cashUsd > 0) {
-      drawRow('Efectivo US$:', `US$ ${Number(data.tipsSummary.cashUsd).toFixed(2)}`);
+    if (data.movementsIn != null) {
+      drawRow('Entradas de caja (+):', formatCurrency(data.movementsIn));
     }
-    if (data.tipsSummary.card > 0) {
-      drawRow('Tarjeta:', formatCurrency(data.tipsSummary.card));
-    }
-    if (data.tipsSummary.transfer > 0) {
-      drawRow('Transferencia:', formatCurrency(data.tipsSummary.transfer));
+    if (data.movementsOut != null) {
+      drawRow('Salidas de caja (-):', formatCurrency(data.movementsOut));
     }
     drawDivider(true);
-    drawRow('Total propinas (base C$):', formatCurrency(data.tipsSummary.totalBase), true, 9);
-  }
 
-  // 6. Descuadre y autorización
-  if (!isExact && (data.discrepancyReason || data.discrepancyNote || data.notes)) {
-    drawDivider();
-    centerText('DETALLE DE DESCUADRE', 8.5, true);
-    cursorY += 1;
-    if (data.discrepancyReason) {
-      drawRow('Motivo:', data.discrepancyReason.replace(/_/g, ' '));
+    drawRow('Efectivo esperado:', formatCurrency(data.expectedCash ?? 0), true, 8.5);
+    drawRow('Efectivo contado:', formatCurrency(data.closingCash), true, 8.5);
+
+    const diffValue = data.difference ?? 0;
+    const isExact = Math.abs(diffValue) < 0.01;
+    const isShort = diffValue < -0.01;
+    const diffLabel = isExact ? 'Diferencia (Cuadre exacto):' : isShort ? 'Faltante:' : 'Sobrante:';
+    drawRow(diffLabel, formatCurrency(diffValue), true, 9);
+
+    if (data.closingCashUsd != null && data.closingCashUsd > 0) {
+      cursorY += 1;
+      drawRow('Efectivo contado US$:', `$${Number(data.closingCashUsd).toFixed(2)}`, true);
     }
-    const note = data.discrepancyNote || data.notes;
-    if (note) {
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.text(`Nota: ${note.substring(0, 70)}`, margin, cursorY);
-      cursorY += 4;
+
+    // 5. Ventas del turno por método y total
+    const hasSalesBreakdown =
+      data.totalSales != null ||
+      data.cashSales != null ||
+      data.cardSales != null ||
+      data.transferSales != null ||
+      (data.creditSales != null && data.creditSales > 0);
+
+    if (hasSalesBreakdown) {
+      drawDivider();
+      centerText('VENTAS DEL TURNO', 8.5, true);
+      cursorY += 1;
+      if (data.cashSales != null) {
+        drawRow('Efectivo:', formatCurrency(data.cashSales));
+      }
+      if (data.cardSales != null) {
+        drawRow('Tarjeta:', formatCurrency(data.cardSales));
+      }
+      if (data.transferSales != null) {
+        drawRow('Transferencia:', formatCurrency(data.transferSales));
+      }
+      if (data.creditSales != null && data.creditSales > 0) {
+        drawRow('Crédito:', formatCurrency(data.creditSales));
+      }
+      if (data.totalSales != null) {
+        drawDivider(true);
+        drawRow('Total ventas turno:', formatCurrency(data.totalSales), true, 9);
+      }
     }
-    if (data.authorizedByName) {
-      drawRow('Autorizado por:', data.authorizedByName, true);
+
+    // 5b. Propinas del turno (separadas de las ventas; omitidas en cierre ciego para cajero/vendedor)
+    if (data.tipsSummary && Number(data.tipsSummary.totalBase || 0) > 0) {
+      drawDivider();
+      centerText('PROPINAS DEL TURNO', 8.5, true);
+      cursorY += 1;
+      if (data.tipsSummary.cashNio > 0) {
+        drawRow('Efectivo C$:', formatCurrency(data.tipsSummary.cashNio));
+      }
+      if (data.tipsSummary.cashUsd > 0) {
+        drawRow('Efectivo US$:', `US$ ${Number(data.tipsSummary.cashUsd).toFixed(2)}`);
+      }
+      if (data.tipsSummary.card > 0) {
+        drawRow('Tarjeta:', formatCurrency(data.tipsSummary.card));
+      }
+      if (data.tipsSummary.transfer > 0) {
+        drawRow('Transferencia:', formatCurrency(data.tipsSummary.transfer));
+      }
+      drawDivider(true);
+      drawRow('Total propinas (base C$):', formatCurrency(data.tipsSummary.totalBase), true, 9);
+    }
+
+    // 6. Descuadre y autorización
+    if (!isExact && (data.discrepancyReason || data.discrepancyNote || data.notes)) {
+      drawDivider();
+      centerText('DETALLE DE DESCUADRE', 8.5, true);
+      cursorY += 1;
+      if (data.discrepancyReason) {
+        drawRow('Motivo:', data.discrepancyReason.replace(/_/g, ' '));
+      }
+      const note = data.discrepancyNote || data.notes;
+      if (note) {
+        doc.setFont('Helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.text(`Nota: ${note.substring(0, 70)}`, margin, cursorY);
+        cursorY += 4;
+      }
+      if (data.authorizedByName) {
+        drawRow('Autorizado por:', data.authorizedByName, true);
+      }
     }
   }
 

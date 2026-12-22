@@ -4,6 +4,7 @@ import {
   WhatsappLogo,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../store/auth.store';
+import { useSocketStore } from '../store/socket.store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrderNotifications } from '../hooks/useOrderNotifications';
 import { useQuery } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ import { DeliveryAccessBlocked } from '../components/DeliveryAccessBlocked';
 import { WebAccessDisabledView } from '../components/pos/WebAccessDisabledView';
 import { Header } from '../components/layout/Header';
 import { Sidebar } from '../components/layout/Sidebar';
+import { ChangeMyPasswordModal } from '../components/account/ChangeMyPasswordModal';
 import { MembershipBanner } from '../components/notifications/MembershipBanner';
 import { MembershipStatusModal } from '../components/notifications/MembershipStatusModal';
 import { NotificationCenterDrawer } from '../components/notifications/NotificationCenterDrawer';
@@ -43,6 +45,7 @@ export const AppLayout = () => {
   const branches = useAuthStore(state => state.branches);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [paymentRequiredMessage, setPaymentRequiredMessage] = useState<string | null>(null);
 
   // Estado de colapso del menú lateral recordado en localStorage
@@ -153,6 +156,15 @@ export const AppLayout = () => {
         if (oldBizId && newBizId && oldBizId !== newBizId) {
           window.location.reload();
           return;
+        }
+        // 398c: Si el token rotó en otra pestaña para la misma sucursal (ej. cambio de contraseña),
+        // reconectar el socket local sin recargar ni perder estado.
+        if (e.newValue !== e.oldValue) {
+          const sock = useSocketStore.getState().socket;
+          if (sock) {
+            sock.auth = { token: e.newValue };
+            sock.disconnect().connect();
+          }
         }
       }
     };
@@ -452,6 +464,7 @@ export const AppLayout = () => {
       <div className={isPosCobrar ? 'hidden lg:block shrink-0' : 'shrink-0'}>
         <Header
           onOpenMobileMenu={() => setSidebarOpen(true)}
+          onOpenChangePassword={() => setChangePasswordOpen(true)}
           businessName={businessName}
           activeBranchName={activeBranch?.name}
           user={user}
@@ -496,6 +509,7 @@ export const AppLayout = () => {
           onToggleCollapse={toggleSidebar}
           mobileOpen={sidebarOpen}
           onCloseMobile={() => setSidebarOpen(false)}
+          onOpenChangePassword={() => setChangePasswordOpen(true)}
           onLogout={handleLogout}
           user={user}
           roleLabel={roleLabel}
@@ -550,6 +564,10 @@ export const AppLayout = () => {
 
       {!isCobrosOnly && <NotificationCenterDrawer />}
       <MembershipStatusModal />
+      <ChangeMyPasswordModal
+        isOpen={changePasswordOpen}
+        onClose={() => setChangePasswordOpen(false)}
+      />
     </div>
   );
 };

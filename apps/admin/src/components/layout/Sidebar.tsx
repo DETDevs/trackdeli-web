@@ -30,6 +30,7 @@ import {
   MapPinLine,
   ArrowsLeftRight,
   House,
+  Key,
 } from '@phosphor-icons/react';
 import { ThemeSelector, useAppTheme } from 'ui';
 
@@ -38,6 +39,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenChangePassword?: () => void;
   onLogout: () => void;
   user?: any;
   roleLabel?: string;
@@ -105,6 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   mobileOpen,
   onCloseMobile,
+  onOpenChangePassword,
   onLogout,
   user,
   roleLabel,
@@ -778,6 +781,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full [&>button]:flex-1 [&>button]:px-1.5 [&>button]:gap-1"
             />
           </div>
+          {onOpenChangePassword && (
+            <button
+              type="button"
+              data-testid="mobile-menu-change-password-btn"
+              onClick={() => {
+                onCloseMobile();
+                onOpenChangePassword();
+              }}
+              className="w-full flex items-center space-x-3 px-3 py-2 min-h-[44px] rounded-lg text-xs font-medium text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
+            >
+              <Key size={20} weight="regular" className="text-nx-ink-2 shrink-0" />
+              <span>Cambiar mi contraseña</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
