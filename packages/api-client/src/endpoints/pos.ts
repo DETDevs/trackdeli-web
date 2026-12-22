@@ -1321,6 +1321,7 @@ export interface CreatePurchaseDto {
   purchaseDate?: string;
   notes?: string;
   force?: boolean;
+  taxLinePrices?: 'INCLUDED' | 'EXCLUDED';
   paymentCondition?: 'CONTADO' | 'CREDITO';
   dueDate?: string;
   downPayment?: number;
@@ -1524,6 +1525,29 @@ export interface AiInvoiceScanCandidate {
   differingWords?: AiInvoiceScanDifferingWords | null;
 }
 
+export type AiInvoiceScanLineCheckStatus =
+  | 'OK'
+  | 'LINE_TOTAL_MISMATCH'
+  | 'COST_OUTLIER'
+  | 'UNKNOWN';
+
+export interface AiInvoiceScanLineCheck {
+  status: AiInvoiceScanLineCheckStatus;
+  expected: number | null;
+  computed: number | null;
+  lastBaseUnitCost: number | null;
+  message: string | null;
+}
+
+export interface AiInvoiceScanSuspectLine {
+  lineNumber: number;
+  description: string;
+  status: 'LINE_TOTAL_MISMATCH' | 'COST_OUTLIER';
+  contribution: number;
+}
+
+export type AiInvoiceScanSuspectHint = 'MISSING_LINE_OR_DISCOUNT' | string;
+
 export interface AiInvoiceScanLine {
   lineNumber: number;
   supplierCode: string | null;
@@ -1534,6 +1558,7 @@ export interface AiInvoiceScanLine {
   rawUnitCost: number | null;
   discountPct: number | null;
   unitCost: number;
+  unitCostWithoutTax?: number | null;
   unitCostWithTax: number | null;
   lineTotal: number | null;
   lotNumber: string | null;
@@ -1548,6 +1573,7 @@ export interface AiInvoiceScanLine {
   conversionFactor: number | null;
   packagingProposal?: PackagingProposal | null;
   packagingAlert?: PackagingAlert | null;
+  lineCheck?: AiInvoiceScanLineCheck | null;
   detectedPackaging?: unknown;
   candidates: AiInvoiceScanCandidate[];
   sharedCandidateWith?: number[];
@@ -1567,6 +1593,28 @@ export interface AiInvoiceScanChecks {
   duplicateInvoice: AiInvoiceScanDuplicateInvoice | null;
 }
 
+export type AiInvoiceScanTaxLinePrices = 'INCLUDED' | 'EXCLUDED' | 'MISMATCH' | 'UNKNOWN';
+export type AiInvoiceScanTaxDetectionSource =
+  | 'MATH'
+  | 'SUPPLIER_HISTORY'
+  | 'HEADER_FLAG'
+  | 'NONE'
+  | string;
+
+export interface AiInvoiceScanTaxDetection {
+  linePrices: AiInvoiceScanTaxLinePrices;
+  taxRate?: number | null;
+  sumLines?: number | null;
+  subtotal?: number | null;
+  tax?: number | null;
+  total?: number | null;
+  difference?: number | null;
+  source?: AiInvoiceScanTaxDetectionSource | null;
+  message?: string | null;
+  suspectLines?: AiInvoiceScanSuspectLine[];
+  suspectHint?: AiInvoiceScanSuspectHint | null;
+}
+
 export interface AiInvoiceScanResponse {
   scanId: string;
   header: AiInvoiceScanHeader;
@@ -1574,6 +1622,7 @@ export interface AiInvoiceScanResponse {
   lines: AiInvoiceScanLine[];
   checks: AiInvoiceScanChecks;
   warnings: string[];
+  taxDetection?: AiInvoiceScanTaxDetection | null;
 }
 
 export interface AiInvoiceScanErrorPayload {

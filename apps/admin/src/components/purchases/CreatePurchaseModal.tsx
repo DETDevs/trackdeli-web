@@ -68,7 +68,7 @@ import {
   PurchaseUnitButton,
 } from './PurchasePackagingEditor';
 import { SupplierModal } from '../pos/inventory/SupplierModal';
-import { ProductModal } from '../pos/inventory/ProductModal';
+import { ProductModal, type ProductQuickCreateDraft } from '../pos/inventory/ProductModal';
 import {
   InvoiceScanReview,
   buildScanReviewDraft,
@@ -277,10 +277,15 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [quickProductInitialName, setQuickProductInitialName] = useState('');
   const [quickProductInitialBarcode, setQuickProductInitialBarcode] = useState('');
-  const [quickProductInitialCost, setQuickProductInitialCost] = useState('');
+  const [quickProductInitialSku, setQuickProductInitialSku] = useState('');
+  const [quickProductInitialUnit, setQuickProductInitialUnit] = useState<string | undefined>(
+    undefined,
+  );
+  const [quickProductInitialCost, setQuickProductInitialCost] = useState<string | number>('');
   const [creatingProductForLineKey, setCreatingProductForLineKey] = useState<string | null>(
     null,
   );
+  const scanCreateDraftsRef = useRef<Map<string, ProductQuickCreateDraft>>(new Map());
 
   // Lectura de factura con IA (paso en memoria; nunca se persiste)
   const [step, setStep] = useState<'manual' | 'scan_review'>('manual');
@@ -461,6 +466,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setQuickSupplierInitialName('');
     setQuickSupplierInitialTaxId('');
     setQuickProductInitialCost('');
+    setQuickProductInitialSku('');
+    setQuickProductInitialUnit(undefined);
+    scanCreateDraftsRef.current.clear();
   };
 
   const resetDraft = (generateNewKey: boolean) => {
@@ -625,6 +633,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     const clean = term.trim();
     setCreatingProductForLineKey(null);
     setQuickProductInitialCost('');
+    setQuickProductInitialSku('');
+    setQuickProductInitialUnit(undefined);
     if (isBarcodeLikeQuery(clean)) {
       setQuickProductInitialBarcode(clean);
       setQuickProductInitialName('');
@@ -637,11 +647,20 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   };
 
   const handleOpenQuickCreateProductForScanLine = (line: ScanReviewLine) => {
+    const factor = roundFactor(Number(line.conversionFactor || 1));
+    const rawBaseCost =
+      factor > 1
+        ? computeBaseUnitCost(Number(line.unitCost || 0), factor)
+        : Number(line.unitCost || 0);
+    const baseCost4 = Math.round(rawBaseCost * 10000) / 10000;
+
     setCreatingProductForLineKey(line.lineKey);
     setQuickProductInitialName((line.description || '').trim());
     setQuickProductInitialBarcode((line.barcode || '').trim());
+    setQuickProductInitialSku((line.supplierCode || '').trim());
+    setQuickProductInitialUnit((line.unit || '').trim());
     setQuickProductInitialCost(
-      Number.isFinite(line.unitCost) && line.unitCost > 0 ? String(line.unitCost) : '',
+      Number.isFinite(baseCost4) && baseCost4 > 0 ? baseCost4 : '',
     );
     setIsProductModalOpen(true);
   };
@@ -1292,6 +1311,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     setErrorMsg(null);
 
     try {
+      const detectedTaxLinePrices =
+        fromScanReview &&
+        (scanDraft?.response?.taxDetection?.linePrices === 'INCLUDED' ||
+          scanDraft?.response?.taxDetection?.linePrices === 'EXCLUDED')
+          ? scanDraft.response.taxDetection.linePrices
+          : undefined;
+
       const payload = {
         supplierId: activeSupplierId || undefined,
         invoiceNumber: activeInvoiceNumber.trim() || undefined,
@@ -1299,6 +1325,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         notes: activeNotes.trim() || undefined,
         paymentCondition: 'CONTADO' as const,
         ...(opts?.forceDuplicate ? { force: true } : {}),
+        ...(detectedTaxLinePrices ? { taxLinePrices: detectedTaxLinePrices } : {}),
         items: normalizedItems.map((it) => {
           const isItemBatchTracked = businessTracksBatches && it.tracksBatches;
           const cleanLot = it.lotNumber.trim();
@@ -3086,11 +3113,61 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         currency={currency}
         initialName={quickProductInitialName}
         initialBarcode={quickProductInitialBarcode}
+        initialSku={quickProductInitialSku}
         initialCost={quickProductInitialCost}
+        initialUnit={creatingProductForLineKey ? quickProductInitialUnit : undefined}
+        initialDraft={
+          creatingProductForLineKey
+            ? scanCreateDraftsRef.current.get(creatingProductForLineKey) ?? null
+            : null
+        }
+        onSaveDraftOnClose={
+          creatingProductForLineKey
+            ? (draft) => {
+                scanCreateDraftsRef.current.set(creatingProductForLineKey, draft);
+              }
+            : undefined
+        }
+        availableProducts={allProducts}
+        onSelectExistingProduct={
+          creatingProductForLineKey
+            ? (existing) => {
+                const targetKey = creatingProductForLineKey;
+                scanCreateDraftsRef.current.delete(targetKey);
+                setScanDraft((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        lines: prev.lines.map((ln) =>
+                          ln.lineKey === targetKey
+                            ? {
+                                ...ln,
+                                matchStatus: 'MATCHED',
+                                matchSource: null,
+                                productId: existing.id,
+                                productName: existing.name,
+                                productUnit: existing.unit || 'UND',
+                                tracksBatches: Boolean(existing.tracksBatches),
+                                packagingAlert: null,
+                              }
+                            : ln,
+                        ),
+                      }
+                    : prev,
+                );
+                setCreatingProductForLineKey(null);
+                setQuickProductInitialSku('');
+                setQuickProductInitialUnit(undefined);
+                setIsProductModalOpen(false);
+              }
+            : undefined
+        }
         lockInitialStockZero={true}
         onClose={() => {
           setIsProductModalOpen(false);
           setCreatingProductForLineKey(null);
+          setQuickProductInitialSku('');
+          setQuickProductInitialUnit(undefined);
         }}
         onSaved={() => {
           queryClient.invalidateQueries({ queryKey: ['pos', 'products'] });
@@ -3102,6 +3179,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
           setSessionProducts((prev) => [newProd, ...prev.filter((p) => p.id !== newProd.id)]);
           if (creatingProductForLineKey) {
             const targetKey = creatingProductForLineKey;
+            scanCreateDraftsRef.current.delete(targetKey);
             setScanDraft((prev) =>
               prev
                 ? {
@@ -3111,18 +3189,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                         ? {
                             ...ln,
                             matchStatus: 'MATCHED',
+                            matchSource: null,
                             productId: newProd.id,
                             productName: newProd.name,
                             productUnit: newProd.unit || 'UND',
                             tracksBatches: Boolean(newProd.tracksBatches),
                             presentationId: null,
-                            presentationName: null,
-                            conversionFactor: 1,
-                            packagingLevels: [],
-                            packagingSaveMode: 'PURCHASE_ONLY',
-                            packagingProposal: null,
                             packagingAlert: null,
-                            baseUnitLabel: null,
                           }
                         : ln,
                     ),
@@ -3130,6 +3203,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 : prev,
             );
             setCreatingProductForLineKey(null);
+            setQuickProductInitialSku('');
+            setQuickProductInitialUnit(undefined);
           } else {
             addOrIncrementProduct(newProd);
           }

@@ -1,7 +1,7 @@
 import { formatCurrency } from './formatters';
 
 /**
- * Convierte el texto de un input de costo al valor numérico esperado por el API.
+ * Convierte el texto de un input de costo al valor numérico esperado por el API (hasta 4 decimales).
  * '' -> null (sin costo) · '0' -> 0 · inválido/negativo -> 'invalid'.
  */
 export function parseCostInput(value: string): number | null | 'invalid' {
@@ -9,11 +9,42 @@ export function parseCostInput(value: string): number | null | 'invalid' {
   if (trimmed === '') return null;
   const num = Number(trimmed.replace(',', '.'));
   if (!Number.isFinite(num) || num < 0) return 'invalid';
-  return Math.round(num * 100) / 100;
+  return Math.round(num * 10000) / 10000;
 }
 
 /**
- * Calcula el precio de venta sugerido a partir de costo y % de margen sobre costo.
+ * 393d — Regla de redondeo hacia arriba para todo precio de venta SUGERIDO
+ * (calculado desde costo y margen), idéntica al API 393b (`suggested-price.util.ts`)
+ * y al desktop 393c:
+ * - Menor que C$5: redondea hacia arriba a la siguiente media córdoba (C$0.50).
+ *   Ej.: 0.39 → 0.50, 3.198 → 3.50, 4.50 → 4.50, 4.80 → 5.
+ * - C$5 o más: redondea hacia arriba al córdoba entero.
+ *   Ej.: 7.1045 → 8, 180.8695 → 181, 115.00 → 115 (nunca 116).
+ *
+ * Usa `.toFixed(6)` antes de `Math.ceil` para evitar artefactos de punto flotante.
+ * No usar para precios escritos a mano por el usuario ni para costos, subtotales o IVA.
+ */
+export function roundUpSuggestedPrice(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  const safe = Number(value.toFixed(6));
+  if (safe < 5) {
+    return Math.ceil(Number((safe * 2).toFixed(6))) / 2;
+  }
+  return Math.ceil(safe);
+}
+
+/**
+ * Formatea un precio sugerido para input: entero sin decimales si es exacto (ej. "8"),
+ * o 2 decimales si tiene fracción (ej. "0.50", "3.50"). Paridad con el desktop 393c.
+ */
+export function formatSuggestedPriceInput(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '';
+  return value % 1 === 0 ? String(value) : value.toFixed(2);
+}
+
+/**
+ * Calcula el precio de venta sugerido a partir de costo y % de margen sobre costo,
+ * redondeando siempre hacia arriba según `roundUpSuggestedPrice` (393d).
  */
 export function computeSuggestedPrice(
   costValue: number | null,
@@ -23,7 +54,7 @@ export function computeSuggestedPrice(
   if (effectiveMarkupPct === null || !Number.isFinite(effectiveMarkupPct) || effectiveMarkupPct < 0) {
     return null;
   }
-  return costValue * (1 + effectiveMarkupPct / 100);
+  return roundUpSuggestedPrice(costValue * (1 + effectiveMarkupPct / 100));
 }
 
 export interface ProfitSummary {

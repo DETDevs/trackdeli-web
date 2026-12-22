@@ -17,6 +17,10 @@ import {
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
 import {
+  formatSuggestedPriceInput,
+  roundUpSuggestedPrice,
+} from '../../../utils/productCost';
+import {
   getBaseUnitDisplayName,
   getMeasureLabels,
   type SuggestedBaseUnit,
@@ -509,7 +513,7 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
               row.priceText.trim() !== '' && !isNaN(priceNum) && priceNum >= 0;
             const suggested =
               factor > 0 && basePrice > 0
-                ? Math.round(basePrice * factor * 100) / 100
+                ? roundUpSuggestedPrice(basePrice * factor)
                 : null;
             const rowNameClean = row.name.trim();
             const rowNameLower = rowNameClean.toLowerCase() || 'forma';
@@ -628,7 +632,9 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                             updateRow(row.key, { priceText: v, error: null });
                           }
                         }}
-                        placeholder={suggested != null ? String(suggested) : '0.00'}
+                        placeholder={
+                          suggested != null ? formatSuggestedPriceInput(suggested) : '0.00'
+                        }
                         className="w-full h-10 border border-nx-border-strong rounded-lg px-2.5 text-xs font-mono font-semibold tabular-nums text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
                     </div>

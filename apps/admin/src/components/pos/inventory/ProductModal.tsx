@@ -80,6 +80,7 @@ import {
 import {
   parseCostInput,
   computeSuggestedPrice,
+  formatSuggestedPriceInput,
   computeProfitSummary,
   extractApiErrorMessage,
 } from "../../../utils/productCost";
@@ -132,6 +133,18 @@ import {
   MAX_VARIANTS,
 } from "./ProductVariantsSection";
 
+export interface ProductQuickCreateDraft {
+  name: string;
+  barcode: string;
+  sku: string;
+  cost: string;
+  markupPct: string;
+  price: string;
+  categoryId: string;
+  unit: string;
+  baseUnitName: string;
+}
+
 interface ProductModalProps {
   isOpen: boolean;
   product?: PosProductItem | null;
@@ -141,7 +154,13 @@ interface ProductModalProps {
   currency?: string;
   initialName?: string;
   initialBarcode?: string;
+  initialSku?: string;
   initialCost?: string | number;
+  initialUnit?: string;
+  initialDraft?: ProductQuickCreateDraft | null;
+  onSaveDraftOnClose?: (draft: ProductQuickCreateDraft) => void;
+  availableProducts?: PosProductItem[];
+  onSelectExistingProduct?: (existing: PosProductItem) => void;
   lockInitialStockZero?: boolean;
   hasSharedCatalog?: boolean;
   onSharedCatalogWarnings?: (warnings: SharedCatalogWarning[]) => void;
@@ -159,6 +178,108 @@ interface ProductModalProps {
       initialQty?: number;
     },
   ) => void;
+}
+
+const normalizeUnitToken = (raw?: string | null): string =>
+  String(raw || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\.+$/g, "");
+
+const INVOICE_UNIT_ALIASES: Record<string, string> = {
+  uni: "unidad",
+  und: "unidad",
+  unid: "unidad",
+  unidad: "unidad",
+  unidades: "unidad",
+  u: "unidad",
+  "c/u": "unidad",
+  pz: "unidad",
+  pza: "unidad",
+  pieza: "unidad",
+  piezas: "unidad",
+  lb: "libra",
+  lbs: "libra",
+  libra: "libra",
+  libras: "libra",
+  kg: "kilo",
+  kgs: "kilo",
+  kilo: "kilo",
+  kilos: "kilo",
+  kilogramo: "kilo",
+  kilogramos: "kilo",
+  lt: "litro",
+  lts: "litro",
+  l: "litro",
+  litro: "litro",
+  litros: "litro",
+  gal: "galon",
+  galon: "galon",
+  galones: "galon",
+  mt: "metro",
+  mts: "metro",
+  m: "metro",
+  metro: "metro",
+  metros: "metro",
+  ml: "mililitro",
+  mililitro: "mililitro",
+  mililitros: "mililitro",
+  pie: "pie",
+  pies: "pie",
+  ft: "pie",
+  par: "par",
+  pares: "par",
+  juego: "juego",
+  juegos: "juego",
+  tableta: "tableta",
+  tabletas: "tableta",
+  capsula: "capsula",
+  capsulas: "capsula",
+  sobre: "sobre",
+  sobres: "sobre",
+  frasco: "frasco",
+  frascos: "frasco",
+};
+
+function resolveInvoiceInitialMeasure(
+  rawUnit: string,
+  baseUnits: Array<{ name: string; plural?: string; unitOfMeasure?: string }>,
+): { unitCode: string; baseUnitName: string } {
+  const token = normalizeUnitToken(rawUnit);
+  const canonical = INVOICE_UNIT_ALIASES[token] || token;
+
+  if (canonical) {
+    const match = baseUnits.find((bu) => {
+      const n = normalizeUnitToken(bu.name);
+      const pl = normalizeUnitToken(bu.plural);
+      const code = normalizeUnitToken(bu.unitOfMeasure);
+      return n === canonical || pl === canonical || (code && code === token);
+    });
+    if (match) {
+      return {
+        unitCode: match.unitOfMeasure || "UND",
+        baseUnitName: match.name,
+      };
+    }
+  }
+
+  // Por defecto "Unidad" (391e)
+  const unidadOpt = baseUnits.find((bu) => normalizeUnitToken(bu.name) === "unidad");
+  return {
+    unitCode: unidadOpt?.unitOfMeasure || "UND",
+    baseUnitName: unidadOpt?.name || "Unidad",
+  };
+}
+
+function formatPreloadedCostInput(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return "";
+  const rounded2 = Math.round(n * 100) / 100;
+  if (rounded2 === 0) {
+    return String(Math.round(n * 10000) / 10000);
+  }
+  return rounded2.toFixed(2);
 }
 
 const ALLOWED_UNITS = [
@@ -270,7 +391,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   currency = "NIO",
   initialName = "",
   initialBarcode = "",
+  initialSku = "",
   initialCost = "",
+  initialUnit,
+  initialDraft = null,
+  onSaveDraftOnClose,
+  availableProducts = [],
+  onSelectExistingProduct,
   lockInitialStockZero = false,
   hasSharedCatalog = false,
   onSharedCatalogWarnings,
@@ -1420,28 +1547,89 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       setPharmacyItemType(nextPharmacyItemType);
       setShowSupplySwitchConfirm(false);
       pharmacyTypeTouchedRef.current = false;
-      setName(initialName || "");
-      setDescription("");
-      setImageUrl("");
-      setBarcode(initialBarcode || "");
-      setSku("");
-      setCategoryId(defaultCatId);
-      setSupplierId("");
-      const defaultMeasure = resolveInitialMeasure(null, saleUnits.baseUnits);
-      setUnit(defaultMeasure.unitCode);
-      setBaseUnitName(defaultMeasure.baseUnitName);
-      setIsCustomMeasure(false);
-      setMeasureTouched(false);
-      const initialCostStr =
+
+      const hasDraft = Boolean(initialDraft);
+      const cleanInitialSku = String(initialSku || "").trim();
+      const rawInitCost =
         initialCost !== undefined &&
         initialCost !== null &&
         String(initialCost).trim() !== ""
-          ? String(initialCost)
+          ? Number(String(initialCost).replace(",", "."))
+          : NaN;
+      const hasValidInitCost = Number.isFinite(rawInitCost) && rawInitCost > 0;
+      const preloadedCostStr = hasValidInitCost
+        ? formatPreloadedCostInput(rawInitCost)
+        : "";
+      const preloadedMarkupStr =
+        hasValidInitCost && defaultMarkupPct !== null
+          ? String(defaultMarkupPct)
           : "";
-      setPrice("");
+      const computedPreloadedPrice =
+        hasValidInitCost && defaultMarkupPct !== null
+          ? computeSuggestedPrice(rawInitCost, defaultMarkupPct)
+          : null;
+      const preloadedPriceStr =
+        computedPreloadedPrice !== null
+          ? formatSuggestedPriceInput(computedPreloadedPrice)
+          : "";
+
+      const defaultMeasure =
+        initialUnit !== undefined
+          ? resolveInvoiceInitialMeasure(initialUnit, saleUnits.baseUnits)
+          : resolveInitialMeasure(null, saleUnits.baseUnits);
+
+      const initNameVal =
+        hasDraft && initialDraft?.name !== undefined
+          ? initialDraft.name
+          : initialName || "";
+      const initBarcodeVal =
+        hasDraft && initialDraft?.barcode !== undefined
+          ? initialDraft.barcode
+          : initialBarcode || "";
+      const initSkuVal =
+        hasDraft && initialDraft?.sku !== undefined
+          ? initialDraft.sku
+          : cleanInitialSku;
+      const initCategoryVal =
+        hasDraft && initialDraft?.categoryId !== undefined
+          ? initialDraft.categoryId
+          : defaultCatId;
+      const initUnitVal =
+        hasDraft && initialDraft?.unit !== undefined
+          ? initialDraft.unit
+          : defaultMeasure.unitCode;
+      const initBaseUnitVal =
+        hasDraft && initialDraft?.baseUnitName !== undefined
+          ? initialDraft.baseUnitName
+          : defaultMeasure.baseUnitName;
+      const initCostVal =
+        hasDraft && initialDraft?.cost !== undefined
+          ? initialDraft.cost
+          : preloadedCostStr;
+      const initMarkupVal =
+        hasDraft && initialDraft?.markupPct !== undefined
+          ? initialDraft.markupPct
+          : preloadedMarkupStr;
+      const initPriceVal =
+        hasDraft && initialDraft?.price !== undefined
+          ? initialDraft.price
+          : preloadedPriceStr;
+
+      setName(initNameVal);
+      setDescription("");
+      setImageUrl("");
+      setBarcode(initBarcodeVal);
+      setSku(initSkuVal);
+      setCategoryId(initCategoryVal);
+      setSupplierId("");
+      setUnit(initUnitVal);
+      setBaseUnitName(initBaseUnitVal);
+      setIsCustomMeasure(false);
+      setMeasureTouched(false);
+      setPrice(initPriceVal);
       setPriceOverridden(false);
-      setCost(initialCostStr);
-      setMarkupPct("");
+      setCost(initCostVal);
+      setMarkupPct(initMarkupVal);
       setTaxable(false);
       setListPrice("");
       setWholesaleEnabledLocal(false);
@@ -1499,17 +1687,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
       initialSnapshotRef.current = buildFormSnapshot({
         itemType: "PRODUCT",
-        name: initialName || "",
+        name: initNameVal,
         description: "",
         imageUrl: "",
-        barcode: initialBarcode || "",
-        sku: "",
-        categoryId: defaultCatId,
+        barcode: initBarcodeVal,
+        sku: initSkuVal,
+        categoryId: initCategoryVal,
         supplierId: "",
-        unit: "UND",
-        price: "",
-        cost: initialCostStr,
-        markupPct: "",
+        unit: initUnitVal,
+        price: initPriceVal,
+        cost: initCostVal,
+        markupPct: initMarkupVal,
         taxable: false,
         listPrice: "",
         wholesaleEnabledLocal: false,
@@ -1557,7 +1745,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     isRestaurant,
     initialName,
     initialBarcode,
+    initialSku,
     initialCost,
+    initialUnit,
+    initialDraft,
+    defaultMarkupPct,
     loadBatches,
     buildFormSnapshot,
   ]);
@@ -1916,8 +2108,42 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     Boolean(initialSnapshotRef.current) &&
     (currentSnapshot !== initialSnapshotRef.current || singleBatchDirty);
 
+  const exactNameMatch = useMemo(() => {
+    if (product || !availableProducts || availableProducts.length === 0) return null;
+    const norm = name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!norm) return null;
+    return (
+      availableProducts.find(
+        (p) =>
+          p.isActive !== false &&
+          p.type !== "SERVICE" &&
+          String(p.name || "")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, " ") === norm,
+      ) || null
+    );
+  }, [product, availableProducts, name]);
+
   const handleRequestClose = () => {
     if (isSubmitting) return;
+    if (!product && onSaveDraftOnClose) {
+      if (isDirty) {
+        onSaveDraftOnClose({
+          name,
+          barcode,
+          sku,
+          cost,
+          markupPct,
+          price,
+          categoryId,
+          unit,
+          baseUnitName,
+        });
+      }
+      onClose();
+      return;
+    }
     if (!isReadOnly && isDirty && !showDiscardConfirm) {
       setShowDiscardConfirm(true);
       return;
@@ -3397,6 +3623,32 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           {fieldErrors.name}
                         </p>
                       )}
+                      {exactNameMatch && (
+                        <div
+                          data-testid="product-modal-exact-name-warning"
+                          className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="font-semibold">
+                              Ya existe un producto con este nombre exacto
+                            </p>
+                            <p className="text-amber-900/90 dark:text-amber-200/90 break-words">
+                              {exactNameMatch.name}
+                              {exactNameMatch.sku ? ` · SKU: ${exactNameMatch.sku}` : ""}
+                            </p>
+                          </div>
+                          {onSelectExistingProduct && (
+                            <button
+                              type="button"
+                              data-testid="product-modal-load-existing-btn"
+                              onClick={() => onSelectExistingProduct(exactNameMatch)}
+                              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                            >
+                              Cargar este producto
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Descripción */}
@@ -4210,24 +4462,23 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                       </label>
                     )}
 
-                    {/* Precio sugerido según margen (paridad con desktop) */}
+                    {/* Precio sugerido según margen (redondeo a córdobas enteros / medias córdobas < 5, 393d) */}
                     {!isReadOnly && suggestedPrice !== null && (
-                      <div className="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div
+                        data-testid="product-modal-suggested-price"
+                        className="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/60 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      >
                         <span className="text-purple-950 dark:text-purple-200">
                           Sugerido ({effectiveMarkupPct}%):{" "}
                           <strong className="font-mono">
-                            {formatCurrency(
-                              Math.round(suggestedPrice),
-                              currency,
-                            )}
+                            {formatCurrency(suggestedPrice, currency)}
                           </strong>
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            setPrice(String(Math.round(suggestedPrice)))
-                          }
-                          className="min-h-[36px] px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold transition-colors"
+                          data-testid="product-modal-apply-suggested-btn"
+                          onClick={() => setPrice(formatSuggestedPriceInput(suggestedPrice))}
+                          className="min-h-[36px] px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold transition-colors cursor-pointer"
                         >
                           Usar sugerido
                         </button>
