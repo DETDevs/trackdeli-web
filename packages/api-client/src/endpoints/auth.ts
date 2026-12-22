@@ -80,7 +80,23 @@ export const getAuthMe = async (): Promise<AuthMeResponse> => {
   return res.data;
 };
 
+export interface ChangePasswordDto {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResponse extends AuthLoginResponse {
+  message: string;
+}
+
 export const refresh = async (refreshToken: string): Promise<AuthLoginResponse> => {
   const res = await apiClient.post('/auth/refresh', { refreshToken });
   return res.data as AuthLoginResponse;
+};
+
+export const changeMyPassword = async (
+  data: ChangePasswordDto,
+): Promise<ChangePasswordResponse> => {
+  const res = await apiClient.post('/auth/change-password', data);
+  return res.data as ChangePasswordResponse;
 };

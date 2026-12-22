@@ -7,6 +7,7 @@ import {
   Bell,
   BellRinging,
   CaretDown,
+  Key,
 } from "@phosphor-icons/react";
 import { ThemeSelector, useAppTheme } from "ui";
 import { BranchSelector } from "./BranchSelector";
@@ -16,6 +17,7 @@ import { useNotificationCenterStore } from "../../store/notificationCenter.store
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
+  onOpenChangePassword?: () => void;
   businessName?: string;
   activeBranchName?: string;
   user?: any;
@@ -27,6 +29,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   onOpenMobileMenu,
+  onOpenChangePassword,
   businessName,
   activeBranchName,
   user,
@@ -325,6 +328,22 @@ export const Header: React.FC<HeaderProps> = ({
                   {roleLabel}
                 </p>
               </div>
+
+              {onOpenChangePassword && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="header-change-password-btn"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    onOpenChangePassword();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 min-h-[40px] rounded-lg text-xs font-medium text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer text-left"
+                >
+                  <Key size={16} className="text-nx-ink-2 shrink-0" />
+                  <span>Cambiar mi contraseña</span>
+                </button>
+              )}
 
               <div className="space-y-1.5">
                 <p className="text-xs font-medium text-nx-ink-2">

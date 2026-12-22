@@ -29,6 +29,7 @@ import { CreateCajeroModal } from '../components/team/CreateCajeroModal';
 import { EditTeamUserModal } from '../components/team/EditTeamUserModal';
 import { CreatedPasswordModal } from '../components/team/CreatedPasswordModal';
 import { ChangePasswordModal } from '../components/team/ChangePasswordModal';
+import { ChangeMyPasswordModal } from '../components/account/ChangeMyPasswordModal';
 import { DeactivateCajeroModal } from '../components/team/DeactivateCajeroModal';
 
 const initials = (name: string) =>
@@ -103,6 +104,7 @@ export const TeamPage = () => {
   const [createdPassword, setCreatedPassword] = useState<string | null>(null);
   const [editTargetUser, setEditTargetUser] = useState<AdminUser | null>(null);
   const [passwordTargetUser, setPasswordTargetUser] = useState<AdminUser | null>(null);
+  const [isMyPasswordOpen, setIsMyPasswordOpen] = useState(false);
   const [statusTargetUser, setStatusTargetUser] = useState<AdminUser | null>(null);
 
   if (isLoadingBusiness) {
@@ -351,12 +353,12 @@ export const TeamPage = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-nx-border bg-nx-surface-2/50 text-xs font-medium text-nx-ink-2 uppercase tracking-wider">
-                  <th className="py-3 px-4">Usuario</th>
-                  <th className="py-3 px-4">Correo electrónico</th>
-                  <th className="py-3 px-4">Rol</th>
-                  <th className="py-3 px-4">Estado</th>
-                  <th className="py-3 px-4">Registro</th>
-                  <th className="py-3 px-4 text-right">Acciones</th>
+                  <th className="py-3 px-3">Usuario</th>
+                  <th className="py-3 px-3">Correo electrónico</th>
+                  <th className="py-3 px-3">Rol</th>
+                  <th className="py-3 px-3">Estado</th>
+                  <th className="py-3 px-3">Registro</th>
+                  <th className="py-3 px-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-nx-border text-sm">
@@ -459,9 +461,20 @@ export const TeamPage = () => {
                         {formatDateTime(user.createdAt)}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-3 text-right whitespace-nowrap">
                         {isSelf ? (
-                          <span className="text-xs text-nx-ink-3 px-2">Tu cuenta</span>
+                          <div className="inline-flex flex-col items-end gap-1">
+                            <span className="text-xs text-nx-ink-3">Tu cuenta</span>
+                            <button
+                              type="button"
+                              data-testid="team-self-change-password-btn"
+                              onClick={() => setIsMyPasswordOpen(true)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-nx-ink bg-nx-surface-2 hover:bg-nx-border border border-nx-border-strong rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Key size={14} weight="regular" />
+                              <span>Cambiar mi contraseña</span>
+                            </button>
+                          </div>
                         ) : !canManageTarget ? (
                           <span className="text-xs text-nx-ink-3 px-2">Solo lectura</span>
                         ) : (
@@ -549,6 +562,11 @@ export const TeamPage = () => {
         isOpen={Boolean(passwordTargetUser)}
         user={passwordTargetUser}
         onClose={() => setPasswordTargetUser(null)}
+      />
+
+      <ChangeMyPasswordModal
+        isOpen={isMyPasswordOpen}
+        onClose={() => setIsMyPasswordOpen(false)}
       />
 
       <DeactivateCajeroModal
