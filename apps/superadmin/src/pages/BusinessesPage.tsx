@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -8,11 +8,13 @@ import {
   Trash,
   Desktop,
   Users,
-  Clock,
   ArrowsDownUp,
   CaretUp,
   CaretDown,
   WhatsappLogo,
+  WarningCircle,
+  ArrowClockwise,
+  X,
 } from '@phosphor-icons/react';
 import { TopBar } from '../components/layout/TopBar';
 import { DataTable, Column } from '../components/ui/DataTable';
@@ -20,8 +22,10 @@ import { Badge } from '../components/ui/Badge';
 import { BusinessCardMobile } from '../components/ui/BusinessCardMobile';
 import {
   useBusinessesEnriched,
+  useBusinessesHealth,
   useToggleBusiness,
   BusinessItem,
+  BusinessHealthItem,
 } from '../hooks/useBusinesses';
 import { useBusinessesSummary } from '../hooks/useSuperAdminSummary';
 
@@ -33,8 +37,15 @@ import {
 } from '../components/modals/CreateBusinessWizardModal';
 import { DeleteBusinessModal } from '../components/modals/DeleteBusinessModal';
 import { RegisterMembershipModal } from '../components/modals/RegisterMembershipModal';
-import { formatDueText, getMembershipPillInfo, formatDateClean } from '../utils/membershipDates';
-import { formatRelativeTime, formatDateShort, formatCurrency } from '../utils/format';
+import { formatDueText, getMembershipPillInfo } from '../utils/membershipDates';
+import { formatDateShort, formatCurrency } from '../utils/format';
+import {
+  findHighestDesktopVersion,
+  formatManaguaFullDateTime,
+  formatManaguaRelativeTime,
+  getBusinessHealthStatusMeta,
+  isDesktopVersionOutdated,
+} from '../utils/businessHealth';
 
 type TabKey =
   | 'clientes'
@@ -45,6 +56,20 @@ type TabKey =
   | 'vencido'
   | 'inactivo'
   | 'all';
+
+type QuickHealthFilter =
+  | 'online_today'
+  | 'inactive_7d'
+  | 'offline_issues'
+  | 'ai_errors'
+  | 'outdated_version';
+
+const HEALTH_DEPENDENT_FILTERS: QuickHealthFilter[] = [
+  'online_today',
+  'inactive_7d',
+  'offline_issues',
+  'ai_errors',
+];
 
 const VALID_TABS: TabKey[] = [
   'clientes',
@@ -63,6 +88,45 @@ function cleanWhatsappDigits(raw?: string | null): string | null {
   if (digits.length < 8) return null;
   return digits.length === 8 ? `505${digits}` : digits;
 }
+
+const ManaguaTimestamp = ({
+  label,
+  isoDate,
+}: {
+  label: string;
+  isoDate: string | null | undefined;
+}) => {
+  const [showFull, setShowFull] = useState(false);
+
+  if (!isoDate) {
+    return (
+      <div className="flex items-baseline gap-1 text-xs leading-snug">
+        <span className="text-nx-ink-3 shrink-0">{label}:</span>
+        <span className="text-nx-ink-3 font-medium">—</span>
+      </div>
+    );
+  }
+
+  const relative = formatManaguaRelativeTime(isoDate);
+  const full = formatManaguaFullDateTime(isoDate);
+
+  return (
+    <div className="space-y-0.5" onClick={(e) => e.stopPropagation()}>
+      <div className="flex items-baseline gap-1 text-xs leading-snug">
+        <span className="text-nx-ink-3 shrink-0">{label}:</span>
+        <button
+          type="button"
+          onClick={() => setShowFull((prev) => !prev)}
+          title={full}
+          className="text-nx-ink font-medium hover:underline decoration-dotted underline-offset-2 text-left whitespace-nowrap cursor-pointer"
+        >
+          {relative}
+        </button>
+      </div>
+      {showFull && <p className="text-xs text-nx-ink-3 leading-tight">{full}</p>}
+    </div>
+  );
+};
 
 const RowMenu = ({
   row,
@@ -174,6 +238,7 @@ export const BusinessesPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState<'due_date' | 'monthly_amount' | 'last_sale_at'>('due_date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [activeQuickFilters, setActiveQuickFilters] = useState<QuickHealthFilter[]>([]);
 
   const queryParams = {
     accountType:
@@ -196,7 +261,32 @@ export const BusinessesPage = () => {
   };
 
   const { data: summary, isLoading: loadingSummary } = useBusinessesSummary();
-  const { data: response, isLoading } = useBusinessesEnriched(queryParams);
+  const {
+    data: response,
+    isLoading,
+    isError: isBusinessesError,
+    refetch: refetchBusinesses,
+  } = useBusinessesEnriched(queryParams);
+  const {
+    data: healthData,
+    isLoading: loadingHealth,
+    isError: isHealthError,
+    isFetching: fetchingHealth,
+    refetch: refetchHealth,
+  } = useBusinessesHealth();
+
+  // 383c ajuste #5: si falla un refresco, no mostrar datos viejos de "En línea ahora"
+  const healthFailed = isHealthError;
+  const effectiveHealth = healthFailed ? undefined : healthData;
+
+  // 383c ajuste #6: si health falla, limpiar filtros que dependen de él para no dejar la lista vacía
+  useEffect(() => {
+    if (!healthFailed) return;
+    setActiveQuickFilters((prev) => {
+      const next = prev.filter((f) => !HEALTH_DEPENDENT_FILTERS.includes(f));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [healthFailed]);
 
   const businesses = response?.data || [];
   const counters = response?.counters || {
@@ -211,6 +301,84 @@ export const BusinessesPage = () => {
     prueba: 0,
     productos_en_prueba: 0,
     inactivo: 0,
+  };
+
+  const healthMap = useMemo(() => {
+    const map = new Map<string, BusinessHealthItem>();
+    if (effectiveHealth?.businesses) {
+      for (const h of effectiveHealth.businesses) {
+        map.set(h.businessId, h);
+      }
+    }
+    return map;
+  }, [effectiveHealth]);
+
+  // 383c ajuste #4: versión más alta calculada solo con cuentas CLIENTE y DEMO (excluye INTERNO)
+  const highestDesktopVersion = useMemo(() => {
+    const source: Array<{ desktopVersion?: string | null; accountType?: string | null }> =
+      effectiveHealth?.businesses && effectiveHealth.businesses.length > 0
+        ? effectiveHealth.businesses
+        : businesses;
+    return findHighestDesktopVersion(source);
+  }, [effectiveHealth, businesses]);
+
+  const matchesQuickFilter = (row: BusinessItem, filter: QuickHealthFilter): boolean => {
+    const acct = row.accountType || 'CLIENTE';
+    const health = healthMap.get(row.id);
+
+    switch (filter) {
+      case 'online_today':
+        return Boolean(
+          health && (health.status === 'ACTIVE_NOW' || health.status === 'ACTIVE_TODAY'),
+        );
+      case 'inactive_7d':
+        if (acct === 'DEMO' || acct === 'INTERNO') return false;
+        return Boolean(
+          health && health.status === 'INACTIVE' && Number(health.daysInactive ?? 0) >= 7,
+        );
+      case 'offline_issues':
+        return Boolean(health && health.offlineIssuesCount > 0);
+      case 'ai_errors':
+        return Boolean(health && health.aiErrors24h > 0);
+      case 'outdated_version': {
+        const ver = health?.desktopVersion ?? row.desktopVersion ?? null;
+        return isDesktopVersionOutdated(ver, highestDesktopVersion, acct);
+      }
+      default:
+        return true;
+    }
+  };
+
+  const quickFilterCounts = useMemo(() => {
+    const counts: Record<QuickHealthFilter, number> = {
+      online_today: 0,
+      inactive_7d: 0,
+      offline_issues: 0,
+      ai_errors: 0,
+      outdated_version: 0,
+    };
+    for (const row of businesses) {
+      if (matchesQuickFilter(row, 'online_today')) counts.online_today += 1;
+      if (matchesQuickFilter(row, 'inactive_7d')) counts.inactive_7d += 1;
+      if (matchesQuickFilter(row, 'offline_issues')) counts.offline_issues += 1;
+      if (matchesQuickFilter(row, 'ai_errors')) counts.ai_errors += 1;
+      if (matchesQuickFilter(row, 'outdated_version')) counts.outdated_version += 1;
+    }
+    return counts;
+  }, [businesses, healthMap, highestDesktopVersion]);
+
+  const filteredBusinesses = useMemo(() => {
+    if (activeQuickFilters.length === 0) return businesses;
+    return businesses.filter((row) =>
+      activeQuickFilters.every((filter) => matchesQuickFilter(row, filter)),
+    );
+  }, [businesses, activeQuickFilters, healthMap, highestDesktopVersion]);
+
+  const toggleQuickFilter = (filter: QuickHealthFilter) => {
+    if (healthFailed && HEALTH_DEPENDENT_FILTERS.includes(filter)) return;
+    setActiveQuickFilters((prev) =>
+      prev.includes(filter) ? prev.filter((f) => f !== filter) : [...prev, filter],
+    );
   };
 
   const toggleMutation = useToggleBusiness();
@@ -276,6 +444,7 @@ export const BusinessesPage = () => {
   const columns: Column<BusinessItem>[] = [
     {
       header: 'Negocio',
+      className: '!px-2 xl:!px-2.5',
       accessor: (row) => {
         const acct = row.accountType || 'CLIENTE';
         const isDemoOrInterno = acct === 'DEMO' || acct === 'INTERNO';
@@ -286,27 +455,37 @@ export const BusinessesPage = () => {
             : row.type || (row.posVertical ? row.posVertical.toLowerCase() : 'Comercio'));
 
         const cName = row.contactName || row.contact?.name || null;
-        const cPhone = row.contactPhone || row.contact?.phone || row.contactWhatsapp || row.contact?.whatsapp || null;
+        const cPhone =
+          row.contactPhone ||
+          row.contact?.phone ||
+          row.contactWhatsapp ||
+          row.contact?.whatsapp ||
+          null;
         const waDigits = cleanWhatsappDigits(row.contactWhatsapp || row.contact?.whatsapp || cPhone);
         const hasContact = Boolean(cName || cPhone);
 
+        const health = healthMap.get(row.id);
+        const healthMeta = health
+          ? getBusinessHealthStatusMeta(health.status, health.daysInactive, acct)
+          : null;
+
         return (
-          <div className="flex items-start gap-3 min-w-0 max-w-[300px]">
-            <div className="w-9 h-9 rounded-xl bg-nx-surface-2 border border-nx-border flex items-center justify-center font-semibold text-nx-ink-2 text-xs shrink-0 overflow-hidden mt-0.5">
+          <div className="flex items-start gap-2 min-w-0 max-w-[228px]">
+            <div className="w-8 h-8 rounded-xl bg-nx-surface-2 border border-nx-border flex items-center justify-center font-semibold text-nx-ink-2 text-xs shrink-0 overflow-hidden mt-0.5">
               {row.logoUrl ? (
                 <img src={row.logoUrl} alt={row.name} className="w-full h-full object-cover" />
               ) : (
                 row.name.charAt(0).toUpperCase()
               )}
             </div>
-            <div className="min-w-0 space-y-0.5">
+            <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <p
                   onClick={(e) => {
                     e.stopPropagation();
                     navigate(`/businesses/${row.id}`);
                   }}
-                  className="font-semibold text-nx-ink truncate text-sm leading-tight hover:text-nx-ink transition-colors cursor-pointer"
+                  className="font-semibold text-nx-ink truncate text-sm leading-tight hover:text-nx-ink transition-colors cursor-pointer max-w-[165px]"
                   title={row.name}
                 >
                   {row.name}
@@ -317,14 +496,53 @@ export const BusinessesPage = () => {
                   </span>
                 )}
               </div>
+
+              {/* Semáforo de salud y etiquetas de alerta (383c) */}
+              {(healthMeta ||
+                (health &&
+                  (health.offlineIssuesCount > 0 ||
+                    health.aiErrors24h > 0 ||
+                    health.hasOpenShift))) && (
+                <div
+                  data-testid={`business-health-badges-${row.id}`}
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  {healthMeta && (
+                    <Badge
+                      variant={healthMeta.variant}
+                      dot={healthMeta.dot}
+                      size="sm"
+                      className="whitespace-nowrap"
+                    >
+                      {healthMeta.label}
+                    </Badge>
+                  )}
+                  {health && health.offlineIssuesCount > 0 && (
+                    <Badge variant="warning" size="sm">
+                      Problemas offline ({health.offlineIssuesCount})
+                    </Badge>
+                  )}
+                  {health && health.aiErrors24h > 0 && (
+                    <Badge variant="danger" size="sm">
+                      Errores de IA ({health.aiErrors24h})
+                    </Badge>
+                  )}
+                  {health?.hasOpenShift && (
+                    <Badge variant="info" size="sm">
+                      Caja abierta
+                    </Badge>
+                  )}
+                </div>
+              )}
+
               <p className="text-xs text-nx-ink-2 capitalize leading-tight">{rubroLabel}</p>
 
               {hasContact ? (
                 <div
-                  className="flex items-center gap-1.5 flex-wrap text-xs text-nx-ink-2 pt-0.5"
+                  className="flex items-center gap-1.5 flex-wrap text-xs text-nx-ink-2"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <span className="truncate max-w-[190px]">
+                  <span className="truncate max-w-[165px]">
                     {[cName, cPhone].filter(Boolean).join(' · ')}
                   </span>
                   {waDigits && (
@@ -340,10 +558,7 @@ export const BusinessesPage = () => {
                   )}
                 </div>
               ) : (
-                <div
-                  className="text-xs text-nx-ink-3 pt-0.5"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="text-xs text-nx-ink-3" onClick={(e) => e.stopPropagation()}>
                   <span>Sin contacto · </span>
                   <button
                     type="button"
@@ -364,21 +579,22 @@ export const BusinessesPage = () => {
         <button
           type="button"
           onClick={() => handleSort('due_date')}
-          className="flex items-center gap-1.5 hover:text-nx-ink font-semibold cursor-pointer select-none"
+          className="flex items-center gap-1 hover:text-nx-ink font-semibold cursor-pointer select-none"
         >
           <span>Membresía</span>
           {renderSortIndicator('due_date')}
         </button>
       ),
+      className: '!px-2 xl:!px-2.5',
       accessor: (row) => {
         const acct = row.accountType || 'CLIENTE';
         if (acct === 'DEMO' || acct === 'INTERNO') {
           return (
-            <div className="space-y-0.5 whitespace-nowrap min-w-[160px]">
+            <div className="space-y-0.5 min-w-[105px]">
               <Badge variant="neutral" size="sm">
                 Sin vencimiento
               </Badge>
-              <p className="text-xs text-nx-ink-2">No se cobra ni se bloquea</p>
+              <p className="text-xs text-nx-ink-2">No se cobra ni bloquea</p>
             </div>
           );
         }
@@ -388,8 +604,8 @@ export const BusinessesPage = () => {
         const isMaintenanceFree = row.coverage_source === 'MAINTENANCE_FREE';
 
         return (
-          <div className="space-y-0.5 whitespace-nowrap min-w-[140px]">
-            <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="space-y-0.5 min-w-[105px]">
+            <div className="flex items-center gap-1 flex-wrap">
               <Badge variant={pill.variant} dot size="sm">
                 {pill.label}
               </Badge>
@@ -399,9 +615,9 @@ export const BusinessesPage = () => {
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-nx-ink-2 font-medium">
+            <p className="text-xs text-nx-ink-2 font-medium leading-tight">
               {isMaintenanceFree && row.maintenance_free_ends_at
-                ? `Mantenimiento incluido hasta ${formatDateShort(row.maintenance_free_ends_at)}`
+                ? `Mantenimiento hasta ${formatDateShort(row.maintenance_free_ends_at)}`
                 : dueText}
             </p>
           </div>
@@ -413,25 +629,24 @@ export const BusinessesPage = () => {
         <button
           type="button"
           onClick={() => handleSort('monthly_amount')}
-          className="flex items-center gap-1.5 hover:text-nx-ink font-semibold cursor-pointer select-none"
+          className="flex items-center gap-1 hover:text-nx-ink font-semibold cursor-pointer select-none"
         >
           <span>Monto</span>
           {renderSortIndicator('monthly_amount')}
         </button>
       ),
+      className: '!px-2.5 xl:!px-3',
       accessor: (row) => {
         const acct = row.accountType || 'CLIENTE';
         if (acct === 'DEMO' || acct === 'INTERNO') {
           return (
-            <span className="text-xs font-medium text-nx-ink-2 whitespace-nowrap">
-              Sin cobro
-            </span>
+            <span className="text-xs font-medium text-nx-ink-2 whitespace-nowrap">Sin cobro</span>
           );
         }
 
         if (row.coverage_source === 'MAINTENANCE_FREE') {
           return (
-            <div className="whitespace-nowrap min-w-[90px]">
+            <div className="whitespace-nowrap">
               <span className="font-semibold text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60">
                 Incluido
               </span>
@@ -441,8 +656,8 @@ export const BusinessesPage = () => {
 
         if (row.monthly_amount_nio != null && row.monthly_amount_nio > 0) {
           return (
-            <div className="whitespace-nowrap min-w-[90px]">
-              <span className="font-semibold text-xs sm:text-sm text-nx-ink font-mono">
+            <div className="whitespace-nowrap">
+              <span className="font-semibold text-xs text-nx-ink font-mono">
                 {formatCurrency(row.monthly_amount_nio, 'NIO')}
               </span>
               <span className="text-xs text-nx-ink-2 font-normal"> / mes</span>
@@ -451,8 +666,8 @@ export const BusinessesPage = () => {
         }
 
         return (
-          <div className="whitespace-nowrap min-w-[90px]">
-            <span className="font-semibold text-xs sm:text-sm text-nx-ink font-mono">
+          <div className="whitespace-nowrap">
+            <span className="font-semibold text-xs text-nx-ink font-mono">
               ${Number(row.monthly_amount ?? 0).toFixed(2)}
             </span>
             <span className="text-xs text-nx-ink-2 font-normal"> / mes</span>
@@ -462,6 +677,7 @@ export const BusinessesPage = () => {
     },
     {
       header: 'Productos',
+      className: '!px-2.5 xl:!px-3',
       accessor: (row) => {
         const rawProducts =
           row.products && row.products.length > 0
@@ -476,43 +692,64 @@ export const BusinessesPage = () => {
 
         const productsList = rawProducts.filter((p) => p.status === 'ACTIVE');
 
-        if (productsList.length === 0 && !row.is_trial) {
-          return <span className="text-xs text-nx-ink-3">Sin productos</span>;
-        }
-
         return (
-          <div className="flex flex-wrap items-center gap-1 max-w-[180px]">
-            {productsList.map((p) => {
-              const displayName =
-                p.type === 'CARTERA_COBRO'
-                  ? 'Finanzas'
-                  : p.type === 'DELIVERY'
-                  ? 'Delivery'
-                  : p.type === 'PREVENTA'
-                  ? 'Preventa'
-                  : p.name || p.type;
+          <div className="space-y-1 max-w-[130px]">
+            {productsList.length === 0 && !row.is_trial ? (
+              <span className="text-xs text-nx-ink-3">Sin productos</span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1">
+                {productsList.map((p) => {
+                  const displayName =
+                    p.type === 'CARTERA_COBRO'
+                      ? 'Finanzas'
+                      : p.type === 'DELIVERY'
+                      ? 'Delivery'
+                      : p.type === 'PREVENTA'
+                      ? 'Preventa'
+                      : p.name || p.type;
 
-              return (
-                <span
-                  key={p.id}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border whitespace-nowrap"
-                >
-                  {displayName}
+                  return (
+                    <span
+                      key={p.id}
+                      className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border whitespace-nowrap"
+                    >
+                      {displayName}
+                    </span>
+                  );
+                })}
+
+                {row.is_trial && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
+                    Prueba
+                  </span>
+                )}
+
+                {row.has_product_trial && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
+                    En prueba
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2.5 text-nx-ink-2 text-xs">
+              <div className="flex items-center gap-1" title="Equipos activos / permitidos">
+                <Desktop size={12} className="text-nx-ink-3 shrink-0" />
+                <span className="font-semibold text-nx-ink font-mono">
+                  {row.devices?.active ?? 0}
                 </span>
-              );
-            })}
-
-            {row.is_trial && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
-                Prueba
-              </span>
-            )}
-
-            {row.has_product_trial && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60 whitespace-nowrap">
-                En prueba
-              </span>
-            )}
+                <span className="text-nx-ink-3 font-mono">/</span>
+                <span className="text-nx-ink-2 font-mono">{row.devices?.allowed ?? '∞'}</span>
+              </div>
+              <div className="flex items-center gap-1" title="Usuarios activos / límite">
+                <Users size={12} className="text-nx-ink-3 shrink-0" />
+                <span className="font-semibold text-nx-ink font-mono">
+                  {row.users?.active ?? 0}
+                </span>
+                <span className="text-nx-ink-3 font-mono">/</span>
+                <span className="text-nx-ink-2 font-mono">{row.users?.limit ?? 6}</span>
+              </div>
+            </div>
           </div>
         );
       },
@@ -522,72 +759,66 @@ export const BusinessesPage = () => {
         <button
           type="button"
           onClick={() => handleSort('last_sale_at')}
-          className="flex items-center gap-1.5 hover:text-nx-ink font-semibold cursor-pointer select-none"
+          className="flex items-center gap-1 hover:text-nx-ink font-semibold cursor-pointer select-none"
         >
-          <span>Uso y actividad</span>
+          <span>Actividad y venta</span>
           {renderSortIndicator('last_sale_at')}
         </button>
       ),
+      className: '!px-2 xl:!px-2.5',
       accessor: (row) => {
-        const lastSignal = row.last_sale_at || row.last_seen_at;
-        const text = lastSignal ? formatRelativeTime(lastSignal) : 'Sin actividad';
+        const health = healthMap.get(row.id);
+        const lastActivity = health?.lastActivityAt ?? row.lastActivityAt ?? row.last_seen_at ?? null;
+        const lastSale = health?.lastSaleAt ?? row.last_sale_at ?? null;
+
+        return (
+          <div className="space-y-1 min-w-[155px]">
+            <ManaguaTimestamp label="Última actividad" isoDate={lastActivity} />
+            <ManaguaTimestamp label="Última venta" isoDate={lastSale} />
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Versión del desktop',
+      className: '!px-2 xl:!px-2.5',
+      accessor: (row) => {
+        const acct = row.accountType || 'CLIENTE';
+        const health = healthMap.get(row.id);
+        const version = health?.desktopVersion ?? row.desktopVersion ?? null;
+        const outdated = isDesktopVersionOutdated(version, highestDesktopVersion, acct);
 
         return (
           <div className="space-y-1 whitespace-nowrap">
-            <div className="flex items-center gap-3 text-nx-ink-2 text-xs">
-              <div className="flex items-center gap-1" title="Equipos activos / permitidos">
-                <Desktop size={13} className="text-nx-ink-3 shrink-0" />
-                <span className="font-semibold text-nx-ink font-mono">
-                  {row.devices?.active ?? 0}
-                </span>
-                <span className="text-nx-ink-3 font-mono">/</span>
-                <span className="text-nx-ink-2 font-mono">
-                  {row.devices?.allowed ?? '∞'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1" title="Usuarios activos / límite">
-                <Users size={13} className="text-nx-ink-3 shrink-0" />
-                <span className="font-semibold text-nx-ink font-mono">
-                  {row.users?.active ?? 0}
-                </span>
-                <span className="text-nx-ink-3 font-mono">/</span>
-                <span className="text-nx-ink-2 font-mono">
-                  {row.users?.limit ?? 6}
-                </span>
-              </div>
-            </div>
-            <div
-              className="flex items-center gap-1 text-nx-ink-2 text-xs"
-              title={
-                lastSignal
-                  ? `Fecha exacta: ${formatDateClean(lastSignal)}`
-                  : 'Sin actividad registrada'
-              }
-            >
-              <Clock size={12} className="text-nx-ink-3 shrink-0" />
-              <span>{text}</span>
-            </div>
+            <span className="font-mono text-xs font-medium text-nx-ink block">
+              {version || '—'}
+            </span>
+            {outdated && (
+              <Badge variant="neutral" size="sm">
+                Versión vieja
+              </Badge>
+            )}
           </div>
         );
       },
     },
     {
       header: '',
-      className: 'text-right w-px',
+      className: 'text-right w-px !px-2 xl:!px-3',
       accessor: (row) => {
         const acct = row.accountType || 'CLIENTE';
         const isClient = acct === 'CLIENTE';
 
         return (
           <div
-            className="flex items-center justify-end gap-1.5 whitespace-nowrap"
+            className="flex items-center justify-end gap-1 whitespace-nowrap"
             onClick={(e) => e.stopPropagation()}
           >
             {isClient && (
               <button
                 type="button"
                 onClick={() => setPaymentTarget({ id: row.id, name: row.name })}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-nx-ink bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg text-xs font-semibold text-nx-ink bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong transition-colors whitespace-nowrap cursor-pointer"
                 title="Registrar pago o renovar membresía"
               >
                 <CreditCard size={13} weight="bold" className="shrink-0 text-nx-ink-2" />
@@ -623,6 +854,20 @@ export const BusinessesPage = () => {
     { id: 'all', label: 'Todos', count: counters.all },
   ];
 
+  const quickFilterOptions: Array<{
+    id: QuickHealthFilter;
+    label: string;
+    dependsOnHealth: boolean;
+  }> = [
+    { id: 'online_today', label: 'En línea hoy', dependsOnHealth: true },
+    { id: 'inactive_7d', label: 'Sin conexión 7 días o más', dependsOnHealth: true },
+    { id: 'offline_issues', label: 'Con problemas offline', dependsOnHealth: true },
+    { id: 'ai_errors', label: 'Con errores de IA', dependsOnHealth: true },
+    { id: 'outdated_version', label: 'Versión vieja', dependsOnHealth: false },
+  ];
+
+  const healthSummary = effectiveHealth?.summary;
+
   return (
     <div className="min-h-screen bg-nx-surface-2/50">
       <TopBar
@@ -642,7 +887,7 @@ export const BusinessesPage = () => {
         }
       />
 
-      <div className="p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl mx-auto">
+      <div className="p-4 sm:p-5 lg:p-6 space-y-4 max-w-7xl mx-auto">
         {/* Cuatro números del resumen del 307a (solo clientes) */}
         <div className="bg-nx-surface rounded-xl border border-nx-border grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-nx-border">
           {/* 1. Ingreso mensual */}
@@ -668,7 +913,8 @@ export const BusinessesPage = () => {
               {loadingSummary ? '—' : summary?.payingClientsCount ?? 0}
             </p>
             <p className="text-[13px] text-nx-ink-2">
-              de {clientesCount} {clientesCount === 1 ? 'cliente activo o registrado' : 'clientes registrados'}
+              de {clientesCount}{' '}
+              {clientesCount === 1 ? 'cliente activo o registrado' : 'clientes registrados'}
             </p>
           </div>
 
@@ -695,7 +941,9 @@ export const BusinessesPage = () => {
               </>
             ) : (
               <>
-                <p className="text-base sm:text-lg font-semibold text-nx-ink">Sin cobros próximos</p>
+                <p className="text-base sm:text-lg font-semibold text-nx-ink">
+                  Sin cobros próximos
+                </p>
                 <p className="text-[13px] text-nx-ink-2">No hay vencimientos programados</p>
               </>
             )}
@@ -749,7 +997,9 @@ export const BusinessesPage = () => {
                   <span>{tab.label}</span>
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-xs font-semibold ${
-                      isActive ? 'bg-nx-surface-2 text-nx-ink' : 'bg-nx-border-strong/70 text-nx-ink-2'
+                      isActive
+                        ? 'bg-nx-surface-2 text-nx-ink'
+                        : 'bg-nx-border-strong/70 text-nx-ink-2'
                     }`}
                   >
                     {tab.count}
@@ -760,50 +1010,201 @@ export const BusinessesPage = () => {
           </div>
         </div>
 
-        {/* Tabla en desktop */}
-        <div className="hidden md:block">
-          <DataTable
-            columns={columns}
-            data={businesses}
-            keyExtractor={(item) => item.id}
-            onRowClick={(row) => navigate(`/businesses/${row.id}`)}
-            rowClassName={(row) =>
-              row.accountType === 'DEMO' || row.accountType === 'INTERNO'
-                ? 'bg-nx-surface-2/90'
-                : ''
-            }
-            pageSize={15}
-            isLoading={isLoading}
-            emptyMessage="No se encontraron negocios para los filtros seleccionados"
-          />
+        {/* Franja de salud, contadores de summary y filtros rápidos (383c) */}
+        <div
+          data-testid="businesses-health-bar"
+          className="bg-nx-surface rounded-xl border border-nx-border p-3.5 space-y-2.5"
+        >
+          {healthFailed ? (
+            <div
+              data-testid="health-error-banner"
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <WarningCircle size={15} weight="fill" className="shrink-0 text-amber-600 dark:text-amber-400" />
+                <span className="font-medium">No se pudo cargar el estado de actividad</span>
+              </div>
+              <button
+                type="button"
+                data-testid="health-retry-btn"
+                onClick={() => refetchHealth()}
+                disabled={fetchingHealth}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nx-surface hover:bg-nx-surface-2 border border-amber-300 dark:border-amber-700 text-xs font-semibold text-nx-ink transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <ArrowClockwise size={13} className={fetchingHealth ? 'animate-spin' : ''} />
+                <span>Reintentar</span>
+              </button>
+            </div>
+          ) : loadingHealth && !healthSummary ? (
+            <div className="text-xs text-nx-ink-3">Cargando estado de actividad...</div>
+          ) : healthSummary ? (
+            <div
+              data-testid="health-summary-counters"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs"
+            >
+              <span className="text-nx-ink-3 font-medium">
+                Todos los negocios activos (incluye demos e internos)
+              </span>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-nx-ink-2">
+                <span>
+                  En línea hoy:{' '}
+                  <strong className="text-nx-ink font-semibold">
+                    {healthSummary.activeNow + healthSummary.activeToday} de {healthSummary.total}
+                  </strong>
+                </span>
+                <span>
+                  Sin uso todavía:{' '}
+                  <strong className="text-nx-ink font-semibold">{healthSummary.neverUsed}</strong>
+                </span>
+                <span>
+                  Con problemas:{' '}
+                  <strong
+                    className={`font-semibold ${
+                      healthSummary.withIssues > 0
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-nx-ink'
+                    }`}
+                  >
+                    {healthSummary.withIssues}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2">
+            {quickFilterOptions.map((opt) => {
+              const isSelected = activeQuickFilters.includes(opt.id);
+              const isDisabled = opt.dependsOnHealth && (healthFailed || (loadingHealth && !effectiveHealth));
+              const tabCount = quickFilterCounts[opt.id];
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  data-testid={`quick-filter-${opt.id}`}
+                  disabled={isDisabled}
+                  onClick={() => toggleQuickFilter(opt.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    isDisabled
+                      ? 'bg-nx-surface-2/60 text-nx-ink-3 border-nx-border opacity-55 cursor-not-allowed'
+                      : isSelected
+                      ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg cursor-pointer'
+                      : 'bg-nx-surface-2/70 text-nx-ink-2 border-nx-border-strong hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer'
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  {!isDisabled && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+                        isSelected
+                          ? 'bg-white/20 text-nx-btn-primary-ink'
+                          : 'bg-nx-surface text-nx-ink-2 border border-nx-border'
+                      }`}
+                    >
+                      {tabCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            {activeQuickFilters.length > 0 && (
+              <button
+                type="button"
+                data-testid="quick-filters-clear-btn"
+                onClick={() => setActiveQuickFilters([])}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2 transition-colors cursor-pointer"
+              >
+                <X size={13} />
+                <span>Limpiar</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Vista en móvil */}
-        <div className="md:hidden space-y-3">
-          {isLoading ? (
-            <div className="p-8 text-center text-xs text-nx-ink-3 bg-nx-surface rounded-2xl border border-nx-border">
-              Cargando negocios...
-            </div>
-          ) : businesses.length === 0 ? (
-            <div className="p-8 text-center text-xs text-nx-ink-3 bg-nx-surface rounded-2xl border border-nx-border">
-              No se encontraron negocios
-            </div>
-          ) : (
-            businesses.map((business) => (
-              <BusinessCardMobile
-                key={business.id}
-                business={business}
-                onToggle={(b) => handleToggleClick(b)}
-                onDelete={(b) => setDeletingBusiness({ id: b.id, name: b.name })}
-                onRegisterPayment={
-                  (business.accountType || 'CLIENTE') === 'CLIENTE'
-                    ? (b) => setPaymentTarget({ id: b.id, name: b.name })
-                    : undefined
+        {/* Estado de error principal de la lista */}
+        {isBusinessesError ? (
+          <div
+            data-testid="businesses-error-state"
+            className="p-8 text-center bg-nx-surface rounded-xl border border-nx-border space-y-3"
+          >
+            <p className="text-sm font-semibold text-nx-ink">
+              No se pudo cargar la lista de negocios
+            </p>
+            <p className="text-xs text-nx-ink-2">
+              Verificá la conexión e intentá de nuevo.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetchBusinesses()}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold hover:opacity-90 transition-colors cursor-pointer"
+            >
+              <ArrowClockwise size={14} />
+              <span>Reintentar</span>
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Tabla en desktop */}
+            <div className="hidden md:block">
+              <DataTable
+                columns={columns}
+                data={filteredBusinesses}
+                keyExtractor={(item) => item.id}
+                onRowClick={(row) => navigate(`/businesses/${row.id}`)}
+                rowClassName={(row) =>
+                  row.accountType === 'DEMO' || row.accountType === 'INTERNO'
+                    ? 'bg-nx-surface-2/90'
+                    : ''
                 }
+                pageSize={15}
+                isLoading={isLoading}
+                emptyMessage="No se encontraron negocios para los filtros seleccionados"
               />
-            ))
-          )}
-        </div>
+            </div>
+
+            {/* Vista en móvil */}
+            <div className="md:hidden space-y-3">
+              {isLoading ? (
+                <div className="p-8 text-center text-xs text-nx-ink-3 bg-nx-surface rounded-2xl border border-nx-border">
+                  Cargando negocios...
+                </div>
+              ) : filteredBusinesses.length === 0 ? (
+                <div className="p-8 text-center text-xs text-nx-ink-3 bg-nx-surface rounded-2xl border border-nx-border">
+                  No se encontraron negocios para los filtros seleccionados
+                </div>
+              ) : (
+                filteredBusinesses.map((business) => {
+                  const health = healthMap.get(business.id) ?? null;
+                  const version = health?.desktopVersion ?? business.desktopVersion ?? null;
+                  const outdated = isDesktopVersionOutdated(
+                    version,
+                    highestDesktopVersion,
+                    business.accountType,
+                  );
+
+                  return (
+                    <BusinessCardMobile
+                      key={business.id}
+                      business={business}
+                      health={health}
+                      desktopVersion={version}
+                      isOutdatedVersion={outdated}
+                      onToggle={(b) => handleToggleClick(b)}
+                      onDelete={(b) => setDeletingBusiness({ id: b.id, name: b.name })}
+                      onRegisterPayment={
+                        (business.accountType || 'CLIENTE') === 'CLIENTE'
+                          ? (b) => setPaymentTarget({ id: b.id, name: b.name })
+                          : undefined
+                      }
+                    />
+                  );
+                })
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Modal Registrar pago */}
@@ -824,15 +1225,15 @@ export const BusinessesPage = () => {
           setWizardInitialOrgId(null);
         }}
         initialOrganizationId={wizardInitialOrgId}
-        onSuccess={(summary) => {
+        onSuccess={(summaryData) => {
           setIsModalOpen(false);
           setWizardInitialOrgId(null);
           if (
-            summary.email ||
-            summary.organization ||
-            (summary.warnings && summary.warnings.length > 0)
+            summaryData.email ||
+            summaryData.organization ||
+            (summaryData.warnings && summaryData.warnings.length > 0)
           ) {
-            setCreatedCredentials(summary);
+            setCreatedCredentials(summaryData);
           }
         }}
       />

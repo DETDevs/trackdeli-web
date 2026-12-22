@@ -254,6 +254,8 @@ export interface BusinessItem {
   };
   last_seen_at?: string | null;
   last_sale_at?: string | null;
+  lastActivityAt?: string | null;
+  desktopVersion?: string | null;
   tracksBatches?: boolean;
   useListPrice?: boolean;
   twoStepSaleEnabled?: boolean;
@@ -506,6 +508,50 @@ export function useBusinessesEnriched(params?: BusinessesQueryParams) {
       return data;
     },
     refetchInterval: 30000,
+  });
+}
+
+export interface BusinessesHealthSummary {
+  total: number;
+  activeNow: number;
+  activeToday: number;
+  inactive: number;
+  neverUsed: number;
+  withIssues: number;
+}
+
+export interface BusinessHealthItem {
+  businessId: string;
+  businessName: string;
+  accountType: BusinessAccountType;
+  status: 'ACTIVE_NOW' | 'ACTIVE_TODAY' | 'INACTIVE' | 'NEVER_USED';
+  daysInactive: number | null;
+  lastActivityAt: string | null;
+  lastSaleAt: string | null;
+  desktopVersion: string | null;
+  hasOpenShift: boolean;
+  offlineIssuesCount: number;
+  aiErrors24h: number;
+}
+
+export interface BusinessesHealthResponse {
+  generatedAt: string;
+  timezone: string;
+  summary: BusinessesHealthSummary;
+  businesses: BusinessHealthItem[];
+}
+
+export function useBusinessesHealth() {
+  return useQuery<BusinessesHealthResponse>({
+    queryKey: ['superadmin-businesses', 'health'],
+    queryFn: async () => {
+      const { data } = await apiClient.get<BusinessesHealthResponse>(
+        '/superadmin/businesses/health',
+      );
+      return data;
+    },
+    refetchInterval: 30000,
+    retry: false,
   });
 }
 
