@@ -1,13 +1,13 @@
 {
-  "name": "TrackDeli POS Admin",
-  "short_name": "TrackDeli POS",
-  "description": "Panel de administración y control ejecutivo para Punto de Venta TrackDeli",
+  "name": "NEXOL · Panel del negocio",
+  "short_name": "NEXOL",
+  "description": "Panel de administración y gestión para tu negocio en NEXOL",
   "start_url": "/pos/dashboard",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#7c3aed",
+  "background_color": "#0E2A10",
+  "theme_color": "#0E2A10",
   "icons": [
     {
       "src": "/icon-192.png",

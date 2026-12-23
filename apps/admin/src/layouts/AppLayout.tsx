@@ -67,6 +67,17 @@ export const AppLayout = () => {
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [paymentRequiredMessage, setPaymentRequiredMessage] = useState<string | null>(null);
 
+  // 406a: Cargar la fuente Inter solo dentro del panel autenticado (cero llamadas a Google Fonts desde /login)
+  useEffect(() => {
+    const id = 'nexol-admin-inter-font';
+    if (typeof document === 'undefined' || document.getElementById(id)) return;
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600&display=swap';
+    document.head.appendChild(link);
+  }, []);
+
   // Sincronización periódica / en foco de /auth/me para refrescar permisos sin cerrar sesión
   const { data: authMeData } = useQuery({
     queryKey: ['auth', 'me', user?.id, user?.businessId],

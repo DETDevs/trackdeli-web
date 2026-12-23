@@ -4,7 +4,11 @@ import { AppLayout } from "../layouts/AppLayout";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { useAuthStore } from "../store/auth.store";
 
-import { LoginPage } from "../pages/LoginPage";
+import { isLoginTransitionActive } from "../utils/loginTransition";
+
+const LoginPage = React.lazy(() =>
+  import("../pages/LoginPage").then((m) => ({ default: m.LoginPage }))
+);
 import { DashboardPage } from "../pages/DashboardPage";
 import { OrdersPage } from "../pages/OrdersPage";
 import { CreateOrderPage } from "../pages/CreateOrderPage";
@@ -55,7 +59,7 @@ import {
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  if (isAuthenticated) {
+  if (isAuthenticated && !isLoginTransitionActive()) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;
@@ -138,7 +142,11 @@ const router = createBrowserRouter([
     path: "/login",
     element: (
       <PublicRoute>
-        <LoginPage />
+        <React.Suspense
+          fallback={<div style={{ minHeight: "100dvh", background: "#0E2A10" }} />}
+        >
+          <LoginPage />
+        </React.Suspense>
       </PublicRoute>
     ),
   },
