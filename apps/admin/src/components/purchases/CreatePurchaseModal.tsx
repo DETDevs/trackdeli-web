@@ -58,10 +58,12 @@ import {
   buildEditableLevelsFromProposal,
   computeBaseUnitCost,
   computeBaseUnitsTotal,
+  formatLineBaseUnitsBreakdown,
   pluralizeUnitLabel,
   resolveBaseUnitLabel,
   roundFactor,
   serializePackagingLevelsForApi,
+  shouldAutoApplyPackagingProposal,
 } from '../../utils/packagingLevels';
 import {
   PurchasePackagingEditor,
@@ -595,13 +597,13 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       ];
     });
 
-    // 390e: En compra manual, pedir propuesta de empaque (ej. última compra a este proveedor)
+    // 390e / 401c: En compra manual, pedir propuesta de empaque y auto-aplicar solo si es confirmada
     void fetchPosPurchasePackagingSuggestions({
       supplierId: supplierId || undefined,
       items: [{ productId: p.id, quantity: 1, unitCost: Math.max(0, initialCost || 0) }],
     }).then((suggestions) => {
       const prop = suggestions?.[0]?.packagingProposal;
-      if (!prop) return;
+      if (!prop || !shouldAutoApplyPackagingProposal(prop)) return;
       const propLevels = buildEditableLevelsFromProposal(prop);
       const propFactor = roundFactor(Number(prop.conversionFactor) || 1);
       if (propFactor <= 1 && propLevels.length === 0) return;
@@ -653,6 +655,19 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         ? computeBaseUnitCost(Number(line.unitCost || 0), factor)
         : Number(line.unitCost || 0);
     const baseCost4 = Math.round(rawBaseCost * 10000) / 10000;
+
+    // 401c: Si cambió el modo de IVA o el empaque desde un borrador previo cerrado sin guardar,
+    // actualizar el costo del borrador para que siempre refleje el costo activo de la línea.
+    const existingDraft = scanCreateDraftsRef.current.get(line.lineKey);
+    if (existingDraft) {
+      const freshCostStr =
+        Number.isFinite(baseCost4) && baseCost4 > 0
+          ? (Math.round(baseCost4 * 100) / 100).toFixed(2)
+          : '';
+      if (existingDraft.cost !== freshCostStr) {
+        scanCreateDraftsRef.current.delete(line.lineKey);
+      }
+    }
 
     setCreatingProductForLineKey(line.lineKey);
     setQuickProductInitialName((line.description || '').trim());
@@ -2351,7 +2366,6 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                       const prodObj = allProducts.find((p) => p.id === it.productId);
                       const itemFactor = roundFactor(Number(it.conversionFactor || 1));
                       const baseUnitLabel = resolveBaseUnitLabel(prodObj, it.baseUnitLabel);
-                      const baseUnitsTotal = computeBaseUnitsTotal(it.quantity, itemFactor);
                       const baseUnitCost = computeBaseUnitCost(it.unitCost, itemFactor);
                       const isManualPkgOpen = expandedManualPkgProductId === it.productId;
                       const unitDisplay = it.presentationName || baseUnitLabel;
@@ -2461,9 +2475,16 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                                   {formatCurrency(it.subtotal, currency)}
                                 </span>
                                 {itemFactor > 1 && (
-                                  <span className="text-xs text-nx-ink-2 block whitespace-nowrap">
-                                    {baseUnitsTotal}{' '}
-                                    {pluralizeUnitLabel(baseUnitLabel, baseUnitsTotal).toLowerCase()}
+                                  <span className="text-xs text-nx-ink-2 block break-words">
+                                    {formatLineBaseUnitsBreakdown({
+                                      quantity: it.quantity,
+                                      packagingName:
+                                        it.packagingLevels?.[0]?.name ||
+                                        it.presentationName ||
+                                        'empaque',
+                                      conversionFactor: itemFactor,
+                                      baseUnitLabel,
+                                    })}
                                   </span>
                                 )}
                               </div>

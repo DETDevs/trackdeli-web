@@ -1219,9 +1219,17 @@ export interface PackagingLevelItem {
   confirmFactorChange?: boolean;
 }
 
+export interface SuggestedPackagingData {
+  packagingName: string;
+  conversionFactor: number;
+  levels: PackagingLevelItem[];
+  estimatedBaseUnitCost?: number | null;
+}
+
 export interface PackagingProposal {
   source: PackagingProposalSource | string;
   confidence: 'high' | 'medium' | 'low' | string;
+  autoApply?: boolean;
   presentationId?: string | null;
   packagingName?: string | null;
   conversionFactor: number;
@@ -1231,6 +1239,7 @@ export interface PackagingProposal {
   lastBaseUnitCost?: number | null;
   lastBaseCostSource?: string | null;
   ratioVsLastCost?: number | null;
+  suggestedPackaging?: SuggestedPackagingData | null;
 }
 
 export interface PackagingAlert {

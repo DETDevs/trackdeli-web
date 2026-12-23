@@ -440,6 +440,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const defaultMarkupPct =
     rawDefaultMarkup !== undefined &&
     rawDefaultMarkup !== null &&
+    String(rawDefaultMarkup).trim() !== "" &&
     !isNaN(Number(rawDefaultMarkup))
       ? Number(rawDefaultMarkup)
       : null;

@@ -105,7 +105,8 @@ export const PurchaseUnitButton: React.FC<PurchaseUnitButtonProps> = ({
 };
 
 export interface PurchasePackagingEditorProps {
-  productId: string;
+  productId?: string | null;
+  editorKey?: string;
   product?: Partial<PosProductItem> | null;
   quantity: number;
   unitCost: number;
@@ -129,12 +130,25 @@ export interface PurchasePackagingEditorProps {
   onClose: () => void;
 }
 
+const QUICK_PACK_PRESETS: ReadonlyArray<{
+  id: 'caja' | 'paquete' | 'docena' | 'otra';
+  label: string;
+  packName: string;
+  defaultQty: number;
+}> = [
+  { id: 'caja', label: 'Caja', packName: 'Caja', defaultQty: 10 },
+  { id: 'paquete', label: 'Paquete', packName: 'Paquete', defaultQty: 10 },
+  { id: 'docena', label: 'Docena', packName: 'Docena', defaultQty: 12 },
+  { id: 'otra', label: 'Otra', packName: '', defaultQty: 10 },
+];
+
 /**
  * Editor liviano de presentaciones por niveles (máx. 3 niveles: 2 contenedores + unidad base).
  * Compartido entre InvoiceScanReview, CreatePurchaseModal y CorrectPurchaseModal.
  */
 export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = ({
   productId,
+  editorKey,
   product,
   quantity,
   unitCost,
@@ -151,6 +165,9 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
   onClose,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const firstLevelNameInputRef = useRef<HTMLInputElement | null>(null);
+  const keyId = editorKey || productId || 'line';
+  const hasProduct = Boolean(productId);
   const [loadedPresentations, setLoadedPresentations] = useState<PosProductPresentation[]>(() =>
     Array.isArray(product?.presentations) ? product!.presentations! : [],
   );
@@ -161,7 +178,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
       (product as any)?.hasVariants ||
       (Array.isArray((product as any)?.variants) && (product as any).variants.length > 0),
   );
-  const canSaveToProduct = !hasVariants && !isCorrectionMode;
+  const canSaveToProduct = hasProduct && !hasVariants && !isCorrectionMode;
 
   useEffect(() => {
     if (!productId) {
@@ -303,12 +320,34 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
     emitLevels(next, presentationId ?? null);
   };
 
-  const datalistId = `pkg-names-${productId}`;
+  const handleSelectQuickPreset = (preset: (typeof QUICK_PACK_PRESETS)[number]) => {
+    const existingQty =
+      preset.id === 'docena'
+        ? 12
+        : levels.length > 0 && Number(levels[0].containsNext) > 1
+          ? levels[0].containsNext
+          : preset.defaultQty;
+    const nextLevels: EditablePackagingLevel[] = [
+      {
+        name: preset.packName,
+        containsNext: existingQty,
+        containsNextText: String(existingQty),
+        presentationId: null,
+        sellEnabled: true,
+      },
+    ];
+    emitLevels(nextLevels, null, canSaveToProduct ? saveMode : 'PURCHASE_ONLY');
+    if (preset.id === 'otra') {
+      setTimeout(() => firstLevelNameInputRef.current?.focus(), 0);
+    }
+  };
+
+  const datalistId = `pkg-names-${keyId}`;
 
   return (
     <div
       ref={containerRef}
-      data-testid={testId || `packaging-editor-${productId}`}
+      data-testid={testId || `packaging-editor-${keyId}`}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -324,57 +363,49 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
         ))}
       </datalist>
 
-      {/* Fila superior: selector de presentaciones existentes + acciones */}
+      {/* Fila superior: título, presentaciones guardadas (si hay producto) y cerrar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 font-semibold text-nx-ink shrink-0">
             <Package size={15} className="text-nx-accent shrink-0" />
-            <span>Presentación de compra</span>
+            <span>Forma de compra</span>
           </span>
 
-          <select
-            data-testid={`packaging-preset-select-${productId}`}
-            value={
-              presentationId && loadedPresentations.some((p) => p.id === presentationId)
-                ? presentationId
-                : ''
-            }
-            onChange={(e) => handleSelectExisting(e.target.value)}
-            className="min-h-[34px] max-w-full px-2.5 py-1 bg-nx-surface border border-nx-border-strong rounded-lg text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
-          >
-            <option value="">
-              {levels.length > 0 ? 'Personalizada / manual' : `${baseUnitLabel} (×1)`}
-            </option>
-            {loadedPresentations.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} (×{Number(p.factor)}){p.sellEnabled === false ? ' · Solo compra' : ''}
+          {hasProduct && loadedPresentations.length > 0 && (
+            <select
+              data-testid={`packaging-preset-select-${keyId}`}
+              value={
+                presentationId && loadedPresentations.some((p) => p.id === presentationId)
+                  ? presentationId
+                  : ''
+              }
+              onChange={(e) => handleSelectExisting(e.target.value)}
+              className="min-h-[34px] max-w-full px-2.5 py-1 bg-nx-surface border border-nx-border-strong rounded-lg text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+            >
+              <option value="">
+                {levels.length > 0 ? 'Personalizada / manual' : `${baseUnitLabel} (×1)`}
               </option>
-            ))}
-          </select>
+              {loadedPresentations.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} (×{Number(p.factor)}){p.sellEnabled === false ? ' · Solo compra' : ''}
+                </option>
+              ))}
+            </select>
+          )}
 
           {loadingPres && <span className="text-nx-ink-3">Cargando…</span>}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {levels.length < MAX_PACKAGING_PARENT_LEVELS && (
+          {levels.length > 0 && levels.length < MAX_PACKAGING_PARENT_LEVELS && (
             <button
               type="button"
-              data-testid={`packaging-add-level-${productId}`}
+              data-testid={`packaging-add-level-${keyId}`}
               onClick={handleAddLevel}
               className="min-h-[34px] px-2.5 py-1 rounded-lg bg-nx-surface border border-nx-border-strong text-nx-ink hover:bg-nx-surface-2 font-medium inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus size={12} weight="bold" />
-              <span>{levels.length === 0 ? 'Empaque' : '+ Nivel'}</span>
-            </button>
-          )}
-          {levels.length > 0 && (
-            <button
-              type="button"
-              onClick={() => emitLevels([], null, 'PURCHASE_ONLY')}
-              className="min-h-[34px] px-2.5 py-1 rounded-lg text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface cursor-pointer"
-              title="Volver a unidad base (×1)"
-            >
-              Unidad suelta
+              <span>Nivel</span>
             </button>
           )}
           <button
@@ -388,25 +419,64 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
         </div>
       </div>
 
+      {/* 401c: Opciones rápidas con "Unidad" (1) primero para quitar cualquier empaque de un toque */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          data-testid={`packaging-option-unidad-${keyId}`}
+          onClick={() => emitLevels([], null, 'PURCHASE_ONLY')}
+          className={`min-h-[36px] px-3 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            levels.length === 0
+              ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg font-semibold'
+              : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:border-nx-ink'
+          }`}
+        >
+          Unidad (1)
+        </button>
+
+        {QUICK_PACK_PRESETS.map((preset) => {
+          const isSelected =
+            levels.length > 0 &&
+            (preset.id === 'otra'
+              ? !['caja', 'paquete', 'docena'].includes(
+                  levels[0].name.trim().toLowerCase(),
+                )
+              : levels[0].name.trim().toLowerCase() === preset.packName.toLowerCase());
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              data-testid={`packaging-option-${preset.id}-${keyId}`}
+              onClick={() => handleSelectQuickPreset(preset)}
+              className={`min-h-[36px] px-3 py-1 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                isSelected
+                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg font-semibold'
+                  : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:border-nx-ink'
+              }`}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Cadena editable de niveles (se apila de forma limpia en 390 px) */}
       {levels.length === 0 ? (
         <div className="text-nx-ink-2 flex flex-wrap items-center gap-1.5 leading-relaxed">
           <span>
-            Comprando por <strong className="text-nx-ink">{baseUnitLabel}</strong> (factor ×1).
+            Comprando por <strong className="text-nx-ink">{baseUnitLabel}</strong> (1 por línea).
           </span>
-          <span>
-            Tocá <strong className="text-nx-ink">Empaque</strong> si viene por caja, paquete o
-            blíster.
-          </span>
+          <span>Elegí Caja, Paquete, Docena u Otra si viene en empaque.</span>
         </div>
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-nx-ink">1</span>
             <input
+              ref={firstLevelNameInputRef}
               type="text"
               list={datalistId}
-              data-testid={`packaging-level-name-0-${productId}`}
+              data-testid={`packaging-level-name-0-${keyId}`}
               value={levels[0].name}
               onChange={(e) => handleLevelNameChange(0, e.target.value)}
               placeholder="Caja"
@@ -418,7 +488,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
               type="number"
               min={0.001}
               step="any"
-              data-testid={`packaging-level-qty-0-${productId}`}
+              data-testid={`packaging-level-qty-0-${keyId}`}
               value={levels[0].containsNextText}
               onFocus={(e) => e.target.select()}
               onChange={(e) => handleLevelContainsChange(0, e.target.value)}
@@ -443,7 +513,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
                 <input
                   type="text"
                   list={datalistId}
-                  data-testid={`packaging-level-name-1-${productId}`}
+                  data-testid={`packaging-level-name-1-${keyId}`}
                   value={levels[1].name}
                   onChange={(e) => handleLevelNameChange(1, e.target.value)}
                   placeholder="Blíster"
@@ -455,7 +525,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
                   type="number"
                   min={0.001}
                   step="any"
-                  data-testid={`packaging-level-qty-1-${productId}`}
+                  data-testid={`packaging-level-qty-1-${keyId}`}
                   value={levels[1].containsNextText}
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => handleLevelContainsChange(1, e.target.value)}
@@ -465,7 +535,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
                 <span className="text-nx-ink font-medium">{basePlural}</span>
                 <button
                   type="button"
-                  data-testid={`packaging-remove-level-1-${productId}`}
+                  data-testid={`packaging-remove-level-1-${keyId}`}
                   onClick={() => handleRemoveLevel(1)}
                   aria-label="Quitar nivel intermedio"
                   title="Quitar nivel intermedio"
@@ -478,7 +548,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
 
             <span className="text-nx-ink-2">=</span>
             <span
-              data-testid={`packaging-summary-${productId}`}
+              data-testid={`packaging-summary-${keyId}`}
               className="font-semibold text-nx-ink tabular-nums break-words"
             >
               {baseUnitsPerPack} {basePlural} · {formatCurrency(baseUnitCost, currency)} por{' '}
@@ -502,7 +572,7 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
             <label className="inline-flex items-center gap-1.5 text-nx-ink cursor-pointer">
               <input
                 type="radio"
-                name={`pkg-save-mode-${productId}`}
+                name={`pkg-save-mode-${keyId}`}
                 value="PURCHASE_ONLY"
                 checked={!canSaveToProduct || saveMode === 'PURCHASE_ONLY'}
                 onChange={() => emitLevels(levels, presentationId ?? null, 'PURCHASE_ONLY')}
@@ -517,14 +587,16 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
                   : 'text-nx-ink-3 cursor-not-allowed'
               }`}
               title={
-                hasVariants
-                  ? 'Productos con variantes no usan formas de venta.'
-                  : 'Crea o actualiza las formas de venta en el producto.'
+                !hasProduct
+                  ? 'Asigná o creá el producto para guardar esta presentación.'
+                  : hasVariants
+                    ? 'Productos con variantes no usan formas de venta.'
+                    : 'Crea o actualiza las formas de venta en el producto.'
               }
             >
               <input
                 type="radio"
-                name={`pkg-save-mode-${productId}`}
+                name={`pkg-save-mode-${keyId}`}
                 value="SAVE_TO_PRODUCT"
                 disabled={!canSaveToProduct}
                 checked={canSaveToProduct && saveMode === 'SAVE_TO_PRODUCT'}
@@ -533,7 +605,10 @@ export const PurchasePackagingEditor: React.FC<PurchasePackagingEditorProps> = (
               />
               <span>Guardar en el producto</span>
             </label>
-            {hasVariants && (
+            {!hasProduct && (
+              <span className="text-nx-ink-3">Sin producto: solo para esta compra.</span>
+            )}
+            {hasProduct && hasVariants && (
               <span className="text-nx-ink-3">Producto con variantes: solo esta compra.</span>
             )}
           </div>

@@ -36,11 +36,13 @@ import type { SuggestedSaleForm } from '../../utils/presentationHelpers';
 import {
   type EditablePackagingLevel,
   buildEditableLevelsFromProposal,
-  computeBaseUnitsTotal,
+  buildEditableLevelsFromSuggestedPackaging,
+  formatLineBaseUnitsBreakdown,
   formatSuggestedQuantityButtonLabel,
-  pluralizeUnitLabel,
+  getPendingSuggestedPackaging,
   resolveBaseUnitLabel,
   roundFactor,
+  shouldAutoApplyPackagingProposal,
 } from '../../utils/packagingLevels';
 import {
   PurchasePackagingEditor,
@@ -87,6 +89,8 @@ export interface ScanReviewLine {
   packagingSaveMode: PackagingSaveMode;
   packagingProposal: PackagingProposal | null;
   packagingAlert: PackagingAlert | null;
+  packagingTouchedByUser?: boolean;
+  packagingSuggestionDismissed?: boolean;
   baseUnitLabel: string | null;
   candidates: AiInvoiceScanCandidate[];
   sharedCandidateWith: number[];
@@ -302,9 +306,12 @@ export function buildScanReviewDraft(
       }
     }
 
-    // 390e: la raíz solo refleja presentación real guardada; la propuesta inferida llega en `packagingProposal`
+    // 401c: Solo se aplica automáticamente un empaque ya confirmado (código proveedor,
+    // historial proveedor+producto, presentación guardada del producto, o autoApply: true en 401a).
+    // Cualquier inferencia de texto o IA queda como sugerencia y la línea arranca en factor 1.
     const proposal = ln.packagingProposal ?? null;
-    const proposalLevels = buildEditableLevelsFromProposal(proposal);
+    const autoApplyProposal = shouldAutoApplyPackagingProposal(proposal);
+    const proposalLevels = autoApplyProposal ? buildEditableLevelsFromProposal(proposal) : [];
     const rootFactor = roundFactor(Number(ln.conversionFactor || 1));
     const hasRealRootPresentation = Boolean(ln.presentationId && rootFactor > 1);
     const initialLevels: EditablePackagingLevel[] =
@@ -321,14 +328,20 @@ export function buildScanReviewDraft(
             ]
           : [];
     const effectiveFactor =
-      proposal && Number(proposal.conversionFactor) > 1
+      autoApplyProposal && proposal && Number(proposal.conversionFactor) > 1
         ? roundFactor(Number(proposal.conversionFactor))
         : hasRealRootPresentation
           ? rootFactor
           : 1;
-    const effectivePresId = ln.presentationId ?? proposal?.presentationId ?? null;
+    const effectivePresId =
+      ln.presentationId ?? (autoApplyProposal ? (proposal?.presentationId ?? null) : null);
     const effectivePresName =
-      ln.presentationName || proposal?.packagingName || initialLevels[0]?.name || null;
+      effectiveFactor > 1
+        ? ln.presentationName ||
+          (autoApplyProposal ? proposal?.packagingName : null) ||
+          initialLevels[0]?.name ||
+          null
+        : null;
 
     return {
       lineKey: `scan-${scan.scanId}-${ln.lineNumber ?? idx}-${idx}`,
@@ -375,6 +388,8 @@ export function buildScanReviewDraft(
       packagingSaveMode: 'PURCHASE_ONLY',
       packagingProposal: proposal,
       packagingAlert: ln.packagingAlert ?? null,
+      packagingTouchedByUser: false,
+      packagingSuggestionDismissed: false,
       baseUnitLabel: proposal?.baseUnitLabel ?? null,
       candidates: Array.isArray(ln.candidates) ? ln.candidates : [],
       sharedCandidateWith: Array.isArray(ln.sharedCandidateWith)
@@ -870,6 +885,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     tracksBatches: boolean;
   }) => {
     const currentLine = draft.lines.find((ln) => ln.lineKey === params.lineKey);
+    const keepUserPackaging = Boolean(currentLine?.packagingTouchedByUser);
     onChangeDraft((prev) => ({
       ...prev,
       lines: prev.lines.map((ln) =>
@@ -882,13 +898,20 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
               productUnit: params.productUnit,
               tracksBatches: params.tracksBatches,
               presentationId: null,
-              presentationName: null,
-              conversionFactor: 1,
-              packagingLevels: [],
-              packagingSaveMode: 'PURCHASE_ONLY',
-              packagingProposal: null,
-              packagingAlert: null,
-              baseUnitLabel: null,
+              ...(keepUserPackaging
+                ? {
+                    packagingAlert: null,
+                  }
+                : {
+                    presentationName: null,
+                    conversionFactor: 1,
+                    packagingLevels: [],
+                    packagingSaveMode: 'PURCHASE_ONLY',
+                    packagingProposal: null,
+                    packagingAlert: null,
+                    packagingSuggestionDismissed: false,
+                    baseUnitLabel: null,
+                  }),
             }
           : ln,
       ),
@@ -897,8 +920,9 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     setLineSearchQuery('');
     onClearError();
 
-    // 390e: Al cambiar el producto de una línea, pedir propuesta y semáforo al API
-    if (currentLine) {
+    // 401c: Si el usuario ya eligió una forma de compra antes de unir el producto, conservarla.
+    // Si no la tocó, pedir propuesta al API y auto-aplicar solo si está confirmada.
+    if (currentLine && !keepUserPackaging) {
       void fetchPosPurchasePackagingSuggestions({
         supplierId: draft.supplierId || undefined,
         items: [
@@ -914,15 +938,20 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
         const hit = suggestions?.[0];
         if (!hit) return;
         const prop = hit.packagingProposal ?? null;
-        const nextLevels = buildEditableLevelsFromProposal(prop);
+        const autoApply = shouldAutoApplyPackagingProposal(prop);
+        const nextLevels = autoApply ? buildEditableLevelsFromProposal(prop) : [];
         const nextFactor =
-          prop && Number(prop.conversionFactor) > 1
+          autoApply && prop && Number(prop.conversionFactor) > 1
             ? roundFactor(Number(prop.conversionFactor))
             : 1;
         onChangeDraft((prev) => ({
           ...prev,
           lines: prev.lines.map((curr) => {
-            if (curr.lineKey !== params.lineKey || curr.productId !== params.productId) {
+            if (
+              curr.lineKey !== params.lineKey ||
+              curr.productId !== params.productId ||
+              curr.packagingTouchedByUser
+            ) {
               return curr;
             }
             return {
@@ -931,8 +960,11 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
               packagingAlert: hit.packagingAlert ?? null,
               packagingLevels: nextLevels,
               conversionFactor: nextFactor,
-              presentationId: prop?.presentationId ?? null,
-              presentationName: prop?.packagingName || nextLevels[0]?.name || null,
+              presentationId: autoApply ? (prop?.presentationId ?? null) : null,
+              presentationName:
+                nextFactor > 1
+                  ? (autoApply ? prop?.packagingName : null) || nextLevels[0]?.name || null
+                  : null,
               baseUnitLabel: prop?.baseUnitLabel ?? null,
             };
           }),
@@ -1588,21 +1620,42 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 const matchedProd = ln.productId ? productsById.get(ln.productId) : undefined;
                 const apiAlert = ln.packagingAlert ?? null;
                 const apiAlertSeverity = String(apiAlert?.severity || 'NONE').toUpperCase();
+                const baseUnitLabel = resolveBaseUnitLabel(matchedProd, ln.baseUnitLabel);
+                const baseUnitsBreakdown = formatLineBaseUnitsBreakdown({
+                  quantity: ln.quantity,
+                  packagingName:
+                    ln.packagingLevels[0]?.name || ln.presentationName || 'empaque',
+                  conversionFactor: ln.conversionFactor,
+                  baseUnitLabel,
+                });
+                const pendingSuggestion =
+                  !ln.packagingSuggestionDismissed &&
+                  !ln.packagingTouchedByUser &&
+                  Number(ln.conversionFactor || 1) <= 1
+                    ? getPendingSuggestedPackaging(ln.packagingProposal)
+                    : null;
+                const pendingSuggestedFactor = pendingSuggestion
+                  ? roundFactor(Number(pendingSuggestion.conversionFactor))
+                  : null;
+                // 401c: No mostrar dos avisos por lo mismo; si es PACKAGING_TEXT_MISMATCH y ya sale "¿Cada una trae N?", dejar solo este
+                const suppressDuplicateTextMismatchAlert =
+                  Boolean(pendingSuggestion) &&
+                  String(apiAlert?.code || '').toUpperCase() === 'PACKAGING_TEXT_MISMATCH';
                 const showApiAlert =
                   isMatched &&
                   Boolean(apiAlert) &&
+                  !suppressDuplicateTextMismatchAlert &&
                   (apiAlertSeverity === 'YELLOW' || apiAlertSeverity === 'RED') &&
                   Boolean(apiAlert?.message);
                 // Compatible con API viejo: solo si NO llegó `packagingAlert`, mostrar aviso genérico de unidad
                 const showUnitWarning =
                   !apiAlert &&
+                  !pendingSuggestion &&
                   isMatched &&
                   !ln.presentationId &&
                   Number(ln.conversionFactor || 1) <= 1 &&
                   Boolean(ln.unit) &&
                   !isLooseInvoiceUnit(ln.unit);
-                const baseUnitLabel = resolveBaseUnitLabel(matchedProd, ln.baseUnitLabel);
-                const baseUnitsTotal = computeBaseUnitsTotal(ln.quantity, ln.conversionFactor);
                 const isPkgOpen = expandedPackagingLineKey === ln.lineKey;
                 const requiresLot = businessTracksBatches && ln.tracksBatches;
                 const showLotBlock =
@@ -2066,6 +2119,52 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </div>
                     )}
 
+                    {/* 401c: Sugerencia de empaque deducida de texto/IA (suggestedPackaging; arranca en 1 y solo cambia al tocar "Aplicar") */}
+                    {pendingSuggestion && pendingSuggestedFactor !== null && (
+                      <div
+                        data-testid={`scan-packaging-suggestion-${ln.lineNumber}`}
+                        className="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-950 dark:text-blue-200"
+                      >
+                        <span className="font-medium">
+                          ¿Cada una trae <strong>{pendingSuggestedFactor}</strong>?
+                        </span>
+                        <button
+                          type="button"
+                          data-testid={`scan-apply-packaging-suggestion-${ln.lineNumber}`}
+                          onClick={() => {
+                            const nextLevels =
+                              buildEditableLevelsFromSuggestedPackaging(pendingSuggestion);
+                            const nextFactor = roundFactor(
+                              Number(pendingSuggestion.conversionFactor),
+                            );
+                            onChangeDraft((prev) => ({
+                              ...prev,
+                              lines: prev.lines.map((curr) =>
+                                curr.lineKey === ln.lineKey
+                                  ? {
+                                      ...curr,
+                                      packagingLevels: nextLevels,
+                                      conversionFactor: nextFactor,
+                                      presentationId: nextLevels[0]?.presentationId ?? null,
+                                      presentationName:
+                                        pendingSuggestion.packagingName ||
+                                        nextLevels[0]?.name ||
+                                        'Caja',
+                                      packagingAlert: null,
+                                      packagingTouchedByUser: true,
+                                      lineEditedForCheck: true,
+                                    }
+                                  : curr,
+                              ),
+                            }));
+                          }}
+                          className="min-h-[34px] px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                        >
+                          Aplicar
+                        </button>
+                      </div>
+                    )}
+
                     {/* Cantidad, presentación, costo y total */}
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
                       <div>
@@ -2093,26 +2192,20 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                         <span className="text-xs text-nx-ink-2 block font-semibold mb-1">
                           Unidad / empaque
                         </span>
-                        {isMatched && ln.productId ? (
-                          <div className="h-11 flex items-center">
-                            <PurchaseUnitButton
-                              testId={`scan-unit-btn-${ln.lineNumber}`}
-                              levels={ln.packagingLevels}
-                              presentationName={ln.presentationName}
-                              conversionFactor={ln.conversionFactor}
-                              baseUnitLabel={baseUnitLabel}
-                              isOpen={isPkgOpen}
-                              alertSeverity={apiAlert?.severity}
-                              onToggle={() =>
-                                setExpandedPackagingLineKey(isPkgOpen ? null : ln.lineKey)
-                              }
-                            />
-                          </div>
-                        ) : (
-                          <div className="h-11 px-3 rounded-xl border border-nx-border bg-nx-surface-2 flex items-center text-xs text-nx-ink-2 font-medium">
-                            {ln.unit || 'UND'}
-                          </div>
-                        )}
+                        <div className="h-11 flex items-center">
+                          <PurchaseUnitButton
+                            testId={`scan-unit-btn-${ln.lineNumber}`}
+                            levels={ln.packagingLevels}
+                            presentationName={ln.presentationName}
+                            conversionFactor={ln.conversionFactor}
+                            baseUnitLabel={baseUnitLabel}
+                            isOpen={isPkgOpen}
+                            alertSeverity={isMatched ? apiAlert?.severity : 'NONE'}
+                            onToggle={() =>
+                              setExpandedPackagingLineKey(isPkgOpen ? null : ln.lineKey)
+                            }
+                          />
+                        </div>
                       </div>
 
                       <div>
@@ -2145,23 +2238,23 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                           >
                             {formatCurrency(lineSubtotal, displayCurrency)}
                           </span>
-                          {Number(ln.conversionFactor || 1) > 1 && (
+                          {baseUnitsBreakdown && (
                             <span
                               data-testid={`scan-line-base-units-${ln.lineNumber}`}
-                              className="text-xs text-nx-ink-2 block whitespace-nowrap"
+                              className="text-xs text-nx-ink-2 block break-words"
                             >
-                              {baseUnitsTotal}{' '}
-                              {pluralizeUnitLabel(baseUnitLabel, baseUnitsTotal).toLowerCase()}
+                              {baseUnitsBreakdown}
                             </span>
                           )}
                         </div>
                       </div>
                     </div>
 
-                    {/* Editor de niveles inline */}
-                    {isPkgOpen && isMatched && ln.productId && (
+                    {/* Editor de niveles inline (disponible siempre, con o sin producto asignado) */}
+                    {isPkgOpen && (
                       <PurchasePackagingEditor
                         testId={`scan-packaging-editor-${ln.lineNumber}`}
+                        editorKey={ln.lineKey}
                         productId={ln.productId}
                         product={matchedProd}
                         quantity={ln.quantity}
@@ -2186,6 +2279,8 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                     presentationId: next.presentationId,
                                     presentationName: next.presentationName,
                                     packagingSaveMode: next.saveMode,
+                                    packagingAlert: null,
+                                    packagingTouchedByUser: true,
                                     lineEditedForCheck: true,
                                   }
                                 : curr,
