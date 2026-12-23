@@ -9,7 +9,6 @@ import {
   MagnifyingGlass,
   ShoppingCart,
   CircleNotch,
-  DeviceMobile,
   Tag,
   X,
   ClockCounterClockwise,
@@ -30,6 +29,8 @@ import {
   createPosSale,
   getMyBusiness,
   getPosSettings,
+  getCashRegisterSummary,
+  type OtherOpenWebRegisterItem,
   type PosCategory,
   type PosProductItem,
   type PosQuote,
@@ -40,6 +41,7 @@ import { usePosWebAccess } from '../../hooks/usePosWebAccess';
 import { usePosWebDevice } from '../../hooks/usePosWebDevice';
 import { usePosShift } from '../../hooks/usePosShift';
 import { usePosPolicies } from '../../hooks/usePosPolicies';
+import { usePosOpenCashRegisters } from '../../hooks/useBackoffice';
 import { usePosCartStore } from '../../store/posCart.store';
 import { useAuthStore } from '../../store/auth.store';
 import { formatCurrency } from '../../utils/formatters';
@@ -49,7 +51,11 @@ import {
   pluralizePresentationName,
   pluralizeUnitName,
 } from '../../utils/presentationHelpers';
-import { formatManaguaTime } from '../../utils/dateManagua';
+import {
+  formatShiftOpenedDateTime,
+  formatShiftOpenedShortDate,
+  isShiftStaleOver18Hours,
+} from '../../utils/dateManagua';
 import { type ReceiptBusinessInfo } from '../../utils/receiptPdf';
 
 // Subcomponentes del flujo de cobro
@@ -92,33 +98,48 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   // 1. Niveles de acceso
   const { webBillingEnabled, canCobrar, isLoading: isLoadingAccess } = usePosWebAccess();
 
-  // 2. Dispositivo web
+  // 2. Dispositivo web (405b: solo registro informativo en segundo plano; no bloquea el cobro)
   const {
     deviceHeaders,
-    isReady: isDeviceReady,
-    isRegistering: isRegisteringDevice,
-    deviceError,
     handleDeviceApiError,
-    retryRegistration,
   } = usePosWebDevice(Boolean(webBillingEnabled && canCobrar));
 
-  // 3. Turno de caja
+  // 3. Turno de caja (405b: siempre consultado al servidor por usuario)
   const {
     statusData,
     isOpen: isShiftOpen,
     shiftId,
     cashierName,
     openedAt,
-    isResumedFromOtherBrowser,
-    dismissResumedNotice,
+    otherOpenWebRegisters,
+    isLoading: isLoadingShift,
     openShift,
     isOpening: isOpeningShift,
     closeShift,
     isClosing: isClosingShift,
+    closeShiftById,
+    isClosingById,
     addMovement,
     isAddingMovement,
     refetch: refetchShift,
   } = usePosShift(Boolean(webBillingEnabled && canCobrar));
+
+  // Para encargados, detectar si también tienen una caja abierta en computadora
+  const { data: openRegistersList = [] } = usePosOpenCashRegisters(
+    Boolean(isSupervisor && webBillingEnabled && canCobrar && isShiftOpen),
+  );
+  const hasOwnOpenDesktopRegister = useMemo(
+    () =>
+      Boolean(
+        user?.id &&
+          openRegistersList.some(
+            (r) =>
+              r.cashierId === user.id &&
+              (r.registerSource || r.registerType || '').toUpperCase() !== 'WEB',
+          ),
+      ),
+    [openRegistersList, user?.id],
+  );
 
   // 4. Políticas de POS
   const {
@@ -183,6 +204,13 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   // Estados de modales
   const [isOpenShiftModalOpen, setIsOpenShiftModalOpen] = useState(false);
   const [isCloseShiftModalOpen, setIsCloseShiftModalOpen] = useState(false);
+  const [otherRegisterToClose, setOtherRegisterToClose] = useState<{
+    id: string;
+    openedAt: string;
+    openingCash: number;
+    expectedCash?: number;
+    tipsSummary?: any;
+  } | null>(null);
   const [isCashMovementsModalOpen, setIsCashMovementsModalOpen] = useState(false);
   const [isRecentSalesModalOpen, setIsRecentSalesModalOpen] = useState(false);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -191,6 +219,40 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const [printingQuote, setPrintingQuote] = useState<PosQuote | null>(null);
   const [isNetworkErrorModalOpen, setIsNetworkErrorModalOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // 405b: Avisos de caja web (ya abierta / cerrada desde otro lugar)
+  const [alreadyOpenNotice, setAlreadyOpenNotice] = useState<string | null>(null);
+  const [closedElsewhereNotice, setClosedElsewhereNotice] = useState<string | null>(null);
+  const lastKnownOpenShiftIdRef = useRef<string | null>(null);
+  const closedLocallyRef = useRef<boolean>(false);
+
+  // Detectar cierre de la caja desde otro navegador sin borrar el carrito
+  React.useEffect(() => {
+    if (isShiftOpen && shiftId) {
+      lastKnownOpenShiftIdRef.current = shiftId;
+      closedLocallyRef.current = false;
+      setClosedElsewhereNotice(null);
+      return;
+    }
+    if (statusData && !statusData.isOpen) {
+      if (lastKnownOpenShiftIdRef.current && !closedLocallyRef.current) {
+        setClosedElsewhereNotice(
+          'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.',
+        );
+        setIsPaymentModalOpen(false);
+      }
+      lastKnownOpenShiftIdRef.current = null;
+    }
+  }, [isShiftOpen, shiftId, statusData]);
+
+  // Reiniciar seguimiento al cambiar de sucursal o usuario
+  React.useEffect(() => {
+    lastKnownOpenShiftIdRef.current = null;
+    closedLocallyRef.current = false;
+    setAlreadyOpenNotice(null);
+    setClosedElsewhereNotice(null);
+    setOtherRegisterToClose(null);
+  }, [user?.businessId, user?.id]);
 
   // Filtros de productos (persistencia de categoría en la sesión actual)
   const categorySessionKey = `pos_cobrar_category_${user?.businessId || 'default'}`;
@@ -363,21 +425,105 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     }
   };
 
+  const handleOpenShiftSuccess = (res?: any) => {
+    setIsOpenShiftModalOpen(false);
+    setClosedElsewhereNotice(null);
+    closedLocallyRef.current = false;
+    if (res?.id) {
+      lastKnownOpenShiftIdRef.current = String(res.id);
+    }
+    if (res?.alreadyOpen === true) {
+      const openedLabel = res.openedAt ? formatShiftOpenedDateTime(res.openedAt) : null;
+      const rawOpening = res.openingCash ?? res.initialAmount;
+      const hasOpening =
+        rawOpening !== null &&
+        rawOpening !== undefined &&
+        Number.isFinite(Number(rawOpening));
+      const details = [
+        openedLabel ? `abierta el ${openedLabel}` : null,
+        hasOpening ? `fondo ${formatCurrency(Number(rawOpening))}` : null,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const msg = details
+        ? `Ya tenías una caja abierta (${details}). Seguís con esa.`
+        : 'Ya tenías una caja abierta. Seguís con esa.';
+      setAlreadyOpenNotice(msg);
+      toast(msg);
+    } else {
+      setAlreadyOpenNotice(null);
+    }
+    void refetchShift();
+  };
+
+  const handleOpenOtherRegisterClose = async (reg: OtherOpenWebRegisterItem) => {
+    setOtherRegisterToClose({
+      id: reg.id,
+      openedAt: reg.openedAt,
+      openingCash: Number(reg.openingCash ?? 0),
+      expectedCash: Number(reg.openingCash ?? 0),
+    });
+    setIsCloseShiftModalOpen(true);
+
+    if (isSupervisor) {
+      try {
+        const summaryRes = await getCashRegisterSummary(reg.id);
+        const regData = summaryRes?.register ?? summaryRes;
+        if (regData) {
+          setOtherRegisterToClose((prev) =>
+            prev && prev.id === reg.id
+              ? {
+                  ...prev,
+                  openingCash: Number(regData.openingCash ?? regData.initialAmount ?? prev.openingCash),
+                  expectedCash: Number(
+                    regData.expectedCash ?? regData.openingCash ?? prev.openingCash,
+                  ),
+                  tipsSummary: regData.tipsSummary ?? summaryRes?.summary?.tipsSummary ?? null,
+                }
+              : prev,
+          );
+        }
+      } catch {
+        // Si falla el resumen detallado, el modal sigue operando con el fondo inicial
+      }
+    }
+  };
+
   const handleCloseShiftWithIdempotency = async (dto: any) => {
     if (!closeShiftKeyRef.current) {
       closeShiftKeyRef.current = window.crypto?.randomUUID ? window.crypto.randomUUID() : `shift-close-${Date.now()}`;
     }
     try {
-      const res = await closeShift({
-        dto,
-        deviceHeaders: {
-          ...(deviceHeaders || {}),
-          'Idempotency-Key': closeShiftKeyRef.current,
-        },
-      });
+      const isClosingOther = Boolean(otherRegisterToClose);
+      if (!isClosingOther) {
+        closedLocallyRef.current = true;
+      }
+      const res = isClosingOther
+        ? await closeShiftById({
+            id: otherRegisterToClose!.id,
+            dto,
+            deviceHeaders: {
+              ...(deviceHeaders || {}),
+              'Idempotency-Key': closeShiftKeyRef.current,
+            },
+          })
+        : await closeShift({
+            dto,
+            deviceHeaders: {
+              ...(deviceHeaders || {}),
+              'Idempotency-Key': closeShiftKeyRef.current,
+            },
+          });
       closeShiftKeyRef.current = '';
+      if (!isClosingOther) {
+        lastKnownOpenShiftIdRef.current = null;
+        setAlreadyOpenNotice(null);
+      }
       return res;
     } catch (err) {
+      if (!otherRegisterToClose) {
+        closedLocallyRef.current = false;
+      }
       throw err;
     }
   };
@@ -588,8 +734,8 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const total = effectiveChannel === 'DOMICILIO' ? getTotal() : getCalculationSummary().total;
   const totalItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
-  // 1. Estados de carga inicial
-  if (isLoadingAccess || isLoadingPolicies) {
+  // 1. Estados de carga inicial (esperar también la consulta real de caja del usuario)
+  if (isLoadingAccess || isLoadingPolicies || (webBillingEnabled && canCobrar && isLoadingShift)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px]">
         <CircleNotch size={28} className="animate-spin text-nx-ink mb-3" />
@@ -676,73 +822,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     );
   }
 
-  // 4. Error de registro o verificación de dispositivo
-  if (deviceError) {
-    return (
-      <div className="max-w-md mx-auto py-10 px-4">
-        <div className="bg-nx-surface rounded-3xl border border-red-200 dark:border-red-800/60 p-6 text-center shadow-lg space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-800/60 flex items-center justify-center text-red-600 dark:text-red-300 mx-auto">
-            <DeviceMobile size={30} weight="duotone" />
-          </div>
-          <div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/60 mb-2 uppercase tracking-wide">
-              Dispositivo no autorizado
-            </span>
-            <h3 className="text-base sm:text-lg font-bold text-nx-ink">
-              {deviceError.code === 'WEB_DEVICE_LIMIT_REACHED'
-                ? 'Límite de dispositivos alcanzado'
-                : 'Error con el dispositivo'}
-            </h3>
-            <p className="text-xs text-nx-ink-2 mt-2 leading-relaxed font-medium">
-              {deviceError.message}
-            </p>
-          </div>
-
-          <div className="pt-2 space-y-2">
-            {deviceError.code !== 'WEB_DEVICE_LIMIT_REACHED' && (
-              <button
-                type="button"
-                onClick={retryRegistration}
-                className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold rounded-xl transition-colors min-h-[44px] cursor-pointer"
-              >
-                Reintentar registro
-              </button>
-            )}
-
-            {!isCajero ? (
-              <NavLink
-                to="/pos/dashboard"
-                className="w-full block py-3 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px]"
-              >
-                Volver al resumen POS
-              </NavLink>
-            ) : (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full block py-3 text-xs font-semibold text-nx-ink-2 hover:text-nx-ink transition-colors min-h-[44px] cursor-pointer"
-              >
-                Cerrar sesión
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 5. Registrando dispositivo
-  if (isRegisteringDevice && !isDeviceReady) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[350px]">
-        <CircleNotch size={28} className="animate-spin text-nx-ink mb-3" />
-        <p className="text-xs text-nx-ink-2 font-semibold">Registrando dispositivo para cobro...</p>
-        <p className="text-xs text-nx-ink-2 mt-1">Solo toma un instante</p>
-      </div>
-    );
-  }
-
-  // 6. Venta completada exitosamente
+  // 4. Venta completada exitosamente
   if (completedSale) {
     return (
       <div className="h-full overflow-y-auto">
@@ -816,6 +896,25 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         {/* Bloque central amigable de turno requerido */}
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-nx-surface rounded-3xl border border-nx-border p-6 sm:p-8 text-center space-y-5 shadow-sm">
+            {closedElsewhereNotice && (
+              <div
+                role="alert"
+                data-testid="shift-closed-elsewhere-alert"
+                className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-left space-y-1 text-xs text-amber-950 dark:text-amber-200"
+              >
+                <div className="flex items-start gap-2">
+                  <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
+                  <span className="font-semibold leading-relaxed">{closedElsewhereNotice}</span>
+                </div>
+                {cartItems.length > 0 && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300 pl-6">
+                    Conservamos tu carrito ({totalItemCount}{' '}
+                    {totalItemCount === 1 ? 'producto' : 'productos'}).
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-600 dark:text-amber-300 flex items-center justify-center mx-auto">
               <CashRegister size={36} weight="duotone" />
             </div>
@@ -830,6 +929,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             <div className="pt-2 space-y-2.5">
               <button
                 type="button"
+                data-testid="open-shift-cta-btn"
                 onClick={() => setIsOpenShiftModalOpen(true)}
                 className="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
               >
@@ -861,12 +961,9 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         <OpenShiftModal
           isOpen={isOpenShiftModalOpen}
           onClose={() => setIsOpenShiftModalOpen(false)}
-          onSuccess={() => {
-            setIsOpenShiftModalOpen(false);
-            refetchShift();
-          }}
+          onSuccess={handleOpenShiftSuccess}
           onAlreadyOpen={() => {
-            refetchShift();
+            void refetchShift();
           }}
           onOpenShift={handleOpenShiftWithIdempotency}
           isOpening={isOpeningShift}
@@ -879,10 +976,20 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const handleFinalSubmitSale = async (paymentData: FinalPaymentSubmission) => {
     if (isSubmittingSale) return;
 
-    // Si la caja está cerrada y la política lo exige, bloquear
-    if (!isShiftOpen && requireOpenShiftToSell) {
-      setSaleErrorMessage('La caja está cerrada. Debes abrir un turno para registrar ventas.');
-      return;
+    // 405b: Consultar siempre al servidor antes de cobrar (sin depender de caché local)
+    if (requireOpenShiftToSell) {
+      const fresh = await refetchShift();
+      if (!fresh.data?.isOpen) {
+        const closedMsg = lastKnownOpenShiftIdRef.current
+          ? 'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.'
+          : 'La caja está cerrada. Debés abrir un turno para registrar ventas.';
+        setClosedElsewhereNotice(
+          'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.',
+        );
+        setSaleErrorMessage(closedMsg);
+        setIsPaymentModalOpen(false);
+        return;
+      }
     }
 
     if (cartItems.length === 0) {
@@ -1110,8 +1217,12 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           errMsg || 'Uno o más productos no cuentan con stock suficiente para completar la venta.',
         );
       } else if (err?.response?.status === 409 || errCode === 'NO_OPEN_SHIFT') {
-        setSaleErrorMessage('La caja está cerrada. Debés abrir un turno para registrar ventas.');
-        refetchShift();
+        const closedMsg =
+          'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.';
+        setClosedElsewhereNotice(closedMsg);
+        setSaleErrorMessage(closedMsg);
+        setIsPaymentModalOpen(false);
+        void refetchShift();
       } else {
         setSaleErrorMessage(errMsg || 'No se pudo completar la venta. Revisá los datos ingresados.');
       }
@@ -1159,9 +1270,13 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         {/* Estado único de la Caja y Menú de Acciones */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {isShiftOpen ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 whitespace-nowrap">
+            <span
+              data-testid="pos-shift-badge"
+              title={openedAt ? `Caja web · Abierta el ${formatShiftOpenedDateTime(openedAt)}` : 'Caja web'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 whitespace-nowrap"
+            >
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Caja abierta</span>
+              <span>Caja web</span>
             </span>
           ) : requireOpenShiftToSell === false ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-nx-surface-2 text-nx-ink-2 border border-nx-border-strong whitespace-nowrap">
@@ -1338,29 +1453,130 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         </div>
       </header>
 
-      {/* Aviso corto al retomar caja web abierta desde otro navegador */}
-      {isShiftOpen && isResumedFromOtherBrowser && openedAt && (() => {
-        const openedLabel = formatManaguaTime(openedAt);
-        const suffix = openedLabel.endsWith('.') ? '' : '.';
+      {/* 405b: Barra discreta de Caja web con fecha/hora de apertura + avisos de turno */}
+      {isShiftOpen && openedAt && (() => {
+        const openedDateTime = formatShiftOpenedDateTime(openedAt);
+        const isStale = isShiftStaleOver18Hours(openedAt);
         return (
-          <div
-            role="status"
-            className="bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800/60 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs text-blue-900 dark:text-blue-200 shrink-0"
-          >
-            <span className="font-medium">
-              Retomaste tu caja abierta desde las {openedLabel}{suffix}
-            </span>
-            <button
-              type="button"
-              onClick={dismissResumedNotice}
-              aria-label="Cerrar aviso"
-              className="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors shrink-0 cursor-pointer"
+          <div className="shrink-0">
+            <div
+              data-testid="pos-web-shift-strip"
+              className={`border-b px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                isStale
+                  ? 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+                  : 'bg-nx-surface-2/70 border-nx-border text-nx-ink-2'
+              }`}
             >
-              Entendido
-            </button>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                <span className="font-semibold text-nx-ink">Caja web</span>
+                <span>·</span>
+                <span data-testid="pos-shift-opened-label">Abierta el {openedDateTime}</span>
+                {hasOwnOpenDesktopRegister && (
+                  <span className="text-nx-ink-2">· Tu caja de computadora sigue aparte</span>
+                )}
+              </div>
+              {isStale && (
+                <div
+                  data-testid="pos-shift-stale-warning"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="font-medium text-amber-900 dark:text-amber-200">
+                    Lleva más de 18 horas abierta. Conviene cerrarla.
+                  </span>
+                  {canOpenCloseOwnShift && (
+                    <button
+                      type="button"
+                      data-testid="pos-stale-close-btn"
+                      onClick={() => {
+                        setOtherRegisterToClose(null);
+                        setIsCloseShiftModalOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
+                    >
+                      Cerrar caja
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         );
       })()}
+
+      {/* 405b: Aviso si al abrir ya tenía una caja web abierta */}
+      {alreadyOpenNotice && (
+        <div
+          role="status"
+          data-testid="shift-already-open-banner"
+          className="bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800/60 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 text-xs text-blue-900 dark:text-blue-200 shrink-0"
+        >
+          <span className="font-medium break-words">{alreadyOpenNotice}</span>
+          <button
+            type="button"
+            onClick={() => setAlreadyOpenNotice(null)}
+            className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-800 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors shrink-0 cursor-pointer"
+          >
+            Entendido
+          </button>
+        </div>
+      )}
+
+      {/* 405b: Aviso si la caja se cerró desde otro navegador (cuando la política permite permanecer en pantalla) */}
+      {!isShiftOpen && closedElsewhereNotice && (
+        <div
+          role="alert"
+          data-testid="shift-closed-elsewhere-banner"
+          className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800/60 px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200 shrink-0"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
+            <span className="font-semibold break-words">{closedElsewhereNotice}</span>
+          </div>
+          {canOpenCloseOwnShift && (
+            <button
+              type="button"
+              onClick={() => setIsOpenShiftModalOpen(true)}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              Abrir caja
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 405b: Otras cajas web abiertas del mismo usuario */}
+      {otherOpenWebRegisters.length > 0 && (
+        <div
+          role="status"
+          data-testid="other-open-web-registers-banner"
+          className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/60 px-3 sm:px-5 py-2 space-y-1.5 text-xs text-amber-950 dark:text-amber-200 shrink-0"
+        >
+          {otherOpenWebRegisters.map((reg) => (
+            <div
+              key={reg.id}
+              data-testid={`other-open-web-register-${reg.id}`}
+              className="flex flex-wrap items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0" />
+                <span className="font-medium break-words">
+                  Tenés otra caja sin cerrar del {formatShiftOpenedShortDate(reg.openedAt)}
+                </span>
+              </div>
+              {canOpenCloseOwnShift && (
+                <button
+                  type="button"
+                  data-testid={`close-other-web-register-${reg.id}`}
+                  onClick={() => void handleOpenOtherRegisterClose(reg)}
+                  className="min-h-[34px] px-3 py-1 rounded-lg border border-amber-400 dark:border-amber-700 bg-nx-surface hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-950 dark:text-amber-100 text-xs font-semibold shrink-0 cursor-pointer"
+                >
+                  Cerrar caja
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* 2. BUSCADOR Y CATEGORÍAS FIJOS (Nunca se cortan ni saltan al hacer scroll) */}
       <div className="bg-nx-bg border-b border-nx-border px-3 sm:px-5 pt-2.5 pb-2 shrink-0 z-20">
@@ -1659,6 +1875,18 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           }
           setSaleErrorMessage(null);
 
+          // 405b: Verificar la caja actual en el servidor antes de abrir el modal de cobro
+          if (requireOpenShiftToSell) {
+            const fresh = await refetchShift();
+            if (!fresh.data?.isOpen) {
+              setIsCartDrawerOpen(false);
+              setClosedElsewhereNotice(
+                'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.',
+              );
+              return;
+            }
+          }
+
           const timeoutPromise = new Promise<'TIMEOUT'>((resolve) => {
             setTimeout(() => resolve('TIMEOUT'), 5000);
           });
@@ -1748,32 +1976,45 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       <OpenShiftModal
         isOpen={isOpenShiftModalOpen}
         onClose={() => setIsOpenShiftModalOpen(false)}
-        onSuccess={() => {
-          setIsOpenShiftModalOpen(false);
-          refetchShift();
-        }}
+        onSuccess={handleOpenShiftSuccess}
         onAlreadyOpen={() => {
-          refetchShift();
+          void refetchShift();
         }}
         onOpenShift={handleOpenShiftWithIdempotency}
         isOpening={isOpeningShift}
       />
 
-      {/* Modal de Cierre de Caja */}
+      {/* Modal de Cierre de Caja (sirve tanto para la caja actual como para otra caja web sin cerrar) */}
       <CloseShiftModal
+        key={otherRegisterToClose?.id || shiftId || 'current'}
         isOpen={isCloseShiftModalOpen}
-        onClose={() => setIsCloseShiftModalOpen(false)}
+        onClose={() => {
+          setIsCloseShiftModalOpen(false);
+          setOtherRegisterToClose(null);
+        }}
         onSuccess={() => {
-          refetchShift();
+          setOtherRegisterToClose(null);
+          void refetchShift();
         }}
-        currentShift={{
-          shiftId: shiftId || statusData?.shiftId || 'ACTIVO',
-          cashierName: cashierName || user?.name || 'Cajero',
-          openedAt: openedAt || new Date().toISOString(),
-          openingCash: Number(statusData?.shift?.openingCash ?? statusData?.shift?.initialAmount ?? 0),
-          expectedCash: Number(statusData?.shift?.expectedCash ?? statusData?.shift?.openingCash ?? 0),
-          tipsSummary: statusData?.shift?.tipsSummary ?? null,
-        }}
+        currentShift={
+          otherRegisterToClose
+            ? {
+                shiftId: otherRegisterToClose.id,
+                cashierName: cashierName || user?.name || 'Cajero',
+                openedAt: otherRegisterToClose.openedAt,
+                openingCash: otherRegisterToClose.openingCash,
+                expectedCash: otherRegisterToClose.expectedCash ?? otherRegisterToClose.openingCash,
+                tipsSummary: otherRegisterToClose.tipsSummary ?? null,
+              }
+            : {
+                shiftId: shiftId || statusData?.shiftId || 'ACTIVO',
+                cashierName: cashierName || user?.name || 'Cajero',
+                openedAt: openedAt || new Date().toISOString(),
+                openingCash: Number(statusData?.shift?.openingCash ?? statusData?.shift?.initialAmount ?? 0),
+                expectedCash: Number(statusData?.shift?.expectedCash ?? statusData?.shift?.openingCash ?? 0),
+                tipsSummary: statusData?.shift?.tipsSummary ?? null,
+              }
+        }
         policies={{
           blindCashClose,
           cashCloseDiscrepancyPolicy,
@@ -1784,7 +2025,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         isSupervisor={isSupervisor}
         businessInfo={businessInfo}
         onCloseShift={handleCloseShiftWithIdempotency}
-        isClosing={isClosingShift}
+        isClosing={isClosingShift || isClosingById}
       />
 
       {/* Modal de Movimientos de Caja */}

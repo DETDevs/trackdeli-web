@@ -56,6 +56,7 @@ import {
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/auth.store';
 import { formatCurrency } from '../../utils/formatters';
+import { formatShiftOpenedDateTime } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
 import { isRestaurantSalonBusiness } from '../../utils/salonVertical';
 import type { CalculatedSaleSummary } from '../../utils/saleCalculation';
@@ -166,14 +167,11 @@ export const PosTableOrderPage: React.FC = () => {
   );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // Hooks operativos compartidos con /pos/cobrar (dispositivo web, turno y políticas)
+  // Hooks operativos compartidos con /pos/cobrar (turno por usuario y políticas; dispositivo solo informativo)
   const { webBillingEnabled, canCobrar } = usePosWebAccess();
   const {
     deviceHeaders,
-    isRegistering: isRegisteringDevice,
-    deviceError,
     handleDeviceApiError,
-    retryRegistration,
   } = usePosWebDevice(Boolean(canQuerySalon && webBillingEnabled && canCobrar));
   const {
     isOpen: isShiftOpen,
@@ -806,13 +804,6 @@ export const PosTableOrderPage: React.FC = () => {
     }
 
     const activeHeaders = getStoredWebDeviceHeaders(user?.businessId) || deviceHeaders;
-    if (!activeHeaders?.['X-Device-Id'] || !activeHeaders?.['X-Device-Secret']) {
-      setCancelError(
-        deviceError?.message ||
-          'Este navegador no está registrado como dispositivo web autorizado.',
-      );
-      return;
-    }
 
     setIsCancelSubmitting(true);
     setCancelError(null);
@@ -852,24 +843,23 @@ export const PosTableOrderPage: React.FC = () => {
     }
   };
 
-  // Preparar cobro recargando orden primero (#269d requisito 4)
-  const ensureWebBillingAndShiftReady = (): boolean => {
+  // Preparar cobro recargando caja actual y orden primero (405b + #269d)
+  const ensureWebBillingAndShiftReady = async (): Promise<boolean> => {
     if (!webBillingEnabled) {
       toast.error('El cobro web no está habilitado para este negocio.');
       return false;
     }
-    const activeHeaders = getStoredWebDeviceHeaders(user?.businessId) || deviceHeaders;
-    if (!activeHeaders?.['X-Device-Id'] || !activeHeaders?.['X-Device-Secret']) {
-      toast.error(
-        deviceError?.message ||
-          'Se requiere registrar este dispositivo web antes de cobrar.',
-      );
-      return false;
-    }
-    if (requireOpenShiftToSell && !isShiftOpen) {
-      toast.error('Abrí tu turno de caja antes de cobrar.');
-      setIsOpenShiftModalOpen(true);
-      return false;
+    if (requireOpenShiftToSell) {
+      const freshShift = await refetchShift();
+      if (!freshShift.data?.isOpen) {
+        toast.error(
+          isShiftOpen
+            ? 'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.'
+            : 'Abrí tu turno de caja antes de cobrar.',
+        );
+        setIsOpenShiftModalOpen(true);
+        return false;
+      }
     }
     return true;
   };
@@ -879,7 +869,7 @@ export const PosTableOrderPage: React.FC = () => {
       toast.error('Sin conexión. Reconectá para cobrar.');
       return;
     }
-    if (!ensureWebBillingAndShiftReady()) return;
+    if (!(await ensureWebBillingAndShiftReady())) return;
 
     const freshOrder = await refreshOrderAndRounds();
     if (!freshOrder) {
@@ -1078,9 +1068,17 @@ export const PosTableOrderPage: React.FC = () => {
     if (isCheckoutSubmitting || !order) return;
 
     const activeHeaders = getStoredWebDeviceHeaders(user?.businessId) || deviceHeaders;
-    if (!activeHeaders?.['X-Device-Id'] || !activeHeaders?.['X-Device-Secret']) {
-      setCheckoutError('Dispositivo web no registrado para cobrar.');
-      return;
+
+    if (requireOpenShiftToSell) {
+      const freshShift = await refetchShift();
+      if (!freshShift.data?.isOpen) {
+        setCheckoutError(
+          'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.',
+        );
+        setIsPaymentModalOpen(false);
+        setIsOpenShiftModalOpen(true);
+        return;
+      }
     }
 
     setIsCheckoutSubmitting(true);
@@ -1110,7 +1108,7 @@ export const PosTableOrderPage: React.FC = () => {
       };
 
       const res = await checkoutPosTableOrder(tableId, dto, {
-        ...activeHeaders,
+        ...(activeHeaders || {}),
         'Idempotency-Key': paymentData.clientGeneratedId,
       });
 
@@ -1155,9 +1153,9 @@ export const PosTableOrderPage: React.FC = () => {
       }
       if (code === 'NO_OPEN_SHIFT') {
         setCheckoutError(
-          'Tu turno de caja está cerrado. Abrí un turno para registrar el cobro.',
+          'Tu caja se cerró desde otro lugar. Abrí una nueva para seguir vendiendo.',
         );
-        refetchShift();
+        void refetchShift();
         setIsPaymentModalOpen(false);
         setIsOpenShiftModalOpen(true);
         return;
@@ -1353,7 +1351,7 @@ export const PosTableOrderPage: React.FC = () => {
           </div>
         )}
 
-        {/* Estado de turno y dispositivo web */}
+        {/* Estado de turno web */}
         {webBillingEnabled && canCobrar && (
           <ShiftStatusBanner
             isOpen={isShiftOpen}
@@ -1361,20 +1359,6 @@ export const PosTableOrderPage: React.FC = () => {
             openedAt={shiftOpenedAt}
             onOpenShiftClick={() => setIsOpenShiftModalOpen(true)}
           />
-        )}
-
-        {webBillingEnabled && deviceError && (
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <span>{deviceError.message}</span>
-            <button
-              type="button"
-              onClick={retryRegistration}
-              disabled={isRegisteringDevice}
-              className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
-            >
-              {isRegisteringDevice ? 'Registrando...' : 'Reintentar dispositivo'}
-            </button>
-          </div>
         )}
 
         {!isOnline && (
@@ -1919,12 +1903,31 @@ export const PosTableOrderPage: React.FC = () => {
       <OpenShiftModal
         isOpen={isOpenShiftModalOpen}
         onClose={() => setIsOpenShiftModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(res) => {
           setIsOpenShiftModalOpen(false);
-          refetchShift();
+          if (res?.alreadyOpen === true) {
+            const openedLabel = res.openedAt ? formatShiftOpenedDateTime(res.openedAt) : null;
+            const rawOpening = res.openingCash ?? res.initialAmount;
+            const hasOpening =
+              rawOpening !== null &&
+              rawOpening !== undefined &&
+              Number.isFinite(Number(rawOpening));
+            const details = [
+              openedLabel ? `abierta el ${openedLabel}` : null,
+              hasOpening ? `fondo ${formatCurrency(Number(rawOpening))}` : null,
+            ]
+              .filter(Boolean)
+              .join(', ');
+            toast(
+              details
+                ? `Ya tenías una caja abierta (${details}). Seguís con esa.`
+                : 'Ya tenías una caja abierta. Seguís con esa.',
+            );
+          }
+          void refetchShift();
         }}
         onAlreadyOpen={() => {
-          refetchShift();
+          void refetchShift();
         }}
         onOpenShift={handleOpenShiftWithIdempotency}
         isOpening={isOpeningShift}

@@ -608,9 +608,6 @@ export const OrganizationDetailPage = () => {
                               {maxDevLabel && (
                                 <p className="text-xs text-nx-ink-2">
                                   {maxDevLabel}
-                                  {plan.maxWebDevices != null
-                                    ? ` · ${plan.maxWebDevices} web`
-                                    : ''}
                                   {plan.maxMobileDevices
                                     ? ` · ${plan.maxMobileDevices} móvil`
                                     : ''}
