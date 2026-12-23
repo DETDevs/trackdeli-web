@@ -47,6 +47,11 @@ import { CobrosLayout } from "../components/cobros/CobrosLayout";
 import { CobrosHomePage } from "../pages/cobros/CobrosHomePage";
 import { CobrosPoliciesPage } from "../pages/cobros/CobrosPoliciesPage";
 import { useMyProducts } from "../hooks/useMyProducts";
+import { usePosWebAccess } from "../hooks/usePosWebAccess";
+import {
+  CUSTOMIZABLE_ROLES,
+  getDefaultAllowedAdminRoute,
+} from "../utils/userPermissions";
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -63,7 +68,9 @@ const RootIndex = () => {
     isLoading,
     isCobrosOnly,
     hasSessionProducts,
+    hasPreventa,
   } = useMyProducts(user?.role !== 'PREVENTISTA');
+  const { webAdminEnabled, webBillingEnabled } = usePosWebAccess();
 
   // Preventista va directo a su pantalla móvil de preventa (Ticket 320b)
   if (user?.role === 'PREVENTISTA') {
@@ -74,14 +81,40 @@ const RootIndex = () => {
     return null;
   }
 
+  // Negocio solo NEXOL Cobros redirige a /cobros (encargado y cajero)
+  if (isCobrosOnly && user?.role !== 'VENDEDOR') {
+    return <Navigate to="/cobros" replace />;
+  }
+
+  const isDeliveryActive = productsData?.products?.DELIVERY?.status === 'ACTIVE';
+  const isPosActive = productsData?.products?.POS?.status === 'ACTIVE';
+  const hasCarteraCobro = productsData?.products?.CARTERA_COBRO?.status === 'ACTIVE';
+
+  // Con permisos por usuario activos y excepciones, elegir el primer destino permitido sin disparar aviso de bloqueo
+  if (
+    user?.permissions?.enabled &&
+    !user.isOrgOwner &&
+    CUSTOMIZABLE_ROLES.has(String(user.role || '').toUpperCase()) &&
+    Object.keys(user.permissions.overrides?.modules || {}).length > 0
+  ) {
+    const target = getDefaultAllowedAdminRoute({
+      user,
+      isPosActive,
+      isDeliveryActive,
+      webAdminEnabled,
+      webBillingEnabled,
+      hasCarteraCobro,
+      isRestaurant: false,
+      canSeeTransfers: false,
+      canSeePreventa: hasPreventa,
+      canSeePreventaEntregas: user.role === 'CAJERO' && hasPreventa,
+    });
+    return <Navigate to={target} replace />;
+  }
+
   // Vendedor va directo a Proformas (VENDEDOR no ve NEXOL Cobros)
   if (user?.role === 'VENDEDOR') {
     return <Navigate to="/pos/quotes" replace />;
-  }
-
-  // Negocio solo NEXOL Cobros redirige a /cobros (encargado y cajero)
-  if (isCobrosOnly) {
-    return <Navigate to="/cobros" replace />;
   }
 
   // Cajero va directo al POS en pantalla completa (Ticket 251b)
@@ -92,9 +125,6 @@ const RootIndex = () => {
   if (isLoading) {
     return null;
   }
-
-  const isDeliveryActive = productsData?.products?.DELIVERY?.status === 'ACTIVE';
-  const isPosActive = productsData?.products?.POS?.status === 'ACTIVE';
 
   if (!isDeliveryActive && isPosActive) {
     return <Navigate to="/pos/dashboard" replace />;

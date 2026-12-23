@@ -12,6 +12,38 @@ export interface Branch {
   organizationName?: string | null;
 }
 
+export type UserPermissionModuleKey =
+  | 'pos'
+  | 'cash_register'
+  | 'catalog'
+  | 'inventory'
+  | 'purchases'
+  | 'customers_credit'
+  | 'expenses_finances'
+  | 'reports'
+  | 'settings'
+  | 'users';
+
+export type ModuleAccessLevel = 'NONE' | 'VIEW' | 'EDIT';
+
+export type UserPermissionFlagKey = 'viewCosts' | 'voidOrReturn' | 'applyDiscounts';
+
+export type ModulePermissionsMap = Record<UserPermissionModuleKey, ModuleAccessLevel>;
+export type SensitiveFlagsMap = Record<UserPermissionFlagKey, boolean>;
+
+export interface UserPermissionOverrides {
+  modules: Partial<Record<UserPermissionModuleKey, ModuleAccessLevel>>;
+  flags: Partial<Record<UserPermissionFlagKey, boolean>>;
+}
+
+export interface ResolvedUserPermissions {
+  enabled: boolean;
+  modules: ModulePermissionsMap;
+  flags: SensitiveFlagsMap;
+  overrides?: UserPermissionOverrides;
+  version: number;
+}
+
 export interface AuthUserBusiness {
   id?: string;
   name?: string;
@@ -32,6 +64,7 @@ export interface AuthUserBusiness {
   cobrosEnabled?: boolean;
   cobrosVertical?: 'COLEGIO' | 'AGUA' | 'GENERICO' | null;
   cobrosMultiUnitEnabled?: boolean;
+  userPermissionsEnabled?: boolean;
   cobrosUnits?: CobrosUnitSummary[];
   salonProfile?: string | null;
   salonLabels?: Record<string, any> | null;
@@ -47,6 +80,7 @@ export interface AuthUser {
   isOrgOwner?: boolean;
   organizationId?: string | null;
   business?: AuthUserBusiness | null;
+  permissions?: ResolvedUserPermissions;
 }
 
 export interface AuthLoginResponse {
@@ -58,6 +92,7 @@ export interface AuthLoginResponse {
 
 export interface AuthMeResponse extends AuthUser {
   business?: AuthUserBusiness | null;
+  branches?: Branch[];
 }
 
 export const login = async (email: string, password: string): Promise<AuthLoginResponse> => {

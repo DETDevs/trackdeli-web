@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import {
   login as apiLogin,
   switchBranch as apiSwitchBranch,
+  type AuthMeResponse,
   type AuthUser,
   type Branch,
 } from 'api-client';
@@ -30,7 +31,12 @@ interface AuthState {
   ) => void;
   switchBranch: (businessId: string) => Promise<void>;
   setBranches: (branches: Branch[]) => void;
-  syncBusinessFlags: (flags: { id?: string; sharedCatalogEnabled?: boolean }) => void;
+  syncBusinessFlags: (flags: {
+    id?: string;
+    sharedCatalogEnabled?: boolean;
+    userPermissionsEnabled?: boolean;
+  }) => void;
+  syncAuthMe: (me: AuthMeResponse) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -93,21 +99,60 @@ export const useAuthStore = create<AuthState>()(
           if (flags.id && state.user.businessId && flags.id !== state.user.businessId) {
             return state;
           }
-          if (flags.sharedCatalogEnabled === undefined) return state;
-          const nextEnabled = Boolean(flags.sharedCatalogEnabled);
-          const currentFlag = Boolean(state.user.business?.sharedCatalogEnabled);
-          if (state.sharedCatalogEnabled === nextEnabled && currentFlag === nextEnabled) {
+          const hasShared = flags.sharedCatalogEnabled !== undefined;
+          const hasPerms = flags.userPermissionsEnabled !== undefined;
+          if (!hasShared && !hasPerms) return state;
+
+          const nextShared = hasShared
+            ? Boolean(flags.sharedCatalogEnabled)
+            : state.sharedCatalogEnabled;
+          const curShared = Boolean(state.user.business?.sharedCatalogEnabled);
+          const nextPerms = hasPerms
+            ? Boolean(flags.userPermissionsEnabled)
+            : Boolean(state.user.business?.userPermissionsEnabled);
+          const curPerms = Boolean(state.user.business?.userPermissionsEnabled);
+
+          if (
+            state.sharedCatalogEnabled === nextShared &&
+            curShared === nextShared &&
+            curPerms === nextPerms
+          ) {
             return state;
           }
           return {
-            sharedCatalogEnabled: nextEnabled,
+            sharedCatalogEnabled: nextShared,
             user: {
               ...state.user,
               business: {
                 ...(state.user.business || {}),
-                sharedCatalogEnabled: nextEnabled,
+                ...(hasShared ? { sharedCatalogEnabled: nextShared } : {}),
+                ...(hasPerms ? { userPermissionsEnabled: nextPerms } : {}),
               },
             },
+          };
+        });
+      },
+
+      syncAuthMe: (me) => {
+        set((state) => {
+          if (!state.user) return state;
+          if (me.id && state.user.id && me.id !== state.user.id) return state;
+          const mergedUser: User = {
+            ...state.user,
+            ...me,
+            business: me.business
+              ? { ...(state.user.business || {}), ...me.business }
+              : state.user.business,
+            permissions: me.permissions ?? state.user.permissions,
+          };
+          const nextShared =
+            me.business?.sharedCatalogEnabled !== undefined
+              ? Boolean(me.business.sharedCatalogEnabled)
+              : state.sharedCatalogEnabled;
+          return {
+            user: mergedUser,
+            sharedCatalogEnabled: nextShared,
+            ...(Array.isArray(me.branches) ? { branches: me.branches } : {}),
           };
         });
       },

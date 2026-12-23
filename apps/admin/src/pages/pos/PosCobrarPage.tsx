@@ -43,6 +43,7 @@ import { usePosPolicies } from '../../hooks/usePosPolicies';
 import { usePosCartStore } from '../../store/posCart.store';
 import { useAuthStore } from '../../store/auth.store';
 import { formatCurrency } from '../../utils/formatters';
+import { useUserPermissions } from '../../utils/userPermissions';
 import {
   getBaseUnitDisplayName,
   pluralizePresentationName,
@@ -81,6 +82,12 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
 
   const isCajero = user?.role === 'CAJERO';
   const isSupervisor = user?.role === 'ENCARGADO' || user?.role === 'SUPERADMIN';
+  const perms = useUserPermissions();
+  const canEditPos = perms.canEdit('pos', true);
+  const canOpenCloseOwnShift =
+    perms.canEdit('pos', true) || perms.canEdit('cash_register', true);
+  const canEditCashMovements = perms.canEdit('cash_register', true);
+  const canReturnToDashboard = !isCajero && perms.canView('reports', true);
 
   // 1. Niveles de acceso
   const { webBillingEnabled, canCobrar, isLoading: isLoadingAccess } = usePosWebAccess();
@@ -1123,7 +1130,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       <header className="bg-nx-surface border-b border-nx-border-strong px-3 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0 shadow-2xs z-30">
         {/* Identidad del Negocio */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
-          {!isCajero && (
+          {canReturnToDashboard && (
             <NavLink
               to="/pos/dashboard"
               className="p-2 -ml-1 text-nx-ink-2 hover:text-nx-ink rounded-xl hover:bg-nx-surface-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 cursor-pointer"
@@ -1202,45 +1209,48 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                   </div>
 
                   <div className="py-1">
-                    {/* Abrir o Cerrar caja */}
-                    {!isShiftOpen ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setIsOpenShiftModalOpen(true);
-                        }}
-                        className="w-full px-4 py-3 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
-                      >
-                        <CashRegister size={18} className="shrink-0" />
-                        <span>Abrir turno de caja</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setIsCloseShiftModalOpen(true);
-                        }}
-                        className="w-full px-4 py-3 text-left text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50/40 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
-                      >
-                        <CashRegister size={18} className="shrink-0 text-amber-700 dark:text-amber-300" />
-                        <span>Cerrar turno de caja</span>
-                      </button>
-                    )}
+                    {/* Abrir o Cerrar caja (Regla #2: con pos:EDIT siempre se puede abrir y cerrar el turno propio) */}
+                    {canOpenCloseOwnShift &&
+                      (!isShiftOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setIsOpenShiftModalOpen(true);
+                          }}
+                          className="w-full px-4 py-3 text-left text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        >
+                          <CashRegister size={18} className="shrink-0" />
+                          <span>Abrir turno de caja</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setIsCloseShiftModalOpen(true);
+                          }}
+                          className="w-full px-4 py-3 text-left text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50/40 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                        >
+                          <CashRegister size={18} className="shrink-0 text-amber-700 dark:text-amber-300" />
+                          <span>Cerrar turno de caja</span>
+                        </button>
+                      ))}
 
                     {/* Movimientos de caja */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsCashMovementsModalOpen(true);
-                      }}
-                      className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
-                    >
-                      <ArrowsDownUp size={18} className="shrink-0" />
-                      <span>Movimientos de caja</span>
-                    </button>
+                    {canEditCashMovements && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsCashMovementsModalOpen(true);
+                        }}
+                        className="w-full px-4 py-3 text-left text-xs font-semibold text-nx-ink-2 hover:bg-nx-surface-2 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
+                      >
+                        <ArrowsDownUp size={18} className="shrink-0" />
+                        <span>Movimientos de caja</span>
+                      </button>
+                    )}
 
                     {/* Ventas de hoy */}
                     <button
@@ -1268,8 +1278,8 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                       <span>Proformas</span>
                     </button>
 
-                    {/* Volver al Resumen (supervisores) */}
-                    {!isCajero && (
+                    {/* Volver al Resumen (supervisores con acceso a reportes) */}
+                    {canReturnToDashboard && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1640,9 +1650,13 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         deliveryChannelEnabled={deliveryChannelEnabled}
         defaultDeliveryFee={defaultDeliveryFee}
         lockChannel={lockChannel}
-        discountsEnabled={discountsEnabled}
+        discountsEnabled={perms.canApplyDiscounts(discountsEnabled)}
         priceOverrideEnabled={priceOverrideEnabled}
         onProceedToPayment={async () => {
+          if (!canEditPos) {
+            setSaleErrorMessage('No tenés permiso para registrar cobros en el punto de venta.');
+            return;
+          }
           setSaleErrorMessage(null);
 
           const timeoutPromise = new Promise<'TIMEOUT'>((resolve) => {

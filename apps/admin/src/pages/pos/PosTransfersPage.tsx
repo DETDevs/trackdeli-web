@@ -21,6 +21,7 @@ import {
   type StockTransfersListResponse,
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { useUserPermissions } from '../../utils/userPermissions';
 import { formatManaguaDateTime } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
 import { CreateTransferModal } from '../../components/transfers/CreateTransferModal';
@@ -37,16 +38,18 @@ export const PosTransfersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const branches = useAuthStore((s) => s.branches);
+  const perms = useUserPermissions();
   const userRole = String(user?.role || '').toUpperCase();
 
   const activeBranch = branches?.find((b) => b.id === user?.businessId);
   const hasOrganization = Boolean(
     user?.organizationId || activeBranch?.organizationId,
   );
-  const isAuthorized =
+  const isLegacyManager =
     userRole === 'ENCARGADO' ||
     userRole === 'SUPERADMIN' ||
     Boolean(user?.isOrgOwner || activeBranch?.isOwner);
+  const isAuthorized = perms.canView('inventory', isLegacyManager);
 
   const [direction, setDirection] = useState<TransferDirection>('incoming');
   const [statusFilter, setStatusFilter] = useState<StockTransferStatus | ''>('');

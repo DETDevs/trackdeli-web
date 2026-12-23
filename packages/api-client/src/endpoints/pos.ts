@@ -2183,6 +2183,95 @@ export const resetPosUserPassword = async (id: string, businessId?: string): Pro
   return res.data;
 };
 
+export interface UserPermissionModuleMetaItem {
+  key:
+    | 'pos'
+    | 'cash_register'
+    | 'catalog'
+    | 'inventory'
+    | 'purchases'
+    | 'customers_credit'
+    | 'expenses_finances'
+    | 'reports'
+    | 'settings'
+    | 'users';
+  label: string;
+  maxLevel: 'NONE' | 'VIEW' | 'EDIT';
+}
+
+export interface UserPermissionFlagMetaItem {
+  key: 'viewCosts' | 'voidOrReturn' | 'applyDiscounts';
+  label: string;
+}
+
+export interface UserPermissionsDetailResponse {
+  userId: string;
+  userName: string;
+  businessId: string;
+  role: string;
+  isOrgOwner: boolean;
+  enabled: boolean;
+  customizable: boolean;
+  canEdit: boolean;
+  hasOverrides: boolean;
+  template: {
+    modules: Record<UserPermissionModuleMetaItem['key'], 'NONE' | 'VIEW' | 'EDIT'>;
+    flags: Record<UserPermissionFlagMetaItem['key'], boolean>;
+  };
+  overrides: {
+    modules: Partial<Record<UserPermissionModuleMetaItem['key'], 'NONE' | 'VIEW' | 'EDIT'>>;
+    flags: Partial<Record<UserPermissionFlagMetaItem['key'], boolean>>;
+  };
+  effective: {
+    enabled: boolean;
+    modules: Record<UserPermissionModuleMetaItem['key'], 'NONE' | 'VIEW' | 'EDIT'>;
+    flags: Record<UserPermissionFlagMetaItem['key'], boolean>;
+    overrides?: {
+      modules: Partial<Record<UserPermissionModuleMetaItem['key'], 'NONE' | 'VIEW' | 'EDIT'>>;
+      flags: Partial<Record<UserPermissionFlagMetaItem['key'], boolean>>;
+    };
+    version: number;
+  };
+  catalog?: {
+    modules: UserPermissionModuleMetaItem[];
+    flags: UserPermissionFlagMetaItem[];
+  };
+  updatedAt?: string | null;
+}
+
+export interface UpdateUserPermissionsPayload {
+  modules?: Partial<Record<UserPermissionModuleMetaItem['key'], 'NONE' | 'VIEW' | 'EDIT'>>;
+  flags?: Partial<Record<UserPermissionFlagMetaItem['key'], boolean>>;
+}
+
+export const getPosUserPermissions = async (
+  userId: string,
+  businessId?: string,
+): Promise<UserPermissionsDetailResponse> => {
+  const res = await apiClient.get<UserPermissionsDetailResponse>(
+    `/pos/users/${userId}/permissions`,
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
+export const updatePosUserPermissions = async (
+  userId: string,
+  dto: UpdateUserPermissionsPayload,
+  businessId?: string,
+): Promise<UserPermissionsDetailResponse> => {
+  const res = await apiClient.put<UserPermissionsDetailResponse>(
+    `/pos/users/${userId}/permissions`,
+    dto,
+    {
+      params: businessId ? { businessId } : undefined,
+    },
+  );
+  return res.data;
+};
+
 export const createPosProductField = async (dto: any, businessId?: string): Promise<any> => {
   const res = await apiClient.post('/pos/product-fields', dto, {
     params: businessId ? { businessId } : undefined,

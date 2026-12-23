@@ -8,8 +8,9 @@ import { useSocketStore } from '../store/socket.store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrderNotifications } from '../hooks/useOrderNotifications';
 import { useQuery } from '@tanstack/react-query';
-import { getMyBusiness, getPosTransferPendingCount } from 'api-client';
-import { useState, useEffect } from 'react';
+import { getAuthMe, getMyBusiness, getPosTransferPendingCount } from 'api-client';
+import { useState, useEffect, useRef } from 'react';
+import { toast } from 'react-hot-toast';
 import { useMyProducts } from '../hooks/useMyProducts';
 import { usePosWebAccess } from '../hooks/usePosWebAccess';
 import { DeliveryAccessBlocked } from '../components/DeliveryAccessBlocked';
@@ -22,6 +23,13 @@ import { MembershipStatusModal } from '../components/notifications/MembershipSta
 import { NotificationCenterDrawer } from '../components/notifications/NotificationCenterDrawer';
 import { useNotificationCenterStore } from '../store/notificationCenter.store';
 import { isRestaurantSalonBusiness } from '../utils/salonVertical';
+import {
+  CUSTOMIZABLE_ROLES,
+  canAccessAdminRoute,
+  getDefaultAllowedAdminRoute,
+  hasModuleAccess,
+  type RouteAccessContext,
+} from '../utils/userPermissions';
 
 const decodeTokenBusinessId = (token: string | null): string | null => {
   if (!token) return null;
@@ -37,6 +45,17 @@ const decodeTokenBusinessId = (token: string | null): string | null => {
   }
 };
 
+const PermissionDeniedRedirect: React.FC<{ to: string }> = ({ to }) => {
+  const firedRef = useRef(false);
+  useEffect(() => {
+    if (!firedRef.current) {
+      firedRef.current = true;
+      toast.error('No tenés permiso para acceder a esta sección.');
+    }
+  }, []);
+  return <Navigate to={to} replace />;
+};
+
 export const AppLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,6 +66,22 @@ export const AppLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
   const [paymentRequiredMessage, setPaymentRequiredMessage] = useState<string | null>(null);
+
+  // Sincronización periódica / en foco de /auth/me para refrescar permisos sin cerrar sesión
+  const { data: authMeData } = useQuery({
+    queryKey: ['auth', 'me', user?.id, user?.businessId],
+    queryFn: getAuthMe,
+    enabled: Boolean(user?.id && user?.role !== 'PREVENTISTA'),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (authMeData) {
+      useAuthStore.getState().syncAuthMe(authMeData);
+    }
+  }, [authMeData]);
 
   // Estado de colapso del menú lateral recordado en localStorage
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
@@ -68,23 +103,35 @@ export const AppLayout = () => {
   const { data: business, isLoading: isLoadingBusiness } = useQuery({
     queryKey: ['business', 'me'],
     queryFn: getMyBusiness,
-    enabled: user?.role !== 'VENDEDOR' && user?.role !== 'PREVENTISTA',
+    enabled:
+      user?.role !== 'PREVENTISTA' &&
+      (user?.role !== 'VENDEDOR' ||
+        Boolean(
+          user?.permissions?.enabled &&
+            Object.keys(user?.permissions?.overrides?.modules || {}).length > 0,
+        )),
     staleTime: 60000,
     retry: false,
   });
 
   useEffect(() => {
-    if (
-      business &&
-      business.id === user?.businessId &&
-      business.sharedCatalogEnabled !== undefined
-    ) {
+    if (business && business.id === user?.businessId) {
       useAuthStore.getState().syncBusinessFlags({
         id: business.id,
-        sharedCatalogEnabled: Boolean(business.sharedCatalogEnabled),
+        ...(business.sharedCatalogEnabled !== undefined
+          ? { sharedCatalogEnabled: Boolean(business.sharedCatalogEnabled) }
+          : {}),
+        ...(business.userPermissionsEnabled !== undefined
+          ? { userPermissionsEnabled: Boolean(business.userPermissionsEnabled) }
+          : {}),
       });
     }
-  }, [business?.id, business?.sharedCatalogEnabled, user?.businessId]);
+  }, [
+    business?.id,
+    business?.sharedCatalogEnabled,
+    business?.userPermissionsEnabled,
+    user?.businessId,
+  ]);
 
   const isRestaurant = isRestaurantSalonBusiness(business, (user as any)?.business);
 
@@ -285,8 +332,8 @@ export const AppLayout = () => {
   const canSeeTransfers = Boolean(
     isPosActive &&
       webAdminEnabled &&
-      (isPosManager || isOrgOwner) &&
-      hasOrganization,
+      hasOrganization &&
+      hasModuleAccess(user, 'inventory', 'VIEW', isPosManager || isOrgOwner),
   );
 
   const { data: pendingTransfersData } = useQuery({
@@ -380,42 +427,78 @@ export const AppLayout = () => {
     }
   }
 
-  // 1. Cajero solo puede acceder a rutas operativas del POS, Configuración restringida y Entregas de preventa (si Preventa está activo)
   const canCajeroSeePreventaEntregas = Boolean(isCajero && hasPreventa);
-  const isAllowedCajeroPos =
-    isPosCobrar ||
-    location.pathname.startsWith('/pos/tables') ||
-    location.pathname.startsWith('/pos/inventory') ||
-    location.pathname.startsWith('/pos/sales') ||
-    location.pathname.startsWith('/pos/quotes') ||
-    location.pathname.startsWith('/pos/cash-registers') ||
-    (canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas') ||
-    location.pathname === '/settings';
-  if (!isCobrosOnly && isCajero && !isAllowedCajeroPos) {
-    return <Navigate to="/pos/cobrar" replace />;
+  const useCustomRouteGuards = Boolean(
+    !isCobrosOnly &&
+      user?.permissions?.enabled &&
+      !isOrgOwner &&
+      CUSTOMIZABLE_ROLES.has(String(user?.role || '').toUpperCase()),
+  );
+
+  const routeAccessCtx: RouteAccessContext = {
+    user,
+    isPosActive,
+    isDeliveryActive,
+    webAdminEnabled,
+    webBillingEnabled,
+    hasCarteraCobro,
+    isRestaurant,
+    canSeeTransfers,
+    canSeePreventa: canSeePreventaMenu,
+    canSeePreventaEntregas: canCajeroSeePreventaEntregas,
+    businessType: business?.businessType,
+  };
+
+  const isDeniedByCustomPermissions =
+    useCustomRouteGuards &&
+    !isLoadingBusiness &&
+    !canAccessAdminRoute(location.pathname, routeAccessCtx);
+
+  const fallbackPermRoute = isDeniedByCustomPermissions
+    ? getDefaultAllowedAdminRoute(routeAccessCtx)
+    : null;
+
+  if (isDeniedByCustomPermissions && fallbackPermRoute && fallbackPermRoute !== location.pathname) {
+    return <PermissionDeniedRedirect to={fallbackPermRoute} />;
   }
 
-  // Vendedor solo accede a Proformas en web admin
-  if (!isCobrosOnly && isVendedor && !location.pathname.startsWith('/pos/quotes')) {
-    return <Navigate to="/pos/quotes" replace />;
-  }
+  // 1. Reglas de ruta por rol (activas cuando permisos por usuario está apagado o rol no personalizable)
+  if (!useCustomRouteGuards) {
+    const isAllowedCajeroPos =
+      isPosCobrar ||
+      location.pathname.startsWith('/pos/tables') ||
+      location.pathname.startsWith('/pos/inventory') ||
+      location.pathname.startsWith('/pos/sales') ||
+      location.pathname.startsWith('/pos/quotes') ||
+      location.pathname.startsWith('/pos/cash-registers') ||
+      (canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas') ||
+      location.pathname === '/settings';
+    if (!isCobrosOnly && isCajero && !isAllowedCajeroPos) {
+      return <Navigate to="/pos/cobrar" replace />;
+    }
 
-  // Rutas /preventa/* solo visibles para ENCARGADO/SUPERADMIN cuando el negocio tiene (o tuvo) PREVENTA,
-  // o /preventa/entregas para CAJERO cuando PREVENTA está activo
-  const isCajeroAllowedPreventaRoute =
-    canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas';
-  if (location.pathname.startsWith('/preventa') && !canSeePreventaMenu && !isCajeroAllowedPreventaRoute) {
-    return <Navigate to={isPosActive ? '/pos/dashboard' : '/dashboard'} replace />;
-  }
+    // Vendedor solo accede a Proformas en web admin
+    if (!isCobrosOnly && isVendedor && !location.pathname.startsWith('/pos/quotes')) {
+      return <Navigate to="/pos/quotes" replace />;
+    }
 
-  // Salón (/pos/tables) solo abre en negocios de rubro restaurante (y no taller)
-  if (location.pathname.startsWith('/pos/tables') && !isLoadingBusiness && !isRestaurant) {
-    return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
-  }
+    // Rutas /preventa/* solo visibles para ENCARGADO/SUPERADMIN cuando el negocio tiene (o tuvo) PREVENTA,
+    // o /preventa/entregas para CAJERO cuando PREVENTA está activo
+    const isCajeroAllowedPreventaRoute =
+      canCajeroSeePreventaEntregas && location.pathname === '/preventa/entregas';
+    if (location.pathname.startsWith('/preventa') && !canSeePreventaMenu && !isCajeroAllowedPreventaRoute) {
+      return <Navigate to={isPosActive ? '/pos/dashboard' : '/dashboard'} replace />;
+    }
 
-  // Traslados (/pos/transfers) solo para negocios de grupo y rol ENCARGADO/dueño/SUPERADMIN
-  if (location.pathname.startsWith('/pos/transfers') && !canSeeTransfers) {
-    return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
+    // Salón (/pos/tables) solo abre en negocios de rubro restaurante (y no taller)
+    if (location.pathname.startsWith('/pos/tables') && !isLoadingBusiness && !isRestaurant) {
+      return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
+    }
+
+    // Traslados (/pos/transfers) solo para negocios de grupo y rol ENCARGADO/dueño/SUPERADMIN
+    if (location.pathname.startsWith('/pos/transfers') && !canSeeTransfers) {
+      return <Navigate to={isCajero ? '/pos/cobrar' : '/pos/dashboard'} replace />;
+    }
   }
 
   // 2. Modo pantalla completa para POS en Cobrar

@@ -33,6 +33,7 @@ import {
   Key,
 } from '@phosphor-icons/react';
 import { ThemeSelector, useAppTheme } from 'ui';
+import { hasModuleAccess } from '../../utils/userPermissions';
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -140,6 +141,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       : location.pathname.startsWith(item.activePrefix || item.to);
 
   // Ítems planos para roles operativos cortos (CAJERO, VENDEDOR, PREVENTISTA)
+  // Regla #1 (400d/400e): solo lo que está en permissions.overrides modifica los ítems por rol.
   const flatOperationalItems: NavItem[] = useMemo(() => {
     if (isPreventista) {
       return [
@@ -151,53 +153,174 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
       ];
     }
+
+    const canViewPos = hasModuleAccess(user, 'pos', 'VIEW', isCajero || isVendedor);
+    const canViewCashRegister = hasModuleAccess(user, 'cash_register', 'VIEW', isCajero);
+    const canViewCatalogOrInv =
+      hasModuleAccess(user, 'catalog', 'VIEW', isCajero) ||
+      hasModuleAccess(user, 'inventory', 'VIEW', false);
+    const canViewPurchases = hasModuleAccess(user, 'purchases', 'VIEW', false);
+    const canViewCustomers = hasModuleAccess(user, 'customers_credit', 'VIEW', false);
+    const canViewFinances = hasModuleAccess(user, 'expenses_finances', 'VIEW', false);
+    const canViewReports = hasModuleAccess(user, 'reports', 'VIEW', false);
+    const canViewUsers = hasModuleAccess(user, 'users', 'VIEW', false);
+    const canViewSettingsMenu = hasModuleAccess(user, 'settings', 'VIEW', false);
+    const canViewCatalogExtras = hasModuleAccess(user, 'catalog', 'VIEW', false);
+    const canViewInventoryExtras = hasModuleAccess(user, 'inventory', 'VIEW', false);
+
     if (isVendedor) {
       return [
+        {
+          to: '/pos/dashboard',
+          label: 'Resumen',
+          icon: Storefront,
+          show: Boolean(isPosActive && webAdminEnabled && canViewReports),
+        },
+        {
+          to: '/pos/cobrar',
+          label: 'Punto de venta',
+          icon: ShoppingCartSimple,
+          show: Boolean(
+            isPosActive &&
+              webBillingEnabled &&
+              canCobrar &&
+              hasModuleAccess(user, 'pos', 'VIEW', false),
+          ),
+        },
         {
           to: '/pos/quotes',
           label: 'Proformas',
           icon: FileText,
-          show: Boolean(isPosActive && webAdminEnabled),
+          show: Boolean(isPosActive && webAdminEnabled && canViewPos),
+        },
+        {
+          to: '/pos/sales',
+          label: 'Historial de ventas',
+          icon: Receipt,
+          show: Boolean(
+            isPosActive && webAdminEnabled && hasModuleAccess(user, 'pos', 'VIEW', false),
+          ),
+        },
+        {
+          to: '/pos/cash-registers',
+          label: 'Caja y turnos',
+          icon: CashRegister,
+          show: Boolean(isPosActive && webAdminEnabled && canViewCashRegister),
+        },
+        {
+          to: '/pos/inventory',
+          label: 'Catálogo',
+          icon: Package,
+          show: Boolean(isPosActive && webAdminEnabled && canViewCatalogOrInv),
+        },
+        {
+          to: '/pos/purchases',
+          label: 'Compras',
+          icon: Truck,
+          show: Boolean(isPosActive && webAdminEnabled && canViewPurchases),
+        },
+        {
+          to: '/pos/transfers',
+          label: 'Traslados',
+          icon: ArrowsLeftRight,
+          show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers && canViewInventoryExtras),
+          badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
+        },
+        {
+          to: '/pos/promotions',
+          label: 'Promociones',
+          icon: Tag,
+          show: Boolean(isPosActive && webAdminEnabled && canViewCatalogExtras),
+        },
+        {
+          to: '/pos/labels',
+          label: 'Imprimir etiquetas',
+          icon: Barcode,
+          show: Boolean(isPosActive && webAdminEnabled && canViewCatalogExtras),
+        },
+        {
+          to: '/customers',
+          label: 'Clientes',
+          icon: Users,
+          show: Boolean((isPosActive || isDeliveryActive || hasCarteraCobro) && canViewCustomers),
+          end: true,
+        },
+        {
+          to: '/finances',
+          label: 'Finanzas',
+          icon: HandCoins,
+          show: Boolean(hasCarteraCobro && canViewFinances),
+        },
+        {
+          to: '/pos/reports',
+          label: 'Reportes',
+          icon: ChartBar,
+          show: Boolean((isPosActive || isDeliveryActive) && canViewReports),
+        },
+        {
+          to: '/pos/analytics',
+          label: 'Más vendidos',
+          icon: TrendUp,
+          show: Boolean(isPosActive && webAdminEnabled && canViewReports),
+        },
+        {
+          to: '/team',
+          label: 'Mi equipo',
+          icon: Users,
+          show: Boolean(business?.businessType !== 'EMPRESA_RIDERS' && canViewUsers),
+        },
+        {
+          to: '/settings',
+          label: 'Configuración',
+          icon: Gear,
+          show: Boolean(canViewSettingsMenu),
         },
       ].filter((i) => i.show);
     }
+
     // CAJERO
     return [
+      {
+        to: '/pos/dashboard',
+        label: 'Resumen',
+        icon: Storefront,
+        show: Boolean(isPosActive && webAdminEnabled && canViewReports),
+      },
       {
         to: '/pos/cobrar',
         label: 'Punto de venta',
         icon: ShoppingCartSimple,
-        show: Boolean(isPosActive && webBillingEnabled && canCobrar),
+        show: Boolean(isPosActive && webBillingEnabled && canCobrar && canViewPos),
       },
       {
         to: '/pos/tables',
         label: 'Salón',
         icon: ForkKnife,
-        show: Boolean(isPosActive && webAdminEnabled && isRestaurant),
+        show: Boolean(isPosActive && webAdminEnabled && isRestaurant && canViewPos),
       },
       {
         to: '/pos/cash-registers',
         label: 'Caja y turnos',
         icon: CashRegister,
-        show: Boolean(isPosActive && webAdminEnabled),
+        show: Boolean(isPosActive && webAdminEnabled && canViewCashRegister),
       },
       {
         to: '/pos/inventory',
         label: 'Catálogo',
         icon: Package,
-        show: Boolean(isPosActive && webAdminEnabled),
+        show: Boolean(isPosActive && webAdminEnabled && canViewCatalogOrInv),
       },
       {
         to: '/pos/sales',
         label: 'Historial de ventas',
         icon: Receipt,
-        show: Boolean(isPosActive && webAdminEnabled),
+        show: Boolean(isPosActive && webAdminEnabled && canViewPos),
       },
       {
         to: '/pos/quotes',
         label: 'Proformas',
         icon: FileText,
-        show: Boolean(isPosActive && webAdminEnabled),
+        show: Boolean(isPosActive && webAdminEnabled && canViewPos),
       },
       {
         to: '/preventa/entregas',
@@ -205,16 +328,85 @@ export const Sidebar: React.FC<SidebarProps> = ({
         icon: Truck,
         show: Boolean(canSeePreventaEntregas),
       },
+      {
+        to: '/pos/purchases',
+        label: 'Compras',
+        icon: Truck,
+        show: Boolean(isPosActive && webAdminEnabled && canViewPurchases),
+      },
+      {
+        to: '/pos/transfers',
+        label: 'Traslados',
+        icon: ArrowsLeftRight,
+        show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers && canViewInventoryExtras),
+        badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
+      },
+      {
+        to: '/pos/promotions',
+        label: 'Promociones',
+        icon: Tag,
+        show: Boolean(isPosActive && webAdminEnabled && canViewCatalogExtras),
+      },
+      {
+        to: '/pos/labels',
+        label: 'Imprimir etiquetas',
+        icon: Barcode,
+        show: Boolean(isPosActive && webAdminEnabled && canViewCatalogExtras),
+      },
+      {
+        to: '/customers',
+        label: 'Clientes',
+        icon: Users,
+        show: Boolean((isPosActive || isDeliveryActive || hasCarteraCobro) && canViewCustomers),
+        end: true,
+      },
+      {
+        to: '/finances',
+        label: 'Finanzas',
+        icon: HandCoins,
+        show: Boolean(hasCarteraCobro && canViewFinances),
+      },
+      {
+        to: '/pos/reports',
+        label: 'Reportes',
+        icon: ChartBar,
+        show: Boolean((isPosActive || isDeliveryActive) && canViewReports),
+      },
+      {
+        to: '/pos/analytics',
+        label: 'Más vendidos',
+        icon: TrendUp,
+        show: Boolean(isPosActive && webAdminEnabled && canViewReports),
+      },
+      {
+        to: '/team',
+        label: 'Mi equipo',
+        icon: Users,
+        show: Boolean(business?.businessType !== 'EMPRESA_RIDERS' && canViewUsers),
+      },
+      {
+        to: '/settings',
+        label: 'Configuración',
+        icon: Gear,
+        show: Boolean(canViewSettingsMenu),
+      },
     ].filter((i) => i.show);
   }, [
+    user,
     isPreventista,
+    isCajero,
     isVendedor,
     isPosActive,
+    isDeliveryActive,
+    hasCarteraCobro,
     webAdminEnabled,
     webBillingEnabled,
     canCobrar,
     isRestaurant,
     canSeePreventaEntregas,
+    canSeeTransfers,
+    pendingTransfersCount,
+    business?.businessType,
   ]);
 
   // Navegación ordenada del Encargado / Superadmin: accesos directos + grupos desplegables
@@ -225,28 +417,50 @@ export const Sidebar: React.FC<SidebarProps> = ({
           to: '/pos/dashboard',
           label: 'Resumen',
           icon: Storefront,
-          show: Boolean(isPosActive && webAdminEnabled && isPosManager),
+          show: Boolean(
+            isPosActive &&
+              webAdminEnabled &&
+              isPosManager &&
+              hasModuleAccess(user, 'reports', 'VIEW', true),
+          ),
         },
         {
           to: '/pos/cobrar',
           label: 'Punto de venta',
           icon: ShoppingCartSimple,
-          show: Boolean(isPosActive && webBillingEnabled && canCobrar && isPosManager),
+          show: Boolean(
+            isPosActive &&
+              webBillingEnabled &&
+              canCobrar &&
+              isPosManager &&
+              hasModuleAccess(user, 'pos', 'VIEW', true),
+          ),
         },
         {
           to: '/pos/tables',
           label: 'Salón',
           icon: ForkKnife,
-          show: Boolean(isPosActive && webAdminEnabled && isRestaurant && isPosManager),
+          show: Boolean(
+            isPosActive &&
+              webAdminEnabled &&
+              isRestaurant &&
+              isPosManager &&
+              hasModuleAccess(user, 'pos', 'VIEW', true),
+          ),
         },
         {
           to: '/pos/cash-registers',
           label: 'Caja y turnos',
           icon: CashRegister,
-          show: Boolean(isPosActive && webAdminEnabled && isPosManager),
+          show: Boolean(
+            isPosActive &&
+              webAdminEnabled &&
+              isPosManager &&
+              hasModuleAccess(user, 'cash_register', 'VIEW', true),
+          ),
         },
       ].filter((i) => i.show),
-    [isPosActive, webAdminEnabled, webBillingEnabled, canCobrar, isRestaurant, isPosManager],
+    [user, isPosActive, webAdminEnabled, webBillingEnabled, canCobrar, isRestaurant, isPosManager],
   );
 
   const managerModuleItems: NavItem[] = useMemo(
@@ -263,14 +477,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           to: '/finances',
           label: 'Finanzas',
           icon: HandCoins,
-          show: Boolean(hasCarteraCobro && isPosManager),
+          show: Boolean(
+            hasCarteraCobro &&
+              isPosManager &&
+              hasModuleAccess(user, 'expenses_finances', 'VIEW', true),
+          ),
         },
       ].filter((i) => i.show),
-    [canSeePreventa, hasCarteraCobro, isPosManager],
+    [user, canSeePreventa, hasCarteraCobro, isPosManager],
   );
 
   const managerGroups: NavGroup[] = useMemo(() => {
     if (!isPosManager) return [];
+    const canViewPos = hasModuleAccess(user, 'pos', 'VIEW', true);
+    const canViewCustomers = hasModuleAccess(user, 'customers_credit', 'VIEW', true);
+    const canViewCatalog = hasModuleAccess(user, 'catalog', 'VIEW', true);
+    const canViewInventory = hasModuleAccess(user, 'inventory', 'VIEW', true);
+    const canViewPurchases = hasModuleAccess(user, 'purchases', 'VIEW', true);
+    const canViewReports = hasModuleAccess(user, 'reports', 'VIEW', true);
+    const canViewUsers = hasModuleAccess(user, 'users', 'VIEW', true);
+    const canViewSettings = hasModuleAccess(user, 'settings', 'VIEW', true);
+
     const groups: NavGroup[] = [
       {
         id: 'ventas',
@@ -281,19 +508,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
             to: '/pos/sales',
             label: 'Historial de ventas',
             icon: Receipt,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewPos),
           },
           {
             to: '/pos/quotes',
             label: 'Proformas',
             icon: FileText,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewPos),
           },
           {
             to: '/customers',
             label: 'Clientes',
             icon: Users,
-            show: Boolean(isPosActive || isDeliveryActive || hasCarteraCobro),
+            show: Boolean(
+              (isPosActive || isDeliveryActive || hasCarteraCobro) && canViewCustomers,
+            ),
             end: true,
           },
         ],
@@ -307,32 +536,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             to: '/pos/inventory',
             label: 'Catálogo',
             icon: Package,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(
+              isPosActive && webAdminEnabled && (canViewCatalog || canViewInventory),
+            ),
           },
           {
             to: '/pos/purchases',
             label: 'Compras',
             icon: Truck,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewPurchases),
           },
           {
             to: '/pos/transfers',
             label: 'Traslados',
             icon: ArrowsLeftRight,
-            show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers),
+            show: Boolean(isPosActive && webAdminEnabled && canSeeTransfers && canViewInventory),
             badge: pendingTransfersCount > 0 ? pendingTransfersCount : undefined,
           },
           {
             to: '/pos/promotions',
             label: 'Promociones',
             icon: Tag,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewCatalog),
           },
           {
             to: '/pos/labels',
             label: 'Imprimir etiquetas',
             icon: Barcode,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewCatalog),
           },
         ],
       },
@@ -395,13 +626,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             to: '/pos/reports',
             label: 'Reportes',
             icon: ChartBar,
-            show: Boolean(isPosActive || isDeliveryActive),
+            show: Boolean((isPosActive || isDeliveryActive) && canViewReports),
           },
           {
             to: '/pos/analytics',
             label: 'Más vendidos',
             icon: TrendUp,
-            show: Boolean(isPosActive && webAdminEnabled),
+            show: Boolean(isPosActive && webAdminEnabled && canViewReports),
           },
         ],
       },
@@ -414,13 +645,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             to: '/team',
             label: 'Mi equipo',
             icon: Users,
-            show: Boolean(business?.businessType !== 'EMPRESA_RIDERS'),
+            show: Boolean(business?.businessType !== 'EMPRESA_RIDERS' && canViewUsers),
           },
           {
             to: '/settings',
             label: 'Configuración',
             icon: Gear,
-            show: true,
+            show: Boolean(canViewSettings),
           },
         ],
       },
@@ -430,6 +661,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
       .filter((g) => g.items.length > 0);
   }, [
+    user,
     isPosManager,
     isPosActive,
     webAdminEnabled,

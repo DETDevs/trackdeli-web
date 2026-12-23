@@ -35,6 +35,7 @@ import {
 } from "../../utils/sellerOptions";
 import { CancelSaleModal } from "./sales/CancelSaleModal";
 import { ReturnSaleModal } from "./sales/ReturnSaleModal";
+import { useUserPermissions } from "../../utils/userPermissions";
 import { ReturnReceiptModal } from "./sales/ReturnReceiptModal";
 import { AssignSaleSellerModal } from "./sales/AssignSaleSellerModal";
 import { ReceiptModal } from "./ReceiptModal";
@@ -76,6 +77,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
 
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const { canVoidOrReturn } = useUserPermissions();
   const [isAssignSellerModalOpen, setIsAssignSellerModalOpen] = useState(false);
   const [returnReceiptData, setReturnReceiptData] =
     useState<SaleReturnPrintData | null>(null);
@@ -977,7 +979,7 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
           {/* Footer con acciones */}
           <div className="px-5 py-3 border-t border-nx-border bg-nx-surface-2/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
-              {sale && !sale.isVoided && (
+              {sale && !sale.isVoided && canVoidOrReturn && (
                 <>
                   <button
                     type="button"
