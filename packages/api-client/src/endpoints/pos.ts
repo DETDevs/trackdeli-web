@@ -44,16 +44,28 @@ export interface CashRegisterTipsSummary {
   byBank: CashRegisterTipsByBank[];
 }
 
+export interface OtherOpenWebRegisterItem {
+  id: string;
+  openedAt: string;
+  openingCash: number;
+  deviceName: string | null;
+  registerSource: 'WEB' | 'DESKTOP' | 'MOBILE' | string;
+  salesCount: number;
+}
+
 export interface CashRegisterStatusResponse {
   isOpen: boolean;
   shiftId: string | null;
   openedAt: string | null;
   cashierName: string | null;
+  otherOpenWebRegisters?: OtherOpenWebRegisterItem[];
   shift?: {
     id?: string;
     deviceId?: string | null;
     deviceName?: string | null;
     registerSource?: 'WEB' | 'DESKTOP' | 'MOBILE' | string;
+    alreadyOpen?: boolean;
+    otherOpenWebRegisters?: OtherOpenWebRegisterItem[];
     tipsSummary?: CashRegisterTipsSummary | null;
     [key: string]: any;
   } | null;
@@ -1219,9 +1231,17 @@ export interface PackagingLevelItem {
   confirmFactorChange?: boolean;
 }
 
+export interface SuggestedPackagingData {
+  packagingName: string;
+  conversionFactor: number;
+  levels: PackagingLevelItem[];
+  estimatedBaseUnitCost?: number | null;
+}
+
 export interface PackagingProposal {
   source: PackagingProposalSource | string;
   confidence: 'high' | 'medium' | 'low' | string;
+  autoApply?: boolean;
   presentationId?: string | null;
   packagingName?: string | null;
   conversionFactor: number;
@@ -1231,6 +1251,7 @@ export interface PackagingProposal {
   lastBaseUnitCost?: number | null;
   lastBaseCostSource?: string | null;
   ratioVsLastCost?: number | null;
+  suggestedPackaging?: SuggestedPackagingData | null;
 }
 
 export interface PackagingAlert {

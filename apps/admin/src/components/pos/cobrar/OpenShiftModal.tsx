@@ -5,7 +5,7 @@ import { type OpenCashRegisterDto } from 'api-client';
 interface OpenShiftModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (result?: any) => void;
   onAlreadyOpen?: () => void;
   onOpenShift: (dto: OpenCashRegisterDto) => Promise<any>;
   isOpening: boolean;
@@ -78,13 +78,13 @@ export const OpenShiftModal: React.FC<OpenShiftModalProps> = ({
               .map(([val, qty]) => ({ value: Number(val), qty: Number(qty) }))
           : undefined;
 
-      await onOpenShift({
+      const res = await onOpenShift({
         initialAmount: effectiveAmount,
         openingCash: effectiveAmount,
         notes: notes.trim() || undefined,
         ...(denominationsPayload ? { denominations: denominationsPayload } : {}),
       } as any);
-      onSuccess?.();
+      onSuccess?.(res);
     } catch (err: any) {
       const code = err?.response?.data?.code;
       const msg =

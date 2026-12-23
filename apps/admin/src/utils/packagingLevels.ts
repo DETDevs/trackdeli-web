@@ -3,6 +3,7 @@ import type {
   PackagingProposal,
   PosProductItem,
   PosProductPresentation,
+  SuggestedPackagingData,
 } from 'api-client';
 
 /**
@@ -24,6 +25,125 @@ export interface EditablePackagingLevel {
 }
 
 export const MAX_PACKAGING_PARENT_LEVELS = 2; // 2 contenedores + 1 unidad base = 3 niveles
+
+const CONFIRMED_PACKAGING_SOURCES = new Set([
+  'SUPPLIER_CODE',
+  'SUPPLIER_HISTORY',
+  'PRODUCT_PRESENTATION',
+]);
+
+/**
+ * 401c — Regla de auto-aplicación de empaque:
+ * Solo se aplica automáticamente lo ya confirmado (código del proveedor, historial del proveedor
+ * con ese producto, o presentación de compra guardada en el producto).
+ * Si el API (401a) envía `autoApply` explícito, se respeta; si aún no lo envía, se decide por `source`.
+ * Toda inferencia de texto o IA (`TEXT_ONLY`, `TEXT_AND_COST`, `COST_RATIO`) queda como sugerencia
+ * con factor 1 hasta que el usuario toque "Aplicar".
+ */
+export function shouldAutoApplyPackagingProposal(
+  proposal?: PackagingProposal | null,
+): boolean {
+  if (!proposal) return false;
+  if (Number(proposal.conversionFactor || 1) <= 1) return false;
+  if (typeof proposal.autoApply === 'boolean') {
+    return proposal.autoApply;
+  }
+  return CONFIRMED_PACKAGING_SOURCES.has(String(proposal.source || '').toUpperCase());
+}
+
+/**
+ * 401a/401c — Extrae la sugerencia pendiente de empaque (`suggestedPackaging`) cuando
+ * `autoApply === false`. Si `suggestedPackaging` es `null` (o factor <= 1), devuelve `null`
+ * para no mostrar aviso.
+ * Compatible con API viejo sin `autoApply`/`suggestedPackaging`: si el API viejo envió una
+ * propuesta inferida con factor > 1, la convierte en sugerencia sin auto-aplicar.
+ */
+export function getPendingSuggestedPackaging(
+  proposal?: PackagingProposal | null,
+): SuggestedPackagingData | null {
+  if (!proposal) return null;
+  if (typeof proposal.autoApply === 'boolean') {
+    if (proposal.autoApply) return null;
+    const sp = proposal.suggestedPackaging;
+    if (!sp || Number(sp.conversionFactor || 1) <= 1) return null;
+    return sp;
+  }
+  if (proposal.suggestedPackaging !== undefined) {
+    const sp = proposal.suggestedPackaging;
+    if (!sp || Number(sp.conversionFactor || 1) <= 1) return null;
+    return sp;
+  }
+  if (shouldAutoApplyPackagingProposal(proposal)) return null;
+  const fallbackFactor = roundFactor(Number(proposal.conversionFactor || 1));
+  if (fallbackFactor <= 1) return null;
+  return {
+    packagingName: String(proposal.packagingName || 'Caja').trim() || 'Caja',
+    conversionFactor: fallbackFactor,
+    levels: Array.isArray(proposal.levels) ? proposal.levels : [],
+    estimatedBaseUnitCost: proposal.estimatedBaseUnitCost ?? null,
+  };
+}
+
+/**
+ * Convierte `SuggestedPackagingData` en niveles editables para aplicar al tocar "Aplicar".
+ */
+export function buildEditableLevelsFromSuggestedPackaging(
+  suggested?: SuggestedPackagingData | null,
+): EditablePackagingLevel[] {
+  if (!suggested) return [];
+  const factor = roundFactor(Number(suggested.conversionFactor || 1));
+  if (Array.isArray(suggested.levels) && suggested.levels.length > 0) {
+    return suggested.levels.slice(0, MAX_PACKAGING_PARENT_LEVELS).map((lv, idx) => {
+      const c = roundFactor(Number(lv.containsNext) || 1);
+      const hasExistingPres = Boolean(lv.presentationId);
+      const defaultSellEnabled = hasExistingPres
+        ? lv.sellEnabled !== undefined
+          ? Boolean(lv.sellEnabled)
+          : true
+        : idx === 0;
+      return {
+        name: String(lv.name || '').trim() || (idx === 0 ? 'Caja' : 'Blíster'),
+        containsNext: c,
+        containsNextText: String(c),
+        presentationId: lv.presentationId ?? null,
+        sellEnabled: defaultSellEnabled,
+        price: lv.currentPrice ?? null,
+      };
+    });
+  }
+  if (factor > 1) {
+    return [
+      {
+        name: String(suggested.packagingName || 'Caja').trim() || 'Caja',
+        containsNext: factor,
+        containsNextText: String(factor),
+        presentationId: null,
+        sellEnabled: true,
+      },
+    ];
+  }
+  return [];
+}
+
+/**
+ * 401c — Texto explicativo debajo del total de línea (solo cuando conversionFactor > 1):
+ * Ej.: "12 cajas × 40 = 480 unidades"
+ */
+export function formatLineBaseUnitsBreakdown(params: {
+  quantity: number;
+  packagingName?: string | null;
+  conversionFactor: number;
+  baseUnitLabel: string;
+}): string | null {
+  const factor = roundFactor(Number(params.conversionFactor || 1));
+  if (factor <= 1) return null;
+  const qty = roundQty3(Number(params.quantity || 0));
+  const totalBase = computeBaseUnitsTotal(qty, factor);
+  const packLabel = String(params.packagingName || 'empaque').trim() || 'empaque';
+  const packPlural = pluralizeUnitLabel(packLabel, qty).toLowerCase();
+  const basePlural = pluralizeUnitLabel(params.baseUnitLabel, totalBase).toLowerCase();
+  return `${qty} ${packPlural} × ${factor} = ${totalBase} ${basePlural}`;
+}
 
 export function roundFactor(n: number): number {
   if (!Number.isFinite(n) || n <= 0) return 1;

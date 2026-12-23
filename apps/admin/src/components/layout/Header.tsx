@@ -14,6 +14,10 @@ import { BranchSelector } from "./BranchSelector";
 import { usePosShift } from "../../hooks/usePosShift";
 import { usePosPolicies } from "../../hooks/usePosPolicies";
 import { useNotificationCenterStore } from "../../store/notificationCenter.store";
+import {
+  formatShiftOpenedDateTime,
+  isShiftStaleOver18Hours,
+} from "../../utils/dateManagua";
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -68,7 +72,10 @@ export const Header: React.FC<HeaderProps> = ({
     isPosActive &&
     user?.role !== "VENDEDOR" &&
     user?.role !== "WAITER";
-  const { isOpen: isShiftOpen } = usePosShift(canReadCashRegisterAndPolicies);
+  const { isOpen: isShiftOpen, openedAt: shiftOpenedAt } = usePosShift(
+    canReadCashRegisterAndPolicies,
+  );
+  const isShiftStale = isShiftOpen && isShiftStaleOver18Hours(shiftOpenedAt);
   const { requireOpenShiftToSell } = usePosPolicies(
     canReadCashRegisterAndPolicies,
   );
@@ -190,9 +197,24 @@ export const Header: React.FC<HeaderProps> = ({
                 weight="regular"
               />
               {isShiftOpen ? (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-nx-accent-soft text-nx-accent-ink border border-nx-accent-border whitespace-nowrap">
-                  <span className="w-1.5 h-1.5 rounded-full bg-nx-accent" />
-                  Caja abierta
+                <span
+                  title={
+                    shiftOpenedAt
+                      ? `Caja web · Abierta el ${formatShiftOpenedDateTime(shiftOpenedAt)}`
+                      : "Caja web abierta"
+                  }
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${
+                    isShiftStale
+                      ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60"
+                      : "bg-nx-accent-soft text-nx-accent-ink border-nx-accent-border"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      isShiftStale ? "bg-amber-500" : "bg-nx-accent"
+                    }`}
+                  />
+                  Caja web
                 </span>
               ) : requireOpenShiftToSell === false ? (
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-nx-surface-2 text-nx-ink-2 border border-nx-border whitespace-nowrap">

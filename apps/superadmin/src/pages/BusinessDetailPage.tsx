@@ -1811,9 +1811,21 @@ export const BusinessDetailPage = () => {
                     <div>
                       <p className="text-[13px] text-nx-ink-2">Navegadores</p>
                       <p className="text-sm font-semibold text-nx-ink font-mono mt-0.5">
-                        {deviceCounts.web} /{' '}
-                        {maxWebAllowed === null ? '∞' : maxWebAllowed}
+                        {deviceCounts.web}{' '}
+                        <span className="text-xs font-sans font-normal text-nx-ink-2">
+                          {deviceCounts.web === 1 ? 'registrado' : 'registrados'}
+                        </span>
                       </p>
+                      {Boolean(
+                        ((business as any).webBillingEnabled ?? posSub?.webBillingEnabled) &&
+                          maxWebAllowed !== null &&
+                          maxWebAllowed !== undefined &&
+                          Number(maxWebAllowed) <= 0
+                      ) && (
+                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
+                          Cobro web bloqueado (cupo 0)
+                        </p>
+                      )}
                     </div>
                     <div>
                       <p className="text-[13px] text-nx-ink-2">Teléfonos</p>

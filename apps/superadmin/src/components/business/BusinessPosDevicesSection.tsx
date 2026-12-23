@@ -176,10 +176,6 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
   );
   const [webAdminEnabledForm, setWebAdminEnabledForm] = useState<boolean>(currentWebAdmin);
   const [webBillingEnabledForm, setWebBillingEnabledForm] = useState<boolean>(currentWebBilling);
-  const [isUnlimitedWeb, setIsUnlimitedWeb] = useState<boolean>(currentMaxWebDevices === null);
-  const [maxWebDevicesInput, setMaxWebDevicesInput] = useState<string>(
-    currentMaxWebDevices !== null ? String(currentMaxWebDevices ?? 2) : '2'
-  );
   const [webBillingMonthlyUsdInput, setWebBillingMonthlyUsdInput] = useState<string>(
     currentWebBillingMonthlyUsd !== null && currentWebBillingMonthlyUsd !== undefined
       ? String(currentWebBillingMonthlyUsd)
@@ -197,8 +193,6 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
     setFormTrialHours(business.trialHours ? String(business.trialHours) : '');
     setWebAdminEnabledForm(currentWebAdmin);
     setWebBillingEnabledForm(currentWebBilling);
-    setIsUnlimitedWeb(currentMaxWebDevices === null);
-    setMaxWebDevicesInput(currentMaxWebDevices !== null ? String(currentMaxWebDevices ?? 2) : '2');
     setWebBillingMonthlyUsdInput(
       currentWebBillingMonthlyUsd !== null && currentWebBillingMonthlyUsd !== undefined
         ? String(currentWebBillingMonthlyUsd)
@@ -210,7 +204,6 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
     business.trialHours,
     currentWebAdmin,
     currentWebBilling,
-    currentMaxWebDevices,
     currentWebBillingMonthlyUsd,
     currentMaxMobileDevices,
   ]);
@@ -371,18 +364,25 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
     }
   };
 
+  const isWebBillingBlockedByZeroQuota = Boolean(
+    currentWebBilling &&
+      currentMaxWebDevices !== null &&
+      currentMaxWebDevices !== undefined &&
+      Number(currentMaxWebDevices) <= 0
+  );
+
   const handleToggleWebBillingDirect = async () => {
     const nextVal = !currentWebBilling;
     if (nextVal && !currentWebAdmin) {
-      toast.error('La facturación web requiere que el acceso a la web admin esté habilitado.');
+      toast.error('El cobro web requiere que el acceso a la web admin esté habilitado.');
       return;
     }
 
     if (
       !window.confirm(
         nextVal
-          ? '¿Confirmás activar la facturación web para este negocio?'
-          : '¿Confirmás desactivar la facturación web para este negocio?'
+          ? '¿Confirmás activar el cobro web para este negocio?'
+          : '¿Confirmás desactivar el cobro web para este negocio?'
       )
     ) {
       return;
@@ -390,10 +390,35 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
     setIsTogglingWebBilling(true);
     try {
+      const needsUnblockQuota =
+        nextVal &&
+        currentMaxWebDevices !== null &&
+        currentMaxWebDevices !== undefined &&
+        Number(currentMaxWebDevices) <= 0;
       await updatePosSubMutation.mutateAsync({
         businessId: business.id,
         data: {
           webBillingEnabled: nextVal,
+          ...(needsUnblockQuota ? { maxWebDevices: 2 } : {}),
+        },
+      });
+    } finally {
+      setIsTogglingWebBilling(false);
+    }
+  };
+
+  const handleActivateBlockedWebBilling = async () => {
+    if (!currentWebAdmin) {
+      toast.error('El cobro web requiere que el acceso a la web admin esté habilitado.');
+      return;
+    }
+    setIsTogglingWebBilling(true);
+    try {
+      await updatePosSubMutation.mutateAsync({
+        businessId: business.id,
+        data: {
+          webBillingEnabled: true,
+          maxWebDevices: 2,
         },
       });
     } finally {
@@ -539,12 +564,6 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
       return;
     }
 
-    const parsedWeb = isUnlimitedWeb ? null : parseInt(maxWebDevicesInput, 10);
-    if (webBillingEnabledForm && !isUnlimitedWeb && (isNaN(parsedWeb as number) || (parsedWeb as number) < 0)) {
-      toast.error('Ingresá un número válido para dispositivos web autorizados (≥ 0).');
-      return;
-    }
-
     const parsedMobile = parseInt(maxMobileDevicesInput, 10);
     const finalMaxMobileDevices = isNaN(parsedMobile) ? 0 : Math.max(0, Math.min(50, parsedMobile));
 
@@ -556,6 +575,13 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
     const parsedTrial =
       formTrialHours.trim() !== '' ? parseInt(formTrialHours, 10) : null;
 
+    // 405b: Al prender cobro web en un negocio con maxWebDevices = 0, enviar maxWebDevices: 2
+    const shouldUnblockWebQuota =
+      webBillingEnabledForm &&
+      currentMaxWebDevices !== null &&
+      currentMaxWebDevices !== undefined &&
+      Number(currentMaxWebDevices) <= 0;
+
     try {
       await updatePosSubMutation.mutateAsync({
         businessId: business.id,
@@ -565,7 +591,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
           maxMobileDevices: finalMaxMobileDevices,
           webAdminEnabled: webAdminEnabledForm,
           webBillingEnabled: webBillingEnabledForm,
-          maxWebDevices: parsedWeb,
+          ...(shouldUnblockWebQuota ? { maxWebDevices: 2 } : {}),
           webBillingMonthlyUsd: parsedMonthlyFee,
           trialHours: parsedTrial,
         },
@@ -699,15 +725,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
     : 0;
   const isComputersFull = !isComputersUnlimited && activeComputersCount >= (computersAllowed ?? 0);
 
-  // 2. Navegadores
-  const isWebUnlimited = currentMaxWebDevices === null;
-  const webAllowed = currentMaxWebDevices;
-  const webPercent = webAllowed
-    ? Math.min(100, Math.round((activeWebDevicesCount / webAllowed) * 100))
-    : 0;
-  const isWebFull = !isWebUnlimited && activeWebDevicesCount >= (webAllowed ?? 0);
-
-  // 3. Teléfonos
+  // 2. Teléfonos
   const mobileAllowed = currentMaxMobileDevices;
   const isMobileDisabled = mobileAllowed === 0;
   const mobilePercent = mobileAllowed > 0
@@ -898,10 +916,10 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
               </div>
             </div>
 
-            {/* Campo 6: Facturación web */}
+            {/* Campo 6: Cobro web */}
             <div>
               <label className="block text-xs font-semibold text-nx-ink-2 mb-2">
-                Facturación web
+                Cobro web
               </label>
               <div className="flex items-center gap-3 h-10">
                 <button
@@ -921,46 +939,15 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                   />
                 </button>
                 <span className="text-xs text-nx-ink-2">
-                  {webBillingEnabledForm ? 'Habilitada' : 'Deshabilitada'}
+                  {webBillingEnabledForm ? 'Habilitado' : 'Deshabilitado'}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Subcampos de facturación web */}
+          {/* Subcampo de tarifa de cobro web (sin cupo de navegadores) */}
           {webBillingEnabledForm && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-nx-surface rounded-xl border border-purple-200/60 dark:border-purple-800/60">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-nx-ink-2">
-                    Dispositivos web autorizados *
-                  </label>
-                  <label className="flex items-center gap-1.5 text-xs select-none cursor-pointer text-nx-ink-2">
-                    <input
-                      type="checkbox"
-                      checked={isUnlimitedWeb}
-                      onChange={(e) => setIsUnlimitedWeb(e.target.checked)}
-                      className="rounded border-nx-border-strong text-purple-600 dark:text-purple-300 focus:ring-purple-500 w-3.5 h-3.5"
-                    />
-                    <span className="font-semibold text-purple-950 dark:text-purple-200">Ilimitado</span>
-                  </label>
-                </div>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  disabled={isUnlimitedWeb}
-                  value={isUnlimitedWeb ? '' : maxWebDevicesInput}
-                  onChange={(e) => setMaxWebDevicesInput(e.target.value)}
-                  placeholder={isUnlimitedWeb ? 'Sin límite' : '2'}
-                  className={`w-full h-10 px-3 rounded-lg border text-xs bg-nx-surface focus:outline-none focus:border-purple-600 ${
-                    isUnlimitedWeb
-                      ? 'bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong cursor-not-allowed'
-                      : 'text-nx-ink border-nx-border-strong'
-                  }`}
-                />
-              </div>
-
               <div>
                 <label className="block text-xs font-semibold text-nx-ink-2 mb-1.5">
                   Tarifa mensual en USD (opcional)
@@ -979,6 +966,9 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                     className="w-full h-10 pl-7 pr-3 rounded-lg border text-xs bg-nx-surface text-nx-ink border-nx-border-strong focus:outline-none focus:border-purple-600"
                   />
                 </div>
+              </div>
+              <div className="flex items-center text-xs text-nx-ink-2">
+                El cobro web funciona desde cualquier navegador, sin límite de navegadores.
               </div>
             </div>
           )}
@@ -1038,7 +1028,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
           </div>
         </div>
 
-        {/* Navegadores */}
+        {/* Navegadores (405b: solo informativo, sin cupo) */}
         <div className="py-3 md:py-0 md:px-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
@@ -1047,28 +1037,16 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                 Navegadores
               </span>
             </div>
-            <div className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight">
-              {activeWebDevicesCount} de {isWebUnlimited ? 'Ilimitado' : webAllowed}
-            </div>
-
-            <div className="w-full h-1.5 bg-nx-surface-2 rounded-full overflow-hidden my-2">
-              <div
-                className={`h-full transition-all duration-300 ${
-                  isWebFull ? 'bg-amber-500' : 'bg-nx-surface-2'
-                }`}
-                style={{ width: `${webPercent}%` }}
-              />
+            <div
+              data-testid="web-devices-informative-count"
+              className="text-xl sm:text-2xl font-semibold text-nx-ink tracking-tight"
+            >
+              {activeWebDevicesCount} {activeWebDevicesCount === 1 ? 'registrado' : 'registrados'}
             </div>
           </div>
 
-          <div className="text-xs font-medium text-nx-ink-2">
-            {isWebUnlimited ? (
-              <span>Disponible: ilimitado</span>
-            ) : isWebFull ? (
-              <span className="text-amber-700 dark:text-amber-300 font-semibold">Cupo lleno</span>
-            ) : (
-              <span>Disponible: {(webAllowed ?? 0) - activeWebDevicesCount}</span>
-            )}
+          <div className="text-xs font-medium text-nx-ink-2 mt-2">
+            <span>Lista informativa · sin límite de cupo</span>
           </div>
         </div>
 
@@ -1154,41 +1132,70 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
           </div>
         </div>
 
-        {/* Facturación web */}
-        <div className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span className="text-[15px] font-semibold text-nx-ink block">
-              Facturación web
-            </span>
-            <p className="text-[13px] text-nx-ink-2 mt-0.5">
-              Emisión de comprobantes y cobro directo desde navegadores autorizados.
-            </p>
-          </div>
-          <div className="flex items-center gap-3 self-end sm:self-auto">
-            {currentWebBilling && (
-              <span className="text-xs font-medium text-nx-ink-2">
-                {currentMaxWebDevices === null
-                  ? 'Disponibles: ilimitado'
-                  : `${Math.max(0, currentMaxWebDevices - activeWebDevicesCount)} de ${currentMaxWebDevices} disponibles`}
+        {/* Cobro web */}
+        <div className="p-4 sm:px-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-[15px] font-semibold text-nx-ink block">
+                Cobro web
               </span>
-            )}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={currentWebBilling}
-              disabled={isTogglingWebBilling}
-              onClick={handleToggleWebBillingDirect}
-              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
-                currentWebBilling ? 'bg-emerald-600' : 'bg-nx-border-strong'
-              }`}
-            >
-              <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
-                  currentWebBilling ? 'translate-x-6' : 'translate-x-1'
+              <p className="text-[13px] text-nx-ink-2 mt-0.5">
+                Emisión de comprobantes y cobro directo desde cualquier navegador.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 self-end sm:self-auto">
+              <button
+                type="button"
+                role="switch"
+                data-testid="toggle-web-billing-direct"
+                aria-checked={currentWebBilling}
+                disabled={isTogglingWebBilling}
+                onClick={handleToggleWebBillingDirect}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                  currentWebBilling ? 'bg-emerald-600' : 'bg-nx-border-strong'
                 }`}
-              />
-            </button>
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-nx-surface transition-transform ${
+                    currentWebBilling ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
           </div>
+
+          {isWebBillingBlockedByZeroQuota && (
+            <div
+              role="alert"
+              data-testid="web-billing-zero-quota-warning"
+              className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-amber-950 dark:text-amber-200"
+            >
+              <div className="flex items-start gap-2 min-w-0">
+                <WarningCircle
+                  size={18}
+                  weight="fill"
+                  className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold">
+                    El cobro web está bloqueado porque el cupo de navegadores está en 0.
+                  </p>
+                  <p className="text-amber-900 dark:text-amber-300">
+                    Para activarlo, apagá y volvé a prender Cobro web o tocá el botón para habilitarlo ahora.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                data-testid="activate-blocked-web-billing-btn"
+                disabled={isTogglingWebBilling}
+                onClick={handleActivateBlockedWebBilling}
+                className="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50"
+              >
+                Activar cobro web
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Prueba */}
@@ -1471,7 +1478,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
 
                         {/* Columna Estado */}
                         <td className="py-3 px-3 whitespace-nowrap text-xs font-medium text-nx-ink-2">
-                          {isArchived ? (
+                          {icon === 'web' && !isArchived ? (
+                            <span className="inline-flex items-center text-nx-ink-2">
+                              <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1.5 shrink-0" />
+                              Informativo
+                            </span>
+                          ) : isArchived ? (
                             <span className="inline-flex items-center">
                               <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                               Archivado
@@ -1539,7 +1551,12 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0">
-                        {isArchived ? (
+                        {icon === 'web' && !isArchived ? (
+                          <span className="inline-flex items-center text-xs font-medium text-nx-ink-2">
+                            <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1.5 shrink-0" />
+                            Informativo
+                          </span>
+                        ) : isArchived ? (
                           <span className="inline-flex items-center text-xs font-medium text-nx-ink-2">
                             <span className="inline-block w-2 h-2 rounded-full bg-nx-ink-3 mr-1.5 shrink-0" />
                             Archivado
@@ -1586,6 +1603,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
             {deviceMenu && (() => {
               const device = deviceMenu.device;
               const isArchived = !!device.archivedAt;
+              const isWebDevice = getDeviceTypeAndPlatform(device).icon === 'web';
               const devId = device.deviceId || device.id;
 
               return (
@@ -1639,7 +1657,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                         Renombrar
                       </button>
 
-                      {device.status === 'ACTIVE' && !isArchived && (
+                      {!isWebDevice && device.status === 'ACTIVE' && !isArchived && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1652,7 +1670,7 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                         </button>
                       )}
 
-                      {device.status === 'REVOKED' && !isArchived && (
+                      {!isWebDevice && device.status === 'REVOKED' && !isArchived && (
                         <>
                           <button
                             type="button"
@@ -1675,6 +1693,19 @@ export const BusinessPosDevicesSection: React.FC<BusinessPosDevicesSectionProps>
                             Archivar
                           </button>
                         </>
+                      )}
+
+                      {isWebDevice && !isArchived && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setArchiveModal({ isOpen: true, device });
+                            setDeviceMenu(null);
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs text-nx-ink-2 hover:bg-nx-surface-2 font-medium cursor-pointer"
+                        >
+                          Archivar
+                        </button>
                       )}
 
                       {isArchived && (

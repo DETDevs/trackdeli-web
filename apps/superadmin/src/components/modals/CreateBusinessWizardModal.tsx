@@ -346,8 +346,6 @@ export const CreateBusinessWizardModal: React.FC<
   const [maxMobileDevices, setMaxMobileDevices] = useState("0");
   const [webAdminEnabled, setWebAdminEnabled] = useState(true);
   const [webBillingEnabled, setWebBillingEnabled] = useState(false);
-  const [maxWebDevices, setMaxWebDevices] = useState("2");
-  const [isUnlimitedWebDevices, setIsUnlimitedWebDevices] = useState(false);
   const [webBillingMonthlyUsd, setWebBillingMonthlyUsd] = useState("");
 
   // ── Paso 5: Encargado y confirmación ──
@@ -1181,11 +1179,7 @@ export const CreateBusinessWizardModal: React.FC<
         maxMobileDevices: isCobrosWithoutPos ? 0 : Number(maxMobileDevices) || 0,
         webAdminEnabled: isCobrosWithoutPos ? false : webAdminEnabled,
         webBillingEnabled: isCobrosWithoutPos ? false : webBillingEnabled,
-        maxWebDevices: isCobrosWithoutPos
-          ? null
-          : isUnlimitedWebDevices
-            ? null
-            : Number(maxWebDevices),
+        maxWebDevices: isCobrosWithoutPos ? null : 2,
         webBillingMonthlyUsd:
           !isCobrosWithoutPos && webBillingEnabled && webBillingMonthlyUsd
             ? Number(webBillingMonthlyUsd)
@@ -4132,45 +4126,6 @@ export const CreateBusinessWizardModal: React.FC<
 
                 {!isCobrosWithoutPos && (
                   <>
-                {/* Navegadores web autorizados */}
-                <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-semibold text-nx-ink block">
-                      Cupo de navegadores (web)
-                    </span>
-                    <span className="text-xs text-nx-ink-2 block">
-                      Número máximo de navegadores web autorizados para este
-                      negocio.
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 self-end sm:self-auto">
-                    <label className="flex items-center gap-1.5 text-xs text-nx-ink-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isUnlimitedWebDevices}
-                        onChange={(e) =>
-                          setIsUnlimitedWebDevices(e.target.checked)
-                        }
-                        className="rounded border-nx-border-strong text-purple-700 dark:text-purple-300 focus:ring-purple-600 w-3.5 h-3.5"
-                      />
-                      <span>Ilimitado</span>
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      disabled={isUnlimitedWebDevices}
-                      value={isUnlimitedWebDevices ? "" : maxWebDevices}
-                      onChange={(e) => setMaxWebDevices(e.target.value)}
-                      placeholder={isUnlimitedWebDevices ? "Sin límite" : "2"}
-                      className={`w-20 h-8 px-2 rounded-lg border text-xs text-nx-ink font-semibold ${
-                        isUnlimitedWebDevices
-                          ? "bg-nx-surface-2 text-nx-ink-3 border-nx-border-strong"
-                          : "bg-nx-surface border-nx-border-strong"
-                      }`}
-                    />
-                  </div>
-                </div>
-
                 {/* Teléfonos (app móvil) */}
                 <div className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>

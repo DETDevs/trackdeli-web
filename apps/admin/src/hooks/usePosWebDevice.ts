@@ -65,7 +65,6 @@ export function usePosWebDevice(enabled: boolean = true) {
 
   const [deviceId, setDeviceId] = useState<string | null>(() => getInitialDeviceCredentials().id);
   const [deviceSecret, setDeviceSecret] = useState<string | null>(() => getInitialDeviceCredentials().secret);
-  const [isRegistering, setIsRegistering] = useState(false);
   const [deviceError, setDeviceError] = useState<DeviceErrorInfo | null>(null);
 
   // Sincronizar credenciales si el negocio cambia (switch de sucursal)
@@ -85,50 +84,25 @@ export function usePosWebDevice(enabled: boolean = true) {
     setDeviceSecret(null);
   }, [businessId]);
 
-  // Manejar errores de dispositivo provenientes de peticiones de venta o caja
+  // 405b: Manejar únicamente WEB_BILLING_DISABLED (ya no se bloquea por dispositivo/navegador)
   const handleDeviceApiError = useCallback((err: any) => {
     const code = err?.response?.data?.code || '';
-    if (code === 'DEVICE_REVOKED') {
-      clearDevice();
-      setDeviceError({
-        code: 'DEVICE_REVOKED',
-        message: 'Este dispositivo ha sido revocado. Contacta al administrador para reactivarlo.',
-      });
-      return true;
-    }
-    if (code === 'DEVICE_INVALID') {
-      clearDevice();
-      setDeviceError({
-        code: 'DEVICE_INVALID',
-        message: 'Las credenciales del dispositivo no son válidas. Vuelve a registrarlo.',
-      });
-      return true;
-    }
     if (code === 'WEB_BILLING_DISABLED') {
       setDeviceError({
         code: 'WEB_BILLING_DISABLED',
         message: 'El cobro web no está habilitado para este negocio.',
       });
+      queryClient.invalidateQueries({ queryKey: ['pos', 'web-billing', 'status'] });
       return true;
     }
-    if (code === 'DEVICE_REQUIRED') {
-      setDeviceError({
-        code: 'DEVICE_REQUIRED',
-        message: 'Se requiere registrar este navegador para poder cobrar.',
-      });
-      return true;
-    }
-    if (code === 'WEB_DEVICE_LIMIT_REACHED') {
-      setDeviceError({
-        code: 'WEB_DEVICE_LIMIT_REACHED',
-        message: 'Este navegador no está autorizado. Pedile al encargado que libere un dispositivo web.',
-      });
-      return true;
+    if (code === 'DEVICE_REVOKED' || code === 'DEVICE_INVALID') {
+      clearDevice();
+      return false;
     }
     return false;
-  }, [clearDevice]);
+  }, [clearDevice, queryClient]);
 
-  // Registro automático al entrar a Cobrar si no hay dispositivo guardado para esta sucursal
+  // 405b: Registro meramente informativo en segundo plano; nunca bloquea el cobro ni la caja.
   useEffect(() => {
     if (!enabled) return;
 
@@ -142,14 +116,10 @@ export function usePosWebDevice(enabled: boolean = true) {
       return;
     }
 
-    // Si ya falló previamente, no reintentar en bucle
     if (deviceError) return;
 
     let isMounted = true;
-    const register = async () => {
-      setIsRegistering(true);
-      setDeviceError(null);
-
+    const registerInformative = async () => {
       try {
         const newDeviceId = typeof crypto !== 'undefined' && crypto.randomUUID
           ? crypto.randomUUID()
@@ -165,49 +135,36 @@ export function usePosWebDevice(enabled: boolean = true) {
 
         if (!isMounted) return;
 
-        localStorage.setItem(idKey, newDeviceId);
-        localStorage.setItem(secretKey, res.secret);
-
-        setDeviceId(newDeviceId);
-        setDeviceSecret(res.secret);
-        queryClient.invalidateQueries({ queryKey: ['pos', 'cash-register', 'status'] });
+        if (res?.secret) {
+          try {
+            localStorage.setItem(idKey, newDeviceId);
+            localStorage.setItem(secretKey, res.secret);
+          } catch {
+            // Ignorar si el navegador restringe almacenamiento
+          }
+          setDeviceId(newDeviceId);
+          setDeviceSecret(res.secret);
+        }
       } catch (err: any) {
         if (!isMounted) return;
         const code = err?.response?.data?.code || '';
-        if (code === 'WEB_DEVICE_LIMIT_REACHED') {
-          setDeviceError({
-            code: 'WEB_DEVICE_LIMIT_REACHED',
-            message: 'Este navegador no está autorizado. Pedile al encargado que libere un dispositivo web.',
-          });
-        } else if (code === 'WEB_BILLING_DISABLED') {
+        if (code === 'WEB_BILLING_DISABLED') {
           setDeviceError({
             code: 'WEB_BILLING_DISABLED',
             message: 'El cobro web no está habilitado para este negocio.',
           });
-        } else if (code === 'DEVICE_REQUIRED') {
-          setDeviceError({
-            code: 'DEVICE_REQUIRED',
-            message: 'Se requiere registrar este navegador para poder cobrar.',
-          });
-        } else {
-          setDeviceError({
-            code: 'REGISTRATION_ERROR',
-            message: err?.response?.data?.message || 'No se pudo registrar el dispositivo para emitir comprobantes.',
-          });
+          queryClient.invalidateQueries({ queryKey: ['pos', 'web-billing', 'status'] });
         }
-      } finally {
-        if (isMounted) {
-          setIsRegistering(false);
-        }
+        // 405b: Cualquier otro error de registro informativo se ignora sin bloquear al usuario
       }
     };
 
-    register();
+    registerInformative();
 
     return () => {
       isMounted = false;
     };
-  }, [enabled, deviceError, businessId, clearDevice]);
+  }, [enabled, deviceError, businessId, queryClient]);
 
   const deviceHeaders = deviceId && deviceSecret
     ? {
@@ -220,9 +177,10 @@ export function usePosWebDevice(enabled: boolean = true) {
     deviceId,
     deviceSecret,
     deviceHeaders,
-    isReady: Boolean(deviceId && deviceSecret && !deviceError),
-    isRegistering,
-    deviceError,
+    // 405b: El navegador siempre está listo para operar mientras el cobro web esté habilitado
+    isReady: deviceError?.code !== 'WEB_BILLING_DISABLED',
+    isRegistering: false,
+    deviceError: deviceError?.code === 'WEB_BILLING_DISABLED' ? deviceError : null,
     clearDevice,
     handleDeviceApiError,
     retryRegistration: () => setDeviceError(null),

@@ -75,52 +75,22 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
 
   const activeBranch = branches.find((b) => b.id === user?.businessId) || branches[0];
 
-  const hasOpenWebShiftInThisBrowser = async (): Promise<boolean> => {
+  // 405b: Consultar directamente en el servidor si el usuario tiene una caja web abierta (sin depender de localStorage)
+  const hasOpenWebShiftForUser = async (): Promise<boolean> => {
     if (!user?.businessId || !user?.id) return false;
-    const deviceHeaders = getStoredWebDeviceHeaders(user.businessId);
-    const ownShiftKey = `trackdeli_own_web_shift_${user.businessId}_${user.id}`;
-    let ownShiftId: string | null = null;
     try {
-      ownShiftId = localStorage.getItem(ownShiftKey);
+      const statusData = await getCashRegisterStatus(undefined, getStoredWebDeviceHeaders(user.businessId));
+      return Boolean(statusData?.isOpen);
     } catch {
-      ownShiftId = null;
+      const cached = queryClient.getQueryData<CashRegisterStatusResponse>([
+        'pos',
+        'cash-register',
+        'status',
+        user.businessId,
+        user.id,
+      ]);
+      return Boolean(cached?.isOpen);
     }
-
-    let statusData = queryClient.getQueryData<CashRegisterStatusResponse>([
-      'pos',
-      'cash-register',
-      'status',
-      user.businessId,
-      user.id,
-    ]);
-
-    // Confirmar con el servidor cuando hay dispositivo web o estado abierto en caché
-    if (deviceHeaders || ownShiftId || statusData?.isOpen) {
-      try {
-        statusData = await getCashRegisterStatus(undefined, deviceHeaders);
-      } catch {
-        // Si falla (ej. sucursal sin POS o sin permisos de caja), usar lo conocido
-      }
-    }
-
-    if (!statusData?.isOpen) {
-      if (ownShiftId) {
-        try {
-          localStorage.removeItem(ownShiftKey);
-        } catch {}
-      }
-      return false;
-    }
-
-    const browserDeviceId = deviceHeaders?.['X-Device-Id'] || null;
-    const matchesOwnShift = Boolean(ownShiftId && statusData.shiftId === ownShiftId);
-    const matchesBrowserDevice = Boolean(
-      browserDeviceId &&
-        (statusData.shift?.deviceId === browserDeviceId ||
-          statusData.shift?.registerSource === 'WEB'),
-    );
-
-    return matchesOwnShift || matchesBrowserDevice;
   };
 
   const handleSelectBranch = async (targetBranch: Branch) => {
@@ -133,8 +103,8 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
     setIsSwitching(true);
 
     try {
-      // 1. Verificar turno de caja web abierto en este navegador
-      const shiftOpenHere = await hasOpenWebShiftInThisBrowser();
+      // 1. Verificar turno de caja web abierto del usuario
+      const shiftOpenHere = await hasOpenWebShiftForUser();
       if (shiftOpenHere) {
         toast.error('Cerrá el turno de caja antes de cambiar de sucursal.', {
           duration: 4000,

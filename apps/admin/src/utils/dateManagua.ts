@@ -101,3 +101,55 @@ export const formatManaguaTime = (dateStr?: string | null | Date): string => {
     return String(dateStr);
   }
 };
+
+/**
+ * 405b: Formatea fecha corta de turno en hora de Managua (ej: "14 dic")
+ */
+export const formatShiftOpenedShortDate = (dateStr?: string | null | Date): string => {
+  if (!dateStr) return '—';
+  try {
+    const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+    if (isNaN(d.getTime())) return '—';
+    const raw = d.toLocaleDateString('es-NI', {
+      timeZone: MANAGUA_TIMEZONE,
+      day: 'numeric',
+      month: 'short',
+    });
+    return raw.replace(/\s+de\s+/gi, ' ').replace(/\.+$/, '').trim();
+  } catch {
+    return String(dateStr);
+  }
+};
+
+/**
+ * 405b: Formatea fecha y hora de apertura de caja (ej: "14 dic, 9:42 a. m.")
+ */
+export const formatShiftOpenedDateTime = (dateStr?: string | null | Date): string => {
+  if (!dateStr) return '—';
+  try {
+    const d = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
+    if (isNaN(d.getTime())) return '—';
+    const datePart = formatShiftOpenedShortDate(d);
+    const timePart = formatManaguaTime(d);
+    return `${datePart}, ${timePart}`;
+  } catch {
+    return String(dateStr);
+  }
+};
+
+/**
+ * 405b: Indica si la caja se abrió un día anterior (hora Managua) y lleva más de 18 horas abierta.
+ */
+export const isShiftStaleOver18Hours = (
+  openedAt?: string | null | Date,
+  nowMs: number = Date.now(),
+): boolean => {
+  if (!openedAt) return false;
+  const d = typeof openedAt === 'string' ? new Date(openedAt) : openedAt;
+  if (isNaN(d.getTime())) return false;
+  const openedDay = getManaguaYMD(d);
+  const today = getManaguaYMD(new Date(nowMs));
+  if (!openedDay || !today || openedDay >= today) return false;
+  const elapsedMs = nowMs - d.getTime();
+  return elapsedMs > 18 * 60 * 60 * 1000;
+};
