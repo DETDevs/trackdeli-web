@@ -74,6 +74,7 @@ import { ProductModal, type ProductQuickCreateDraft } from '../pos/inventory/Pro
 import {
   InvoiceScanReview,
   buildScanReviewDraft,
+  isScanTaxDecisionPending,
   type ScanReviewDraft,
   type ScanReviewLine,
 } from './InvoiceScanReview';
@@ -383,6 +384,11 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
   const businessTracksBatches = Boolean(
     business?.tracksBatches ?? (user as any)?.business?.tracksBatches,
   );
+  const businessTaxRate =
+    (posSettings as any)?.taxRate ??
+    (business as any)?.taxRate ??
+    (user as any)?.business?.taxRate ??
+    null;
 
   const saleUnitsConfig = useMemo(
     () =>
@@ -1103,6 +1109,9 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
     if (submittingRef.current || loadingPricePreviewRef.current) return;
 
     const fromScanReview = step === 'scan_review' && Boolean(scanDraft);
+    if (fromScanReview && scanDraft && isScanTaxDecisionPending(scanDraft)) {
+      return;
+    }
 
     const activeSupplierId = fromScanReview ? scanDraft!.supplierId : supplierId;
     const activeInvoiceNumber = fromScanReview ? scanDraft!.invoiceNumber : invoiceNumber;
@@ -1782,6 +1791,7 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
               products={allProducts}
               businessCurrency={currency}
               businessTracksBatches={businessTracksBatches}
+              businessTaxRate={businessTaxRate}
               isSubmitting={isSubmitting || isLoadingPricePreview}
               errorMsg={errorMsg}
               onClearError={() => setErrorMsg(null)}

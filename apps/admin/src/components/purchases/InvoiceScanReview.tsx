@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -54,6 +54,7 @@ import {
 } from '../../utils/invoiceLineCheck';
 
 export type ScanCostMode = 'WITHOUT_TAX' | 'WITH_TAX';
+export type ScanTaxOriginChoice = 'INCLUDED' | 'EXCLUDED' | 'NO_TAX';
 
 export interface ScanReviewLine {
   lineKey: string;
@@ -64,6 +65,9 @@ export interface ScanReviewLine {
   unit: string | null;
   quantityInput: string;
   quantity: number;
+  printedUnitCost: number;
+  apiUnitCostWithoutTax: number | null;
+  apiUnitCostWithTax: number | null;
   unitCostWithoutTax: number;
   unitCostWithTax: number | null;
   unitCostInput: string;
@@ -174,7 +178,8 @@ export interface ScanReviewDraft {
   invoiceNumber: string;
   purchaseDate: string;
   notes: string;
-  costMode: ScanCostMode;
+  costMode: ScanCostMode | null;
+  taxOriginChoice: ScanTaxOriginChoice | null;
   lines: ScanReviewLine[];
 }
 
@@ -247,6 +252,145 @@ export function resolveScanTaxRate(scan: AiInvoiceScanResponse): number {
   return 0;
 }
 
+export function normalizeTaxRateDecimal(raw?: number | null): number {
+  if (raw === null || raw === undefined) return 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return n > 1 ? n / 100 : n;
+}
+
+/**
+ * 402b: Detecta cuando la factura está comprobada sin IVA (impuesto 0 y sin tasa > 0).
+ */
+export function isConfirmedNoTaxInvoice(scan: AiInvoiceScanResponse): boolean {
+  const td = scan.taxDetection ?? null;
+  const header = scan.header;
+  if (td?.linePrices === 'INCLUDED' || header?.linesIncludeTax) return false;
+  const scanRate = resolveScanTaxRate(scan);
+  if (scanRate > 0) return false;
+
+  const rawTax =
+    td?.tax !== undefined && td?.tax !== null
+      ? Number(td.tax)
+      : header?.tax != null
+        ? Number(header.tax)
+        : null;
+  const rawSub =
+    td?.subtotal != null
+      ? Number(td.subtotal)
+      : header?.subtotal != null
+        ? Number(header.subtotal)
+        : null;
+  const rawTot =
+    td?.total != null
+      ? Number(td.total)
+      : header?.total != null
+        ? Number(header.total)
+        : null;
+
+  if (rawTax !== null && Number.isFinite(rawTax) && rawTax > 0) return false;
+  if (
+    rawSub !== null &&
+    rawTot !== null &&
+    Number.isFinite(rawSub) &&
+    Number.isFinite(rawTot) &&
+    rawTot > rawSub + Math.max(0.05, Math.abs(rawTot) * 0.001)
+  ) {
+    return false;
+  }
+
+  // Impuesto explícitamente 0 o EXCLUDED con tasa 0 y sin diferencia entre subtotal y total
+  if (rawTax === 0) return true;
+  if (td?.linePrices === 'EXCLUDED' && (rawTax === null || rawTax === 0)) return true;
+  return false;
+}
+
+/**
+ * 402b: Resuelve la tasa de IVA efectiva para cálculos.
+ * Si la factura no trae tasa y el usuario indica que sí lleva IVA, usa la del negocio o 15 %.
+ */
+export function resolveEffectiveScanTaxRate(
+  scan: AiInvoiceScanResponse,
+  businessTaxRate?: number | null,
+  allowBusinessFallback = false,
+): number {
+  const fromScan = resolveScanTaxRate(scan);
+  if (fromScan > 0) return fromScan;
+  if (!allowBusinessFallback) return 0;
+  const fromBusiness = normalizeTaxRateDecimal(businessTaxRate);
+  return fromBusiness > 0 ? fromBusiness : 0.15;
+}
+
+/**
+ * 402b: Calcula los costos con IVA y sin IVA a partir del costo impreso y el origen elegido.
+ * Nunca aplica IVA dos veces.
+ */
+export function computeScanLineCostsForOrigin(params: {
+  printedUnitCost: number;
+  apiUnitCostWithoutTax?: number | null;
+  apiUnitCostWithTax?: number | null;
+  apiLinePrices?: string | null;
+  origin: ScanTaxOriginChoice;
+  taxRate: number;
+}): { unitCostWithoutTax: number; unitCostWithTax: number } {
+  const printed = roundCost4Internal(params.printedUnitCost);
+  const rate = Number.isFinite(params.taxRate) && params.taxRate > 0 ? params.taxRate : 0;
+
+  if (params.origin === 'NO_TAX' || rate <= 0) {
+    return { unitCostWithoutTax: printed, unitCostWithTax: printed };
+  }
+
+  if (params.origin === 'INCLUDED') {
+    const withTax = printed;
+    const withoutTax =
+      params.apiLinePrices === 'INCLUDED' &&
+      params.apiUnitCostWithoutTax !== null &&
+      params.apiUnitCostWithoutTax !== undefined &&
+      Number.isFinite(Number(params.apiUnitCostWithoutTax)) &&
+      Number(params.apiUnitCostWithoutTax) > 0
+        ? roundCost4Internal(Number(params.apiUnitCostWithoutTax))
+        : roundCost4Internal(printed / (1 + rate));
+    return { unitCostWithoutTax: withoutTax, unitCostWithTax: withTax };
+  }
+
+  // EXCLUDED: el IVA se suma al final
+  const withoutTax =
+    params.apiLinePrices === 'EXCLUDED' &&
+    params.apiUnitCostWithoutTax !== null &&
+    params.apiUnitCostWithoutTax !== undefined &&
+    Number.isFinite(Number(params.apiUnitCostWithoutTax)) &&
+    Number(params.apiUnitCostWithoutTax) > 0
+      ? roundCost4Internal(Number(params.apiUnitCostWithoutTax))
+      : printed;
+  const withTax =
+    params.apiLinePrices === 'EXCLUDED' &&
+    params.apiUnitCostWithTax !== null &&
+    params.apiUnitCostWithTax !== undefined &&
+    Number.isFinite(Number(params.apiUnitCostWithTax)) &&
+    Number(params.apiUnitCostWithTax) > 0
+      ? roundCost4Internal(Number(params.apiUnitCostWithTax))
+      : roundCost4Internal(withoutTax * (1 + rate));
+  return { unitCostWithoutTax: withoutTax, unitCostWithTax: withTax };
+}
+
+export function isScanTaxDecisionPending(draft: ScanReviewDraft): boolean {
+  const scan = draft.response;
+  if (isConfirmedNoTaxInvoice(scan)) return false;
+  const lp =
+    scan.taxDetection?.linePrices ?? (scan.header?.linesIncludeTax ? 'INCLUDED' : null);
+  const detectedOrigin: 'INCLUDED' | 'EXCLUDED' | null =
+    lp === 'INCLUDED' || lp === 'EXCLUDED' ? lp : null;
+  const effectiveOrigin = detectedOrigin ?? draft.taxOriginChoice;
+  if (!effectiveOrigin) return true;
+  if (
+    (effectiveOrigin === 'INCLUDED' || effectiveOrigin === 'EXCLUDED') &&
+    !draft.costMode
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function buildScanReviewDraft(
   scan: AiInvoiceScanResponse,
   products: PosProductItem[],
@@ -258,53 +402,50 @@ export function buildScanReviewDraft(
   const taxLinePrices =
     scan.taxDetection?.linePrices ?? (scan.header?.linesIncludeTax ? 'INCLUDED' : 'UNKNOWN');
   const taxRate = resolveScanTaxRate(scan);
+  const confirmedNoTax = isConfirmedNoTaxInvoice(scan);
+  const initialOrigin: ScanTaxOriginChoice = confirmedNoTax
+    ? 'NO_TAX'
+    : taxLinePrices === 'INCLUDED'
+      ? 'INCLUDED'
+      : taxLinePrices === 'EXCLUDED'
+        ? 'EXCLUDED'
+        : 'NO_TAX';
 
   const lines: ScanReviewLine[] = (scan.lines || []).map((ln, idx) => {
     const matchedProd = ln.productId ? productsById.get(ln.productId) : undefined;
     const qty = Number(ln.quantity);
     const safeQty = Number.isFinite(qty) && qty > 0 ? qty : 1;
     const readCostRaw = Number(ln.unitCost ?? ln.rawUnitCost ?? 0);
-    const readCost = Number.isFinite(readCostRaw) && readCostRaw >= 0 ? readCostRaw : 0;
+    const readCost = roundCost4Internal(
+      Number.isFinite(readCostRaw) && readCostRaw >= 0 ? readCostRaw : 0,
+    );
 
-    const rawWithTax =
-      ln.unitCostWithTax !== undefined && ln.unitCostWithTax !== null
-        ? Number(ln.unitCostWithTax)
+    const apiCostNoTax =
+      ln.unitCostWithoutTax !== null &&
+      ln.unitCostWithoutTax !== undefined &&
+      Number.isFinite(Number(ln.unitCostWithoutTax)) &&
+      Number(ln.unitCostWithoutTax) >= 0
+        ? roundCost4Internal(Number(ln.unitCostWithoutTax))
         : null;
-    let safeCostWithTax: number | null =
-      rawWithTax !== null && Number.isFinite(rawWithTax) && rawWithTax >= 0
-        ? roundCost4Internal(rawWithTax)
+    const apiCostWithTax =
+      ln.unitCostWithTax !== null &&
+      ln.unitCostWithTax !== undefined &&
+      Number.isFinite(Number(ln.unitCostWithTax)) &&
+      Number(ln.unitCostWithTax) >= 0
+        ? roundCost4Internal(Number(ln.unitCostWithTax))
         : null;
-    let safeCostNoTax = roundCost4Internal(readCost);
 
-    if (taxLinePrices === 'INCLUDED') {
-      // 391c: Los costos leídos ya incluyen IVA
-      safeCostWithTax = safeCostWithTax !== null ? safeCostWithTax : roundCost4Internal(readCost);
-      if (
-        ln.unitCostWithoutTax !== null &&
-        ln.unitCostWithoutTax !== undefined &&
-        Number.isFinite(Number(ln.unitCostWithoutTax)) &&
-        Number(ln.unitCostWithoutTax) >= 0
-      ) {
-        safeCostNoTax = roundCost4Internal(Number(ln.unitCostWithoutTax));
-      } else if (taxRate > 0) {
-        safeCostNoTax = roundCost4Internal(readCost / (1 + taxRate));
-      } else {
-        safeCostNoTax = roundCost4Internal(readCost);
-      }
-    } else if (taxLinePrices === 'EXCLUDED') {
-      // 391c: Los costos leídos son sin IVA; usar unitCostWithTax del API o calcular costo × (1 + taxRate)
-      if (
-        ln.unitCostWithoutTax !== null &&
-        ln.unitCostWithoutTax !== undefined &&
-        Number.isFinite(Number(ln.unitCostWithoutTax)) &&
-        Number(ln.unitCostWithoutTax) >= 0
-      ) {
-        safeCostNoTax = roundCost4Internal(Number(ln.unitCostWithoutTax));
-      }
-      if (safeCostWithTax === null && taxRate > 0) {
-        safeCostWithTax = roundCost4Internal(safeCostNoTax * (1 + taxRate));
-      }
-    }
+    const computedCosts = computeScanLineCostsForOrigin({
+      printedUnitCost: readCost,
+      apiUnitCostWithoutTax: apiCostNoTax,
+      apiUnitCostWithTax: apiCostWithTax,
+      apiLinePrices: scan.taxDetection?.linePrices ?? null,
+      origin: initialOrigin,
+      taxRate,
+    });
+    const safeCostNoTax = computedCosts.unitCostWithoutTax;
+    const safeCostWithTax: number | null =
+      initialOrigin === 'NO_TAX' ? apiCostWithTax : computedCosts.unitCostWithTax;
 
     // 401c: Solo se aplica automáticamente un empaque ya confirmado (código proveedor,
     // historial proveedor+producto, presentación guardada del producto, o autoApply: true en 401a).
@@ -352,10 +493,14 @@ export function buildScanReviewDraft(
       unit: ln.unit || null,
       quantityInput: String(safeQty),
       quantity: safeQty,
+      printedUnitCost: readCost,
+      apiUnitCostWithoutTax: apiCostNoTax,
+      apiUnitCostWithTax: apiCostWithTax,
       unitCostWithoutTax: safeCostNoTax,
       unitCostWithTax: safeCostWithTax,
-      unitCostInput: formatCostDisplay(safeCostNoTax),
-      unitCost: safeCostNoTax,
+      // 402b: Antes de elegir Con IVA / Sin IVA, las líneas muestran el costo impreso de la factura
+      unitCostInput: formatCostDisplay(readCost),
+      unitCost: readCost,
       costEditedManually: false,
       printedLineTotal:
         ln.lineTotal !== null && ln.lineTotal !== undefined && Number.isFinite(Number(ln.lineTotal))
@@ -407,7 +552,8 @@ export function buildScanReviewDraft(
     invoiceNumber: (scan.header?.invoiceNumber || '').trim(),
     purchaseDate: parsedDate,
     notes: '',
-    costMode: 'WITHOUT_TAX',
+    costMode: null,
+    taxOriginChoice: null,
     lines,
   };
 }
@@ -419,6 +565,7 @@ export interface InvoiceScanReviewProps {
   products: PosProductItem[];
   businessCurrency: string;
   businessTracksBatches: boolean;
+  businessTaxRate?: number | null;
   isSubmitting: boolean;
   errorMsg: string | null;
   onClearError: () => void;
@@ -437,6 +584,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   products,
   businessCurrency,
   businessTracksBatches,
+  businessTaxRate = null,
   isSubmitting,
   errorMsg,
   onClearError,
@@ -459,15 +607,34 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     productUnit: string;
     tracksBatches: boolean;
   } | null>(null);
-  const [costModeConfirm, setCostModeConfirm] = useState<{
-    nextMode: ScanCostMode;
-    editedCount: number;
-  } | null>(null);
+  const [costModeConfirm, setCostModeConfirm] = useState<
+    | {
+        kind: 'COST_MODE';
+        nextMode: ScanCostMode;
+        editedCount: number;
+      }
+    | {
+        kind: 'TAX_ORIGIN';
+        nextOrigin: ScanTaxOriginChoice;
+        editedCount: number;
+      }
+    | null
+  >(null);
   const [flaggedLinesConfirm, setFlaggedLinesConfirm] = useState<{
     count: number;
     hasMismatch: boolean;
   } | null>(null);
   const [highlightedLineNumber, setHighlightedLineNumber] = useState<number | null>(null);
+  const [taxPromptMessage, setTaxPromptMessage] = useState<string | null>(null);
+  const [highlightTaxQuestion, setHighlightTaxQuestion] = useState(false);
+  const taxQuestionRef = useRef<HTMLDivElement | null>(null);
+  const highlightTaxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTaxTimerRef.current) clearTimeout(highlightTaxTimerRef.current);
+    };
+  }, []);
 
   // Bloquear atajos de teclado (Esc, F12) por detrás mientras esté abierto algún diálogo de confirmación
   useEffect(() => {
@@ -541,8 +708,84 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   const checks = response.checks;
   const taxDetection = response.taxDetection ?? null;
   const taxLinePrices =
-    taxDetection?.linePrices ?? (header?.linesIncludeTax ? 'INCLUDED' : 'UNKNOWN');
-  const effectiveTaxRate = useMemo(() => resolveScanTaxRate(response), [response]);
+    taxDetection?.linePrices ?? (header?.linesIncludeTax ? 'INCLUDED' : null);
+
+  // 402b: Estado de preguntas de IVA (paridad exacta con desktop 402a)
+  const confirmedNoTax = useMemo(() => isConfirmedNoTaxInvoice(response), [response]);
+  const detectedTaxOrigin: 'INCLUDED' | 'EXCLUDED' | null = confirmedNoTax
+    ? null
+    : taxLinePrices === 'INCLUDED' || taxLinePrices === 'EXCLUDED'
+      ? taxLinePrices
+      : null;
+  const effectiveTaxOrigin: ScanTaxOriginChoice | null = confirmedNoTax
+    ? 'NO_TAX'
+    : (detectedTaxOrigin ?? draft.taxOriginChoice);
+  const needsOriginQuestion = !confirmedNoTax && detectedTaxOrigin === null;
+  const needsCostQuestion =
+    effectiveTaxOrigin === 'INCLUDED' || effectiveTaxOrigin === 'EXCLUDED';
+  const isTaxDecisionPending =
+    (needsOriginQuestion && !draft.taxOriginChoice) || (needsCostQuestion && !draft.costMode);
+
+  const scanOwnTaxRate = useMemo(() => resolveScanTaxRate(response), [response]);
+  const effectiveTaxRate = useMemo(
+    () =>
+      resolveEffectiveScanTaxRate(
+        response,
+        businessTaxRate,
+        effectiveTaxOrigin === 'INCLUDED' || effectiveTaxOrigin === 'EXCLUDED',
+      ),
+    [response, businessTaxRate, effectiveTaxOrigin],
+  );
+  const taxRatePctLabel = `${Math.round((effectiveTaxRate > 0 ? effectiveTaxRate : 0.15) * 100)} %`;
+
+  const exampleLine = useMemo(
+    () => draft.lines.find((l) => l.printedUnitCost > 0) ?? draft.lines[0] ?? null,
+    [draft.lines],
+  );
+  const exampleCosts = useMemo(() => {
+    if (!exampleLine || !needsCostQuestion || !effectiveTaxOrigin) return null;
+    return computeScanLineCostsForOrigin({
+      printedUnitCost: exampleLine.printedUnitCost,
+      apiUnitCostWithoutTax: exampleLine.apiUnitCostWithoutTax,
+      apiUnitCostWithTax: exampleLine.apiUnitCostWithTax,
+      apiLinePrices: taxDetection?.linePrices ?? null,
+      origin: effectiveTaxOrigin,
+      taxRate: effectiveTaxRate,
+    });
+  }, [
+    exampleLine,
+    needsCostQuestion,
+    effectiveTaxOrigin,
+    taxDetection?.linePrices,
+    effectiveTaxRate,
+  ]);
+
+  const promptTaxDecision = () => {
+    const needsOriginNow = needsOriginQuestion && !draft.taxOriginChoice;
+    const msg = needsOriginNow
+      ? 'Elegí primero si los precios de la factura ya incluyen IVA.'
+      : 'Elegí primero con qué costo guardamos los productos.';
+    setTaxPromptMessage(msg);
+    setHighlightTaxQuestion(true);
+    if (highlightTaxTimerRef.current) clearTimeout(highlightTaxTimerRef.current);
+    highlightTaxTimerRef.current = setTimeout(() => {
+      setHighlightTaxQuestion(false);
+      highlightTaxTimerRef.current = null;
+    }, 2200);
+    if (taxQuestionRef.current && typeof taxQuestionRef.current.scrollIntoView === 'function') {
+      taxQuestionRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    window.setTimeout(() => {
+      const targetSelector = needsOriginNow
+        ? '[data-testid="scan-tax-origin-included"]'
+        : '[data-testid="scan-cost-with-tax-btn"]';
+      const btn =
+        (taxQuestionRef.current?.querySelector(targetSelector) as HTMLButtonElement | null) ||
+        (taxQuestionRef.current?.querySelector('button') as HTMLButtonElement | null);
+      if (btn) btn.focus();
+    }, 120);
+  };
+
   const warnings = Array.isArray(response.warnings) ? response.warnings : [];
 
   const displayCurrency = businessCurrency || 'NIO';
@@ -560,12 +803,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     [response.lines, taxDetection?.suspectHint, taxDetection?.suspectLines],
   );
 
-  // Modo de IVA en el que fueron leídas las líneas por la IA
-  const readWasIncluded =
-    taxLinePrices === 'INCLUDED' ||
-    (taxLinePrices !== 'MISMATCH' && Boolean(header?.linesIncludeTax));
-
-  // 392c: Revisión por línea en vivo (copia exacta de la regla del API 392a)
+  // 392c + 402b: Revisión por línea en vivo (copia exacta de la regla del API 392a)
   const effectiveLineCheckByKey = useMemo(() => {
     const map = new Map<string, AiInvoiceScanLineCheck | null>();
     for (const ln of draft.lines) {
@@ -577,18 +815,24 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
         map.set(ln.lineKey, ln.initialLineCheck);
         continue;
       }
-      const costInReadTaxMode = readWasIncluded
-        ? draft.costMode === 'WITHOUT_TAX' && effectiveTaxRate > 0
+      const costInReadTaxMode =
+        taxLinePrices === 'INCLUDED' &&
+        draft.costMode === 'WITHOUT_TAX' &&
+        effectiveTaxRate > 0
           ? ln.unitCost * (1 + effectiveTaxRate)
-          : ln.unitCost
-        : draft.costMode === 'WITH_TAX' && effectiveTaxRate > 0
+          : taxLinePrices === 'EXCLUDED' &&
+              draft.costMode === 'WITH_TAX' &&
+              effectiveTaxRate > 0
+            ? ln.unitCost / (1 + effectiveTaxRate)
+            : ln.unitCost;
+      const costWithoutTax =
+        draft.costMode === 'WITH_TAX' && effectiveTaxRate > 0
           ? ln.unitCost / (1 + effectiveTaxRate)
-          : ln.unitCost;
-      const costWithoutTax = readWasIncluded
-        ? draft.costMode === 'WITH_TAX' && effectiveTaxRate > 0
-          ? ln.unitCost / (1 + effectiveTaxRate)
-          : ln.unitCost
-        : costInReadTaxMode;
+          : draft.costMode === null &&
+              effectiveTaxOrigin === 'INCLUDED' &&
+              effectiveTaxRate > 0
+            ? ln.unitCost / (1 + effectiveTaxRate)
+            : ln.unitCost;
       map.set(
         ln.lineKey,
         checkInvoiceLineLive({
@@ -607,9 +851,10 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     currencySymbol,
     draft.costMode,
     draft.lines,
+    effectiveTaxOrigin,
     effectiveTaxRate,
     hasApiLineCheckSupport,
-    readWasIncluded,
+    taxLinePrices,
   ]);
 
   const flaggedLines = useMemo(
@@ -662,11 +907,6 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     taxDetection,
   ]);
 
-  const hasAnyWithTaxCost = useMemo(
-    () => draft.lines.some((ln) => ln.unitCostWithTax !== null),
-    [draft.lines],
-  );
-
   const unresolvedCount = useMemo(
     () => draft.lines.filter((ln) => ln.matchStatus !== 'MATCHED' || !ln.productId).length,
     [draft.lines],
@@ -681,10 +921,10 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     [draft.lines],
   );
 
-  // Referencia de cuadre en vivo (391c, paridad con desktop 391b):
-  // - En "Costo sin IVA" con factura con IVA: cuadra la suma de líneas contra el subtotal neto sin IVA
-  //   (total - tax si ambos vienen, o subtotal, o total / (1 + taxRate)).
-  // - En "Costo con IVA" o facturas sin IVA: cuadra la suma de líneas contra el total de la factura.
+  // Referencia de cuadre en vivo (391c + 402b, paridad con desktop 402a):
+  // - Antes de elegir costo, las líneas muestran el costo impreso: si la factura es EXCLUDED se cuadra
+  //   contra el subtotal neto; si es INCLUDED o sin IVA, contra el total.
+  // - Después de elegir, WITHOUT_TAX cuadra contra subtotal y WITH_TAX contra total.
   const reconciliation = useMemo(() => {
     const sumCents = draft.lines.reduce((acc, ln) => {
       const qty = Number.isFinite(ln.quantity) ? ln.quantity : 0;
@@ -693,10 +933,12 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     }, 0);
 
     const hasTax = Boolean(
-      effectiveTaxRate > 0 ||
-        (taxDetection?.tax != null && Number(taxDetection.tax) > 0) ||
-        (header?.tax != null && Number(header.tax) > 0) ||
-        (header?.taxRate != null && Number(header.taxRate) > 0),
+      !confirmedNoTax &&
+        effectiveTaxOrigin !== 'NO_TAX' &&
+        (effectiveTaxRate > 0 ||
+          (taxDetection?.tax != null && Number(taxDetection.tax) > 0) ||
+          (header?.tax != null && Number(header.tax) > 0) ||
+          (header?.taxRate != null && Number(header.taxRate) > 0)),
     );
     const totalFromScan =
       taxDetection?.total != null && Number.isFinite(Number(taxDetection.total))
@@ -717,56 +959,31 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
           ? Number(header.subtotal)
           : null;
 
+    const compareWithoutTax =
+      hasTax &&
+      (draft.costMode === 'WITHOUT_TAX' ||
+        (draft.costMode === null && effectiveTaxOrigin === 'EXCLUDED'));
+
     let targetAmount: number | null = null;
     let comparedAgainstSubtotal = false;
-    let liveRecoveredIncluded = false;
 
-    // 392c: Si el API devolvió MISMATCH porque una línea estaba mal leída (ej. 54354)
-    // y al corregirla la suma en vivo coincide con el total con IVA (y no con el subtotal),
-    // reconocemos en vivo que los precios incluyen IVA para quitar el naranja y mostrar el azul.
-    if (
-      taxLinePrices === 'MISMATCH' &&
-      draft.costMode === 'WITHOUT_TAX' &&
-      hasTax &&
-      totalFromScan != null
-    ) {
-      const effectiveSub =
-        subtotalFromScan != null
-          ? subtotalFromScan
-          : taxFromScan != null && totalFromScan > taxFromScan
-            ? totalFromScan - taxFromScan
-            : null;
-      const liveSum = sumCents / 100;
-      const tolTotal = Math.max(1, Math.abs(totalFromScan) * 0.001);
-      const matchesTot = Math.abs(liveSum - totalFromScan) <= tolTotal;
-      const matchesSub =
-        effectiveSub != null && Math.abs(liveSum - effectiveSub) <= tolTotal;
-      if (matchesTot && !matchesSub) {
-        targetAmount = totalFromScan;
-        comparedAgainstSubtotal = false;
-        liveRecoveredIncluded = true;
-      }
-    }
-
-    if (targetAmount === null) {
-      if (draft.costMode === 'WITHOUT_TAX' && hasTax) {
-        if (totalFromScan != null && taxFromScan != null && totalFromScan > taxFromScan) {
-          targetAmount = totalFromScan - taxFromScan;
-          comparedAgainstSubtotal = true;
-        } else if (subtotalFromScan != null) {
-          targetAmount = subtotalFromScan;
-          comparedAgainstSubtotal = true;
-        } else if (totalFromScan != null && effectiveTaxRate > 0) {
-          targetAmount = totalFromScan / (1 + effectiveTaxRate);
-          comparedAgainstSubtotal = true;
-        } else if (totalFromScan != null) {
-          targetAmount = totalFromScan;
-        }
-      } else if (totalFromScan != null) {
-        targetAmount = totalFromScan;
+    if (compareWithoutTax) {
+      if (totalFromScan != null && taxFromScan != null && totalFromScan > taxFromScan) {
+        targetAmount = totalFromScan - taxFromScan;
+        comparedAgainstSubtotal = true;
       } else if (subtotalFromScan != null) {
         targetAmount = subtotalFromScan;
+        comparedAgainstSubtotal = true;
+      } else if (totalFromScan != null && effectiveTaxRate > 0) {
+        targetAmount = totalFromScan / (1 + effectiveTaxRate);
+        comparedAgainstSubtotal = true;
+      } else if (totalFromScan != null) {
+        targetAmount = totalFromScan;
       }
+    } else if (totalFromScan != null) {
+      targetAmount = totalFromScan;
+    } else if (subtotalFromScan != null) {
+      targetAmount = subtotalFromScan;
     }
 
     if (targetAmount === null) {
@@ -778,7 +995,6 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
         isMismatch: false,
         comparedAgainstSubtotal: false,
         totalWithTax: totalFromScan,
-        liveRecoveredIncluded: false,
       };
     }
 
@@ -794,11 +1010,12 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       isMismatch: Math.abs(diffCents) > tolCents,
       comparedAgainstSubtotal,
       totalWithTax: totalFromScan,
-      liveRecoveredIncluded,
     };
   }, [
+    confirmedNoTax,
     draft.costMode,
     draft.lines,
+    effectiveTaxOrigin,
     effectiveTaxRate,
     header?.subtotal,
     header?.tax,
@@ -807,7 +1024,6 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     taxDetection?.subtotal,
     taxDetection?.tax,
     taxDetection?.total,
-    taxLinePrices,
   ]);
 
   const scrollToLineNumber = (lineNumber: number) => {
@@ -843,21 +1059,119 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       .slice(0, 10);
   }, [products, lineSearchQuery]);
 
+  const applyTaxOriginChange = (nextOrigin: ScanTaxOriginChoice, replaceEdited: boolean) => {
+    const rateForOrigin = resolveEffectiveScanTaxRate(
+      response,
+      businessTaxRate,
+      nextOrigin === 'INCLUDED' || nextOrigin === 'EXCLUDED',
+    );
+    const apiLinePrices = taxDetection?.linePrices ?? null;
+
+    setTaxPromptMessage(null);
+    onChangeDraft((prev) => {
+      const willUpdateDisplayedCosts = nextOrigin === 'NO_TAX' || prev.costMode !== null;
+      return {
+        ...prev,
+        taxOriginChoice: nextOrigin,
+        costMode: nextOrigin === 'NO_TAX' ? null : prev.costMode,
+        lines: prev.lines.map((ln) => {
+          const computed = computeScanLineCostsForOrigin({
+            printedUnitCost: ln.printedUnitCost,
+            apiUnitCostWithoutTax: ln.apiUnitCostWithoutTax,
+            apiUnitCostWithTax: ln.apiUnitCostWithTax,
+            apiLinePrices,
+            origin: nextOrigin,
+            taxRate: rateForOrigin,
+          });
+
+          if (!willUpdateDisplayedCosts) {
+            return {
+              ...ln,
+              unitCostWithoutTax: computed.unitCostWithoutTax,
+              unitCostWithTax: computed.unitCostWithTax,
+            };
+          }
+
+          if (!replaceEdited && ln.costEditedManually) {
+            return {
+              ...ln,
+              unitCostWithoutTax: computed.unitCostWithoutTax,
+              unitCostWithTax: computed.unitCostWithTax,
+            };
+          }
+
+          const nextCost =
+            nextOrigin === 'NO_TAX'
+              ? ln.printedUnitCost
+              : prev.costMode === 'WITH_TAX'
+                ? computed.unitCostWithTax
+                : computed.unitCostWithoutTax;
+          const internal4 = roundCost4Internal(nextCost);
+          return {
+            ...ln,
+            unitCostWithoutTax: computed.unitCostWithoutTax,
+            unitCostWithTax: computed.unitCostWithTax,
+            unitCost: internal4,
+            unitCostInput: formatCostDisplay(internal4),
+            costEditedManually: false,
+          };
+        }),
+      };
+    });
+  };
+
+  const handleTaxOriginChange = (nextOrigin: ScanTaxOriginChoice) => {
+    if (nextOrigin === draft.taxOriginChoice) return;
+    const willUpdateDisplayedCosts = nextOrigin === 'NO_TAX' || draft.costMode !== null;
+    const editedCount = willUpdateDisplayedCosts
+      ? draft.lines.filter((ln) => Boolean(ln.costEditedManually)).length
+      : 0;
+    if (editedCount > 0) {
+      setCostModeConfirm({ kind: 'TAX_ORIGIN', nextOrigin, editedCount });
+      return;
+    }
+    applyTaxOriginChange(nextOrigin, true);
+  };
+
   const applyCostModeChange = (nextMode: ScanCostMode, replaceEdited: boolean) => {
+    const resolvedOrigin: ScanTaxOriginChoice =
+      effectiveTaxOrigin ?? 'EXCLUDED';
+    const rateForOrigin = resolveEffectiveScanTaxRate(
+      response,
+      businessTaxRate,
+      resolvedOrigin === 'INCLUDED' || resolvedOrigin === 'EXCLUDED',
+    );
+    const apiLinePrices = taxDetection?.linePrices ?? null;
+
+    setTaxPromptMessage(null);
     onChangeDraft((prev) => ({
       ...prev,
       costMode: nextMode,
       lines: prev.lines.map((ln) => {
+        const computed = computeScanLineCostsForOrigin({
+          printedUnitCost: ln.printedUnitCost,
+          apiUnitCostWithoutTax: ln.apiUnitCostWithoutTax,
+          apiUnitCostWithTax: ln.apiUnitCostWithTax,
+          apiLinePrices,
+          origin: resolvedOrigin,
+          taxRate: rateForOrigin,
+        });
         if (!replaceEdited && ln.costEditedManually) {
-          return ln;
+          return {
+            ...ln,
+            unitCostWithoutTax: computed.unitCostWithoutTax,
+            unitCostWithTax: computed.unitCostWithTax,
+          };
         }
         const nextCost =
-          nextMode === 'WITH_TAX' && ln.unitCostWithTax !== null
-            ? ln.unitCostWithTax
-            : ln.unitCostWithoutTax;
+          nextMode === 'WITH_TAX'
+            ? computed.unitCostWithTax
+            : computed.unitCostWithoutTax;
         const internal4 = roundCost4Internal(nextCost);
         return {
           ...ln,
+          unitCostWithoutTax: computed.unitCostWithoutTax,
+          unitCostWithTax: computed.unitCostWithTax,
           unitCost: internal4,
           unitCostInput: formatCostDisplay(internal4),
           costEditedManually: false,
@@ -868,10 +1182,9 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
   const handleCostModeChange = (nextMode: ScanCostMode) => {
     if (nextMode === draft.costMode) return;
-    if (nextMode === 'WITH_TAX' && !hasAnyWithTaxCost) return;
     const editedCount = draft.lines.filter((ln) => Boolean(ln.costEditedManually)).length;
     if (editedCount > 0) {
-      setCostModeConfirm({ nextMode, editedCount });
+      setCostModeConfirm({ kind: 'COST_MODE', nextMode, editedCount });
       return;
     }
     applyCostModeChange(nextMode, true);
@@ -1086,9 +1399,23 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     onClearError();
   };
 
+  const handleRequestCreateProductForLine = (line: ScanReviewLine) => {
+    if (isTaxDecisionPending) {
+      setSearchingLineKey(null);
+      setLineSearchQuery('');
+      promptTaxDecision();
+      return;
+    }
+    onOpenCreateProductForLine(line);
+  };
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (duplicateProductConfirm || costModeConfirm || flaggedLinesConfirm) return;
+    if (isTaxDecisionPending) {
+      promptTaxDecision();
+      return;
+    }
     if (flaggedLines.length > 0) {
       const hasMismatch = flaggedLines.some(
         (ln) => effectiveLineCheckByKey.get(ln.lineKey)?.status === 'LINE_TOTAL_MISMATCH',
@@ -1142,45 +1469,6 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
         {/* Avisos de la lectura */}
         <div className="space-y-2">
-          {/* 391c + 392c: Un solo aviso a la vez — el azul solo si el cuadre en vivo sigue bien */}
-          {(taxLinePrices === 'INCLUDED' || reconciliation.liveRecoveredIncluded) &&
-            !reconciliation.isMismatch && (
-              <div
-                data-testid="scan-tax-included-info"
-                className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/70 text-blue-900 dark:text-blue-200 flex items-start gap-2.5 text-xs"
-              >
-                <Info
-                  size={18}
-                  weight="fill"
-                  className="text-blue-600 dark:text-blue-300 shrink-0 mt-0.5"
-                />
-                <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium break-words">
-                    Los precios de esta factura ya incluyen IVA
-                    {effectiveTaxRate > 0 ? ` (${Math.round(effectiveTaxRate * 100)} %)` : ''}.
-                    {(taxDetection?.total ?? header?.total) != null && (
-                      <>
-                        {' '}
-                        La suma de las líneas coincide con el total de{' '}
-                        <strong className="font-mono">
-                          {formatCurrency(
-                            Number(taxDetection?.total ?? header?.total),
-                            displayCurrency,
-                          )}
-                        </strong>
-                        .
-                      </>
-                    )}
-                  </p>
-                  {taxDetection?.source === 'SUPPLIER_HISTORY' && (
-                    <p className="text-blue-800 dark:text-blue-300">
-                      Este proveedor suele facturar con IVA incluido.
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
           {/* Cuadre en vivo (con culpables y botón "Ir a la línea" cuando hay descuadre, 392c) */}
           {reconciliation.hasReference ? (
             <div
@@ -1502,46 +1790,218 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
           </div>
         </div>
 
-        {/* Interruptor global de costo (sin IVA / con IVA) */}
-        <div className="p-3 rounded-2xl border border-nx-border bg-nx-surface flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-nx-ink">Modo de costo para toda la compra</p>
-            <p className="text-xs text-nx-ink-2">
-              {hasAnyWithTaxCost
-                ? 'Podés alternar entre costo sin IVA o con IVA y ajustar cualquier línea a mano.'
-                : 'Esta factura no trae desglose de IVA por línea; podés editar cada costo a mano.'}
-            </p>
-          </div>
+        {/* 402b: Preguntas sobre el IVA arriba de las líneas (no se muestra en facturas sin IVA comprobadas) */}
+        {!confirmedNoTax && (
           <div
-            role="group"
-            aria-label="Modo de costo"
-            className="inline-flex rounded-xl border border-nx-border-strong bg-nx-surface-2 p-1 shrink-0 w-full sm:w-auto"
+            ref={taxQuestionRef}
+            data-testid="scan-tax-question-card"
+            className={`p-3.5 sm:p-4 rounded-2xl border space-y-3 transition-colors ${
+              highlightTaxQuestion
+                ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 dark:border-amber-500 ring-2 ring-amber-400/70 dark:ring-amber-500/60'
+                : isTaxDecisionPending
+                  ? 'bg-nx-surface-2/80 border-amber-400/80 dark:border-amber-600/80'
+                  : 'bg-nx-surface-2/60 border-nx-border-strong'
+            }`}
           >
-            <button
-              type="button"
-              onClick={() => handleCostModeChange('WITHOUT_TAX')}
-              className={`flex-1 sm:flex-initial min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                draft.costMode === 'WITHOUT_TAX'
-                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
-                  : 'text-nx-ink-2 hover:text-nx-ink'
-              }`}
-            >
-              Costo sin IVA
-            </button>
-            <button
-              type="button"
-              disabled={!hasAnyWithTaxCost}
-              onClick={() => handleCostModeChange('WITH_TAX')}
-              className={`flex-1 sm:flex-initial min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
-                draft.costMode === 'WITH_TAX'
-                  ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs'
-                  : 'text-nx-ink-2 hover:text-nx-ink'
-              }`}
-            >
-              Costo con IVA
-            </button>
+            {/* Lo comprobado por la suma cuando linePrices es INCLUDED o EXCLUDED */}
+            {detectedTaxOrigin === 'INCLUDED' && (
+              <div
+                data-testid="scan-tax-detected-banner"
+                className="flex items-start gap-2 text-xs text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/70 rounded-xl px-3 py-2"
+              >
+                <Info
+                  size={16}
+                  weight="fill"
+                  className="text-blue-600 dark:text-blue-300 shrink-0 mt-0.5"
+                />
+                <div className="min-w-0">
+                  <span className="font-medium break-words">
+                    Los precios de esta factura ya incluyen IVA ({taxRatePctLabel}).
+                  </span>
+                  {taxDetection?.source === 'SUPPLIER_HISTORY' && (
+                    <span className="block text-blue-800 dark:text-blue-300 mt-0.5">
+                      Este proveedor suele facturar con IVA incluido.
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {detectedTaxOrigin === 'EXCLUDED' && (
+              <div
+                data-testid="scan-tax-detected-banner"
+                className="flex items-start gap-2 text-xs text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/70 rounded-xl px-3 py-2"
+              >
+                <Info
+                  size={16}
+                  weight="fill"
+                  className="text-blue-600 dark:text-blue-300 shrink-0 mt-0.5"
+                />
+                <span className="font-medium break-words">
+                  Esta factura suma el IVA al final ({taxRatePctLabel}).
+                </span>
+              </div>
+            )}
+
+            {/* Pregunta 0: solo cuando UNKNOWN o MISMATCH con IVA posible */}
+            {needsOriginQuestion && (
+              <div data-testid="scan-tax-origin-question" className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-nx-ink">
+                    ¿Los precios de cada línea ya incluyen IVA?
+                  </span>
+                  {(draft.taxOriginChoice === 'INCLUDED' ||
+                    draft.taxOriginChoice === 'EXCLUDED') && (
+                    <span
+                      data-testid="scan-tax-rate-applied"
+                      className="text-xs text-nx-ink-2"
+                    >
+                      IVA usado: <strong className="text-nx-ink">{taxRatePctLabel}</strong>
+                      {scanOwnTaxRate <= 0 ? ' (tasa del negocio / estándar)' : ''}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="scan-tax-origin-included"
+                    aria-pressed={draft.taxOriginChoice === 'INCLUDED'}
+                    onClick={() => handleTaxOriginChange('INCLUDED')}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nx-ink/50 ${
+                      draft.taxOriginChoice === 'INCLUDED'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg'
+                        : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-nx-surface-2'
+                    }`}
+                  >
+                    Sí
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="scan-tax-origin-excluded"
+                    aria-pressed={draft.taxOriginChoice === 'EXCLUDED'}
+                    onClick={() => handleTaxOriginChange('EXCLUDED')}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nx-ink/50 ${
+                      draft.taxOriginChoice === 'EXCLUDED'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg'
+                        : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-nx-surface-2'
+                    }`}
+                  >
+                    No, se suma al final
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="scan-tax-origin-notax"
+                    aria-pressed={draft.taxOriginChoice === 'NO_TAX'}
+                    onClick={() => handleTaxOriginChange('NO_TAX')}
+                    className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nx-ink/50 ${
+                      draft.taxOriginChoice === 'NO_TAX'
+                        ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-nx-btn-primary-bg'
+                        : 'bg-nx-surface text-nx-ink border-nx-border-strong hover:bg-nx-surface-2'
+                    }`}
+                  >
+                    Esta factura no lleva IVA
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Pregunta 1: obligatoria siempre que haya IVA, sin opción premarcada */}
+            {needsCostQuestion && exampleLine && exampleCosts && (
+              <div data-testid="scan-tax-cost-question" className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-nx-ink">
+                    ¿Con qué costo guardamos los productos?
+                  </span>
+                  {draft.costMode && (
+                    <span className="text-xs text-nx-ink-2">
+                      Podés cambiarlo en cualquier momento.
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    data-testid="scan-cost-with-tax-btn"
+                    aria-pressed={draft.costMode === 'WITH_TAX'}
+                    onClick={() => handleCostModeChange('WITH_TAX')}
+                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                      draft.costMode === 'WITH_TAX'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-400 dark:ring-emerald-600'
+                        : 'bg-nx-surface border-nx-border-strong hover:border-nx-ink/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-nx-ink font-mono tabular-nums">
+                        Con IVA: {formatCurrency(exampleCosts.unitCostWithTax, displayCurrency)}
+                      </span>
+                      {draft.costMode === 'WITH_TAX' && (
+                        <CheckCircle
+                          size={16}
+                          weight="fill"
+                          className="text-emerald-600 dark:text-emerald-300 shrink-0"
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs text-nx-ink-2 mt-1 leading-snug">
+                      Es lo que pagaste. Elegí esta si no recuperás el IVA.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="scan-cost-without-tax-btn"
+                    aria-pressed={draft.costMode === 'WITHOUT_TAX'}
+                    onClick={() => handleCostModeChange('WITHOUT_TAX')}
+                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 ${
+                      draft.costMode === 'WITHOUT_TAX'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 dark:border-emerald-600 ring-1 ring-emerald-400 dark:ring-emerald-600'
+                        : 'bg-nx-surface border-nx-border-strong hover:border-nx-ink/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-nx-ink font-mono tabular-nums">
+                        Sin IVA: {formatCurrency(exampleCosts.unitCostWithoutTax, displayCurrency)}
+                      </span>
+                      {draft.costMode === 'WITHOUT_TAX' && (
+                        <CheckCircle
+                          size={16}
+                          weight="fill"
+                          className="text-emerald-600 dark:text-emerald-300 shrink-0"
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs text-nx-ink-2 mt-1 leading-snug">
+                      Elegí esta si declarás y descontás el IVA.
+                    </p>
+                  </button>
+                </div>
+
+                <p
+                  data-testid="scan-tax-example-label"
+                  className="text-xs text-nx-ink-2 break-words"
+                >
+                  Ejemplo: {exampleLine.description}
+                </p>
+              </div>
+            )}
+
+            {taxPromptMessage && (
+              <div
+                data-testid="scan-tax-prompt-msg"
+                role="alert"
+                className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200 text-xs font-medium flex items-center gap-2"
+              >
+                <WarningCircle
+                  size={16}
+                  weight="fill"
+                  className="text-amber-600 dark:text-amber-300 shrink-0"
+                />
+                <span>{taxPromptMessage}</span>
+              </div>
+            )}
           </div>
-        </div>
+        )}
 
         {/* Leyenda de estados (cerrable y recordada en localStorage) */}
         {showLegend && (
@@ -1966,7 +2426,8 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
                             <button
                               type="button"
-                              onClick={() => onOpenCreateProductForLine(ln)}
+                              data-testid={`scan-create-product-${ln.lineNumber}`}
+                              onClick={() => handleRequestCreateProductForLine(ln)}
                               className="min-h-[38px] px-3 rounded-xl border border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-xs font-semibold text-purple-900 dark:text-purple-200 inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Plus size={14} weight="bold" />
@@ -2024,7 +2485,8 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                             )}
                             <button
                               type="button"
-                              onClick={() => onOpenCreateProductForLine(ln)}
+                              data-testid={`scan-search-create-product-${ln.lineNumber}`}
+                              onClick={() => handleRequestCreateProductForLine(ln)}
                               className="w-full min-h-[40px] px-3 py-2 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-900 dark:text-purple-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                             >
                               <Plus size={14} weight="bold" />
@@ -2227,6 +2689,14 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                           }
                           className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-bold text-nx-ink font-mono focus:outline-none focus:border-nx-ink"
                         />
+                        {Math.abs(ln.unitCost - ln.printedUnitCost) >= 0.005 && (
+                          <p
+                            data-testid={`scan-printed-cost-${ln.lineNumber}`}
+                            className="mt-1 text-xs text-nx-ink-2 font-mono tabular-nums"
+                          >
+                            En la factura: {formatCurrency(ln.printedUnitCost, displayCurrency)}
+                          </p>
+                        )}
                       </div>
 
                       <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center">
@@ -2371,13 +2841,32 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
             >
               Asigná un producto a cada línea o quitala para registrar la compra.
             </p>
-          ) : (
-            <p className="text-xs text-nx-ink-2">
-              Total a registrar:{' '}
-              <strong className="font-mono text-nx-ink">
-                {formatCurrency(linesSum, displayCurrency)}
-              </strong>
+          ) : isTaxDecisionPending ? (
+            <p
+              data-testid="scan-footer-tax-pending"
+              className="text-xs font-semibold text-amber-800 dark:text-amber-300"
+            >
+              Elegí primero cómo cargar el IVA para registrar la compra.
             </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-nx-ink-2">
+              <span>
+                Total a registrar:{' '}
+                <strong className="font-mono text-nx-ink">
+                  {formatCurrency(linesSum, displayCurrency)}
+                </strong>
+              </span>
+              <span
+                data-testid="scan-footer-tax-badge"
+                className="px-2 py-0.5 rounded-md bg-nx-surface border border-nx-border-strong text-nx-ink font-medium"
+              >
+                {confirmedNoTax || effectiveTaxOrigin === 'NO_TAX'
+                  ? 'Factura sin IVA'
+                  : draft.costMode === 'WITH_TAX'
+                    ? 'Con IVA'
+                    : 'Sin IVA'}
+              </span>
+            </div>
           )}
         </div>
 
@@ -2394,6 +2883,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
 
           <button
             type="submit"
+            data-testid="scan-review-register-btn"
             disabled={isSubmitting || draft.lines.length === 0 || unresolvedCount > 0}
             className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
@@ -2486,20 +2976,25 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       id="cost-mode-confirm-title"
                       className="text-sm font-bold text-nx-ink"
                     >
-                      Cambiar modo de costo
+                      {costModeConfirm.kind === 'TAX_ORIGIN'
+                        ? 'Cambiar opción de IVA'
+                        : 'Cambiar modo de costo'}
                     </h4>
                     <p className="text-xs text-nx-ink-2 break-words">
                       Editaste el costo a mano en{' '}
                       {costModeConfirm.editedCount === 1
                         ? '1 línea'
                         : `${costModeConfirm.editedCount} líneas`}
-                      . ¿Querés reemplazar también esos costos al cambiar de modo?
+                      .{' '}
+                      {costModeConfirm.kind === 'TAX_ORIGIN'
+                        ? '¿Querés reemplazar también esos costos al cambiar la opción de IVA?'
+                        : '¿Querés reemplazar también esos costos al cambiar de modo?'}
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  aria-label="Cancelar cambio de modo"
+                  aria-label="Cancelar cambio"
                   onClick={() => setCostModeConfirm(null)}
                   className="w-9 h-9 rounded-xl hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink shrink-0 cursor-pointer"
                 >
@@ -2513,9 +3008,13 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 type="button"
                 data-testid="cost-mode-keep-edited-btn"
                 onClick={() => {
-                  const next = costModeConfirm.nextMode;
+                  const target = costModeConfirm;
                   setCostModeConfirm(null);
-                  applyCostModeChange(next, false);
+                  if (target.kind === 'TAX_ORIGIN') {
+                    applyTaxOriginChange(target.nextOrigin, false);
+                  } else {
+                    applyCostModeChange(target.nextMode, false);
+                  }
                 }}
                 className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
               >
@@ -2525,9 +3024,13 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 type="button"
                 data-testid="cost-mode-replace-all-btn"
                 onClick={() => {
-                  const next = costModeConfirm.nextMode;
+                  const target = costModeConfirm;
                   setCostModeConfirm(null);
-                  applyCostModeChange(next, true);
+                  if (target.kind === 'TAX_ORIGIN') {
+                    applyTaxOriginChange(target.nextOrigin, true);
+                  } else {
+                    applyCostModeChange(target.nextMode, true);
+                  }
                 }}
                 className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
               >
