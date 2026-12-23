@@ -17,14 +17,18 @@ import { PayablesTab } from '../components/finances/PayablesTab';
 import { ExpensesTab } from '../components/finances/ExpensesTab';
 import { IncomeStatementTab } from '../components/finances/IncomeStatementTab';
 import { ReceivablesNotice } from '../components/finances/ReceivablesNotice';
+import { useUserPermissions } from '../utils/userPermissions';
 
 export type FinanceTabKey = 'payables' | 'expenses' | 'income-statement' | 'receivables';
 
 export const FinancesPage: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore((state) => state.user);
+  const perms = useUserPermissions();
   const isSuperAdmin = user?.role === 'SUPERADMIN';
-  const isAllowedRole = isSuperAdmin || user?.role === 'ENCARGADO';
+  const isLegacyManager = isSuperAdmin || user?.role === 'ENCARGADO';
+  const isAllowedRole = perms.canView('expenses_finances', isLegacyManager);
+  const canViewCosts = perms.canViewCosts;
 
   const [activeTab, setActiveTab] = useState<FinanceTabKey>('payables');
   const [payablesDeepLink, setPayablesDeepLink] = useState<{
@@ -146,11 +150,15 @@ export const FinancesPage: React.FC = () => {
               label: 'Gastos',
               icon: <Receipt size={16} weight="regular" className="shrink-0" />,
             },
-            {
-              id: 'income-statement' as const,
-              label: 'Estado de resultados',
-              icon: <ChartBar size={16} weight="regular" className="shrink-0" />,
-            },
+            ...(canViewCosts
+              ? [
+                  {
+                    id: 'income-statement' as const,
+                    label: 'Estado de resultados',
+                    icon: <ChartBar size={16} weight="regular" className="shrink-0" />,
+                  },
+                ]
+              : []),
             {
               id: 'receivables' as const,
               label: 'Por cobrar',
@@ -186,7 +194,9 @@ export const FinancesPage: React.FC = () => {
           />
         )}
         {activeTab === 'expenses' && <ExpensesTab currency={currency} />}
-        {activeTab === 'income-statement' && <IncomeStatementTab currency={currency} />}
+        {activeTab === 'income-statement' && canViewCosts && (
+          <IncomeStatementTab currency={currency} />
+        )}
         {activeTab === 'receivables' && (
           <ReceivablesNotice
             currency={currency}

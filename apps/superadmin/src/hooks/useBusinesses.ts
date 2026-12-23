@@ -269,6 +269,7 @@ export interface BusinessItem {
   aiInvoiceScanEnabled?: boolean;
   aiInvoiceScanDailyLimit?: number;
   cobrosMultiUnitEnabled?: boolean;
+  userPermissionsEnabled?: boolean;
   maxMobileDevices?: number | null;
   activeMobileDevices?: number;
   mobileDevices?: {
@@ -691,6 +692,7 @@ export interface UpdateBusinessInput {
   aiInvoiceScanEnabled?: boolean;
   aiInvoiceScanDailyLimit?: number;
   cobrosMultiUnitEnabled?: boolean;
+  userPermissionsEnabled?: boolean;
   confirm?: boolean;
 }
 

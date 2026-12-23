@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getWebBillingStatus, type WebBillingStatusResponse } from 'api-client';
 import { useAuthStore } from '../store/auth.store';
 import { useMyProducts } from './useMyProducts';
+import { getModuleOverride, hasModuleAccess } from '../utils/userPermissions';
 
 export function usePosWebAccess() {
   const user = useAuthStore((s) => s.user);
@@ -48,21 +49,27 @@ export function usePosWebAccess() {
     };
   }, []);
 
-  // Para negocios con solo Delivery (isPosActive = false), VENDEDOR o PREVENTISTA (sin permiso en web-billing/status), no se ejecuta la consulta
+  const vendedorPosOverride = isVendedor ? getModuleOverride(user, 'pos') : undefined;
+  const shouldFetchWebBillingStatus = Boolean(
+    isAuthenticated &&
+      isPosActive &&
+      !isSuperAdmin &&
+      !isPreventista &&
+      (!isVendedor || (vendedorPosOverride !== undefined && vendedorPosOverride !== 'NONE')),
+  );
+
+  // Para negocios con solo Delivery (isPosActive = false), VENDEDOR (sin excepción POS) o PREVENTISTA, no se ejecuta la consulta
   const query = useQuery<WebBillingStatusResponse>({
     queryKey: ['pos', 'web-billing', 'status'],
     queryFn: () => getWebBillingStatus(),
-    enabled: Boolean(
-      isAuthenticated && isPosActive && !isSuperAdmin && !isVendedor && !isPreventista,
-    ),
+    enabled: shouldFetchWebBillingStatus,
     staleTime: 30000,
     refetchOnWindowFocus: true,
     retry: 1,
   });
 
   const isErrorCodeDisabled =
-    !isVendedor &&
-    !isPreventista &&
+    shouldFetchWebBillingStatus &&
     ((query.error as any)?.response?.data?.code === 'WEB_ACCESS_DISABLED' ||
       (query.error as any)?.response?.status === 403);
 
@@ -78,7 +85,7 @@ export function usePosWebAccess() {
   } else if (!isPosActive) {
     webAdminEnabled = false;
     webBillingEnabled = false;
-  } else if (isVendedor) {
+  } else if (isVendedor && !shouldFetchWebBillingStatus) {
     webAdminEnabled = !isAccessDisabledByEvent;
     webBillingEnabled = false;
   } else if (isAccessDisabledByEvent || isErrorCodeDisabled) {
@@ -89,14 +96,17 @@ export function usePosWebAccess() {
     webBillingEnabled = query.data.enabled ?? false;
   }
 
-  // Roles autorizados para cobrar: SUPERADMIN, ENCARGADO, CAJERO (no REPARTIDOR, VENDEDOR ni PREVENTISTA)
-  const canCobrar = Boolean(
+  // Roles autorizados para cobrar: SUPERADMIN, ENCARGADO, CAJERO (respetando overrides del módulo pos)
+  const legacyCanCobrar = Boolean(
     !isPreventista &&
       (isSuperAdmin ||
         user?.role === 'ENCARGADO' ||
         user?.role === 'CAJERO' ||
         user?.role === 'ADMIN' ||
         !user?.role),
+  );
+  const canCobrar = Boolean(
+    !isPreventista && hasModuleAccess(user, 'pos', 'VIEW', legacyCanCobrar),
   );
 
   return {
@@ -108,8 +118,7 @@ export function usePosWebAccess() {
     webAdminEnabled,
     webBillingEnabled,
     canCobrar,
-    isLoading:
-      isPosActive && !isSuperAdmin && !isVendedor && !isPreventista ? query.isLoading : false,
+    isLoading: shouldFetchWebBillingStatus ? query.isLoading : false,
     statusData: query.data,
     refetch: query.refetch,
   };

@@ -21,9 +21,14 @@ import {
   ArrowSquareOut,
   Crown,
   PencilSimple,
+  ShieldCheck,
 } from '@phosphor-icons/react';
 import { useAuthStore } from '../../store/auth.store';
 import { EditTeamUserModal } from '../team/EditTeamUserModal';
+import {
+  canManageTargetPermissions,
+  useUserPermissions,
+} from '../../utils/userPermissions';
 
 interface StaffSettingsTabProps {
   isReadOnly?: boolean;
@@ -52,6 +57,8 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
     staleTime: 60000,
   });
   const twoStepSaleEnabled = Boolean(business?.twoStepSaleEnabled);
+  const perms = useUserPermissions(business);
+  const userPermissionsEnabled = perms.enabled;
 
   const { data: users = [], isLoading } = useQuery<PosUserData[]>({
     queryKey: ['pos', 'users'],
@@ -188,7 +195,7 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
             onClick={() => navigate('/team')}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-nx-surface-2 hover:bg-nx-border text-nx-ink-2 rounded-xl text-xs font-medium transition-colors cursor-pointer"
           >
-            <span>Ver usuarios completos</span>
+            <span>{userPermissionsEnabled ? 'Permisos y usuarios' : 'Ver usuarios completos'}</span>
             <ArrowSquareOut size={13} />
           </button>
 
@@ -230,6 +237,12 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
               !u.isVisiting &&
               (isOrgOwner || u.role !== 'ENCARGADO');
             const canTogglePin = !isReadOnly && (isSelf || canManageRow);
+            const permAccess = canManageTargetPermissions({
+              actor: currentUser,
+              actorIsOrgOwner: isOrgOwner,
+              businessEnabled: userPermissionsEnabled,
+              target: u,
+            });
 
             return (
               <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -267,8 +280,20 @@ export const StaffSettingsTab: React.FC<StaffSettingsTabProps> = ({ isReadOnly =
                   </p>
                 </div>
 
-                {!isReadOnly && (
+                {(!isReadOnly || permAccess.canView) && (
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {permAccess.canView && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/team?permissionsUserId=${u.id}`)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-nx-ink bg-nx-surface-2 hover:bg-nx-border rounded-lg border border-nx-border-strong cursor-pointer"
+                        title="Administrar permisos del usuario"
+                      >
+                        <ShieldCheck size={13} />
+                        <span>Permisos</span>
+                      </button>
+                    )}
+
                     {canTogglePin && (
                       <button
                         type="button"

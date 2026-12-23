@@ -33,6 +33,7 @@ import { CustomerFormModal } from '../components/customers/CustomerFormModal';
 import { CustomerStatusModal } from '../components/customers/CustomerStatusModal';
 import { CustomerDetailModal } from '../components/customers/CustomerDetailModal';
 import { useAuthStore } from '../store/auth.store';
+import { useUserPermissions } from '../utils/userPermissions';
 import { useMyProducts } from '../hooks/useMyProducts';
 
 const formatPhoneDisplay = (phone?: string | null): string => {
@@ -54,8 +55,12 @@ export const CustomersPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const perms = useUserPermissions();
 
-  const isPosManager = user?.role === 'ENCARGADO' || user?.role === 'SUPERADMIN';
+  const isPosManager = perms.canEdit(
+    'customers_credit',
+    user?.role === 'ENCARGADO' || user?.role === 'SUPERADMIN',
+  );
   const { data: productsData } = useMyProducts(Boolean(user?.businessId));
   const hasCarteraCobro = Boolean(
     productsData?.products?.CARTERA_COBRO?.status === 'ACTIVE',

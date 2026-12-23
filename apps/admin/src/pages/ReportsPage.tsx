@@ -22,6 +22,7 @@ import {
 } from "../components/reports/InventoryValueReportTab";
 import { ProductsSoldReportTab } from "../components/reports/ProductsSoldReportTab";
 import { useAuthStore } from "../store/auth.store";
+import { useUserPermissions } from "../utils/userPermissions";
 import {
   PeriodType,
   ReportsSummary,
@@ -94,9 +95,13 @@ export const ReportsPage: React.FC = () => {
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  // Verificación de rol: Solo Encargado y Superadmin pueden consultar reportes
-  const isAllowedRole =
+  const perms = useUserPermissions();
+  const isLegacyManager =
     user?.role === "ENCARGADO" || user?.role === "SUPERADMIN";
+  const isAllowedRole = perms.canView("reports", isLegacyManager);
+  const canViewCosts = perms.canViewCosts;
+  const canFetchPosUsers = perms.canView("users", isLegacyManager);
+  const canFetchChannelConfig = perms.canView("settings", isLegacyManager);
 
   // Perfil del negocio para saber si es Taller
   const { data: business } = useQuery({
@@ -117,7 +122,7 @@ export const ReportsPage: React.FC = () => {
   const { data: posUsers = [] } = useQuery({
     queryKey: ["pos", "users", user?.businessId],
     queryFn: () => getPosUsers(),
-    enabled: isAllowedRole,
+    enabled: isAllowedRole && canFetchPosUsers,
     staleTime: 60000,
   });
 
@@ -137,7 +142,7 @@ export const ReportsPage: React.FC = () => {
   const { data: channelConfig } = useQuery({
     queryKey: ["pos", "channels-config"],
     queryFn: () => getChannelConfig(),
-    enabled: isAllowedRole,
+    enabled: isAllowedRole && canFetchChannelConfig,
     staleTime: 60000,
   });
 
@@ -150,6 +155,12 @@ export const ReportsPage: React.FC = () => {
   const [selectedTipWaiterId, setSelectedTipWaiterId] = useState<string>("");
   const [selectedTipMethod, setSelectedTipMethod] = useState<string>("");
   const [activeTab, setActiveTab] = useState<ReportTabKey>("sales");
+
+  useEffect(() => {
+    if (!canViewCosts && (activeTab === "profit" || activeTab === "inventory_value")) {
+      setActiveTab("sales");
+    }
+  }, [canViewCosts, activeTab]);
   const [batchesDeepLink, setBatchesDeepLink] = useState<{
     subTab: BatchesSubTabKey;
     statusFilter?: string;
@@ -812,39 +823,43 @@ export const ReportsPage: React.FC = () => {
             </button>
           )}
 
-          {/* Pestaña 2: Ganancias */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("profit")}
-            className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "profit"
-                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
-                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
-            }`}
-          >
-            <TrendUp
-              size={16}
-              weight={activeTab === "profit" ? "bold" : "regular"}
-            />
-            <span>Ganancias</span>
-          </button>
+          {/* Pestaña 2: Ganancias (requiere viewCosts) */}
+          {canViewCosts && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("profit")}
+              className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === "profit"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
+              }`}
+            >
+              <TrendUp
+                size={16}
+                weight={activeTab === "profit" ? "bold" : "regular"}
+              />
+              <span>Ganancias</span>
+            </button>
+          )}
 
-          {/* Pestaña: Valor del inventario (333b) */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("inventory_value")}
-            className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-              activeTab === "inventory_value"
-                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
-                : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
-            }`}
-          >
-            <Package
-              size={16}
-              weight={activeTab === "inventory_value" ? "bold" : "regular"}
-            />
-            <span>Valor del inventario</span>
-          </button>
+          {/* Pestaña: Valor del inventario (333b — requiere viewCosts) */}
+          {canViewCosts && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("inventory_value")}
+              className={`flex items-center gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === "inventory_value"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink shadow-2xs"
+                  : "text-nx-ink-2 hover:text-nx-ink hover:bg-nx-surface-2"
+              }`}
+            >
+              <Package
+                size={16}
+                weight={activeTab === "inventory_value" ? "bold" : "regular"}
+              />
+              <span>Valor del inventario</span>
+            </button>
+          )}
 
           {/* Pestaña 3: Control */}
           <button

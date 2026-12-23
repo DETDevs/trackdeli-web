@@ -39,6 +39,7 @@ import {
   getPosPolicies,
 } from "api-client";
 import { useAuthStore } from "../../store/auth.store";
+import { useUserPermissions } from "../../utils/userPermissions";
 import { formatCurrency, formatQuantity } from "../../utils/formatters";
 import {
   isPharmacyIndustry,
@@ -108,8 +109,11 @@ export const PosInventoryPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const sharedCatalogEnabled = useAuthStore((s) => s.sharedCatalogEnabled);
   const userRole = String(user?.role || "").toUpperCase();
-  const canManageCatalog =
+  const perms = useUserPermissions();
+  const isLegacyManager =
     userRole === "SUPERADMIN" || userRole === "ENCARGADO";
+  const canManageCatalog = perms.canEdit("catalog", isLegacyManager);
+  const canViewCosts = perms.canViewCosts;
   const isReadOnlyRole = !canManageCatalog;
 
   // Data states
@@ -823,20 +827,22 @@ export const PosInventoryPage: React.FC = () => {
             Agotados
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setStockFilter("no_cost");
-              setPage(1);
-            }}
-            className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
-              stockFilter === "no_cost"
-                ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
-                : "bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong"
-            }`}
-          >
-            Sin costo
-          </button>
+          {canViewCosts && (
+            <button
+              type="button"
+              onClick={() => {
+                setStockFilter("no_cost");
+                setPage(1);
+              }}
+              className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors shadow-2xs ${
+                stockFilter === "no_cost"
+                  ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                  : "bg-nx-surface-2 text-nx-ink-2 hover:bg-nx-surface-2 border border-nx-border-strong"
+              }`}
+            >
+              Sin costo
+            </button>
+          )}
 
           {isPharmacy && (
             <div className="flex items-center gap-1.5 sm:ml-auto flex-wrap">
@@ -1623,7 +1629,7 @@ export const PosInventoryPage: React.FC = () => {
                       <span className="font-bold text-nx-ink text-xs sm:text-sm">
                         {priceDisplay}
                       </span>
-                      {canManageCatalog && p.cost != null && p.cost > 0 && (
+                      {canViewCosts && p.cost != null && p.cost > 0 && (
                         <span className="text-nx-ink-2 text-xs block">
                           Costo: {formatCurrency(p.cost, currency)}
                         </span>

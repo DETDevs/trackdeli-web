@@ -23,6 +23,7 @@ import {
 } from 'api-client';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../../store/auth.store';
+import { useUserPermissions } from '../../utils/userPermissions';
 import { formatCurrency } from '../../utils/formatters';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { extractApiErrorMessage } from '../../utils/productCost';
@@ -55,17 +56,23 @@ const formatDateOnly = (val?: string | null): string => {
 export const PosPurchasesPage: React.FC = () => {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const perms = useUserPermissions();
   const userRole = String(user?.role || '').toUpperCase();
+  const isLegacyManager = userRole === 'ENCARGADO' || userRole === 'SUPERADMIN';
+  const canViewPurchases = perms.canView('purchases', isLegacyManager);
+  const canEditPurchases = perms.canEdit('purchases', isLegacyManager);
 
   // Protección de ruta adicional para roles no autorizados
-  if (userRole === 'CAJERO') {
-    return <Navigate to="/pos/cobrar" replace />;
-  }
-  if (userRole === 'VENDEDOR') {
-    return <Navigate to="/pos/quotes" replace />;
+  if (!canViewPurchases) {
+    if (userRole === 'CAJERO') {
+      return <Navigate to="/pos/cobrar" replace />;
+    }
+    if (userRole === 'VENDEDOR') {
+      return <Navigate to="/pos/quotes" replace />;
+    }
   }
 
-  const isAuthorized = userRole === 'ENCARGADO' || userRole === 'SUPERADMIN';
+  const isAuthorized = canViewPurchases;
 
   const todayYmd = useMemo(() => getManaguaTodayYMD(), []);
   const [datePreset, setDatePreset] = useState<PurchaseDatePreset>('all');
@@ -243,23 +250,27 @@ export const PosPurchasesPage: React.FC = () => {
             <span className="hidden sm:inline">Actualizar</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsSuppliersModalOpen(true)}
-            className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Truck size={16} weight="bold" />
-            <span>Proveedores</span>
-          </button>
+          {canEditPurchases && (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsSuppliersModalOpen(true)}
+                className="min-h-[44px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <Truck size={16} weight="bold" />
+                <span>Proveedores</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setIsCreateModalOpen(true)}
-            className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus size={16} weight="bold" />
-            <span>Registrar compra</span>
-          </button>
+              <button
+                type="button"
+                onClick={() => setIsCreateModalOpen(true)}
+                className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus size={16} weight="bold" />
+                <span>Registrar compra</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -471,7 +482,7 @@ export const PosPurchasesPage: React.FC = () => {
                           <Eye size={15} weight="bold" />
                           <span>Ver detalle</span>
                         </button>
-                        {!isVoided && isAuthorized && (
+                        {!isVoided && canEditPurchases && (
                           <button
                             type="button"
                             onClick={() => setCorrectTarget(purchase)}
@@ -481,7 +492,7 @@ export const PosPurchasesPage: React.FC = () => {
                             <span>Corregir</span>
                           </button>
                         )}
-                        {!isVoided && (
+                        {!isVoided && canEditPurchases && (
                           <button
                             type="button"
                             onClick={() => setVoidTarget(purchase)}
@@ -573,7 +584,7 @@ export const PosPurchasesPage: React.FC = () => {
                               <Eye size={15} weight="bold" />
                               <span>Ver</span>
                             </button>
-                            {!isVoided && isAuthorized && (
+                            {!isVoided && canEditPurchases && (
                               <button
                                 type="button"
                                 onClick={() => setCorrectTarget(purchase)}
@@ -584,7 +595,7 @@ export const PosPurchasesPage: React.FC = () => {
                                 <span>Corregir</span>
                               </button>
                             )}
-                            {!isVoided && (
+                            {!isVoided && canEditPurchases && (
                               <button
                                 type="button"
                                 onClick={() => setVoidTarget(purchase)}
@@ -657,15 +668,23 @@ export const PosPurchasesPage: React.FC = () => {
         purchaseId={detailTarget?.id || null}
         initialPurchase={detailTarget}
         currency={currency}
-        canCorrect={isAuthorized}
+        canCorrect={canEditPurchases}
         zIndexClass={isCreateModalOpen ? 'z-[70]' : 'z-50'}
         onClose={() => setDetailTarget(null)}
-        onRequestCorrect={(purchase) => {
-          setCorrectTarget(purchase);
-        }}
-        onRequestVoid={(purchase) => {
-          setVoidTarget(purchase);
-        }}
+        onRequestCorrect={
+          canEditPurchases
+            ? (purchase) => {
+                setCorrectTarget(purchase);
+              }
+            : undefined
+        }
+        onRequestVoid={
+          canEditPurchases
+            ? (purchase) => {
+                setVoidTarget(purchase);
+              }
+            : undefined
+        }
       />
 
       <CorrectPurchaseModal

@@ -27,6 +27,7 @@ import { InvoiceSettingsTab } from '../components/settings/InvoiceSettingsTab';
 import { ReceiptDesignSettingsTab } from '../components/settings/ReceiptDesignSettingsTab';
 import { CatalogSettingsTab } from '../components/settings/CatalogSettingsTab';
 import { StaffSettingsTab } from '../components/settings/StaffSettingsTab';
+import { useUserPermissions } from '../utils/userPermissions';
 import { PhonesSettingsTab } from '../components/settings/PhonesSettingsTab';
 
 export type SettingsTabId =
@@ -55,11 +56,20 @@ export const SettingsPage = () => {
   const isCajero = role === 'CAJERO';
   const isManagerOrAdmin =
     role === 'ADMIN' || role === 'ENCARGADO' || role === 'SUPERADMIN' || role === 'OWNER';
+  const perms = useUserPermissions();
+  const hasSettingsOverride = perms.moduleOverride('settings') !== undefined;
+  const canViewSettingsFull = perms.canView('settings', isManagerOrAdmin);
+  const canEditSettings = perms.canEdit('settings', isManagerOrAdmin);
+  const isSettingsReadOnly = !canEditSettings;
+  const canViewUsersTab = perms.canView('users', !isCajero);
+  const canEditUsersTab = perms.canEdit('users', !isCajero);
+  const showElevatedSettingsTabs =
+    canViewSettingsFull && (isManagerOrAdmin || hasSettingsOverride);
 
   const { data: channelConfig } = useQuery({
     queryKey: ['pos', 'channels-config'],
     queryFn: () => getChannelConfig(),
-    enabled: isPosActive && isManagerOrAdmin,
+    enabled: isPosActive && showElevatedSettingsTabs,
     retry: false,
   });
 
@@ -75,7 +85,7 @@ export const SettingsPage = () => {
     isDeliveryActive || channelConfig?.delivery?.enabled || channelConfig?.pedidosYa?.enabled
   );
   const maxMobileDevices = Number((productsData?.products?.POS as any)?.maxMobileDevices ?? 0);
-  const showPhonesTab = isManagerOrAdmin && maxMobileDevices > 0;
+  const showPhonesTab = showElevatedSettingsTabs && maxMobileDevices > 0;
 
   // Tab definitions matching desktop POS
   const tabs: { id: SettingsTabId; label: string; icon: any; visible: boolean }[] = [
@@ -84,29 +94,29 @@ export const SettingsPage = () => {
       id: 'channels',
       label: 'Canales de venta',
       icon: ShareNetwork,
-      visible: isManagerOrAdmin && channelsActive,
+      visible: showElevatedSettingsTabs && channelsActive,
     },
-    { id: 'policies', label: 'Políticas', icon: ShieldCheck, visible: isManagerOrAdmin },
+    { id: 'policies', label: 'Políticas', icon: ShieldCheck, visible: showElevatedSettingsTabs },
     {
       id: 'exchange-rate',
       label: 'Tasa de Cambio',
       icon: CurrencyCircleDollar,
-      visible: isManagerOrAdmin && isMultiCurrency,
+      visible: showElevatedSettingsTabs && isMultiCurrency,
     },
     {
       id: 'invoice',
       label: 'Comprobantes e impuestos',
       icon: Receipt,
-      visible: !isCajero,
+      visible: showElevatedSettingsTabs,
     },
     {
       id: 'receipt-design',
       label: 'Diseño del ticket',
       icon: FileText,
-      visible: isManagerOrAdmin,
+      visible: showElevatedSettingsTabs,
     },
-    { id: 'catalog', label: 'Catálogo', icon: Package, visible: !isCajero },
-    { id: 'staff', label: 'Personal', icon: Users, visible: !isCajero },
+    { id: 'catalog', label: 'Catálogo', icon: Package, visible: showElevatedSettingsTabs },
+    { id: 'staff', label: 'Personal', icon: Users, visible: canViewUsersTab },
     {
       id: 'phones',
       label: 'Teléfonos',
@@ -143,14 +153,20 @@ export const SettingsPage = () => {
         </p>
       </div>
 
-      {/* Aviso de rol para Cajeros */}
-      {isCajero && (
+      {/* Aviso de solo lectura */}
+      {isSettingsReadOnly && (
         <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl flex items-start gap-2.5 text-amber-900 dark:text-amber-200 text-xs">
           <LockKey size={18} className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" weight="fill" />
           <div className="space-y-0.5">
-            <span className="font-semibold block">Acceso restringido para rol Cajero</span>
+            <span className="font-semibold block">
+              {isCajero && !hasSettingsOverride
+                ? 'Acceso restringido para rol Cajero'
+                : 'Configuración en modo solo lectura'}
+            </span>
             <p className="text-amber-700 dark:text-amber-300 leading-relaxed">
-              Tu rol de Cajero no tiene permisos para modificar la configuración del negocio ni políticas de caja. Solo podés consultar los datos generales en modo lectura.
+              {isCajero && !hasSettingsOverride
+                ? 'Tu rol de Cajero no tiene permisos para modificar la configuración del negocio ni políticas de caja. Solo podés consultar los datos generales en modo lectura.'
+                : 'Tenés permiso para consultar esta configuración, pero no para guardar cambios.'}
             </p>
           </div>
         </div>
@@ -181,23 +197,23 @@ export const SettingsPage = () => {
 
       {/* Contenido de la pestaña activa */}
       <div className="pt-1">
-        {activeTab === 'general' && <GeneralSettingsTab isReadOnly={isCajero} />}
-        {activeTab === 'channels' && <ChannelsSettingsTab isReadOnly={isCajero} />}
-        {activeTab === 'policies' && <PoliciesSettingsTab isReadOnly={isCajero} />}
-        {activeTab === 'exchange-rate' && <ExchangeRateSettingsTab isReadOnly={isCajero} />}
+        {activeTab === 'general' && <GeneralSettingsTab isReadOnly={isSettingsReadOnly} />}
+        {activeTab === 'channels' && <ChannelsSettingsTab isReadOnly={isSettingsReadOnly} />}
+        {activeTab === 'policies' && <PoliciesSettingsTab isReadOnly={isSettingsReadOnly} />}
+        {activeTab === 'exchange-rate' && <ExchangeRateSettingsTab isReadOnly={isSettingsReadOnly} />}
         {activeTab === 'invoice' && (
           <InvoiceSettingsTab
-            isReadOnly={isCajero}
+            isReadOnly={isSettingsReadOnly}
             onNavigateToReceiptDesign={() => handleTabChange('receipt-design')}
           />
         )}
         {activeTab === 'receipt-design' && (
-          <ReceiptDesignSettingsTab isReadOnly={isCajero} />
+          <ReceiptDesignSettingsTab isReadOnly={isSettingsReadOnly} />
         )}
-        {activeTab === 'catalog' && <CatalogSettingsTab isReadOnly={isCajero} />}
-        {activeTab === 'staff' && <StaffSettingsTab isReadOnly={isCajero} />}
+        {activeTab === 'catalog' && <CatalogSettingsTab isReadOnly={isSettingsReadOnly} />}
+        {activeTab === 'staff' && <StaffSettingsTab isReadOnly={!canEditUsersTab} />}
         {activeTab === 'phones' && (
-          <PhonesSettingsTab maxMobileDevices={maxMobileDevices} isReadOnly={isCajero} />
+          <PhonesSettingsTab maxMobileDevices={maxMobileDevices} isReadOnly={isSettingsReadOnly} />
         )}
       </div>
     </div>

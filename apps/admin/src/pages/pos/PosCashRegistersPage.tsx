@@ -26,12 +26,15 @@ import { RemoteCloseCashRegisterModal } from '../../components/pos/RemoteCloseCa
 import { ModuleNotEnabledAlert } from '../../components/pos/ModuleNotEnabledAlert';
 import { WebAccessDisabledView } from '../../components/pos/WebAccessDisabledView';
 import { useAuthStore } from '../../store/auth.store';
+import { useUserPermissions } from '../../utils/userPermissions';
 import { formatCurrency } from '../../utils/formatters';
 import { formatDateTime } from '../../utils/formatDate';
 
 export const PosCashRegistersPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
-  const isManagerOrAdmin = user?.role === 'ENCARGADO' || user?.role === 'SUPERADMIN';
+  const perms = useUserPermissions();
+  const isLegacyManager = user?.role === 'ENCARGADO' || user?.role === 'SUPERADMIN';
+  const isManagerOrAdmin = perms.canEdit('cash_register', isLegacyManager);
 
   const { preset, setPreset, from, to, customFrom, customTo, setCustomRange } =
     useBackofficeDateFilter('month');

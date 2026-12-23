@@ -34,6 +34,7 @@ import {
   getMyBusiness,
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { useUserPermissions } from '../../utils/userPermissions';
 import { formatCurrency } from '../../utils/formatters';
 
 type FilterTab = 'all' | 'active' | 'scheduled' | 'expired' | 'inactive';
@@ -202,8 +203,12 @@ export function formatPromotionSummary(
 
 export const PosPromotionsPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
+  const perms = useUserPermissions();
   const userRole = String(user?.role || '').toUpperCase();
-  const canManage = userRole === 'SUPERADMIN' || userRole === 'ENCARGADO';
+  const canManage = perms.canEdit(
+    'catalog',
+    userRole === 'SUPERADMIN' || userRole === 'ENCARGADO',
+  );
 
   const [promotions, setPromotions] = useState<PosPromotion[]>([]);
   const [products, setProducts] = useState<PosProductItem[]>([]);

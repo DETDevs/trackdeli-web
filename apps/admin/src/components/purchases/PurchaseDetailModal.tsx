@@ -34,7 +34,7 @@ export interface PurchaseDetailModalProps {
   canCorrect?: boolean;
   zIndexClass?: string;
   onClose: () => void;
-  onRequestVoid: (purchase: PosPurchase) => void;
+  onRequestVoid?: (purchase: PosPurchase) => void;
   onRequestCorrect?: (purchase: PosPurchase) => void;
 }
 
@@ -645,7 +645,7 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                 <span>Corregir compra</span>
               </button>
             )}
-            {purchase && !isVoided && (
+            {purchase && !isVoided && onRequestVoid && (
               <button
                 type="button"
                 onClick={() => {

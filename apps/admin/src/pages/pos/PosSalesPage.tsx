@@ -50,12 +50,16 @@ import {
 import { formatCurrency } from '../../utils/formatters';
 import { formatDateTime } from '../../utils/formatDate';
 import { formatManaguaDate } from '../../utils/dateManagua';
+import { useUserPermissions } from '../../utils/userPermissions';
 
 export const PosSalesPage: React.FC = () => {
   const user = useAuthStore((s) => s.user);
   const branches = useAuthStore((s) => s.branches);
   const activeBranch = branches?.find((b) => b.id === user?.businessId);
-  const isAllowedRole = user?.role === 'SUPERADMIN' || user?.role === 'ENCARGADO';
+  const perms = useUserPermissions();
+  const isLegacyManager = user?.role === 'SUPERADMIN' || user?.role === 'ENCARGADO';
+  const isAllowedRole = perms.canEdit('pos', isLegacyManager);
+  const canFetchPosUsers = perms.canView('users', isLegacyManager);
 
   const { preset, setPreset, from, to, customFrom, customTo, setCustomRange } =
     useBackofficeDateFilter('today');
@@ -97,16 +101,16 @@ export const PosSalesPage: React.FC = () => {
   const { data: posUsers = [] } = useQuery({
     queryKey: ['pos', 'users', user?.businessId],
     queryFn: () => getPosUsers(),
-    enabled: Boolean(user && isAllowedRole),
+    enabled: Boolean(user && canFetchPosUsers),
     staleTime: 60 * 1000,
   });
 
   const sellerOptions = useMemo(
     () =>
-      isAllowedRole
+      canFetchPosUsers
         ? buildSortedSellerOptions(posUsers)
         : buildSortedSellerOptionsFromStaff(staffOptions),
-    [isAllowedRole, posUsers, staffOptions],
+    [canFetchPosUsers, posUsers, staffOptions],
   );
 
   const selectedStaffName =

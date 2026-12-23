@@ -513,6 +513,26 @@ export const BusinessDetailPage = () => {
     );
   };
 
+  const handleToggleUserPermissions = () => {
+    if (!business) return;
+    const nextVal = !business.userPermissionsEnabled;
+    updateMutation.mutate(
+      {
+        id: business.id,
+        data: { userPermissionsEnabled: nextVal },
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            nextVal
+              ? 'Permisos por usuario activados'
+              : 'Permisos por usuario desactivados'
+          );
+        },
+      }
+    );
+  };
+
   // Lectura de facturas con IA (382c)
   const [aiDailyLimitInput, setAiDailyLimitInput] = useState<string>('30');
   const [aiDailyLimitError, setAiDailyLimitError] = useState<string | null>(
@@ -906,6 +926,9 @@ export const BusinessDetailPage = () => {
   }
   if (business.warrantiesEnabled) {
     activeFeatureTags.push('Garantías');
+  }
+  if (business.userPermissionsEnabled) {
+    activeFeatureTags.push('Permisos por usuario');
   }
   if (business.aiInvoiceScanEnabled) {
     activeFeatureTags.push(
@@ -2591,6 +2614,29 @@ export const BusinessDetailPage = () => {
                     disabled={updateMutation.isPending}
                     label="Garantías"
                     onChange={handleToggleWarranties}
+                  />
+                </div>
+
+                {/* Permisos por usuario */}
+                <div className="py-4 flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-nx-ink">
+                      Permisos por usuario
+                    </p>
+                    <p className="text-[13px] text-nx-ink-2 mt-0.5">
+                      Personalizá el acceso por módulo y acciones sensibles para
+                      encargados, cajeros y vendedores.
+                    </p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                      Activalo cuando todos los equipos del negocio estén
+                      actualizados.
+                    </p>
+                  </div>
+                  <SwitchButton
+                    checked={Boolean(business.userPermissionsEnabled)}
+                    disabled={updateMutation.isPending}
+                    label="Permisos por usuario"
+                    onChange={handleToggleUserPermissions}
                   />
                 </div>
 
