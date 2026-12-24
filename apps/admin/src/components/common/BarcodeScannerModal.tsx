@@ -12,6 +12,7 @@ import {
 } from '@phosphor-icons/react';
 import { createBarcodeDecoder, type ActiveBarcodeDecoder } from '../../utils/barcodeDecoder';
 import { requestRearCameraStream } from '../../hooks/useCameraScannerSupport';
+import { isChunkLoadError, NewVersionNoticeCard } from './ChunkLoadErrorBoundary';
 
 export interface ContinuousScanFeedback {
   kind: 'added' | 'warning' | 'error';
@@ -87,9 +88,9 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
     pausedRef.current = paused;
   }, [paused]);
 
-  const [status, setStatus] = useState<'loading' | 'ready' | 'denied' | 'no_camera' | 'error'>(
-    'loading',
-  );
+  const [status, setStatus] = useState<
+    'loading' | 'ready' | 'denied' | 'no_camera' | 'chunk_error' | 'error'
+  >('loading');
   const [errorDetail, setErrorDetail] = useState<string>('');
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -292,11 +293,15 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       let decoder: ActiveBarcodeDecoder;
       try {
         decoder = await decoderPromise;
-      } catch {
+      } catch (err: unknown) {
         if (cancelled || !isMountedRef.current) return;
         stopAllCameraResources();
-        setStatus('error');
-        setErrorDetail('No se pudo preparar el lector de códigos en este navegador.');
+        if (isChunkLoadError(err)) {
+          setStatus('chunk_error');
+        } else {
+          setStatus('error');
+          setErrorDetail('No se pudo preparar el lector de códigos en este navegador.');
+        }
         return;
       }
 
@@ -598,6 +603,13 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Error de descarga por versión nueva (chunk / WASM desactualizado) */}
+        {status === 'chunk_error' && (
+          <div className="absolute inset-0 flex items-center justify-center p-5 bg-nx-bg/95 text-nx-ink">
+            <NewVersionNoticeCard onClose={handleCloseClean} />
           </div>
         )}
 

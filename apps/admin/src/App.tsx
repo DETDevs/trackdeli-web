@@ -2,6 +2,7 @@ import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider } from 'ui';
 import { DynamicIslandToaster } from './components/DynamicIslandToaster';
+import { ChunkLoadErrorBoundary } from './components/common/ChunkLoadErrorBoundary';
 import router from './router';
 
 const queryClient = new QueryClient({
@@ -17,7 +18,9 @@ function App() {
   return (
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
+        <ChunkLoadErrorBoundary>
+          <RouterProvider router={router} future={{ v7_startTransition: true }} />
+        </ChunkLoadErrorBoundary>
         <DynamicIslandToaster />
       </QueryClientProvider>
     </ThemeProvider>

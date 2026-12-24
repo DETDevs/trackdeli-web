@@ -6,6 +6,7 @@ import {
   useCameraScannerSupport,
 } from '../../hooks/useCameraScannerSupport';
 import type { ContinuousScanFeedback } from './BarcodeScannerModal';
+import { ChunkLoadErrorBoundary } from './ChunkLoadErrorBoundary';
 
 const LazyBarcodeScannerModal = React.lazy(() =>
   import('./BarcodeScannerModal').then((m) => ({ default: m.BarcodeScannerModal })),
@@ -60,11 +61,27 @@ export const BarcodeScanButton: React.FC<BarcodeScanButtonProps> = ({
     onOpenChange?.(true);
   }, [disabled, onOpenChange]);
 
+  const stopPendingStream = useCallback((pending: Promise<MediaStream> | null) => {
+    if (!pending) return;
+    pending
+      .then((stream) => {
+        stream.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch {
+            // ignore
+          }
+        });
+      })
+      .catch(() => {});
+  }, []);
+
   const handleClose = useCallback(() => {
+    stopPendingStream(streamPromise);
     setIsOpen(false);
     setStreamPromise(null);
     onOpenChange?.(false);
-  }, [onOpenChange]);
+  }, [onOpenChange, stopPendingStream, streamPromise]);
 
   if (!isSupported) {
     return null;
@@ -93,31 +110,37 @@ export const BarcodeScanButton: React.FC<BarcodeScanButtonProps> = ({
       {isOpen &&
         typeof document !== 'undefined' &&
         createPortal(
-          <React.Suspense
-            fallback={
-              <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={title}
-                className="fixed inset-0 z-[80] bg-black/95 flex flex-col items-center justify-center gap-3 text-white px-6 text-center"
-              >
-                <CircleNotch size={34} className="animate-spin text-emerald-400" />
-                <p className="text-sm font-semibold">Preparando la cámara…</p>
-              </div>
-            }
+          <ChunkLoadErrorBoundary
+            variant="overlay"
+            onClose={handleClose}
+            onError={() => stopPendingStream(streamPromise)}
           >
-            <LazyBarcodeScannerModal
-              isOpen={isOpen}
-              onClose={handleClose}
-              mode={mode}
-              title={title}
-              paused={paused}
-              initialStreamPromise={streamPromise}
-              onDetected={onDetected}
-              continuousFeedback={continuousFeedback}
-              onManualEntry={onManualEntry}
-            />
-          </React.Suspense>,
+            <React.Suspense
+              fallback={
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={title}
+                  className="fixed inset-0 z-[80] bg-black/95 flex flex-col items-center justify-center gap-3 text-white px-6 text-center"
+                >
+                  <CircleNotch size={34} className="animate-spin text-emerald-400" />
+                  <p className="text-sm font-semibold">Preparando la cámara…</p>
+                </div>
+              }
+            >
+              <LazyBarcodeScannerModal
+                isOpen={isOpen}
+                onClose={handleClose}
+                mode={mode}
+                title={title}
+                paused={paused}
+                initialStreamPromise={streamPromise}
+                onDetected={onDetected}
+                continuousFeedback={continuousFeedback}
+                onManualEntry={onManualEntry}
+              />
+            </React.Suspense>
+          </ChunkLoadErrorBoundary>,
           document.body,
         )}
     </>
