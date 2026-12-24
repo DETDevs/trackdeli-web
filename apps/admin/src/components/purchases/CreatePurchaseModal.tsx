@@ -20,6 +20,12 @@ import {
   Check,
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { BarcodeScanButton } from '../common/BarcodeScanButton';
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from '../../utils/barcodeMatching';
 import {
   type PosPurchase,
   type PosProductItem,
@@ -550,8 +556,10 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
       (p) =>
         p.isActive !== false &&
         p.type !== 'SERVICE' &&
-        ((p.barcode && p.barcode.trim().toLowerCase() === q) ||
-          (p.sku && p.sku.trim().toLowerCase() === q)),
+        (barcodesMatchEquivalent(p.barcode, rawQuery) ||
+          (p.sku && p.sku.trim().toLowerCase() === q) ||
+          (Array.isArray(p.presentations) &&
+            p.presentations.some((pr) => barcodesMatchEquivalent(pr.barcode, rawQuery)))),
     );
   };
 
@@ -2278,74 +2286,102 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
                 <label className="font-semibold text-xs text-nx-ink block">
                   Agregar productos a la compra
                 </label>
-                <div className="relative">
-                  <MagnifyingGlass
-                    size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
-                  />
-                  <input
-                    ref={searchInputRef}
-                    type="text"
-                    value={productSearch}
-                    onFocus={() => setIsSearchingProduct(true)}
-                    onChange={(e) => {
-                      setProductSearch(e.target.value);
-                      setIsSearchingProduct(true);
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <MagnifyingGlass
+                      size={16}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={productSearch}
+                      onFocus={() => setIsSearchingProduct(true)}
+                      onChange={(e) => {
+                        setProductSearch(e.target.value);
+                        setIsSearchingProduct(true);
+                      }}
+                      onKeyDown={handleProductSearchKeyDown}
+                      placeholder="Buscá por nombre, código o escaneá código de barras..."
+                      className="w-full h-11 pl-10 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-nx-ink shadow-2xs"
+                    />
+
+                    {isSearchingProduct && productSearch.trim() !== '' && (
+                      <div className="absolute top-full left-0 right-0 mt-1 bg-nx-surface rounded-2xl border border-nx-border-strong shadow-xl overflow-hidden z-20 divide-y divide-nx-border max-h-64 overflow-y-auto">
+                        {filteredProducts.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => addOrIncrementProduct(p)}
+                            className="w-full text-left p-3 hover:bg-nx-surface-2 flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-xs text-nx-ink break-words">
+                                {p.name}
+                              </p>
+                              <p className="text-xs text-nx-ink-2">
+                                {p.sku || p.barcode || 'Sin código'} · Existencia:{' '}
+                                {formatQuantity(p.stock || 0, p.unit || 'UND')}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-xs font-mono font-semibold text-nx-ink-2 block">
+                                Costo: {formatCurrency(p.cost || 0, currency)}
+                              </span>
+                              <span className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
+                                + Agregar
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+
+                        {filteredProducts.length === 0 && (
+                          <div className="p-3 text-xs text-nx-ink-2">
+                            No encontramos ningún producto con «{productSearch.trim()}».
+                          </div>
+                        )}
+
+                        {!findExactCodeProduct(productSearch) && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenQuickCreateProduct(productSearch)}
+                            className="w-full min-h-[44px] px-3 py-2.5 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors text-left"
+                          >
+                            <Plus size={16} weight="bold" className="shrink-0" />
+                            <span className="break-words">
+                              Crear producto nuevo «{productSearch.trim()}»
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <BarcodeScanButton
+                    title="Escanear producto para compra"
+                    testId="create-purchase-scan-btn"
+                    onManualEntry={() => searchInputRef.current?.focus()}
+                    onDetected={async (code) => {
+                      const localHit = findExactCodeProduct(code);
+                      if (localHit) {
+                        addOrIncrementProduct(localHit);
+                        toast.success(`Agregado: ${localHit.name}`);
+                        return;
+                      }
+                      const apiHit = await lookupProductByBarcodeViaApi(code, user?.businessId);
+                      if (apiHit.status === 'found') {
+                        addOrIncrementProduct(apiHit.product);
+                        toast.success(`Agregado: ${apiHit.product.name}`);
+                      } else if (apiHit.status === 'error') {
+                        setProductSearch(code);
+                        setIsSearchingProduct(true);
+                        toast.error('No se pudo comprobar');
+                      } else {
+                        setProductSearch(code);
+                        setIsSearchingProduct(true);
+                        toast.error('No encontramos ningún producto con ese código.');
+                      }
                     }}
-                    onKeyDown={handleProductSearchKeyDown}
-                    placeholder="Buscá por nombre, código o escaneá código de barras..."
-                    className="w-full h-11 pl-10 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink shadow-2xs"
                   />
-
-                  {isSearchingProduct && productSearch.trim() !== '' && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-nx-surface rounded-2xl border border-nx-border-strong shadow-xl overflow-hidden z-20 divide-y divide-nx-border max-h-64 overflow-y-auto">
-                      {filteredProducts.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => addOrIncrementProduct(p)}
-                          className="w-full text-left p-3 hover:bg-nx-surface-2 flex items-center justify-between gap-2 cursor-pointer transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold text-xs text-nx-ink break-words">
-                              {p.name}
-                            </p>
-                            <p className="text-xs text-nx-ink-2">
-                              {p.sku || p.barcode || 'Sin código'} · Existencia:{' '}
-                              {formatQuantity(p.stock || 0, p.unit || 'UND')}
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <span className="text-xs font-mono font-semibold text-nx-ink-2 block">
-                              Costo: {formatCurrency(p.cost || 0, currency)}
-                            </span>
-                            <span className="text-xs text-emerald-700 dark:text-emerald-300 font-semibold">
-                              + Agregar
-                            </span>
-                          </div>
-                        </button>
-                      ))}
-
-                      {filteredProducts.length === 0 && (
-                        <div className="p-3 text-xs text-nx-ink-2">
-                          No encontramos ningún producto con «{productSearch.trim()}».
-                        </div>
-                      )}
-
-                      {!findExactCodeProduct(productSearch) && (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenQuickCreateProduct(productSearch)}
-                          className="w-full min-h-[44px] px-3 py-2.5 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors text-left"
-                        >
-                          <Plus size={16} weight="bold" className="shrink-0" />
-                          <span className="break-words">
-                            Crear producto nuevo «{productSearch.trim()}»
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 

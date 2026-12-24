@@ -102,6 +102,8 @@ import {
 } from "../../../utils/warrantyDuration";
 import { CreateUnitModal } from "./CreateUnitModal";
 import { CreateFieldModal } from "./CreateFieldModal";
+import { BarcodeScanButton } from "../../common/BarcodeScanButton";
+import { lookupProductByBarcodeViaApi } from "../../../utils/barcodeMatching";
 import {
   ProductPresentationsSection,
   type SaleFormDraftRow,
@@ -486,6 +488,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const [description, setDescription] = useState("");
   const [barcode, setBarcode] = useState("");
   const [isGeneratingBarcode, setIsGeneratingBarcode] = useState(false);
+  const [barcodeDuplicateWarning, setBarcodeDuplicateWarning] = useState<string | null>(null);
+  const barcodeInputRef = useRef<HTMLInputElement | null>(null);
   const [sku, setSku] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [supplierId, setSupplierId] = useState("");
@@ -757,7 +761,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       getIndustryProductPlaceholders({
         industryCode: industryCodeValue,
         industryName: industryNameValue,
-        businessType: effectiveBusiness?.type,
+        businessType: isRestaurant ? effectiveBusiness?.type : undefined,
         posVertical,
         salonProfile: effectiveBusiness?.salonProfile,
         isPharmacy,
@@ -766,10 +770,28 @@ export const ProductModal: React.FC<ProductModalProps> = ({
       effectiveBusiness,
       industryCodeValue,
       industryNameValue,
+      isRestaurant,
       posVertical,
       isPharmacy,
     ],
   );
+  useEffect(() => {
+    setBarcodeDuplicateWarning(null);
+  }, [isOpen, product?.id]);
+
+  const handleScanProductBarcode = async (code: string) => {
+    setBarcode(code);
+    setBarcodeDuplicateWarning(null);
+    const res = await lookupProductByBarcodeViaApi(code, user?.businessId);
+    if (res.status === "found" && res.product.id !== product?.id) {
+      const msg = `Este código ya lo usa «${res.product.name}».`;
+      setBarcodeDuplicateWarning(msg);
+      toast.error(msg);
+    } else if (res.status === "error") {
+      setBarcodeDuplicateWarning("No se pudo comprobar si el código ya está en uso.");
+    }
+  };
+
   const isService = itemType === "SERVICE";
   const isCombo = isService && serviceKind === "COMBO";
   const isPureService = isService && serviceKind === "SERVICE";
@@ -3613,10 +3635,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             ? placeholders.serviceName
                             : placeholders.productName
                         }
-                        className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                        className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                           fieldErrors.name
                             ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                            : "border-nx-border-strong focus:border-purple-600"
+                            : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                         }`}
                       />
                       {fieldErrors.name && (
@@ -3662,8 +3684,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         disabled={isReadOnly}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder={placeholders.description}
-                        className="w-full px-3 py-2 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 resize-none"
+                        placeholder={
+                          isRestaurant
+                            ? "Ingredientes, acompañamientos o notas del platillo…"
+                            : "Detalles del producto"
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2 resize-none"
                       />
                     </div>
 
@@ -3714,7 +3740,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               }
                             }
                           }}
-                          className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                             fieldErrors.categoryId
                               ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
                               : "border-nx-border-strong focus:border-purple-600"
@@ -3764,7 +3790,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               setFieldErrors((p) => ({ ...p, supplierId: "" }));
                             }
                           }}
-                          className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink bg-nx-surface focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                             fieldErrors.supplierId
                               ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
                               : "border-nx-border-strong focus:border-purple-600"
@@ -3794,62 +3820,85 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             Opcional
                           </span>
                         </label>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                           <input
+                            ref={barcodeInputRef}
                             type="text"
                             disabled={isReadOnly}
                             value={barcode}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") e.preventDefault();
                             }}
-                            onChange={(e) => setBarcode(e.target.value)}
+                            onChange={(e) => {
+                              setBarcode(e.target.value);
+                              if (barcodeDuplicateWarning) setBarcodeDuplicateWarning(null);
+                            }}
                             placeholder="Escaneá o escribí el código..."
-                            className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
+                            className="flex-1 min-w-[160px] h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2"
                           />
                           {!isReadOnly && (
-                            <button
-                              type="button"
-                              disabled={isGeneratingBarcode}
-                              onClick={async () => {
-                                if (
-                                  barcode.trim() &&
-                                  !window.confirm(
-                                    "Este producto ya tiene un código de barras. ¿Querés reemplazarlo por uno nuevo?",
-                                  )
-                                ) {
-                                  return;
-                                }
-                                setIsGeneratingBarcode(true);
-                                try {
-                                  const res = await generateNextPosBarcode();
-                                  setBarcode(res.barcode);
-                                  toast.success(
-                                    `Código ${res.barcode} generado.`,
-                                  );
-                                } catch (err: any) {
-                                  toast.error(
-                                    err?.response?.data?.message ||
-                                      err?.message ||
-                                      "No se pudo generar el código de barras.",
-                                  );
-                                } finally {
-                                  setIsGeneratingBarcode(false);
-                                }
-                              }}
-                              className="h-11 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
-                            >
-                              {isGeneratingBarcode ? (
-                                <CircleNotch
-                                  size={15}
-                                  className="animate-spin"
-                                />
-                              ) : (
-                                <Barcode size={16} weight="bold" />
-                              )}
-                              <span>Generar código</span>
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <BarcodeScanButton
+                                title="Escanear código de barras"
+                                testId="product-barcode-scan-btn"
+                                onDetected={handleScanProductBarcode}
+                                onManualEntry={() => barcodeInputRef.current?.focus()}
+                              />
+                              <button
+                                type="button"
+                                disabled={isGeneratingBarcode}
+                                onClick={async () => {
+                                  if (
+                                    barcode.trim() &&
+                                    !window.confirm(
+                                      "Este producto ya tiene un código de barras. ¿Querés reemplazarlo por uno nuevo?",
+                                    )
+                                  ) {
+                                    return;
+                                  }
+                                  setIsGeneratingBarcode(true);
+                                  try {
+                                    const res = await generateNextPosBarcode();
+                                    setBarcode(res.barcode);
+                                    setBarcodeDuplicateWarning(null);
+                                    toast.success(
+                                      `Código ${res.barcode} generado.`,
+                                    );
+                                  } catch (err: any) {
+                                    toast.error(
+                                      err?.response?.data?.message ||
+                                        err?.message ||
+                                        "No se pudo generar el código de barras.",
+                                    );
+                                  } finally {
+                                    setIsGeneratingBarcode(false);
+                                  }
+                                }}
+                                className="h-11 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-950/60 text-purple-800 dark:text-purple-200 text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 disabled:opacity-50"
+                              >
+                                {isGeneratingBarcode ? (
+                                  <CircleNotch
+                                    size={15}
+                                    className="animate-spin"
+                                  />
+                                ) : (
+                                  <Barcode size={16} weight="bold" />
+                                )}
+                                <span>Generar código</span>
+                              </button>
+                            </div>
                           )}
                         </div>
+                        {barcodeDuplicateWarning && (
+                          <div
+                            role="alert"
+                            data-testid="product-barcode-duplicate-warning"
+                            className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex items-start gap-2 text-xs text-amber-950 dark:text-amber-200 font-medium"
+                          >
+                            <WarningCircle size={16} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
+                            <span>{barcodeDuplicateWarning}</span>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -4081,10 +4130,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                           : e.target.value,
                                       )
                                     }
-                                    className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                                    className={`w-full h-11 px-3 rounded-xl border text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                                       errMsg
                                         ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                        : "border-nx-border-strong focus:border-purple-600"
+                                        : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                                     }`}
                                   />
                                   {errMsg && (
@@ -4212,7 +4261,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             setBaseUnitName(e.target.value);
                           }}
                           placeholder={placeholders.customMeasure}
-                          className="w-full h-10 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
+                          className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2"
                         />
                       </div>
                     </div>
@@ -4305,10 +4354,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             }
                           }}
                           placeholder="0.00"
-                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                             fieldErrors.listPrice
                               ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                              : "border-nx-border-strong focus:border-purple-600"
+                              : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                           }`}
                         />
                         {fieldErrors.listPrice && (
@@ -4345,10 +4394,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 setFieldErrors((p) => ({ ...p, cost: "" }));
                             }}
                             placeholder="0.00"
-                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                               fieldErrors.cost
                                 ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                : "border-nx-border-strong focus:border-purple-600"
+                                : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                             }`}
                           />
                           {fieldErrors.cost && (
@@ -4386,10 +4435,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                 ? `${defaultMarkupPct}% (negocio)`
                                 : "Opcional"
                             }
-                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                            className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                               fieldErrors.markupPct
                                 ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                : "border-nx-border-strong focus:border-purple-600"
+                                : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                             }`}
                           />
                           {fieldErrors.markupPct && (
@@ -4426,10 +4475,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               setFieldErrors((p) => ({ ...p, price: "" }));
                           }}
                           placeholder="0.00"
-                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono font-bold text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                          className={`w-full h-11 px-3 rounded-xl border text-xs font-mono font-bold text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                             fieldErrors.price
                               ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                              : "border-nx-border-strong focus:border-purple-600"
+                              : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                           }`}
                         />
                         {fieldErrors.price && (
@@ -5105,10 +5154,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       stock: "",
                                     }));
                                 }}
-                                className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
+                                className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                                   fieldErrors.stock
                                     ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                    : "border-nx-border-strong focus:border-purple-600"
+                                    : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                                 }`}
                               />
                             )}
@@ -5151,7 +5200,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                       setStockAdjustmentReason(e.target.value)
                                     }
                                     placeholder="Ej. Conteo físico, corrección de ingreso..."
-                                    className="w-full h-10 px-3 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/30 dark:bg-purple-950/40 text-xs text-nx-ink focus:outline-none focus:border-purple-600 focus:bg-nx-surface"
+                                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2"
                                   />
                                 </div>
                               )}
@@ -5190,10 +5239,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                                   }));
                                 }
                               }}
-                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink focus:outline-none disabled:bg-nx-surface-2 ${
+                              className={`w-full h-11 px-3 rounded-xl border text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none disabled:bg-nx-surface-2 disabled:text-nx-ink-2 ${
                                 fieldErrors.minStock
                                   ? "border-red-500 bg-red-50/20 dark:bg-red-950/40"
-                                  : "border-nx-border-strong focus:border-purple-600"
+                                  : "bg-nx-surface border-nx-border-strong focus:border-purple-600"
                               }`}
                             />
                             {fieldErrors.minStock && (
@@ -5219,7 +5268,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                               onFocus={(e) => e.target.select()}
                               onChange={(e) => setMaxStock(e.target.value)}
                               placeholder="Opcional"
-                              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
+                              className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2"
                             />
                           </div>
                         </div>
@@ -5897,7 +5946,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             loadKardex(product.id, next);
                           }}
                           aria-label="Filtrar movimientos por tipo"
-                          className="h-9 px-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:border-purple-600 focus:bg-nx-surface"
+                          className="h-9 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2 disabled:text-nx-ink-2"
                         >
                           <option value="">Todos los movimientos</option>
                           <option value="COMPRA">Compra</option>

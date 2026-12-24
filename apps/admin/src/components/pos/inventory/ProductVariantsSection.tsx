@@ -11,6 +11,8 @@ import {
 import { generateNextPosBarcode, type PosProductVariantDetail } from 'api-client';
 import toast from 'react-hot-toast';
 import { formatCurrency } from '../../../utils/formatters';
+import { BarcodeScanButton } from '../../common/BarcodeScanButton';
+import { lookupProductByBarcodeViaApi } from '../../../utils/barcodeMatching';
 import type { ProductField } from './ListFieldSelect';
 
 export const MAX_VARIANTS = 100;
@@ -1313,6 +1315,30 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
     }
   };
 
+  const [duplicateBarcodeNoticeByCombo, setDuplicateBarcodeNoticeByCombo] = useState<
+    Record<string, string>
+  >({});
+
+  const handleScanVariantBarcode = async (row: DraftVariantRow, code: string) => {
+    updateRow(row.comboKey, { barcode: code });
+    setDuplicateBarcodeNoticeByCombo((prev) => {
+      if (!prev[row.comboKey]) return prev;
+      const next = { ...prev };
+      delete next[row.comboKey];
+      return next;
+    });
+    const check = await lookupProductByBarcodeViaApi(code);
+    if (check.status === 'found' && check.product.id !== row.existingId) {
+      const msg = `Este código ya lo usa «${check.product.name}».`;
+      setDuplicateBarcodeNoticeByCombo((prev) => ({ ...prev, [row.comboKey]: msg }));
+      toast.error(msg);
+    } else if (check.status === 'error') {
+      const msg = 'No se pudo comprobar si el código ya está en uso.';
+      setDuplicateBarcodeNoticeByCombo((prev) => ({ ...prev, [row.comboKey]: msg }));
+      toast.error(msg);
+    }
+  };
+
   const handleToggleRowActive = (row: DraftVariantRow) => {
     if (row.isActive) {
       // Intenta desactivar
@@ -1516,6 +1542,16 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                         className="w-32 h-8 px-2 rounded-lg border border-nx-border-strong text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 bg-nx-surface"
                       />
                       {!isReadOnly && (
+                        <BarcodeScanButton
+                          compact
+                          title={`Escanear código de variante (${row.label})`}
+                          label="Escanear código"
+                          testId={`variant-scan-btn-${row.comboKey}`}
+                          className="h-8 px-2 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                          onDetected={(code) => handleScanVariantBarcode(row, code)}
+                        />
+                      )}
+                      {!isReadOnly && (
                         <button
                           type="button"
                           disabled={generatingComboKey === row.comboKey}
@@ -1532,6 +1568,11 @@ export const VariantsTableSection: React.FC<VariantsTableSectionProps> = ({
                         </button>
                       )}
                     </div>
+                    {duplicateBarcodeNoticeByCombo[row.comboKey] && (
+                      <p role="alert" className="mt-1 text-xs text-amber-800 dark:text-amber-200 font-medium">
+                        {duplicateBarcodeNoticeByCombo[row.comboKey]}
+                      </p>
+                    )}
                   </td>
 
                   {/* SKU */}

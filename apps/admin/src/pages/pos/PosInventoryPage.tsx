@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import toast from "react-hot-toast";
 import { Link, useLocation } from "react-router-dom";
 import {
   Package,
@@ -41,6 +42,11 @@ import {
 import { useAuthStore } from "../../store/auth.store";
 import { useUserPermissions } from "../../utils/userPermissions";
 import { formatCurrency, formatQuantity } from "../../utils/formatters";
+import { BarcodeScanButton } from "../../components/common/BarcodeScanButton";
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from "../../utils/barcodeMatching";
 import {
   isPharmacyIndustry,
   resolvePharmacyItemType,
@@ -130,6 +136,8 @@ export const PosInventoryPage: React.FC = () => {
   const categorySessionKey = `pos_inventory_category_${user?.businessId || "default"}`;
   const recentCategoriesKey = `pos_recent_categories_${user?.businessId || "default"}`;
   const [searchTerm, setSearchTerm] = useState("");
+  const [remoteBarcodeProducts, setRemoteBarcodeProducts] = useState<PosProductItem[]>([]);
+  const catalogSearchInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(() => {
     if (typeof window === "undefined") return "all";
     try {
@@ -348,11 +356,19 @@ export const PosInventoryPage: React.FC = () => {
     }));
   }, [categories, products]);
 
-  // Client-side filtering & sorting
-  const filteredProducts = useMemo(() => {
-    const term = normalizeCategorySearch(searchTerm.trim());
+  // Client-side filtering & sorting (incluye coincidencias remotas por código de barras fuera de la lista actual)
+  const allCatalogProducts = useMemo(() => {
+    if (remoteBarcodeProducts.length === 0) return products;
+    const seen = new Set(products.map((p) => p.id));
+    const extras = remoteBarcodeProducts.filter((p) => !seen.has(p.id));
+    return extras.length > 0 ? [...extras, ...products] : products;
+  }, [products, remoteBarcodeProducts]);
 
-    return products.filter((p) => {
+  const filteredProducts = useMemo(() => {
+    const rawSearch = searchTerm.trim();
+    const term = normalizeCategorySearch(rawSearch);
+
+    return allCatalogProducts.filter((p) => {
       // Category filter
       if (selectedCategoryId !== "all") {
         const catId = p.categoryId || p.category?.id;
@@ -384,13 +400,20 @@ export const PosInventoryPage: React.FC = () => {
         if (p.cost && p.cost > 0) return false;
       }
 
-      // Search term filter (accent-insensitive)
+      // Search term filter (accent-insensitive + equivalencia UPC-A / EAN-13 en producto, formas y variantes)
       if (term) {
         const nameNorm = normalizeCategorySearch(p.name || "");
         const skuNorm = normalizeCategorySearch(p.sku || "");
         const barcodeNorm = normalizeCategorySearch(p.barcode || "");
         const catNorm = normalizeCategorySearch(p.category?.name || "");
+        const matchesEquivalentBarcode =
+          barcodesMatchEquivalent(p.barcode, rawSearch) ||
+          (Array.isArray(p.presentations) &&
+            p.presentations.some((pr) => barcodesMatchEquivalent(pr.barcode, rawSearch))) ||
+          (Array.isArray(p.variants) &&
+            p.variants.some((va) => barcodesMatchEquivalent(va.barcode, rawSearch)));
         if (
+          !matchesEquivalentBarcode &&
           !nameNorm.includes(term) &&
           !skuNorm.includes(term) &&
           !barcodeNorm.includes(term) &&
@@ -403,7 +426,7 @@ export const PosInventoryPage: React.FC = () => {
       return true;
     });
   }, [
-    products,
+    allCatalogProducts,
     searchTerm,
     selectedCategoryId,
     stockFilter,
@@ -712,20 +735,63 @@ export const PosInventoryPage: React.FC = () => {
         {/* Fila 1: Buscador y Selector de Categoría */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Buscador */}
-          <div className="relative lg:col-span-2">
-            <MagnifyingGlass
-              size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
+          <div className="flex items-center gap-2 lg:col-span-2">
+            <div className="relative flex-1 min-w-0">
+              <MagnifyingGlass
+                size={16}
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
+              />
+              <input
+                ref={catalogSearchInputRef}
+                type="text"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  if (!e.target.value.trim()) setRemoteBarcodeProducts([]);
+                  setPage(1);
+                }}
+                placeholder="Buscar por nombre, código de barras o SKU..."
+                className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs"
+              />
+            </div>
+            <BarcodeScanButton
+              title="Escanear código en catálogo"
+              testId="catalog-scan-btn"
+              onManualEntry={() => catalogSearchInputRef.current?.focus()}
+              onDetected={async (code) => {
+                setSelectedCategoryId("all");
+                setStockFilter("all");
                 setPage(1);
+                const localHit = products.find(
+                  (p) =>
+                    barcodesMatchEquivalent(p.barcode, code) ||
+                    (Array.isArray(p.presentations) &&
+                      p.presentations.some((pr) => barcodesMatchEquivalent(pr.barcode, code))) ||
+                    (Array.isArray(p.variants) &&
+                      p.variants.some((va) => barcodesMatchEquivalent(va.barcode, code))),
+                );
+                if (localHit) {
+                  setSearchTerm(code);
+                  toast.success(`Producto encontrado: ${localHit.name}`);
+                  return;
+                }
+                const apiHit = await lookupProductByBarcodeViaApi(code, user?.businessId);
+                if (apiHit.status === "found") {
+                  setRemoteBarcodeProducts((prev) =>
+                    prev.some((x) => x.id === apiHit.product.id)
+                      ? prev
+                      : [apiHit.product, ...prev],
+                  );
+                  setSearchTerm(apiHit.product.barcode || apiHit.matchedCode || code);
+                  toast.success(`Producto encontrado: ${apiHit.product.name}`);
+                } else if (apiHit.status === "error") {
+                  setSearchTerm(code);
+                  toast.error("No se pudo comprobar");
+                } else {
+                  setSearchTerm(code);
+                  toast.error("No encontramos ningún producto con ese código.");
+                }
               }}
-              placeholder="Buscar por nombre, código de barras o SKU..."
-              className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink placeholder:text-nx-ink-3 bg-nx-surface-2/50 focus:bg-nx-surface focus:outline-none focus:border-purple-600 shadow-2xs"
             />
           </div>
 
