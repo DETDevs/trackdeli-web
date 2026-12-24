@@ -85,7 +85,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const productsById = React.useMemo(() => {
     const map = new Map<string, PosProductItem>();
-    for (const p of products) map.set(p.id, p);
+    for (const p of products) {
+      map.set(p.id, p);
+      if (Array.isArray(p.variants)) {
+        for (const v of p.variants) {
+          map.set(v.id, v as PosProductItem);
+        }
+      }
+    }
     return map;
   }, [products]);
 
@@ -96,17 +103,31 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       nextQty: number,
       nextFactor: number,
       formLabel: string,
+      allowDecimals = false,
     ): boolean => {
       const prod = productsById.get(productId);
-      if (!prod || prod.trackInventory === false || prod.type === 'SERVICE' || typeof prod.stock !== 'number') {
+      const cartLine = items.find((it) => (it.id || it.productId) === itemKey);
+      const tracksStock = prod
+        ? prod.trackInventory !== false && prod.type !== 'SERVICE'
+        : cartLine?.type !== 'SERVICE';
+      const availableStock =
+        prod && typeof prod.stock === 'number'
+          ? prod.stock
+          : typeof cartLine?.stock === 'number'
+            ? cartLine.stock
+            : null;
+      if (!tracksStock || availableStock === null) {
         return true;
       }
       const otherUsedBase = items
         .filter((it) => it.productId === productId && (it.id || it.productId) !== itemKey)
         .reduce((acc, it) => acc + Number(it.quantity || 0) * (Number(it.presentationFactor) || 1), 0);
       const neededBase = otherUsedBase + nextQty * nextFactor;
-      if (neededBase > Number(prod.stock) + 1e-6) {
-        const maxForThisLine = Math.max(0, Math.floor((Number(prod.stock) - otherUsedBase) / nextFactor));
+      if (neededBase > Number(availableStock) + 1e-6) {
+        const remaining = Math.max(0, (Number(availableStock) - otherUsedBase) / nextFactor);
+        const maxForThisLine = allowDecimals
+          ? Math.round(remaining * 1000) / 1000
+          : Math.floor(remaining);
         toast.error(`Solo alcanza para ${maxForThisLine} ${formLabel}.`);
         return false;
       }
@@ -587,7 +608,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             value={item.quantity}
                             onChange={(e) => {
                               const val = parseFloat(e.target.value);
-                              updateQuantity(itemKey, isNaN(val) ? 0 : val);
+                              const nextQ = isNaN(val) ? 0 : val;
+                              if (nextQ > item.quantity) {
+                                const factor = Number(item.presentationFactor) || 1;
+                                const label = pluralizeUnitName(getBaseUnitDisplayName(prodObj), nextQ);
+                                if (!checkStockForLineChange(itemKey, item.productId, nextQ, factor, label, true)) {
+                                  return;
+                                }
+                              }
+                              updateQuantity(itemKey, nextQ);
                             }}
                             className="w-16 px-1 text-xs font-bold text-nx-ink text-center bg-transparent focus:outline-none focus:bg-nx-surface tabular-nums"
                           />
@@ -595,6 +624,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             type="button"
                             onClick={() => {
                               const newQ = Math.round((item.quantity + 1) * 1000) / 1000;
+                              const factor = Number(item.presentationFactor) || 1;
+                              const label = pluralizeUnitName(getBaseUnitDisplayName(prodObj), newQ);
+                              if (!checkStockForLineChange(itemKey, item.productId, newQ, factor, label, true)) {
+                                return;
+                              }
                               updateQuantity(itemKey, newQ);
                             }}
                             className="p-1.5 sm:p-2 text-nx-ink-2 hover:bg-nx-border transition-colors cursor-pointer"
