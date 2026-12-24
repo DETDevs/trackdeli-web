@@ -42,7 +42,13 @@ import { usePosWebDevice } from '../../hooks/usePosWebDevice';
 import { usePosShift } from '../../hooks/usePosShift';
 import { usePosPolicies } from '../../hooks/usePosPolicies';
 import { usePosOpenCashRegisters } from '../../hooks/useBackoffice';
-import { usePosCartStore } from '../../store/posCart.store';
+import { usePosCartStore, checkIfUnitAllowsDecimals } from '../../store/posCart.store';
+import { BarcodeScanButton } from '../../components/common/BarcodeScanButton';
+import type { ContinuousScanFeedback } from '../../components/common/BarcodeScannerModal';
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from '../../utils/barcodeMatching';
 import { useAuthStore } from '../../store/auth.store';
 import { formatCurrency } from '../../utils/formatters';
 import { useUserPermissions } from '../../utils/userPermissions';
@@ -161,6 +167,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const setChannel = usePosCartStore((s) => s.setChannel);
   const addItem = usePosCartStore((s) => s.addItem);
   const removeItem = usePosCartStore((s) => s.removeItem);
+  const updateQuantity = usePosCartStore((s) => s.updateQuantity);
   const clearCart = usePosCartStore((s) => s.clearCart);
   const sourceQuote = usePosCartStore((s) => s.sourceQuote);
   const discardSourceQuote = usePosCartStore((s) => s.discardSourceQuote);
@@ -266,23 +273,41 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     }
   });
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [variantModalProduct, setVariantModalProduct] = useState<PosProductItem | null>(null);
   const [presentationModalProduct, setPresentationModalProduct] = useState<PosProductItem | null>(null);
   const [pendingPresentationQty, setPendingPresentationQty] = useState<number>(1);
+  const [weightModalProduct, setWeightModalProduct] = useState<PosProductItem | null>(null);
+  const [weightQtyInput, setWeightQtyInput] = useState<string>('1');
+  const [lastScannedItem, setLastScannedItem] = useState<{
+    cartItemId: string;
+    product: PosProductItem;
+    presentation: any | null;
+    title: string;
+    subtitle?: string;
+  } | null>(null);
+  const [scannerAlert, setScannerAlert] = useState<{
+    kind: 'warning' | 'error';
+    title: string;
+    subtitle?: string;
+  } | null>(null);
 
   const tryAddItemWithStockCheck = React.useCallback(
     (product: PosProductItem, presentation?: any | null, qtyToAdd = 1) => {
       const tracksStock = product.trackInventory !== false && product.type !== 'SERVICE';
       if (tracksStock && typeof product.stock === 'number') {
         const factor = presentation ? Number(presentation.factor) || 1 : 1;
+        const allowDecimals = !presentation && checkIfUnitAllowsDecimals(product.unit);
         const currentItems = usePosCartStore.getState().items;
         const usedBase = currentItems
           .filter((it) => it.productId === product.id)
           .reduce((acc, it) => acc + Number(it.quantity || 0) * (Number(it.presentationFactor) || 1), 0);
         const remainingBase = Math.max(0, Number(product.stock) - usedBase);
-        const maxCanAdd = Math.floor(remainingBase / factor);
-        if (qtyToAdd > maxCanAdd) {
-          const totalPossible = Math.floor(Number(product.stock) / factor);
+        const maxCanAdd = allowDecimals ? remainingBase / factor : Math.floor(remainingBase / factor);
+        if (qtyToAdd > maxCanAdd + 1e-9) {
+          const totalPossible = allowDecimals
+            ? Math.round((Number(product.stock) / factor) * 1000) / 1000
+            : Math.floor(Number(product.stock) / factor);
           const label = presentation
             ? pluralizePresentationName(presentation.name, totalPossible)
             : pluralizeUnitName(getBaseUnitDisplayName(product), totalPossible);
@@ -296,20 +321,105 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     [addItem],
   );
 
+  const vibrateScanSuccess = React.useCallback(() => {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(60);
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  const recordAddedToScannerBanner = React.useCallback(
+    (product: PosProductItem, presentation?: any | null) => {
+      const cartItemId = presentation?.id
+        ? `${product.id}::pres::${presentation.id}`
+        : product.id;
+      setScannerAlert(null);
+      setLastScannedItem({
+        cartItemId,
+        product,
+        presentation: presentation || null,
+        title: product.name,
+        subtitle: presentation?.name ? `Forma de venta: ${presentation.name}` : undefined,
+      });
+      vibrateScanSuccess();
+    },
+    [vibrateScanSuccess],
+  );
+
+  const continuousScannerFeedback = useMemo<ContinuousScanFeedback | null>(() => {
+    if (scannerAlert) {
+      return {
+        kind: scannerAlert.kind,
+        title: scannerAlert.title,
+        subtitle: scannerAlert.subtitle,
+      };
+    }
+    if (!lastScannedItem) return null;
+    const liveLine = cartItems.find((it) => it.id === lastScannedItem.cartItemId);
+    const qty = liveLine ? Number(liveLine.quantity || 0) : 0;
+    const allowDecimals =
+      !lastScannedItem.presentation && checkIfUnitAllowsDecimals(lastScannedItem.product.unit);
+
+    return {
+      kind: 'added',
+      title: lastScannedItem.title,
+      subtitle:
+        lastScannedItem.subtitle ||
+        (qty > 0
+          ? `En carrito: ${qty} ${
+              lastScannedItem.presentation
+                ? pluralizePresentationName(lastScannedItem.presentation.name, qty)
+                : pluralizeUnitName(getBaseUnitDisplayName(lastScannedItem.product), qty)
+            }`
+          : 'Quitado del carrito'),
+      quantity: qty,
+      canAdjust: !allowDecimals,
+      onIncrement: () => {
+        const ok = tryAddItemWithStockCheck(
+          lastScannedItem.product,
+          lastScannedItem.presentation,
+          1,
+        );
+        if (ok) vibrateScanSuccess();
+      },
+      onDecrement: () => {
+        if (!liveLine) return;
+        const nextQty = Number((liveLine.quantity - 1).toFixed(3));
+        if (nextQty <= 0) {
+          removeItem(liveLine.id);
+        } else {
+          updateQuantity(liveLine.id, nextQty);
+        }
+      },
+    };
+  }, [
+    cartItems,
+    lastScannedItem,
+    removeItem,
+    scannerAlert,
+    tryAddItemWithStockCheck,
+    updateQuantity,
+    vibrateScanSuccess,
+  ]);
+
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter' || !searchQuery.trim()) return;
     const rawTrimmed = searchQuery.trim();
     // 306c #6: prefijo "5*" antes del código o nombre agrega 5 unidades/formas
     const qtyPrefixMatch = rawTrimmed.match(/^(\d+)\*(.+)$/);
     const qtyToAdd = qtyPrefixMatch ? Math.max(1, parseInt(qtyPrefixMatch[1], 10)) : 1;
-    const q = (qtyPrefixMatch ? qtyPrefixMatch[2] : rawTrimmed).trim().toLowerCase();
+    const rawCodeOrQuery = (qtyPrefixMatch ? qtyPrefixMatch[2] : rawTrimmed).trim();
+    const q = rawCodeOrQuery.toLowerCase();
     if (!q) return;
 
     // 1. Coincidencia exacta de código de barras en formas de venta (escáner agrega directo y suma)
     for (const p of products) {
       if (Array.isArray(p.presentations)) {
         const pres = p.presentations.find(
-          (pr) => pr.isActive !== false && pr.barcode && pr.barcode.trim().toLowerCase() === q,
+          (pr) => pr.isActive !== false && barcodesMatchEquivalent(pr.barcode, rawCodeOrQuery),
         );
         if (pres) {
           tryAddItemWithStockCheck(p, pres, qtyToAdd);
@@ -324,7 +434,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     for (const p of products) {
       if (Array.isArray(p.variants)) {
         const v = p.variants.find(
-          (va) => va.isActive !== false && va.barcode && va.barcode.trim().toLowerCase() === q,
+          (va) => va.isActive !== false && barcodesMatchEquivalent(va.barcode, rawCodeOrQuery),
         );
         if (v) {
           tryAddItemWithStockCheck(v as PosProductItem, undefined, qtyToAdd);
@@ -336,7 +446,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     }
 
     // 3. Coincidencia exacta de código de barras en productos base
-    const matchedProduct = products.find((p) => p.barcode && p.barcode.trim().toLowerCase() === q);
+    const matchedProduct = products.find((p) => barcodesMatchEquivalent(p.barcode, rawCodeOrQuery));
     if (matchedProduct) {
       if (matchedProduct.isVariantParent) {
         setVariantModalProduct(matchedProduct);
@@ -647,6 +757,122 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     enabled: Boolean(webBillingEnabled && canCobrar),
     staleTime: 30000,
   });
+
+  const handlePosCameraDetected = React.useCallback(
+    async (rawCode: string) => {
+      const code = rawCode.trim();
+      if (!code) return;
+      setScannerAlert(null);
+
+      // 1. Buscar primero en los productos cargados (formas de venta → variantes → producto base)
+      let matchedProduct: PosProductItem | null = null;
+      let matchedPresentation: any | null = null;
+
+      for (const p of products) {
+        if (Array.isArray(p.presentations)) {
+          const pres = p.presentations.find(
+            (pr) => pr.isActive !== false && barcodesMatchEquivalent(pr.barcode, code),
+          );
+          if (pres) {
+            matchedProduct = p;
+            matchedPresentation = pres;
+            break;
+          }
+        }
+      }
+
+      if (!matchedProduct) {
+        for (const p of products) {
+          if (Array.isArray(p.variants)) {
+            const v = p.variants.find(
+              (va) => va.isActive !== false && barcodesMatchEquivalent(va.barcode, code),
+            );
+            if (v) {
+              matchedProduct = v as PosProductItem;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!matchedProduct) {
+        matchedProduct =
+          products.find((p) => barcodesMatchEquivalent(p.barcode, code)) || null;
+      }
+
+      // 2. Si no está en la lista cargada, consultar el API (con equivalencia UPC-A ↔ EAN-13)
+      if (!matchedProduct) {
+        const apiRes = await lookupProductByBarcodeViaApi(code, user?.businessId);
+        if (apiRes.status === 'error') {
+          setLastScannedItem(null);
+          setScannerAlert({
+            kind: 'error',
+            title: 'No se pudo comprobar',
+            subtitle: 'Revisá tu conexión e intentá de nuevo.',
+          });
+          return;
+        }
+        if (apiRes.status === 'not_found') {
+          setLastScannedItem(null);
+          setScannerAlert({
+            kind: 'warning',
+            title: 'Código no encontrado',
+            subtitle: `Ningún producto coincide con ${code}.`,
+          });
+          return;
+        }
+        matchedProduct = apiRes.product;
+        matchedPresentation = apiRes.presentation;
+      }
+
+      // 3. Respetar exactamente las mismas reglas que la pistola: forma, variante, peso y stock
+      if (matchedPresentation) {
+        const ok = tryAddItemWithStockCheck(matchedProduct, matchedPresentation, 1);
+        if (ok) {
+          recordAddedToScannerBanner(matchedProduct, matchedPresentation);
+        } else {
+          setScannerAlert({
+            kind: 'warning',
+            title: 'Sin existencias suficientes',
+            subtitle: `${matchedProduct.name} (${matchedPresentation.name})`,
+          });
+        }
+        return;
+      }
+
+      if (matchedProduct.isVariantParent) {
+        setVariantModalProduct(matchedProduct);
+        return;
+      }
+
+      if (
+        Array.isArray(matchedProduct.presentations) &&
+        matchedProduct.presentations.filter((pr) => pr.isActive !== false).length > 0
+      ) {
+        setPendingPresentationQty(1);
+        setPresentationModalProduct(matchedProduct);
+        return;
+      }
+
+      if (checkIfUnitAllowsDecimals(matchedProduct.unit)) {
+        setWeightQtyInput('1');
+        setWeightModalProduct(matchedProduct);
+        return;
+      }
+
+      const ok = tryAddItemWithStockCheck(matchedProduct, null, 1);
+      if (ok) {
+        recordAddedToScannerBanner(matchedProduct, null);
+      } else {
+        setScannerAlert({
+          kind: 'warning',
+          title: 'Sin existencias suficientes',
+          subtitle: matchedProduct.name,
+        });
+      }
+    },
+    [products, recordAddedToScannerBanner, tryAddItemWithStockCheck, user?.businessId],
+  );
 
   // Filtrado de productos por categoría y texto de búsqueda (soporta variantes y presentaciones)
   const filteredProducts = useMemo(() => {
@@ -1614,29 +1840,50 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
             </div>
           )}
 
-          {/* Buscador de productos */}
-          <div className="relative">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none">
-              <MagnifyingGlass size={18} />
-            </span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
-              placeholder="Buscar producto o código de barras..."
-              className="w-full pl-10 pr-11 py-2.5 bg-nx-surface border border-nx-border-strong rounded-2xl text-xs sm:text-sm text-nx-ink focus:outline-hidden focus:border-nx-ink transition-colors shadow-2xs min-h-[44px]"
+          {/* Buscador de productos + escaneo con cámara */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3 pointer-events-none">
+                <MagnifyingGlass size={18} />
+              </span>
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Buscar producto o código de barras..."
+                className="w-full pl-10 pr-11 py-2.5 bg-nx-surface border border-nx-border-strong rounded-2xl text-xs sm:text-sm text-nx-ink focus:outline-hidden focus:border-nx-ink transition-colors shadow-2xs min-h-[44px]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 text-nx-ink-2 hover:text-nx-ink rounded-xl flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            <BarcodeScanButton
+              mode="continuous"
+              title="Escanear productos"
+              testId="pos-cobrar-scan-btn"
+              paused={Boolean(
+                variantModalProduct || presentationModalProduct || weightModalProduct,
+              )}
+              continuousFeedback={continuousScannerFeedback}
+              onDetected={handlePosCameraDetected}
+              onManualEntry={() => searchInputRef.current?.focus()}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setLastScannedItem(null);
+                  setScannerAlert(null);
+                }
+              }}
+              className="min-h-[44px] px-3.5 rounded-2xl bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-xs sm:text-sm font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-2xs transition-colors"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Limpiar búsqueda"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-nx-ink-2 hover:text-nx-ink rounded-xl flex items-center justify-center min-h-[44px] min-w-[44px] cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            )}
           </div>
 
           {/* Categorías: chips horizontales hasta 6 categorías, botón con buscador arriba de 6 */}
@@ -2093,7 +2340,10 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           onClose={() => setVariantModalProduct(null)}
           product={variantModalProduct}
           onSelectVariant={(variant) => {
-            addItem(variant, undefined, 1);
+            const ok = tryAddItemWithStockCheck(variant, undefined, 1);
+            if (ok) {
+              recordAddedToScannerBanner(variant, null);
+            }
             setVariantModalProduct(null);
           }}
         />
@@ -2110,16 +2360,86 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
           product={presentationModalProduct}
           useListPrice={Boolean((businessData as any)?.useListPrice ?? (user as any)?.business?.useListPrice)}
           onSelectSuelto={(p) => {
-            tryAddItemWithStockCheck(p, null, pendingPresentationQty);
+            const ok = tryAddItemWithStockCheck(p, null, pendingPresentationQty);
+            if (ok) {
+              recordAddedToScannerBanner(p, null);
+            }
             setPresentationModalProduct(null);
             setPendingPresentationQty(1);
           }}
           onSelectPresentation={(p, pres) => {
-            tryAddItemWithStockCheck(p, pres, pendingPresentationQty);
+            const ok = tryAddItemWithStockCheck(p, pres, pendingPresentationQty);
+            if (ok) {
+              recordAddedToScannerBanner(p, pres);
+            }
             setPresentationModalProduct(null);
             setPendingPresentationQty(1);
           }}
         />
+      )}
+
+      {/* Modal de cantidad para venta por peso o medida fraccionaria al escanear */}
+      {weightModalProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Cantidad para ${weightModalProduct.name}`}
+          className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = parseFloat(weightQtyInput.replace(',', '.'));
+              if (!Number.isFinite(parsed) || parsed <= 0) {
+                toast.error('Ingresá una cantidad mayor que 0.');
+                return;
+              }
+              const ok = tryAddItemWithStockCheck(weightModalProduct, null, parsed);
+              if (ok) {
+                recordAddedToScannerBanner(weightModalProduct, null);
+                setWeightModalProduct(null);
+              }
+            }}
+            className="w-full max-w-sm rounded-2xl bg-nx-surface border border-nx-border-strong p-5 space-y-4 shadow-2xl"
+          >
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-nx-ink">{weightModalProduct.name}</h3>
+              <p className="text-xs text-nx-ink-2">
+                Ingresá la cantidad en {getBaseUnitDisplayName(weightModalProduct).toLowerCase()} para agregar al carrito.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="pos-weight-qty" className="block text-xs font-semibold text-nx-ink mb-1">
+                Cantidad ({weightModalProduct.unit || 'unidad'})
+              </label>
+              <input
+                id="pos-weight-qty"
+                type="number"
+                step="any"
+                min="0.001"
+                autoFocus
+                value={weightQtyInput}
+                onChange={(e) => setWeightQtyInput(e.target.value)}
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-sm font-mono text-nx-ink focus:outline-none focus:border-purple-600"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setWeightModalProduct(null)}
+                className="min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-bold cursor-pointer"
+              >
+                Agregar
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

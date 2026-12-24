@@ -32,6 +32,12 @@ import {
 } from 'api-client';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
+import toast from 'react-hot-toast';
+import { BarcodeScanButton } from '../common/BarcodeScanButton';
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from '../../utils/barcodeMatching';
 import type { SuggestedSaleForm } from '../../utils/presentationHelpers';
 import {
   type EditablePackagingLevel,
@@ -2440,18 +2446,50 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       {/* Buscador inline para elegir producto del catálogo */}
                       {isSearchingThis && (
                         <div className="pt-2 border-t border-nx-border space-y-2">
-                          <div className="relative">
-                            <MagnifyingGlass
-                              size={15}
-                              className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
-                            />
-                            <input
-                              type="text"
-                              autoFocus
-                              value={lineSearchQuery}
-                              onChange={(e) => setLineSearchQuery(e.target.value)}
-                              placeholder="Buscá por nombre, SKU o código de barras..."
-                              className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+                          <div className="flex items-center gap-2">
+                            <div className="relative flex-1 min-w-0">
+                              <MagnifyingGlass
+                                size={15}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
+                              />
+                              <input
+                                type="text"
+                                autoFocus
+                                value={lineSearchQuery}
+                                onChange={(e) => setLineSearchQuery(e.target.value)}
+                                placeholder="Buscá por nombre, SKU o código de barras..."
+                                className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+                              />
+                            </div>
+                            <BarcodeScanButton
+                              compact
+                              title="Escanear producto para esta línea"
+                              label="Escanear"
+                              testId={`invoice-line-scan-btn-${ln.lineNumber}`}
+                              onDetected={async (code) => {
+                                const localHit = products.find(
+                                  (p) =>
+                                    barcodesMatchEquivalent(p.barcode, code) ||
+                                    (Array.isArray(p.presentations) &&
+                                      p.presentations.some((pr) =>
+                                        barcodesMatchEquivalent(pr.barcode, code),
+                                      )),
+                                );
+                                if (localHit) {
+                                  handleAssignProduct(ln.lineKey, localHit);
+                                  return;
+                                }
+                                const apiHit = await lookupProductByBarcodeViaApi(code);
+                                if (apiHit.status === 'found') {
+                                  handleAssignProduct(ln.lineKey, apiHit.product);
+                                } else if (apiHit.status === 'error') {
+                                  setLineSearchQuery(code);
+                                  toast.error('No se pudo comprobar');
+                                } else {
+                                  setLineSearchQuery(code);
+                                  toast.error('No encontramos ningún producto con ese código.');
+                                }
+                              }}
                             />
                           </div>
 

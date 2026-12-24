@@ -25,6 +25,11 @@ import {
 } from 'api-client';
 import { formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage } from '../../utils/productCost';
+import { BarcodeScanButton } from '../common/BarcodeScanButton';
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from '../../utils/barcodeMatching';
 
 interface CreateTransferModalProps {
   isOpen: boolean;
@@ -123,13 +128,15 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
   );
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const rawQ = searchQuery.trim();
+    const q = rawQ.toLowerCase();
     const list = q
       ? products.filter(
           (p) =>
             p.name.toLowerCase().includes(q) ||
             String(p.sku || '').toLowerCase().includes(q) ||
-            String(p.barcode || '').toLowerCase().includes(q),
+            String(p.barcode || '').toLowerCase().includes(q) ||
+            barcodesMatchEquivalent(p.barcode, rawQ),
         )
       : products;
     return list.slice(0, 25);
@@ -391,17 +398,63 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
                 <label className="block text-xs font-semibold text-nx-ink">
                   Agregar productos de esta sucursal
                 </label>
-                <div className="relative">
-                  <MagnifyingGlass
-                    size={16}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Buscar producto por nombre, SKU o código de barras..."
-                    className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:bg-nx-surface focus:border-purple-600"
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <MagnifyingGlass
+                      size={16}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-nx-ink-3"
+                    />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Buscar producto por nombre, SKU o código de barras..."
+                      className="w-full h-10 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface-2 text-xs text-nx-ink focus:outline-none focus:bg-nx-surface focus:border-purple-600"
+                    />
+                  </div>
+                  <BarcodeScanButton
+                    compact
+                    title="Escanear producto para traslado"
+                    label="Escanear"
+                    testId="create-transfer-scan-btn"
+                    onDetected={async (code) => {
+                      const localHit = products.find(
+                        (p) =>
+                          barcodesMatchEquivalent(p.barcode, code) ||
+                          (Array.isArray(p.presentations) &&
+                            p.presentations.some((pr) => barcodesMatchEquivalent(pr.barcode, code))),
+                      );
+                      if (localHit) {
+                        const reason = getIneligibleReason(localHit);
+                        if (reason) {
+                          setSearchQuery(localHit.barcode || code);
+                          toast.error(`${localHit.name}: ${reason}`);
+                        } else if (addedProductIds.has(localHit.id)) {
+                          toast.success(`${localHit.name} ya está en el traslado.`);
+                        } else {
+                          handleAddProduct(localHit);
+                          toast.success(`Agregado: ${localHit.name}`);
+                        }
+                        return;
+                      }
+                      const apiHit = await lookupProductByBarcodeViaApi(code);
+                      if (apiHit.status === 'found') {
+                        const reason = getIneligibleReason(apiHit.product);
+                        if (reason) {
+                          setSearchQuery(apiHit.product.barcode || code);
+                          toast.error(`${apiHit.product.name}: ${reason}`);
+                        } else {
+                          handleAddProduct(apiHit.product);
+                          toast.success(`Agregado: ${apiHit.product.name}`);
+                        }
+                      } else if (apiHit.status === 'error') {
+                        setSearchQuery(code);
+                        toast.error('No se pudo comprobar');
+                      } else {
+                        setSearchQuery(code);
+                        toast.error('No encontramos ningún producto con ese código.');
+                      }
+                    }}
                   />
                 </div>
 

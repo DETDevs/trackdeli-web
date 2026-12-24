@@ -13,6 +13,7 @@ import {
   CircleNotch,
 } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import {
   type PosPurchase,
   type PosProductItem,
@@ -33,6 +34,11 @@ import {
 } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { usePosWebDevice } from '../../hooks/usePosWebDevice';
+import { BarcodeScanButton } from '../common/BarcodeScanButton';
+import {
+  barcodesMatchEquivalent,
+  lookupProductByBarcodeViaApi,
+} from '../../utils/barcodeMatching';
 import { formatManaguaDate, getManaguaTodayYMD } from '../../utils/dateManagua';
 import { formatCurrency, formatQuantity } from '../../utils/formatters';
 import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
@@ -981,43 +987,77 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                       </button>
                     </div>
 
-                    <div className="relative">
-                      <MagnifyingGlass
-                        size={16}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
-                      />
-                      <input
-                        type="text"
-                        value={productSearch}
-                        onChange={(e) => setProductSearch(e.target.value)}
-                        placeholder="Buscá un producto por nombre, código o SKU para agregarlo..."
-                        className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600"
-                      />
-                      {filteredProducts.length > 0 && (
-                        <div className="absolute z-20 mt-1 w-full rounded-xl border border-nx-border-strong bg-nx-surface shadow-lg max-h-60 overflow-y-auto divide-y divide-nx-border">
-                          {filteredProducts.map((p) => (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => handleAddProduct(p)}
-                              className="w-full px-3.5 py-2.5 text-left hover:bg-nx-surface-2 flex items-center justify-between gap-2 cursor-pointer"
-                            >
-                              <div className="min-w-0">
-                                <span className="font-semibold text-nx-ink block truncate">
-                                  {p.name}
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1 min-w-0">
+                        <MagnifyingGlass
+                          size={16}
+                          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nx-ink-3"
+                        />
+                        <input
+                          type="text"
+                          value={productSearch}
+                          onChange={(e) => setProductSearch(e.target.value)}
+                          placeholder="Buscá un producto por nombre, código o SKU para agregarlo..."
+                          className="w-full h-11 pl-9 pr-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600"
+                        />
+                        {filteredProducts.length > 0 && (
+                          <div className="absolute z-20 mt-1 w-full rounded-xl border border-nx-border-strong bg-nx-surface shadow-lg max-h-60 overflow-y-auto divide-y divide-nx-border">
+                            {filteredProducts.map((p) => (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => handleAddProduct(p)}
+                                className="w-full px-3.5 py-2.5 text-left hover:bg-nx-surface-2 flex items-center justify-between gap-2 cursor-pointer"
+                              >
+                                <div className="min-w-0">
+                                  <span className="font-semibold text-nx-ink block truncate">
+                                    {p.name}
+                                  </span>
+                                  <span className="text-nx-ink-3 font-mono">
+                                    Stock: {formatQuantity(p.stock ?? 0, p.unit || 'UND')}
+                                    {p.barcode ? ` · ${p.barcode}` : ''}
+                                  </span>
+                                </div>
+                                <span className="font-mono font-semibold text-purple-700 dark:text-purple-300 shrink-0">
+                                  + Agregar
                                 </span>
-                                <span className="text-nx-ink-3 font-mono">
-                                  Stock: {formatQuantity(p.stock ?? 0, p.unit || 'UND')}
-                                  {p.barcode ? ` · ${p.barcode}` : ''}
-                                </span>
-                              </div>
-                              <span className="font-mono font-semibold text-purple-700 dark:text-purple-300 shrink-0">
-                                + Agregar
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <BarcodeScanButton
+                        title="Escanear producto para corregir compra"
+                        testId="correct-purchase-scan-btn"
+                        onDetected={async (code) => {
+                          const localHit = allProducts.find(
+                            (p) =>
+                              p.isActive !== false &&
+                              p.type !== 'SERVICE' &&
+                              (barcodesMatchEquivalent(p.barcode, code) ||
+                                (Array.isArray(p.presentations) &&
+                                  p.presentations.some((pr) =>
+                                    barcodesMatchEquivalent(pr.barcode, code),
+                                  ))),
+                          );
+                          if (localHit) {
+                            handleAddProduct(localHit);
+                            toast.success(`Agregado: ${localHit.name}`);
+                            return;
+                          }
+                          const apiHit = await lookupProductByBarcodeViaApi(code, user?.businessId);
+                          if (apiHit.status === 'found') {
+                            handleAddProduct(apiHit.product);
+                            toast.success(`Agregado: ${apiHit.product.name}`);
+                          } else if (apiHit.status === 'error') {
+                            setProductSearch(code);
+                            toast.error('No se pudo comprobar');
+                          } else {
+                            setProductSearch(code);
+                            toast.error('No encontramos ningún producto con ese código.');
+                          }
+                        }}
+                      />
                     </div>
                   </div>
 

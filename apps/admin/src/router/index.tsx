@@ -5,6 +5,7 @@ import { ProtectedRoute } from "../components/ProtectedRoute";
 import { useAuthStore } from "../store/auth.store";
 
 import { isLoginTransitionActive } from "../utils/loginTransition";
+import { ChunkLoadErrorBoundary } from "../components/common/ChunkLoadErrorBoundary";
 
 const LoginPage = React.lazy(() =>
   import("../pages/LoginPage").then((m) => ({ default: m.LoginPage }))
@@ -142,11 +143,13 @@ const router = createBrowserRouter([
     path: "/login",
     element: (
       <PublicRoute>
-        <React.Suspense
-          fallback={<div style={{ minHeight: "100dvh", background: "#0E2A10" }} />}
-        >
-          <LoginPage />
-        </React.Suspense>
+        <ChunkLoadErrorBoundary>
+          <React.Suspense
+            fallback={<div style={{ minHeight: "100dvh", background: "#0E2A10" }} />}
+          >
+            <LoginPage />
+          </React.Suspense>
+        </ChunkLoadErrorBoundary>
       </PublicRoute>
     ),
   },

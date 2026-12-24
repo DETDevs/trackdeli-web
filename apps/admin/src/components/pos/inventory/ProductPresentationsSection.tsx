@@ -16,6 +16,8 @@ import {
   type SharedCatalogWarning,
 } from 'api-client';
 import { formatCurrency } from '../../../utils/formatters';
+import { BarcodeScanButton } from '../../common/BarcodeScanButton';
+import { lookupProductByBarcodeViaApi } from '../../../utils/barcodeMatching';
 import {
   formatSuggestedPriceInput,
   roundUpSuggestedPrice,
@@ -406,6 +408,26 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
     }
   };
 
+  const handleScanPresentationBarcode = async (row: SaleFormDraftRow, code: string) => {
+    if (isReadOnly || row.busy) return;
+    updateRow(row.key, { barcode: code, error: null });
+    const check = await lookupProductByBarcodeViaApi(code);
+    if (check.status === 'found') {
+      const isSameOwnPresentation =
+        Boolean(productId && check.product.id === productId) &&
+        Boolean(row.existingId && check.presentation?.id === row.existingId);
+      if (!isSameOwnPresentation) {
+        updateRow(row.key, {
+          error: `Este código ya lo usa «${check.product.name}».`,
+        });
+      }
+    } else if (check.status === 'error') {
+      updateRow(row.key, {
+        error: 'No se pudo comprobar si el código ya está en uso.',
+      });
+    }
+  };
+
   const preventEnterSubmit = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -655,8 +677,18 @@ export const ProductPresentationsSection: React.FC<ProductPresentationsSectionPr
                         }
                         placeholder="Opcional"
                         maxLength={50}
-                        className="w-full min-w-0 h-10 border border-nx-border-strong rounded-lg px-2 text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
+                        className="w-full min-w-0 h-10 bg-nx-surface border border-nx-border-strong rounded-lg px-2 text-xs font-mono text-nx-ink placeholder:text-nx-ink-3 focus:outline-none focus:border-purple-600 disabled:bg-nx-surface-2"
                       />
+                      {!isReadOnly && (
+                        <BarcodeScanButton
+                          compact
+                          disabled={row.busy}
+                          title={`Escanear código (${row.name || 'forma de venta'})`}
+                          label="Escanear código"
+                          testId={`presentation-scan-btn-${row.key}`}
+                          onDetected={(code) => handleScanPresentationBarcode(row, code)}
+                        />
+                      )}
                       {!isReadOnly && (
                         <button
                           type="button"
