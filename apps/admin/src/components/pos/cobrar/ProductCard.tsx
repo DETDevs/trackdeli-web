@@ -47,6 +47,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     product.trackInventory !== false && !isService && !isVariantParent;
   const stock = typeof product.stock === "number" ? product.stock : 0;
   const isOutOfStock = trackStock && stock <= 0;
+  const isAtMaxStock =
+    trackStock && !hasPresentations && quantityInCart >= stock;
   const hasBatches = Boolean(
     product.hasBatches ||
     product.tracksBatches ||
@@ -338,9 +340,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <button
                 type="button"
                 onClick={handleIncrementClick}
-                disabled={isInteractiveDisabled}
+                disabled={isInteractiveDisabled || isAtMaxStock}
+                title={
+                  isAtMaxStock
+                    ? `Stock máximo alcanzado (${stock} ${product.unit || "UND"})`
+                    : undefined
+                }
                 aria-label={`Agregar uno más de ${product.name}`}
-                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 text-nx-btn-primary-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-lg bg-nx-btn-primary-bg hover:opacity-90 disabled:bg-nx-surface-2 disabled:text-nx-ink-3 disabled:cursor-not-allowed text-nx-btn-primary-ink flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Plus size={16} weight="bold" />
               </button>

@@ -1937,7 +1937,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                     ) {
                       setPresentationModalProduct(product);
                     } else {
-                      addItem(product);
+                      tryAddItemWithStockCheck(product, null, 1);
                     }
                   }}
                   onDecrement={() => removeItem(product.id)}
