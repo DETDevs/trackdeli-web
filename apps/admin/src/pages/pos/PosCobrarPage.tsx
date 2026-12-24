@@ -44,7 +44,6 @@ import { usePosPolicies } from '../../hooks/usePosPolicies';
 import { usePosOpenCashRegisters } from '../../hooks/useBackoffice';
 import { usePosCartStore, checkIfUnitAllowsDecimals } from '../../store/posCart.store';
 import { BarcodeScanButton } from '../../components/common/BarcodeScanButton';
-import type { ContinuousScanFeedback } from '../../components/common/BarcodeScannerModal';
 import {
   barcodesMatchEquivalent,
   lookupProductByBarcodeViaApi,
@@ -167,7 +166,6 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const setChannel = usePosCartStore((s) => s.setChannel);
   const addItem = usePosCartStore((s) => s.addItem);
   const removeItem = usePosCartStore((s) => s.removeItem);
-  const updateQuantity = usePosCartStore((s) => s.updateQuantity);
   const clearCart = usePosCartStore((s) => s.clearCart);
   const sourceQuote = usePosCartStore((s) => s.sourceQuote);
   const discardSourceQuote = usePosCartStore((s) => s.discardSourceQuote);
@@ -279,18 +277,6 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   const [pendingPresentationQty, setPendingPresentationQty] = useState<number>(1);
   const [weightModalProduct, setWeightModalProduct] = useState<PosProductItem | null>(null);
   const [weightQtyInput, setWeightQtyInput] = useState<string>('1');
-  const [lastScannedItem, setLastScannedItem] = useState<{
-    cartItemId: string;
-    product: PosProductItem;
-    presentation: any | null;
-    title: string;
-    subtitle?: string;
-  } | null>(null);
-  const [scannerAlert, setScannerAlert] = useState<{
-    kind: 'warning' | 'error';
-    title: string;
-    subtitle?: string;
-  } | null>(null);
 
   const tryAddItemWithStockCheck = React.useCallback(
     (product: PosProductItem, presentation?: any | null, qtyToAdd = 1) => {
@@ -332,78 +318,11 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   }, []);
 
   const recordAddedToScannerBanner = React.useCallback(
-    (product: PosProductItem, presentation?: any | null) => {
-      const cartItemId = presentation?.id
-        ? `${product.id}::pres::${presentation.id}`
-        : product.id;
-      setScannerAlert(null);
-      setLastScannedItem({
-        cartItemId,
-        product,
-        presentation: presentation || null,
-        title: product.name,
-        subtitle: presentation?.name ? `Forma de venta: ${presentation.name}` : undefined,
-      });
+    (_product: PosProductItem, _presentation?: any | null) => {
       vibrateScanSuccess();
     },
     [vibrateScanSuccess],
   );
-
-  const continuousScannerFeedback = useMemo<ContinuousScanFeedback | null>(() => {
-    if (scannerAlert) {
-      return {
-        kind: scannerAlert.kind,
-        title: scannerAlert.title,
-        subtitle: scannerAlert.subtitle,
-      };
-    }
-    if (!lastScannedItem) return null;
-    const liveLine = cartItems.find((it) => it.id === lastScannedItem.cartItemId);
-    const qty = liveLine ? Number(liveLine.quantity || 0) : 0;
-    const allowDecimals =
-      !lastScannedItem.presentation && checkIfUnitAllowsDecimals(lastScannedItem.product.unit);
-
-    return {
-      kind: 'added',
-      title: lastScannedItem.title,
-      subtitle:
-        lastScannedItem.subtitle ||
-        (qty > 0
-          ? `En carrito: ${qty} ${
-              lastScannedItem.presentation
-                ? pluralizePresentationName(lastScannedItem.presentation.name, qty)
-                : pluralizeUnitName(getBaseUnitDisplayName(lastScannedItem.product), qty)
-            }`
-          : 'Quitado del carrito'),
-      quantity: qty,
-      canAdjust: !allowDecimals,
-      onIncrement: () => {
-        const ok = tryAddItemWithStockCheck(
-          lastScannedItem.product,
-          lastScannedItem.presentation,
-          1,
-        );
-        if (ok) vibrateScanSuccess();
-      },
-      onDecrement: () => {
-        if (!liveLine) return;
-        const nextQty = Number((liveLine.quantity - 1).toFixed(3));
-        if (nextQty <= 0) {
-          removeItem(liveLine.id);
-        } else {
-          updateQuantity(liveLine.id, nextQty);
-        }
-      },
-    };
-  }, [
-    cartItems,
-    lastScannedItem,
-    removeItem,
-    scannerAlert,
-    tryAddItemWithStockCheck,
-    updateQuantity,
-    vibrateScanSuccess,
-  ]);
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== 'Enter' || !searchQuery.trim()) return;
@@ -762,7 +681,6 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     async (rawCode: string) => {
       const code = rawCode.trim();
       if (!code) return;
-      setScannerAlert(null);
 
       // 1. Buscar primero en los productos cargados (formas de venta → variantes → producto base)
       let matchedProduct: PosProductItem | null = null;
@@ -804,21 +722,11 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       if (!matchedProduct) {
         const apiRes = await lookupProductByBarcodeViaApi(code, user?.businessId);
         if (apiRes.status === 'error') {
-          setLastScannedItem(null);
-          setScannerAlert({
-            kind: 'error',
-            title: 'No se pudo comprobar',
-            subtitle: 'Revisá tu conexión e intentá de nuevo.',
-          });
+          toast.error('No se pudo comprobar');
           return;
         }
         if (apiRes.status === 'not_found') {
-          setLastScannedItem(null);
-          setScannerAlert({
-            kind: 'warning',
-            title: 'Código no encontrado',
-            subtitle: `Ningún producto coincide con ${code}.`,
-          });
+          toast.error(`Código no encontrado: ${code}`);
           return;
         }
         matchedProduct = apiRes.product;
@@ -830,12 +738,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         const ok = tryAddItemWithStockCheck(matchedProduct, matchedPresentation, 1);
         if (ok) {
           recordAddedToScannerBanner(matchedProduct, matchedPresentation);
-        } else {
-          setScannerAlert({
-            kind: 'warning',
-            title: 'Sin existencias suficientes',
-            subtitle: `${matchedProduct.name} (${matchedPresentation.name})`,
-          });
+          toast.success(`Agregado: ${matchedProduct.name} (${matchedPresentation.name})`);
         }
         return;
       }
@@ -863,12 +766,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       const ok = tryAddItemWithStockCheck(matchedProduct, null, 1);
       if (ok) {
         recordAddedToScannerBanner(matchedProduct, null);
-      } else {
-        setScannerAlert({
-          kind: 'warning',
-          title: 'Sin existencias suficientes',
-          subtitle: matchedProduct.name,
-        });
+        toast.success(`Agregado: ${matchedProduct.name}`);
       }
     },
     [products, recordAddedToScannerBanner, tryAddItemWithStockCheck, user?.businessId],
@@ -1867,21 +1765,11 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
               )}
             </div>
             <BarcodeScanButton
-              mode="continuous"
-              title="Escanear productos"
+              mode="single"
+              title="Escanear producto"
               testId="pos-cobrar-scan-btn"
-              paused={Boolean(
-                variantModalProduct || presentationModalProduct || weightModalProduct,
-              )}
-              continuousFeedback={continuousScannerFeedback}
               onDetected={handlePosCameraDetected}
               onManualEntry={() => searchInputRef.current?.focus()}
-              onOpenChange={(open) => {
-                if (!open) {
-                  setLastScannedItem(null);
-                  setScannerAlert(null);
-                }
-              }}
               className="min-h-[44px] px-3.5 rounded-2xl bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong text-xs sm:text-sm font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-2xs transition-colors"
             />
           </div>

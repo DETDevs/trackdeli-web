@@ -556,17 +556,89 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     return singleCoveredNio < total - 0.009;
   }, [singleCoveredNio, total, singleMethod]);
 
-  // Sugerencias de billetes rápidos
+  // Sugerencias dinámicas de montos en efectivo por encima del total (misma lógica del desktop)
   const quickBills = useMemo(() => {
+    const rawTarget = currency === 'USD' ? totalInUsd : total;
+    const target = Number.isFinite(rawTarget) && rawTarget > 0 ? rawTarget : 0;
+
     if (currency === 'USD') {
-      const bills = [1, 5, 10, 20, 50, 100];
-      const suggestions = bills.filter((b) => b >= totalInUsd);
-      return (suggestions.length > 0 ? suggestions : bills).slice(0, 4);
-    } else {
-      const bills = [50, 100, 200, 500, 1000];
-      const suggestions = bills.filter((b) => b >= total);
-      return (suggestions.length > 0 ? suggestions : bills).slice(0, 4);
+      const baseBills = [1, 5, 10, 20, 50, 100];
+      if (target <= 0) return [5, 10, 20, 50, 100];
+
+      const candidates = new Set<number>();
+      for (const bill of baseBills) {
+        if (bill > target) candidates.add(bill);
+      }
+
+      const steps =
+        target < 100
+          ? [5, 10, 20, 50, 100]
+          : [10, 20, 50, 100, 500];
+
+      for (const step of steps) {
+        const next = Math.ceil(target / step) * step;
+        if (next > target) candidates.add(next);
+        else candidates.add(next + step);
+      }
+
+      if (target >= 100) {
+        const next100 = Math.floor(target / 100 + 1) * 100;
+        candidates.add(next100);
+        candidates.add(next100 + 50);
+        candidates.add(next100 + 100);
+      }
+
+      return Array.from(candidates)
+        .filter((v) => v > target)
+        .sort((a, b) => a - b)
+        .slice(0, 5);
     }
+
+    // NIO (Córdobas): billetes reales 10, 20, 50, 100, 200, 500, 1000
+    if (target <= 0) return [50, 100, 200, 500, 1000];
+
+    const candidates = new Set<number>();
+    for (const bill of [50, 100, 200, 500, 1000]) {
+      if (bill > target) candidates.add(bill);
+    }
+
+    let steps: number[];
+    if (target < 100) {
+      steps = [20, 50, 100, 200, 500, 1000];
+    } else if (target < 500) {
+      steps = [50, 100, 200, 500, 1000];
+    } else if (target < 1000) {
+      steps = [100, 200, 500, 1000, 2000];
+    } else if (target < 5000) {
+      steps = [100, 500, 1000, 5000];
+    } else {
+      steps = [500, 1000, 2000, 5000, 10000];
+    }
+
+    for (const step of steps) {
+      const rounded = Math.ceil(target / step) * step;
+      if (rounded > target) {
+        candidates.add(rounded);
+      } else if (step >= 500 || target < 500) {
+        candidates.add(rounded + step);
+      }
+    }
+
+    if (target >= 500) {
+      const next500 = Math.floor(target / 500 + 1) * 500;
+      const next1000 = Math.floor(target / 1000 + 1) * 1000;
+      candidates.add(next500);
+      candidates.add(next1000);
+      if (target >= 1000) {
+        candidates.add(next1000 + 500);
+        candidates.add(next1000 + 1000);
+      }
+    }
+
+    return Array.from(candidates)
+      .filter((v) => v > target)
+      .sort((a, b) => a - b)
+      .slice(0, 5);
   }, [currency, total, totalInUsd]);
 
   // Vista previa del plan de crédito con computeCreditPlanPreview
@@ -1340,27 +1412,40 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Sugerencias de billetes rápidos */}
+                  {/* Sugerencias dinámicas de billetes rápidos */}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
                       onClick={() =>
                         setAmountTenderedStr(currency === 'USD' ? totalInUsd.toFixed(2) : total.toFixed(2))
                       }
-                      className="px-2.5 py-1.5 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-bold rounded-lg border border-nx-border-strong min-h-[40px] cursor-pointer"
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg border min-h-[40px] cursor-pointer transition-colors ${
+                        Math.abs(amountTendered - (currency === 'USD' ? totalInUsd : total)) < 0.005
+                          ? 'bg-nx-btn-primary-bg text-nx-btn-primary-ink border-transparent'
+                          : 'bg-nx-surface hover:bg-nx-surface-2 text-nx-ink border-nx-border-strong'
+                      }`}
                     >
                       Exacto ({currency === 'USD' ? `US$ ${totalInUsd.toFixed(2)}` : formatCurrency(total)})
                     </button>
-                    {quickBills.map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={() => setAmountTenderedStr(b.toFixed(2))}
-                        className="px-2.5 py-1.5 bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-bold rounded-lg border border-nx-border-strong min-h-[40px] cursor-pointer"
-                      >
-                        {currency === 'USD' ? `US$ ${b}` : `C$ ${b}`}
-                      </button>
-                    ))}
+                    {quickBills.map((b) => {
+                      const isSelectedQuick = Math.abs(amountTendered - b) < 0.005;
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => setAmountTenderedStr(b.toFixed(2))}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-lg border min-h-[40px] cursor-pointer tabular-nums transition-colors ${
+                            isSelectedQuick
+                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                              : 'bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60'
+                          }`}
+                        >
+                          {currency === 'USD'
+                            ? `US$ ${b.toLocaleString('en-US')}`
+                            : `C$ ${b.toLocaleString('en-US')}`}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {/* Cuadro de vuelto en Córdobas */}
