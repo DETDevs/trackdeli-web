@@ -670,18 +670,8 @@ export const CreatePurchaseModal: React.FC<CreatePurchaseModalProps> = ({
         : Number(line.unitCost || 0);
     const baseCost4 = Math.round(rawBaseCost * 10000) / 10000;
 
-    // 401c: Si cambió el modo de IVA o el empaque desde un borrador previo cerrado sin guardar,
-    // actualizar el costo del borrador para que siempre refleje el costo activo de la línea.
-    const existingDraft = scanCreateDraftsRef.current.get(line.lineKey);
-    if (existingDraft) {
-      const freshCostStr =
-        Number.isFinite(baseCost4) && baseCost4 > 0
-          ? (Math.round(baseCost4 * 100) / 100).toFixed(2)
-          : '';
-      if (existingDraft.cost !== freshCostStr) {
-        scanCreateDraftsRef.current.delete(line.lineKey);
-      }
-    }
+    // 421b: No borrar el borrador si cambia el costo de la línea (IVA o empaque);
+    // ProductModal decide qué costo y precio conservar según costEditedManually / priceEditedManually.
 
     setCreatingProductForLineKey(line.lineKey);
     setQuickProductInitialName((line.description || '').trim());

@@ -60,11 +60,18 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
         setIsOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
     if (isOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      window.addEventListener('keydown', handleKeyDown);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
@@ -161,22 +168,28 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
   };
 
   return (
-    <div className="relative inline-block text-left" ref={dropdownRef}>
+    <div
+      className={isMobile ? 'relative block w-full min-w-0 text-left' : 'relative inline-block text-left'}
+      ref={dropdownRef}
+    >
       <button
         type="button"
         disabled={isSwitching}
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        data-testid={isMobile ? 'branch-selector-mobile-btn' : 'branch-selector-desktop-btn'}
         className={`flex items-center gap-1.5 rounded-lg font-medium transition-colors cursor-pointer border select-none ${
           isMobile
-            ? 'px-2 py-1 text-xs bg-nx-surface-2 border-nx-border-strong text-nx-ink max-w-[160px]'
+            ? 'w-full min-h-[44px] px-2.5 py-2 text-xs bg-nx-surface border-nx-border-strong text-nx-ink justify-between'
             : 'px-2.5 py-1 text-xs bg-nx-surface-2 hover:bg-nx-border border-nx-border text-nx-ink max-w-[220px]'
         }`}
         title={`Sucursal activa: ${activeBranch.name}`}
       >
-        <Storefront size={14} className="text-nx-ink-2 shrink-0" />
-        <span className="truncate">{activeBranch.name}</span>
+        <span className="flex items-center gap-1.5 min-w-0 flex-1">
+          <Storefront size={14} className="text-nx-ink-2 shrink-0" />
+          <span className="truncate">{activeBranch.name}</span>
+        </span>
         {isSwitching ? (
           <CircleNotch size={12} className="animate-spin text-nx-ink-2 shrink-0" />
         ) : (
@@ -191,7 +204,10 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
         <div
           role="listbox"
           aria-label="Sucursales disponibles"
-          className="absolute right-0 sm:left-0 sm:right-auto mt-1.5 w-64 rounded-xl bg-nx-surface shadow-lg border border-nx-border-strong py-1.5 z-50 text-xs focus:outline-none animate-in fade-in zoom-in-95 duration-100"
+          data-testid="branch-selector-listbox"
+          className={`absolute left-0 right-auto mt-1.5 rounded-xl bg-nx-surface shadow-lg border border-nx-border-strong py-1.5 z-50 text-xs focus:outline-none animate-in fade-in zoom-in-95 duration-100 ${
+            isMobile ? 'w-[min(18rem,calc(100vw-24px))]' : 'w-64 max-w-[calc(100vw-24px)]'
+          }`}
         >
           <div className="px-3 py-1.5 border-b border-nx-border text-xs font-semibold text-nx-ink-2">
             Sucursales disponibles
@@ -207,7 +223,7 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ isMobile = false
                   role="option"
                   aria-selected={isSelected}
                   onClick={() => handleSelectBranch(b)}
-                  className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-nx-surface-2 transition-colors cursor-pointer ${
+                  className={`w-full text-left px-3 py-2 min-h-[44px] flex items-center justify-between gap-2 hover:bg-nx-surface-2 transition-colors cursor-pointer ${
                     isSelected ? 'bg-nx-surface-2/90' : ''
                   }`}
                 >
