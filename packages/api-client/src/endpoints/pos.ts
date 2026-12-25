@@ -1364,6 +1364,7 @@ export interface PosPurchaseItem {
   presentation?: { id: string; name: string; factor?: number } | null;
   quantity: number;
   unitCost: number;
+  unitCostExact?: number;
   subtotal: number;
   lotNumber?: string | null;
   batchNumber?: string | null;
@@ -1449,6 +1450,7 @@ export interface UpdatePurchaseItemDto {
   packagingLevels?: PackagingLevelItem[] | null;
   quantity: number;
   unitCost: number;
+  unitCostEdited?: boolean;
   lotNumber?: string | null;
   expiryDate?: string | null;
   updatePrice?: boolean;
