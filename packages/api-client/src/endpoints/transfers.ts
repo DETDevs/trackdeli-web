@@ -176,9 +176,11 @@ export const getPosTransferById = async (
 export const createPosTransfer = async (
   dto: CreateTransferDto,
   businessId?: string,
+  headers?: { 'Idempotency-Key'?: string },
 ): Promise<StockTransfer> => {
   const res = await apiClient.post<StockTransfer>('/pos/transfers', dto, {
     params: businessId ? { businessId } : undefined,
+    headers,
   });
   return res.data;
 };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   ArrowsLeftRight,
@@ -17,6 +17,7 @@ import {
   getPosProducts,
   getPosPresentations,
   createPosTransfer,
+  type CreateTransferDto,
   type TransferDestination,
   type PosProductItem,
   type PosProductPresentation,
@@ -24,7 +25,7 @@ import {
   type MissingDestinationProduct,
 } from 'api-client';
 import { formatQuantity } from '../../utils/formatters';
-import { extractApiErrorMessage } from '../../utils/productCost';
+import { extractApiErrorMessage, generateIdempotencyKey } from '../../utils/productCost';
 import { BarcodeScanButton } from '../common/BarcodeScanButton';
 import {
   barcodesMatchEquivalent,
@@ -79,14 +80,30 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
   const [step, setStep] = useState<'form' | 'confirm'>('form');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isConcurrentNotice, setIsConcurrentNotice] = useState(false);
+  const [canRetrySameKey, setCanRetrySameKey] = useState(false);
   const [missingProducts, setMissingProducts] = useState<MissingDestinationProduct[]>([]);
 
+  const isSubmittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<string>('');
+  const idempotencySignatureRef = useRef<string>('');
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      idempotencyKeyRef.current = '';
+      idempotencySignatureRef.current = '';
+      isSubmittingRef.current = false;
+      return;
+    }
     let active = true;
+    idempotencyKeyRef.current = '';
+    idempotencySignatureRef.current = '';
+    isSubmittingRef.current = false;
     setIsLoadingData(true);
     setLoadError(null);
     setSubmitError(null);
+    setIsConcurrentNotice(false);
+    setCanRetrySameKey(false);
     setMissingProducts([]);
     setStep('form');
     setNotes('');
@@ -235,33 +252,72 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
   const handleProceedConfirm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateBeforeConfirm()) return;
+    setSubmitError(null);
+    setIsConcurrentNotice(false);
+    setCanRetrySameKey(false);
     setStep('confirm');
   };
 
   const handleConfirmSend = async () => {
+    if (isSubmittingRef.current) return;
     if (!validateBeforeConfirm()) {
       setStep('form');
       return;
     }
+
+    const payload: CreateTransferDto = {
+      toBusinessId,
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+      items: lines.map((l) => ({
+        productId: l.product.id,
+        qty: Number((l.qtyInput || '').replace(',', '.')),
+        ...(l.presentationId ? { presentationId: l.presentationId } : {}),
+      })),
+    };
+    const signature = JSON.stringify(payload);
+
+    // 413e: Reutilizar la misma clave si el contenido no cambió; generar una nueva si cambió
+    if (!idempotencyKeyRef.current || idempotencySignatureRef.current !== signature) {
+      idempotencyKeyRef.current = generateIdempotencyKey('trf');
+      idempotencySignatureRef.current = signature;
+    }
+    const keyToSend = idempotencyKeyRef.current;
+
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
+    setIsConcurrentNotice(false);
+    setCanRetrySameKey(false);
     setMissingProducts([]);
     try {
-      const created = await createPosTransfer({
-        toBusinessId,
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-        items: lines.map((l) => ({
-          productId: l.product.id,
-          qty: Number(l.qtyInput.replace(',', '.')),
-          ...(l.presentationId ? { presentationId: l.presentationId } : {}),
-        })),
+      const created = await createPosTransfer(payload, undefined, {
+        'Idempotency-Key': keyToSend,
       });
+      // Traslado creado: limpiar clave para que el próximo traslado use una nueva
+      idempotencyKeyRef.current = '';
+      idempotencySignatureRef.current = '';
       toast.success(`Traslado ${created.transferNumber} enviado`);
       onCreated(created);
     } catch (err: any) {
+      const status = err?.response?.status;
       const data = err?.response?.data;
-      if (
-        data?.code === 'DESTINATION_PRODUCTS_MISSING' &&
+      const code = data?.code || data?.message?.code;
+      const isNetworkOrTimeout = !err?.response || err?.code === 'ECONNABORTED';
+
+      if (status === 409 && code === 'CONCURRENT_REQUEST_IN_PROGRESS') {
+        setIsConcurrentNotice(true);
+        setCanRetrySameKey(true);
+        setSubmitError(
+          'Este traslado ya se está procesando. Esperá un momento y volvé a intentar.',
+        );
+      } else if (isNetworkOrTimeout) {
+        setIsConcurrentNotice(false);
+        setCanRetrySameKey(true);
+        setSubmitError(
+          'No recibimos respuesta del servidor. Podés volver a intentar sin duplicar el traslado.',
+        );
+      } else if (
+        code === 'DESTINATION_PRODUCTS_MISSING' &&
         Array.isArray(data?.missingProducts)
       ) {
         setMissingProducts(data.missingProducts);
@@ -269,13 +325,15 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
           data.message ||
             'Hay productos que no existen en la sucursal destino. Crealos allá o activá el catálogo compartido.',
         );
+        setStep('form');
       } else {
         setSubmitError(
           extractApiErrorMessage(err, 'No se pudo enviar el traslado.'),
         );
+        setStep('form');
       }
-      setStep('form');
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -638,6 +696,29 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
           ) : (
             /* Paso 2: Confirmación con resumen */
             <div className="space-y-4">
+              {submitError && (
+                <div
+                  role="alert"
+                  data-testid="transfer-confirm-alert"
+                  className={`p-3.5 rounded-xl border flex items-start gap-2.5 ${
+                    isConcurrentNotice
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+                      : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200'
+                  }`}
+                >
+                  <WarningCircle
+                    size={18}
+                    weight="fill"
+                    className={`shrink-0 mt-0.5 ${
+                      isConcurrentNotice
+                        ? 'text-amber-600 dark:text-amber-300'
+                        : 'text-red-600 dark:text-red-300'
+                    }`}
+                  />
+                  <span className="font-semibold">{submitError}</span>
+                </div>
+              )}
+
               <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 flex items-start gap-2.5 text-amber-950 dark:text-amber-200">
                 <WarningCircle size={18} weight="fill" className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" />
                 <div>
@@ -703,19 +784,31 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
               <button
                 type="button"
                 disabled={isSubmitting}
-                onClick={() => setStep('form')}
+                onClick={() => {
+                  setSubmitError(null);
+                  setIsConcurrentNotice(false);
+                  setCanRetrySameKey(false);
+                  setStep('form');
+                }}
                 className="min-h-[40px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
               >
                 Volver a editar
               </button>
               <button
                 type="button"
+                data-testid="transfer-confirm-send-btn"
                 disabled={isSubmitting}
                 onClick={handleConfirmSend}
                 className="min-h-[40px] px-5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting && <CircleNotch size={14} className="animate-spin" />}
-                <span>{isSubmitting ? 'Enviando...' : 'Confirmar envío'}</span>
+                <span>
+                  {isSubmitting
+                    ? 'Enviando...'
+                    : canRetrySameKey
+                      ? 'Reintentar envío'
+                      : 'Confirmar envío'}
+                </span>
               </button>
             </>
           ) : (

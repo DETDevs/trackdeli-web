@@ -145,6 +145,8 @@ export interface ProductQuickCreateDraft {
   categoryId: string;
   unit: string;
   baseUnitName: string;
+  costEditedManually?: boolean;
+  priceEditedManually?: boolean;
 }
 
 interface ProductModalProps {
@@ -639,6 +641,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
 
   const initialSnapshotRef = useRef<string>("");
   const initializedForKeyRef = useRef<string | null>(null);
+  const costEditedManuallyRef = useRef<boolean>(false);
+  const priceEditedManuallyRef = useRef<boolean>(false);
+  const initialCostEditedRef = useRef<boolean>(false);
+  const initialPriceEditedRef = useRef<boolean>(false);
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1176,6 +1182,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
     setConfirmedDisableBatches(false);
 
     if (product) {
+      costEditedManuallyRef.current = false;
+      priceEditedManuallyRef.current = false;
+      initialCostEditedRef.current = false;
+      initialPriceEditedRef.current = false;
       const nextKind = resolveCatalogItemKind(product);
       const nextType: "PRODUCT" | "SERVICE" =
         nextKind === "PRODUCT" ? "PRODUCT" : "SERVICE";
@@ -1587,14 +1597,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         hasValidInitCost && defaultMarkupPct !== null
           ? String(defaultMarkupPct)
           : "";
-      const computedPreloadedPrice =
-        hasValidInitCost && defaultMarkupPct !== null
-          ? computeSuggestedPrice(rawInitCost, defaultMarkupPct)
-          : null;
-      const preloadedPriceStr =
-        computedPreloadedPrice !== null
-          ? formatSuggestedPriceInput(computedPreloadedPrice)
-          : "";
 
       const defaultMeasure =
         initialUnit !== undefined
@@ -1625,18 +1627,85 @@ export const ProductModal: React.FC<ProductModalProps> = ({
         hasDraft && initialDraft?.baseUnitName !== undefined
           ? initialDraft.baseUnitName
           : defaultMeasure.baseUnitName;
+      // 421b: Al reabrir el borrador, usar el costo actual de la línea salvo que se haya escrito a mano.
+      const costWasEditedManually =
+        hasDraft && Boolean(initialDraft?.costEditedManually);
+      const priceWasEditedManually =
+        hasDraft && Boolean(initialDraft?.priceEditedManually);
+
+      costEditedManuallyRef.current = costWasEditedManually;
+      priceEditedManuallyRef.current = priceWasEditedManually;
+      initialCostEditedRef.current = costWasEditedManually;
+      initialPriceEditedRef.current = priceWasEditedManually;
+
       const initCostVal =
-        hasDraft && initialDraft?.cost !== undefined
+        costWasEditedManually && initialDraft?.cost !== undefined
           ? initialDraft.cost
           : preloadedCostStr;
-      const initMarkupVal =
-        hasDraft && initialDraft?.markupPct !== undefined
-          ? initialDraft.markupPct
-          : preloadedMarkupStr;
-      const initPriceVal =
-        hasDraft && initialDraft?.price !== undefined
-          ? initialDraft.price
-          : preloadedPriceStr;
+
+      const parsedResolvedCost =
+        initCostVal.trim() !== ""
+          ? Number(initCostVal.replace(",", "."))
+          : NaN;
+      const numericResolvedCost =
+        Number.isFinite(parsedResolvedCost) && parsedResolvedCost > 0
+          ? parsedResolvedCost
+          : null;
+
+      let initMarkupVal: string;
+      let initPriceVal: string;
+
+      if (priceWasEditedManually && initialDraft?.price !== undefined) {
+        // Precio escrito a mano: conservarlo y recalcular el margen contra el costo vigente
+        initPriceVal = initialDraft.price;
+        const parsedManualPrice =
+          initPriceVal.trim() !== ""
+            ? Number(initPriceVal.replace(",", "."))
+            : NaN;
+        const numericManualPrice = Number.isFinite(parsedManualPrice)
+          ? parsedManualPrice
+          : null;
+        if (
+          numericResolvedCost !== null &&
+          numericManualPrice !== null &&
+          numericManualPrice >= 0
+        ) {
+          const computedMarkup =
+            Math.round(
+              ((numericManualPrice - numericResolvedCost) /
+                numericResolvedCost) *
+                10000,
+            ) / 100;
+          initMarkupVal = computedMarkup >= 0 ? String(computedMarkup) : "";
+        } else {
+          initMarkupVal =
+            hasDraft && initialDraft?.markupPct !== undefined
+              ? initialDraft.markupPct
+              : preloadedMarkupStr;
+        }
+      } else {
+        // Precio no escrito a mano: calcular con el margen del borrador (o el del negocio) y el costo vigente
+        initMarkupVal =
+          hasDraft && initialDraft?.markupPct !== undefined
+            ? initialDraft.markupPct
+            : preloadedMarkupStr;
+        const parsedResolvedMarkup =
+          initMarkupVal.trim() !== ""
+            ? Number(initMarkupVal.replace(",", "."))
+            : NaN;
+        const numericResolvedMarkup =
+          Number.isFinite(parsedResolvedMarkup) && parsedResolvedMarkup >= 0
+            ? parsedResolvedMarkup
+            : defaultMarkupPct;
+        const computedResolvedPrice = computeSuggestedPrice(
+          numericResolvedCost,
+          numericResolvedMarkup,
+        );
+        initPriceVal =
+          computedResolvedPrice !== null
+            ? formatSuggestedPriceInput(computedResolvedPrice)
+            : "";
+      }
 
       setName(initNameVal);
       setDescription("");
@@ -2151,7 +2220,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
   const handleRequestClose = () => {
     if (isSubmitting) return;
     if (!product && onSaveDraftOnClose) {
-      if (isDirty) {
+      const manualFlagsChanged =
+        costEditedManuallyRef.current !== initialCostEditedRef.current ||
+        priceEditedManuallyRef.current !== initialPriceEditedRef.current;
+      if (isDirty || manualFlagsChanged) {
         onSaveDraftOnClose({
           name,
           barcode,
@@ -2162,6 +2234,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({
           categoryId,
           unit,
           baseUnitName,
+          costEditedManually: costEditedManuallyRef.current,
+          priceEditedManually: priceEditedManuallyRef.current,
         });
       }
       onClose();
@@ -4333,7 +4407,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             !price.trim() && (
                               <button
                                 type="button"
-                                onClick={() => setPrice(listPrice)}
+                                onClick={() => {
+                                  priceEditedManuallyRef.current = true;
+                                  setPrice(listPrice);
+                                }}
                                 className="text-xs font-semibold text-purple-700 dark:text-purple-300 hover:underline"
                               >
                                 Usar como precio de venta
@@ -4389,6 +4466,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                             value={cost}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => {
+                              costEditedManuallyRef.current = true;
                               setCost(e.target.value);
                               if (fieldErrors.cost)
                                 setFieldErrors((p) => ({ ...p, cost: "" }));
@@ -4470,6 +4548,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                           value={price}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) => {
+                            priceEditedManuallyRef.current = true;
                             setPrice(e.target.value);
                             if (fieldErrors.price)
                               setFieldErrors((p) => ({ ...p, price: "" }));
@@ -4527,7 +4606,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({
                         <button
                           type="button"
                           data-testid="product-modal-apply-suggested-btn"
-                          onClick={() => setPrice(formatSuggestedPriceInput(suggestedPrice))}
+                          onClick={() => {
+                            priceEditedManuallyRef.current = false;
+                            setPrice(formatSuggestedPriceInput(suggestedPrice));
+                          }}
                           className="min-h-[36px] px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold transition-colors cursor-pointer"
                         >
                           Usar sugerido

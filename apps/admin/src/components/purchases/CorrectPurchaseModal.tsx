@@ -77,6 +77,7 @@ interface CorrectionDraftItem {
   quantity: number;
   unitCostInput: string;
   unitCost: number;
+  unitCostEdited: boolean;
   lotNumber: string;
   expiryDate: string;
   updatePrice: boolean;
@@ -120,7 +121,7 @@ const isItemModified = (it: CorrectionDraftItem): boolean => {
   if (!it.original || it.isRemoved) return false;
   return (
     Math.round(it.quantity * 1000) !== Math.round(it.original.quantity * 1000) ||
-    Math.round(it.unitCost * 100) !== Math.round(it.original.unitCost * 100) ||
+    Math.round(it.unitCost * 10000) !== Math.round(it.original.unitCost * 10000) ||
     (it.presentationId || '') !== (it.original.presentationId || '') ||
     roundFactor(it.conversionFactor) !== roundFactor(it.original.conversionFactor) ||
     !packagingLevelsEqual(it.packagingLevels, it.original.packagingLevels) ||
@@ -299,7 +300,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
         const exp = toYmd(it.expiryDate);
         const presId = it.presentationId || '';
         const qty = Number(it.quantity) || 0;
-        const cost = Number(it.unitCost) || 0;
+        const cost = Number(it.unitCostExact ?? it.unitCost) || 0;
         const prod = it.product || productsById.get(it.productId);
         const storedFactor = roundFactor(Number(it.conversionFactor) || 1);
         const storedLevels = buildEditableLevelsFromStoredItem({
@@ -330,6 +331,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           quantity: qty,
           unitCostInput: String(cost),
           unitCost: cost,
+          unitCostEdited: false,
           lotNumber: lot,
           expiryDate: exp,
           updatePrice: false,
@@ -410,7 +412,10 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
   const totalAfter = useMemo(
     () =>
       Math.round(
-        activeItems.reduce((acc, it) => acc + it.quantity * it.unitCost, 0) * 100,
+        activeItems.reduce(
+          (acc, it) => acc + Math.round(it.quantity * it.unitCost * 100) / 100,
+          0,
+        ) * 100,
       ) / 100,
     [activeItems],
   );
@@ -515,6 +520,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       quantity: 1,
       unitCostInput: String(initialCost),
       unitCost: initialCost,
+      unitCostEdited: false,
       lotNumber: '',
       expiryDate: '',
       updatePrice: false,
@@ -642,6 +648,12 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           }
         }
 
+        const costChanged = Boolean(
+          it.unitCostEdited &&
+            (!orig ||
+              Math.round(it.unitCost * 10000) !== Math.round(orig.unitCost * 10000)),
+        );
+
         return {
           ...(it.originalItemId ? { id: it.originalItemId } : {}),
           productId: it.productId,
@@ -660,6 +672,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
               : {}),
           quantity: Number(it.quantity),
           unitCost: Number(it.unitCost),
+          ...(costChanged ? { unitCostEdited: true } : {}),
           lotNumber: it.lotNumber.trim() || null,
           expiryDate: it.expiryDate || null,
           ...(it.updatePrice && Number.isFinite(parsedNewPrice)
@@ -1184,8 +1197,9 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                                   </label>
                                   <input
                                     type="number"
-                                    step="0.01"
+                                    step="any"
                                     min="0"
+                                    data-testid={`corr-unit-cost-${it.key}`}
                                     value={it.unitCostInput}
                                     onChange={(e) => {
                                       const raw = e.target.value;
@@ -1193,6 +1207,7 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                                       updateLine(it.key, {
                                         unitCostInput: raw,
                                         unitCost: Number.isFinite(n) ? n : 0,
+                                        unitCostEdited: true,
                                       });
                                     }}
                                     className="w-full h-10 px-2.5 rounded-lg border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-purple-600"
