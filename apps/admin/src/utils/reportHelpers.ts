@@ -158,5 +158,6 @@ export function buildSuggestedReportPdfName(doc: ReportDocument): string {
   const fromSlug = slugifyFilename(doc.period.fromSlug || 'inicio');
   const toSlug = slugifyFilename(doc.period.toSlug || 'fin');
 
-  return `${repSlug}_${bizSlug}_${fromSlug}_${toSlug}.pdf`;
+  const suffix = doc.paperFormat === 'thermal80' ? '_80mm' : '';
+  return `${repSlug}_${bizSlug}_${fromSlug}_${toSlug}${suffix}.pdf`;
 }

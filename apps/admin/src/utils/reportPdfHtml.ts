@@ -248,15 +248,377 @@ function renderSectionHtml(section: ReportSection): string {
   return renderChartTableSectionHtml(section);
 }
 
+function safeThermalPdfText(text: string | null | undefined): string {
+  if (!text) return '';
+  return stripNonWinAnsiEmojis(sanitizeForbiddenPrintTerms(text))
+    .replace(/\u2014/g, '-')
+    .replace(/\u2013/g, '-')
+    .replace(/\u2192/g, ' -> ')
+    .replace(/\u00B7/g, ' - ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function renderThermal80SectionHtml(section: ReportSection): string {
+  if (section.type === 'keyValue') {
+    const rowsHtml =
+      !section.rows || section.rows.length === 0
+        ? `<div class="empty-msg">${escapeHtml(section.emptyMessage || 'Sin datos en el período')}</div>`
+        : section.rows
+            .map((row) => {
+              const cls = [
+                'kv-row',
+                row.isTotal || row.doubleHeight ? 'kv-total' : '',
+                row.indent ? 'kv-indent' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              return `
+                <div class="${cls}">
+                  <div class="kv-left">
+                    <div class="kv-label">${escapeHtml(sanitizeForbiddenPrintTerms(row.label))}</div>
+                    ${row.sublabel ? `<div class="kv-sub">${escapeHtml(sanitizeForbiddenPrintTerms(row.sublabel))}</div>` : ''}
+                    ${row.comparisonText ? `<div class="kv-sub">${escapeHtml(sanitizeForbiddenPrintTerms(row.comparisonText))}</div>` : ''}
+                  </div>
+                  <div class="kv-val mono ${toneClass(row.tone)}">${escapeHtml(row.value)}</div>
+                </div>
+              `;
+            })
+            .join('');
+
+    return `
+      <section class="t80-section">
+        ${section.title ? `<div class="t80-sec-title">${escapeHtml(sanitizeForbiddenPrintTerms(section.title))}</div>` : ''}
+        ${section.subtitle ? `<div class="t80-sec-sub">${escapeHtml(sanitizeForbiddenPrintTerms(section.subtitle))}</div>` : ''}
+        ${section.notice ? `<div class="t80-notice">${escapeHtml(sanitizeForbiddenPrintTerms(section.notice))}</div>` : ''}
+        <div>${rowsHtml}</div>
+      </section>
+    `;
+  }
+
+  if (section.type === 'table') {
+    const cols = section.columns || [];
+    const primaryCol = cols[0];
+    const secondaryCols = cols.slice(1);
+    const rowsHtml =
+      !section.rows || section.rows.length === 0
+        ? `<div class="empty-msg">${escapeHtml(section.emptyMessage || 'Sin datos en el período')}</div>`
+        : section.rows
+            .map((row) => {
+              const primaryVal = primaryCol
+                ? sanitizeForbiddenPrintTerms(row.cells[primaryCol.key] ?? '')
+                : '';
+              const detailLines = secondaryCols
+                .map((col) => {
+                  const val = sanitizeForbiddenPrintTerms(row.cells[col.key] ?? '');
+                  if (!val) return '';
+                  return `
+                    <div class="t80-detail-row">
+                      <span class="t80-detail-label">${escapeHtml(sanitizeForbiddenPrintTerms(col.label))}:</span>
+                      <span class="t80-detail-val${col.mono ? ' mono' : ''}">${escapeHtml(val)}</span>
+                    </div>
+                  `;
+                })
+                .join('');
+
+              const subRowsHtml =
+                row.subRows && row.subRows.length > 0
+                  ? row.subRows
+                      .map(
+                        (sr) => `
+                        <div class="t80-detail-row">
+                          <span class="t80-detail-label">${escapeHtml(sanitizeForbiddenPrintTerms(sr.left))}</span>
+                          ${sr.right ? `<span class="t80-detail-val mono ${toneClass(sr.tone)}">${escapeHtml(sr.right)}</span>` : ''}
+                        </div>
+                      `,
+                      )
+                      .join('')
+                  : '';
+
+              return `
+                <div class="t80-card${row.highlight ? ' t80-card-hi' : ''}">
+                  ${primaryVal ? `<div class="t80-card-title">${escapeHtml(primaryVal)}</div>` : ''}
+                  ${detailLines}
+                  ${subRowsHtml}
+                </div>
+              `;
+            })
+            .join('');
+
+    const totalsHtml =
+      section.totalsRows && section.totalsRows.length > 0
+        ? `<div class="t80-totals">${section.totalsRows
+            .map(
+              (r) => `
+              <div class="kv-row kv-total">
+                <div class="kv-left"><div class="kv-label">${escapeHtml(sanitizeForbiddenPrintTerms(r.label))}</div></div>
+                <div class="kv-val mono ${toneClass(r.tone)}">${escapeHtml(r.value)}</div>
+              </div>`,
+            )
+            .join('')}</div>`
+        : '';
+
+    return `
+      <section class="t80-section">
+        ${section.title ? `<div class="t80-sec-title">${escapeHtml(sanitizeForbiddenPrintTerms(section.title))}</div>` : ''}
+        ${section.subtitle ? `<div class="t80-sec-sub">${escapeHtml(sanitizeForbiddenPrintTerms(section.subtitle))}</div>` : ''}
+        <div>${rowsHtml}</div>
+        ${totalsHtml}
+      </section>
+    `;
+  }
+
+  // chartTable
+  const hasCount = Boolean(section.headers.countLabel);
+  const hasExtra = Boolean(section.headers.extraLabel);
+  const rowsHtml =
+    !section.rows || section.rows.length === 0
+      ? `<div class="empty-msg">${escapeHtml(section.emptyMessage || 'Sin datos en el período')}</div>`
+      : section.rows
+          .map(
+            (r) => `
+            <div class="t80-card">
+              <div class="t80-card-title">${escapeHtml(sanitizeForbiddenPrintTerms(r.label))}</div>
+              ${hasCount ? `<div class="t80-detail-row"><span class="t80-detail-label">${escapeHtml(sanitizeForbiddenPrintTerms(section.headers.countLabel))}:</span><span class="t80-detail-val mono">${escapeHtml(r.count || '0')}</span></div>` : ''}
+              <div class="t80-detail-row"><span class="t80-detail-label">${escapeHtml(sanitizeForbiddenPrintTerms(section.headers.valueLabel))}:</span><span class="t80-detail-val mono">${escapeHtml(r.value)}</span></div>
+              ${hasExtra && r.extra ? `<div class="t80-detail-row"><span class="t80-detail-label">${escapeHtml(sanitizeForbiddenPrintTerms(section.headers.extraLabel))}:</span><span class="t80-detail-val">${escapeHtml(r.extra)}</span></div>` : ''}
+            </div>
+          `,
+          )
+          .join('');
+
+  const totalHtml = section.totalsRow
+    ? `
+      <div class="t80-totals">
+        <div class="kv-row kv-total">
+          <div class="kv-left"><div class="kv-label">${escapeHtml(sanitizeForbiddenPrintTerms(section.totalsRow.label))}</div></div>
+          <div class="kv-val mono">${escapeHtml(section.totalsRow.value)}</div>
+        </div>
+      </div>`
+    : '';
+
+  return `
+    <section class="t80-section">
+      <div class="t80-sec-title">${escapeHtml(sanitizeForbiddenPrintTerms(section.title))}</div>
+      ${section.subtitle ? `<div class="t80-sec-sub">${escapeHtml(sanitizeForbiddenPrintTerms(section.subtitle))}</div>` : ''}
+      <div>${rowsHtml}</div>
+      ${totalHtml}
+    </section>
+  `;
+}
+
+function buildThermalReportHtml80(doc: ReportDocument): string {
+  const b = doc.business;
+  const footerLegend = doc.footerText || DEFAULT_REPORT_FOOTER_TEXT;
+  const metaParts: string[] = [];
+  if (b.branchName) metaParts.push(`Sucursal: ${escapeHtml(b.branchName)}`);
+  if (b.showTaxId !== false && b.taxId) metaParts.push(`RUC: ${escapeHtml(b.taxId)}`);
+  if (b.showPhone !== false && b.phone) metaParts.push(`Tel.: ${escapeHtml(b.phone)}`);
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(buildSuggestedReportPdfName(doc).replace(/\.pdf$/, ''))}</title>
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body {
+      width: 72mm;
+      max-width: 72mm;
+      margin: 0 auto;
+      padding: 3mm 1mm 6mm 1mm;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #0F172A;
+      background: #FFFFFF;
+    }
+    .mono { font-family: 'Courier New', Courier, monospace; }
+    .biz-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      word-break: break-word;
+    }
+    .biz-meta {
+      font-size: 10px;
+      color: #334155;
+      text-align: center;
+      margin-top: 1px;
+      word-break: break-word;
+    }
+    .doc-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .divider {
+      border-top: 1px dashed #64748B;
+      margin: 6px 0;
+    }
+    .divider-double {
+      border-top: 2px dashed #1E293B;
+      margin: 7px 0;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+    .meta-label { color: #334155; flex-shrink: 0; }
+    .meta-val { color: #0F172A; font-weight: 600; text-align: right; word-break: break-word; }
+    .t80-section {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1.5px dashed #334155;
+    }
+    .t80-sec-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #000000;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .t80-sec-sub {
+      font-size: 9.5px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .t80-notice {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 9.5px;
+      margin-bottom: 5px;
+      word-break: break-word;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 2.5px 0;
+      font-size: 10.5px;
+    }
+    .kv-indent { padding-left: 8px; }
+    .kv-total {
+      border-top: 1px dashed #1E293B;
+      margin-top: 3px;
+      padding-top: 4px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+    .kv-left { flex: 1; min-width: 0; }
+    .kv-label { color: #1E293B; word-break: break-word; }
+    .kv-sub { font-size: 9.5px; color: #475569; }
+    .kv-val { font-weight: 700; text-align: right; white-space: nowrap; color: #0F172A; }
+    .tone-positive { color: #047857; }
+    .tone-negative { color: #B91C1C; }
+    .tone-warning { color: #B45309; }
+    .tone-accent { color: #6D28D9; }
+    .t80-card {
+      padding: 4.5px 0;
+      border-bottom: 1px dashed #CBD5E1;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .t80-card:last-child { border-bottom: none; }
+    .t80-card-hi { font-weight: 700; }
+    .t80-card-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .t80-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 10px;
+      margin-bottom: 1.5px;
+    }
+    .t80-detail-label { color: #475569; flex-shrink: 0; }
+    .t80-detail-val { color: #0F172A; font-weight: 600; text-align: right; word-break: break-word; }
+    .t80-totals { margin-top: 4px; }
+    .empty-msg {
+      text-align: center;
+      color: #64748B;
+      font-style: italic;
+      font-size: 10px;
+      padding: 6px 0;
+    }
+    .footer-note {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed #64748B;
+      text-align: center;
+      font-size: 9.5px;
+      color: #475569;
+      word-break: break-word;
+    }
+    @media print {
+      body {
+        width: 72mm;
+        max-width: 72mm;
+        margin: 0 auto !important;
+        padding: 2mm 1mm 4mm 1mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  ${b.showBusinessName !== false && b.businessName ? `<div class="biz-name">${escapeHtml(b.businessName)}</div>` : ''}
+  ${metaParts.length > 0 ? `<div class="biz-meta">${metaParts.join(' · ')}</div>` : ''}
+  ${b.showAddress !== false && b.address ? `<div class="biz-meta">${escapeHtml(b.address)}</div>` : ''}
+
+  <div class="divider-double"></div>
+  <div class="doc-title">${escapeHtml(sanitizeForbiddenPrintTerms(doc.title))}</div>
+  <div class="divider"></div>
+
+  ${doc.period.label ? `<div class="meta-row"><span class="meta-label">Período:</span><span class="meta-val">${escapeHtml(doc.period.label)}</span></div>` : ''}
+  <div class="meta-row"><span class="meta-label">Rango:</span><span class="meta-val">${escapeHtml(doc.period.fromFormatted)} a ${escapeHtml(doc.period.toFormatted)}</span></div>
+  <div class="meta-row"><span class="meta-label">Filtros:</span><span class="meta-val">${escapeHtml(sanitizeForbiddenPrintTerms(doc.filtersText || '—'))}</span></div>
+  <div class="meta-row"><span class="meta-label">Impreso:</span><span class="meta-val">${escapeHtml(doc.printedBy)} · ${escapeHtml(doc.printedAt)}</span></div>
+
+  <main>
+    ${doc.sections.map(renderThermal80SectionHtml).join('\n')}
+  </main>
+
+  <div class="footer-note">${escapeHtml(footerLegend)}</div>
+</body>
+</html>`;
+}
+
 /**
- * Construye el documento HTML completo para hoja carta vertical (Letter portrait, márgenes 15 mm).
+ * Construye el documento HTML completo para hoja carta vertical o rollo 80 mm.
  */
 export function buildReportPdfHtml(doc: ReportDocument): string {
   if (doc.variant === 'loadingList' && doc.loadingListData) {
-    return buildLoadingListHtml(doc.loadingListData);
+    return buildLoadingListHtml(doc.loadingListData, doc.paperFormat);
   }
   if (doc.variant === 'pickSheets' && doc.pickSheetsData) {
-    return buildPickSheetsHtml(doc.pickSheetsData);
+    return buildPickSheetsHtml(doc.pickSheetsData, doc.paperFormat);
+  }
+  if (doc.paperFormat === 'thermal80') {
+    return buildThermalReportHtml80(doc);
   }
   const b = doc.business;
   const footerLegend = doc.footerText || DEFAULT_REPORT_FOOTER_TEXT;
@@ -897,16 +1259,324 @@ async function waitForReportImages(container: HTMLElement): Promise<void> {
   );
 }
 
+function drawThermalReportDashedLine(
+  pdf: jsPDF,
+  x1: number,
+  y: number,
+  x2: number,
+  double = false,
+  dryRun = false,
+) {
+  if (dryRun) return;
+  pdf.setDrawColor(double ? 30 : 100, double ? 41 : 116, double ? 59 : 139);
+  pdf.setLineWidth(double ? 0.45 : 0.25);
+  let cx = x1;
+  while (cx < x2) {
+    const end = Math.min(cx + 1.6, x2);
+    pdf.line(cx, y, end, y);
+    if (double) pdf.line(cx, y + 0.9, end, y + 0.9);
+    cx += 2.7;
+  }
+}
+
+function renderThermalReport80Pass(
+  pdf: jsPDF,
+  doc: ReportDocument,
+  dryRun: boolean,
+  maxPageHeightMm: number | null = null,
+): number {
+  const pageW = 80;
+  const marginX = 4;
+  const contentW = pageW - marginX * 2;
+  const centerX = pageW / 2;
+  let y = 6;
+
+  const ensureSpace = (neededMm: number) => {
+    if (!dryRun && maxPageHeightMm !== null && y + neededMm > maxPageHeightMm - 6) {
+      pdf.addPage([80, maxPageHeightMm], 'portrait');
+      y = 6;
+    }
+  };
+
+  const drawCentered = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    pdf.setFont('helvetica', style);
+    pdf.setFontSize(fontSize);
+    const lines = pdf.splitTextToSize(safeThermalPdfText(text), contentW) as string[];
+    ensureSpace(lines.length * lineH + 1);
+    if (!dryRun) {
+      pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => pdf.text(ln, centerX, y + i * lineH, { align: 'center' }));
+    }
+    y += lines.length * lineH;
+  };
+
+  const drawLeft = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+    indent = 0,
+  ) => {
+    pdf.setFont('helvetica', style);
+    pdf.setFontSize(fontSize);
+    const lines = pdf.splitTextToSize(safeThermalPdfText(text), contentW - indent) as string[];
+    ensureSpace(lines.length * lineH + 1);
+    if (!dryRun) {
+      pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => pdf.text(ln, marginX + indent, y + i * lineH));
+    }
+    y += lines.length * lineH + 0.3;
+  };
+
+  const drawKvLine = (
+    label: string,
+    value: string,
+    opts?: {
+      bold?: boolean;
+      monoVal?: boolean;
+      indent?: number;
+      fontSize?: number;
+      tone?: ReportTone;
+    },
+  ) => {
+    const fs = opts?.fontSize ?? 7.8;
+    const indent = opts?.indent ?? 0;
+    const lineH = fs >= 8.2 ? 3.7 : 3.4;
+    const cleanLabel = safeThermalPdfText(label);
+    const cleanVal = safeThermalPdfText(value);
+
+    pdf.setFont(opts?.monoVal ? 'courier' : 'helvetica', 'bold');
+    pdf.setFontSize(fs);
+    const rawValW = pdf.getTextWidth(cleanVal);
+    const maxValW = Math.min(Math.max(24, rawValW + 1), contentW * 0.56);
+    const valLines = pdf.splitTextToSize(cleanVal, maxValW) as string[];
+
+    const labelW = Math.max(20, contentW - indent - maxValW - 2);
+    pdf.setFont('helvetica', opts?.bold ? 'bold' : 'normal');
+    pdf.setFontSize(fs);
+    const labelLines = pdf.splitTextToSize(cleanLabel, labelW) as string[];
+
+    const rowH = Math.max(labelLines.length, valLines.length, 1) * lineH + 0.6;
+    ensureSpace(rowH);
+
+    if (!dryRun) {
+      pdf.setFont('helvetica', opts?.bold ? 'bold' : 'normal');
+      pdf.setFontSize(fs);
+      pdf.setTextColor(opts?.bold ? 15 : 51, opts?.bold ? 23 : 65, opts?.bold ? 42 : 85);
+      labelLines.forEach((ln, i) => pdf.text(ln, marginX + indent, y + i * lineH));
+
+      pdf.setFont(opts?.monoVal ? 'courier' : 'helvetica', 'bold');
+      pdf.setFontSize(fs);
+      if (opts?.tone === 'positive') pdf.setTextColor(4, 120, 87);
+      else if (opts?.tone === 'negative') pdf.setTextColor(185, 28, 28);
+      else if (opts?.tone === 'warning') pdf.setTextColor(180, 83, 9);
+      else if (opts?.tone === 'accent') pdf.setTextColor(109, 40, 217);
+      else pdf.setTextColor(15, 23, 42);
+      valLines.forEach((ln, i) => pdf.text(ln, pageW - marginX, y + i * lineH, { align: 'right' }));
+    }
+    y += rowH;
+  };
+
+  // Header
+  const b = doc.business;
+  if (b.showBusinessName !== false && b.businessName) {
+    drawCentered(b.businessName, 10.5, 'bold', [0, 0, 0], 4.2);
+  }
+  const metaParts: string[] = [];
+  if (b.branchName) metaParts.push(`Sucursal: ${b.branchName}`);
+  if (b.showTaxId !== false && b.taxId) metaParts.push(`RUC: ${b.taxId}`);
+  if (b.showPhone !== false && b.phone) metaParts.push(`Tel.: ${b.phone}`);
+  if (metaParts.length > 0) {
+    drawCentered(metaParts.join(' - '), 7.4, 'normal', [51, 65, 85], 3.2);
+  }
+  if (b.showAddress !== false && b.address) {
+    drawCentered(b.address, 7.4, 'normal', [51, 65, 85], 3.2);
+  }
+
+  y += 1.2;
+  drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 4.5;
+
+  drawCentered(doc.title, 9.6, 'bold', [0, 0, 0], 4);
+  y += 0.8;
+  drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  if (doc.period.label) drawKvLine('Período:', doc.period.label);
+  drawKvLine('Rango:', `${doc.period.fromFormatted} a ${doc.period.toFormatted}`);
+  drawKvLine('Filtros:', doc.filtersText || '-');
+  drawKvLine('Impreso:', `${doc.printedBy} - ${doc.printedAt}`);
+
+  // Sections
+  for (const section of doc.sections) {
+    y += 1.2;
+    ensureSpace(10);
+    drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+    y += 4.5;
+
+    if (section.title) {
+      drawLeft(section.title.toUpperCase(), 8.2, 'bold', [0, 0, 0], 3.6);
+    }
+    if (section.subtitle) {
+      drawLeft(section.subtitle, 7.4, 'normal', [71, 85, 105], 3.2);
+    }
+
+    if (section.type === 'keyValue') {
+      if (section.notice) {
+        drawLeft(section.notice, 7.4, 'bold', [146, 64, 14], 3.2);
+        y += 0.8;
+      }
+      if (!section.rows || section.rows.length === 0) {
+        drawCentered(section.emptyMessage || 'Sin datos en el período', 7.6, 'normal', [100, 116, 139], 3.4);
+      } else {
+        for (const row of section.rows) {
+          if (row.isTotal || row.doubleHeight) {
+            y += 0.6;
+            drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+            y += 3.2;
+          }
+          drawKvLine(row.label, row.value, {
+            bold: Boolean(row.isTotal || row.doubleHeight),
+            monoVal: true,
+            indent: row.indent ? 3 : 0,
+            fontSize: row.isTotal || row.doubleHeight ? 8.3 : 7.8,
+            tone: row.tone,
+          });
+          if (row.sublabel) drawLeft(row.sublabel, 7.2, 'normal', [71, 85, 105], 3.1, row.indent ? 3 : 0);
+          if (row.comparisonText) {
+            drawLeft(row.comparisonText, 7.2, 'normal', [71, 85, 105], 3.1, row.indent ? 3 : 0);
+          }
+        }
+      }
+    } else if (section.type === 'table') {
+      const cols = section.columns || [];
+      const primaryCol = cols[0];
+      const secondaryCols = cols.slice(1);
+      if (!section.rows || section.rows.length === 0) {
+        drawCentered(section.emptyMessage || 'Sin datos en el período', 7.6, 'normal', [100, 116, 139], 3.4);
+      } else {
+        section.rows.forEach((row, rIdx) => {
+          const primaryVal = primaryCol ? row.cells[primaryCol.key] ?? '' : '';
+          if (primaryVal) {
+            drawLeft(primaryVal, 8.2, 'bold', [15, 23, 42], 3.5);
+          }
+          for (const col of secondaryCols) {
+            const val = row.cells[col.key] ?? '';
+            if (!val) continue;
+            drawKvLine(`${col.label}:`, val, {
+              monoVal: Boolean(col.mono),
+              fontSize: 7.5,
+            });
+          }
+          if (row.subRows && row.subRows.length > 0) {
+            for (const sr of row.subRows) {
+              drawKvLine(sr.left, sr.right || '', {
+                monoVal: true,
+                indent: 2,
+                fontSize: 7.2,
+                tone: sr.tone,
+              });
+            }
+          }
+          if (rIdx < section.rows.length - 1) {
+            y += 0.6;
+            drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+            y += 3.2;
+          }
+        });
+      }
+      if (section.totalsRows && section.totalsRows.length > 0) {
+        y += 0.8;
+        drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+        y += 3.2;
+        for (const r of section.totalsRows) {
+          drawKvLine(r.label, r.value, { bold: true, monoVal: true, fontSize: 8.2, tone: r.tone });
+        }
+      }
+    } else {
+      // chartTable
+      const hasCount = Boolean(section.headers.countLabel);
+      const hasExtra = Boolean(section.headers.extraLabel);
+      if (!section.rows || section.rows.length === 0) {
+        drawCentered(section.emptyMessage || 'Sin datos en el período', 7.6, 'normal', [100, 116, 139], 3.4);
+      } else {
+        section.rows.forEach((r, rIdx) => {
+          drawLeft(r.label, 8.2, 'bold', [15, 23, 42], 3.5);
+          if (hasCount) {
+            drawKvLine(`${section.headers.countLabel}:`, r.count || '0', {
+              monoVal: true,
+              fontSize: 7.5,
+            });
+          }
+          drawKvLine(`${section.headers.valueLabel}:`, r.value, {
+            monoVal: true,
+            fontSize: 7.5,
+          });
+          if (hasExtra && r.extra) {
+            drawKvLine(`${section.headers.extraLabel}:`, r.extra, { fontSize: 7.5 });
+          }
+          if (rIdx < section.rows.length - 1) {
+            y += 0.6;
+            drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+            y += 3.2;
+          }
+        });
+      }
+      if (section.totalsRow) {
+        y += 0.8;
+        drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+        y += 3.2;
+        drawKvLine(section.totalsRow.label, section.totalsRow.value, {
+          bold: true,
+          monoVal: true,
+          fontSize: 8.2,
+        });
+      }
+    }
+  }
+
+  y += 1.5;
+  ensureSpace(10);
+  drawThermalReportDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+  drawCentered(doc.footerText || DEFAULT_REPORT_FOOTER_TEXT, 7.2, 'normal', [71, 85, 105], 3.2);
+
+  return y + 4;
+}
+
+function generateThermalReportPdfBlob80(doc: ReportDocument): Blob {
+  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 200] });
+  const measuredHeight = Math.max(85, Math.ceil(renderThermalReport80Pass(probe, doc, true, null)));
+  const needsPagination = measuredHeight > 4500;
+  const pageHeightMm = needsPagination ? 4500 : measuredHeight;
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [80, pageHeightMm],
+  });
+  renderThermalReport80Pass(pdf, doc, false, needsPagination ? pageHeightMm : null);
+  return pdf.output('blob');
+}
+
 /**
- * Genera el Blob PDF en hoja carta usando jsPDF + html2canvas desde un DOM aislado.
- * Pagina el documento y estampa "Página X de Y" y la leyenda institucional en cada hoja.
+ * Genera el Blob PDF en hoja carta o rollo térmico 80 mm.
  */
 export async function generateReportPdfBlob(doc: ReportDocument): Promise<Blob> {
   if (doc.variant === 'loadingList' && doc.loadingListData) {
-    return generateLoadingListPdfBlob(doc.loadingListData);
+    return generateLoadingListPdfBlob(doc.loadingListData, doc.paperFormat);
   }
   if (doc.variant === 'pickSheets' && doc.pickSheetsData) {
-    return generatePickSheetsPdfBlob(doc.pickSheetsData);
+    return generatePickSheetsPdfBlob(doc.pickSheetsData, doc.paperFormat);
+  }
+  if (doc.paperFormat === 'thermal80') {
+    return generateThermalReportPdfBlob80(doc);
   }
   if (typeof window !== 'undefined' && !(window as any).html2canvas) {
     (window as any).html2canvas = html2canvas;

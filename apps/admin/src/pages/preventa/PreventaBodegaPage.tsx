@@ -1467,7 +1467,7 @@ export const PreventaBodegaPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal de impresión reutilizado sin modificaciones */}
+      {/* Modal de impresión (Carta y Rollo 80 mm para preventa) */}
       <ReportPrintModal
         isOpen={isPrintModalOpen}
         onClose={() => {
@@ -1476,6 +1476,7 @@ export const PreventaBodegaPage: React.FC = () => {
         }}
         document={printDoc}
         isPreparing={isPreparingPrint}
+        allowThermal80
       />
     </div>
   );

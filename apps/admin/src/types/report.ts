@@ -100,11 +100,14 @@ export type ReportSection =
   | ReportTableSection
   | ReportChartTableSection;
 
+export type ReportPaperFormat = 'letter' | 'thermal80';
+
 export interface ReportDocument {
   reportKey: string;
   reportSlug: string;
   title: string;
   variant?: 'default' | 'routeSheet' | 'loadingList' | 'pickSheets';
+  paperFormat?: ReportPaperFormat;
   business: ReportBusinessHeader;
   period: ReportPeriodInfo;
   filtersText: string;

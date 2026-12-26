@@ -54,6 +54,7 @@ export interface ReceiptHtmlOptions {
   quote?: PosQuote;
   preorder?: PreventaOrder;
   preorderCustomerRuc?: string | null;
+  preorderPaperFormat?: 'letter' | 'thermal80';
   format?: 'ticket' | 'carta';
   paperWidthMm?: number; // 58 | 80 (por defecto 80)
   isReprint?: boolean;
@@ -166,6 +167,8 @@ export const generateReceiptHtml = (
     const preorderObj = (options.preorder || saleInput) as PreventaOrder;
     return generatePreorderReceiptHtml(preorderObj, business, {
       customerRuc: options.preorderCustomerRuc,
+      paperFormat:
+        options.preorderPaperFormat || (options.format === 'ticket' ? 'thermal80' : 'letter'),
     });
   }
 

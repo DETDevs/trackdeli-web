@@ -9,6 +9,10 @@ import {
   formatPaymentCondition,
   formatVisitTime,
 } from './preventaFormatters';
+import {
+  getSavedPreventaPrintFormat,
+  type PreventaPaperFormat,
+} from './preventaPrintFormat';
 
 export interface PreorderReceiptBusinessInfo {
   name?: string | null;
@@ -19,6 +23,19 @@ export interface PreorderReceiptBusinessInfo {
 
 export interface PreorderReceiptExtra {
   customerRuc?: string | null;
+  paperFormat?: PreventaPaperFormat;
+}
+
+function safePdfText(text?: string | null): string {
+  if (!text) return '';
+  return String(text)
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+    .replace(/\u2014/g, '-')
+    .replace(/\u2013/g, '-')
+    .replace(/\u2192/g, ' -> ')
+    .replace(/\u00B7/g, ' - ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function escapeHtml(text?: string | null): string {
@@ -57,6 +74,216 @@ function formatQty(qty: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
 }
 
+function generatePreorderReceiptHtml80(
+  order: PreventaOrder,
+  business?: PreorderReceiptBusinessInfo | null,
+  extra?: PreorderReceiptExtra,
+): string {
+  const businessName = business?.name?.trim() || 'Tu negocio';
+  const customerName = order.customer?.name || 'Cliente';
+  const customerRuc = extra?.customerRuc || order.customer?.ruc || null;
+  const customerPhone = order.customer?.phone || order.customer?.whatsapp || null;
+  const customerAddress = order.customer?.address || null;
+  const conditionLabel = formatPaymentCondition(order.paymentCondition);
+  const createdStr = formatIsoDateManagua(order.createdAt);
+  const deliveryStr = formatDateShortYmd(order.deliveryDate);
+
+  const linesHtml = (order.items || [])
+    .map(
+      (it) => `
+      <div class="item-block">
+        <div class="item-name">${escapeHtml(it.productName)}</div>
+        <div class="item-row">
+          <span>${escapeHtml(formatQty(it.orderedQty))} ${escapeHtml(it.unitName)}${
+            it.unitsPerPresentation > 1 ? ` (${escapeHtml(formatQty(it.unitsPerPresentation))} u)` : ''
+          } × ${escapeHtml(formatCordobas(it.unitPrice))}</span>
+          <span class="mono bold">${escapeHtml(formatCordobas(it.lineTotal))}</span>
+        </div>
+      </div>
+    `,
+    )
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pedido ${escapeHtml(order.orderNumber)} (80 mm)</title>
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body {
+      width: 72mm;
+      max-width: 72mm;
+      margin: 0 auto;
+      padding: 3mm 1mm 6mm 1mm;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #0F172A;
+      background: #FFFFFF;
+    }
+    .bold { font-weight: 700; }
+    .mono { font-family: 'Courier New', Courier, monospace; }
+    .biz-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      word-break: break-word;
+    }
+    .biz-meta {
+      font-size: 10px;
+      color: #334155;
+      text-align: center;
+      margin-top: 1px;
+    }
+    .notice-pill {
+      margin: 6px auto 0 auto;
+      padding: 4px 8px;
+      border: 1.5px solid #B45309;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-align: center;
+      border-radius: 4px;
+    }
+    .pv-number {
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      margin-top: 4px;
+    }
+    .divider {
+      border-top: 1px dashed #64748B;
+      margin: 6px 0;
+    }
+    .divider-double {
+      border-top: 2px dashed #1E293B;
+      margin: 7px 0;
+    }
+    .section-heading {
+      font-size: 10px;
+      font-weight: 800;
+      color: #000000;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 10.5px;
+      margin-bottom: 2px;
+    }
+    .meta-label { color: #334155; flex-shrink: 0; }
+    .meta-val { color: #0F172A; font-weight: 600; text-align: right; word-break: break-word; }
+    .info-line {
+      font-size: 10.5px;
+      color: #1E293B;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .item-block {
+      padding: 4px 0;
+      border-bottom: 1px dashed #CBD5E1;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .item-block:last-child { border-bottom: none; }
+    .item-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0F172A;
+      word-break: break-word;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 10px;
+      color: #334155;
+      margin-top: 1.5px;
+    }
+    .grand-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #000000;
+      padding: 3px 0;
+    }
+    .footer-note {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 9.5px;
+      color: #475569;
+    }
+    @media print {
+      body {
+        width: 72mm;
+        max-width: 72mm;
+        margin: 0 auto !important;
+        padding: 2mm 1mm 4mm 1mm !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="biz-name">${escapeHtml(businessName)}</div>
+  ${business?.taxId ? `<div class="biz-meta">RUC: ${escapeHtml(business.taxId)}</div>` : ''}
+  ${business?.phone ? `<div class="biz-meta">Tel.: ${escapeHtml(business.phone)}</div>` : ''}
+  <div class="notice-pill">PEDIDO — No es comprobante</div>
+  <div class="pv-number">Pedido ${escapeHtml(order.orderNumber)}</div>
+
+  <div class="divider"></div>
+  <div class="meta-row"><span class="meta-label">Fecha:</span><span class="meta-val">${escapeHtml(createdStr)}</span></div>
+  <div class="meta-row"><span class="meta-label">Entrega:</span><span class="meta-val">${escapeHtml(deliveryStr)}</span></div>
+  <div class="meta-row"><span class="meta-label">Condición:</span><span class="meta-val">${escapeHtml(conditionLabel)}</span></div>
+  <div class="meta-row"><span class="meta-label">Vendedor:</span><span class="meta-val">${escapeHtml(order.sellerName || 'Vendedor')}</span></div>
+
+  <div class="divider"></div>
+  <div class="section-heading">Cliente</div>
+  <div class="info-line bold">${escapeHtml(customerName)}</div>
+  ${customerRuc ? `<div class="info-line">RUC / cédula: ${escapeHtml(customerRuc)}</div>` : ''}
+  ${customerAddress ? `<div class="info-line">Dirección: ${escapeHtml(customerAddress)}</div>` : ''}
+  ${customerPhone ? `<div class="info-line">Teléfono: ${escapeHtml(customerPhone)}</div>` : ''}
+
+  <div class="divider"></div>
+  <div class="section-heading">Detalle del pedido</div>
+  <div>${linesHtml}</div>
+
+  <div class="divider-double"></div>
+  <div class="grand-total">
+    <span>Total estimado</span>
+    <span class="mono">${escapeHtml(formatCordobas(order.total))}</span>
+  </div>
+
+  ${
+    order.notes && order.notes.trim()
+      ? `<div class="divider"></div>
+         <div class="info-line"><strong>Notas:</strong> ${escapeHtml(order.notes.trim())}</div>`
+      : ''
+  }
+
+  <div class="divider"></div>
+  <div class="footer-note">PEDIDO — No es comprobante · Sujeto a preparación y entrega.</div>
+</body>
+</html>`;
+}
+
 /**
  * Modo 'preorder' del generador unificado de comprobantes (receiptHtml.ts).
  * Nunca modifica los modos 'sale' ni 'proforma'.
@@ -66,6 +293,9 @@ export function generatePreorderReceiptHtml(
   business?: PreorderReceiptBusinessInfo | null,
   extra?: PreorderReceiptExtra,
 ): string {
+  if (extra?.paperFormat === 'thermal80') {
+    return generatePreorderReceiptHtml80(order, business, extra);
+  }
   const businessName = business?.name?.trim() || 'Tu negocio';
   const customerName = order.customer?.name || 'Cliente';
   const customerRuc = extra?.customerRuc || order.customer?.ruc || null;
@@ -104,6 +334,10 @@ export function generatePreorderReceiptHtml(
 <head>
   <meta charset="UTF-8" />
   <title>Pedido ${escapeHtml(order.orderNumber)}</title>
+  <style>
+    @page { size: letter portrait; margin: 14mm; }
+    @media print { body { padding: 0 !important; } }
+  </style>
 </head>
 <body style="margin:0;padding:16px;background:#ffffff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111827;">
   <div style="max-width:520px;margin:0 auto;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#ffffff;">
@@ -172,14 +406,230 @@ export function generatePreorderReceiptHtml(
 </html>`;
 }
 
+function drawPreorderDashedLine(
+  doc: jsPDF,
+  x1: number,
+  y: number,
+  x2: number,
+  double = false,
+  dryRun = false,
+) {
+  if (dryRun) return;
+  doc.setDrawColor(double ? 30 : 100, double ? 41 : 116, double ? 59 : 139);
+  doc.setLineWidth(double ? 0.45 : 0.25);
+  let cx = x1;
+  while (cx < x2) {
+    const end = Math.min(cx + 1.6, x2);
+    doc.line(cx, y, end, y);
+    if (double) doc.line(cx, y + 0.9, end, y + 0.9);
+    cx += 2.7;
+  }
+}
+
+function renderPreorder80Pass(
+  doc: jsPDF,
+  order: PreventaOrder,
+  business?: PreorderReceiptBusinessInfo | null,
+  extra?: PreorderReceiptExtra,
+  dryRun = false,
+): number {
+  const businessName = business?.name?.trim() || 'Tu negocio';
+  const customerName = order.customer?.name || 'Cliente';
+  const customerRuc = extra?.customerRuc || order.customer?.ruc || null;
+  const customerPhone = order.customer?.phone || order.customer?.whatsapp || null;
+  const customerAddress = order.customer?.address || null;
+  const conditionLabel = formatPaymentCondition(order.paymentCondition);
+  const createdStr = formatIsoDateManagua(order.createdAt);
+  const deliveryStr = formatDateShortYmd(order.deliveryDate);
+
+  const pageW = 80;
+  const marginX = 4;
+  const contentW = pageW - marginX * 2;
+  const centerX = pageW / 2;
+  let y = 6;
+
+  const drawCentered = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(fontSize);
+    const lines = doc.splitTextToSize(safePdfText(text), contentW) as string[];
+    if (!dryRun) {
+      doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => doc.text(ln, centerX, y + i * lineH, { align: 'center' }));
+    }
+    y += lines.length * lineH;
+  };
+
+  const drawKv = (label: string, value: string) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const cleanLabel = safePdfText(label);
+    const labelW = doc.getTextWidth(cleanLabel) + 2;
+    const valW = Math.max(24, contentW - labelW);
+    doc.setFont('helvetica', 'bold');
+    const valLines = doc.splitTextToSize(safePdfText(value), valW) as string[];
+    if (!dryRun) {
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(51, 65, 85);
+      doc.text(cleanLabel, marginX, y);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(15, 23, 42);
+      valLines.forEach((ln, i) => doc.text(ln, pageW - marginX, y + i * 3.5, { align: 'right' }));
+    }
+    y += Math.max(1, valLines.length) * 3.5 + 0.5;
+  };
+
+  const drawLeft = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(fontSize);
+    const lines = doc.splitTextToSize(safePdfText(text), contentW) as string[];
+    if (!dryRun) {
+      doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => doc.text(ln, marginX, y + i * lineH));
+    }
+    y += lines.length * lineH + 0.4;
+  };
+
+  drawCentered(businessName, 10.5, 'bold', [0, 0, 0], 4.2);
+  if (business?.taxId) drawCentered(`RUC: ${business.taxId}`, 7.5, 'normal', [51, 65, 85], 3.2);
+  if (business?.phone) drawCentered(`Tel.: ${business.phone}`, 7.5, 'normal', [51, 65, 85], 3.2);
+
+  y += 1.2;
+  if (!dryRun) {
+    doc.setFillColor(254, 243, 199);
+    doc.setDrawColor(180, 83, 9);
+    doc.setLineWidth(0.35);
+    doc.roundedRect(marginX, y, contentW, 6.5, 1.2, 1.2, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.setTextColor(146, 64, 14);
+    doc.text('PEDIDO - No es comprobante', centerX, y + 4.4, { align: 'center' });
+  }
+  y += 10.5;
+
+  drawCentered(`Pedido ${order.orderNumber}`, 11.5, 'bold', [0, 0, 0], 4.6);
+  y += 0.8;
+  drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawKv('Fecha:', createdStr);
+  drawKv('Entrega:', deliveryStr);
+  drawKv('Condición:', conditionLabel);
+  drawKv('Vendedor:', order.sellerName || 'Vendedor');
+
+  y += 0.8;
+  drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawLeft('CLIENTE', 8, 'bold', [0, 0, 0], 3.4);
+  drawLeft(customerName, 8.8, 'bold', [15, 23, 42], 3.7);
+  if (customerRuc) drawLeft(`RUC / cédula: ${customerRuc}`, 7.8, 'normal', [30, 41, 59], 3.3);
+  if (customerAddress) drawLeft(`Dirección: ${customerAddress}`, 7.8, 'normal', [30, 41, 59], 3.3);
+  if (customerPhone) drawLeft(`Teléfono: ${customerPhone}`, 7.8, 'normal', [30, 41, 59], 3.3);
+
+  y += 0.8;
+  drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawLeft('DETALLE DEL PEDIDO', 8, 'bold', [0, 0, 0], 3.6);
+
+  const items = order.items || [];
+  items.forEach((it, idx) => {
+    drawLeft(it.productName, 8.4, 'bold', [15, 23, 42], 3.5);
+    const leftText = safePdfText(
+      `${formatQty(it.orderedQty)} ${it.unitName}${
+        it.unitsPerPresentation > 1 ? ` (${formatQty(it.unitsPerPresentation)} u)` : ''
+      } x ${formatCordobas(it.unitPrice)}`,
+    );
+    const rightText = safePdfText(formatCordobas(it.lineTotal));
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(8.2);
+    const rightW = doc.getTextWidth(rightText) + 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    const leftLines = doc.splitTextToSize(leftText, Math.max(24, contentW - rightW)) as string[];
+    if (!dryRun) {
+      doc.setTextColor(51, 65, 85);
+      leftLines.forEach((ln, i) => doc.text(ln, marginX, y + i * 3.3));
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(15, 23, 42);
+      doc.text(rightText, pageW - marginX, y, { align: 'right' });
+    }
+    y += Math.max(1, leftLines.length) * 3.3 + 0.6;
+
+    if (idx < items.length - 1) {
+      y += 0.6;
+      drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+      y += 3.2;
+    } else {
+      y += 1.2;
+    }
+  });
+
+  y += 0.6;
+  drawPreorderDashedLine(doc, marginX, y, pageW - marginX, true, dryRun);
+  y += 5;
+
+  if (!dryRun) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Total estimado', marginX, y);
+    doc.setFont('courier', 'bold');
+    doc.text(safePdfText(formatCordobas(order.total)), pageW - marginX, y, { align: 'right' });
+  }
+  y += 4.5;
+
+  if (order.notes && order.notes.trim()) {
+    drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+    y += 3.8;
+    drawLeft(`Notas: ${order.notes.trim()}`, 7.8, 'normal', [30, 41, 59], 3.3);
+    y += 1;
+  }
+
+  drawPreorderDashedLine(doc, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+  drawCentered(
+    'PEDIDO - No es comprobante - Sujeto a preparación y entrega.',
+    7.2,
+    'normal',
+    [71, 85, 105],
+    3.2,
+  );
+
+  return y + 4;
+}
+
 /**
- * Genera el PDF vectorial compacto del pedido (< 30 KB, apto para share-link <= 500 KB).
+ * Genera el PDF vectorial compacto del pedido en hoja carta o rollo 80 mm (< 30 KB).
  */
 export function generatePreorderPdfBlob(
   order: PreventaOrder,
   business?: PreorderReceiptBusinessInfo | null,
   extra?: PreorderReceiptExtra,
 ): { blob: Blob; fileName: string } {
+  if (extra?.paperFormat === 'thermal80') {
+    const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 200] });
+    const heightMm = Math.max(85, Math.ceil(renderPreorder80Pass(probe, order, business, extra, true)));
+    const doc80 = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, heightMm] });
+    renderPreorder80Pass(doc80, order, business, extra, false);
+    const arrayBuffer = doc80.output('arraybuffer');
+    const blob = new Blob([arrayBuffer], { type: 'application/pdf' });
+    return { blob, fileName: `pedido-${order.orderNumber}-80mm.pdf` };
+  }
+
   const businessName = business?.name?.trim() || 'Tu negocio';
   const customerName = order.customer?.name || 'Cliente';
   const customerRuc = extra?.customerRuc || order.customer?.ruc || null;
@@ -351,12 +801,17 @@ export async function ensurePreorderShareLink(
   business?: PreorderReceiptBusinessInfo | null,
   extra?: PreorderReceiptExtra,
 ): Promise<SharePreorderLinkResponse> {
-  const cached = preorderLinkCache.get(order.id);
+  const paperFormat = extra?.paperFormat ?? getSavedPreventaPrintFormat();
+  const cacheKey = `${order.id}:${paperFormat}`;
+  const cached = preorderLinkCache.get(cacheKey);
   if (cached) return cached;
 
-  const { blob, fileName } = generatePreorderPdfBlob(order, business, extra);
+  const { blob, fileName } = generatePreorderPdfBlob(order, business, {
+    ...extra,
+    paperFormat,
+  });
   const res = await uploadPreventaOrderSharePdf(order.id, blob, fileName);
-  preorderLinkCache.set(order.id, res);
+  preorderLinkCache.set(cacheKey, res);
   return res;
 }
 
@@ -404,7 +859,11 @@ export async function sharePreorderPdfFile(
   business?: PreorderReceiptBusinessInfo | null,
   extra?: PreorderReceiptExtra,
 ): Promise<{ shared: boolean; downloaded: boolean }> {
-  const { blob, fileName } = generatePreorderPdfBlob(order, business, extra);
+  const paperFormat = extra?.paperFormat ?? getSavedPreventaPrintFormat();
+  const { blob, fileName } = generatePreorderPdfBlob(order, business, {
+    ...extra,
+    paperFormat,
+  });
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
