@@ -35,12 +35,12 @@ import {
   getSavedDraftForCustomer,
   makeDraftLineKey,
   usePreventaOrderDraftStore,
+  type PreventaDraftItem,
   type PreventaOrderDraft,
 } from '../../store/preventaOrderDraft.store';
 import {
   readCatalogCache,
   readPreventaCustomerCache,
-  refreshPreventaCatalogStock,
   savePreventaCustomerCache,
   syncPreventaCatalogCache,
   type CachedPreventaCatalog,
@@ -52,6 +52,8 @@ import {
   readQueuedOrders,
   readQueuedVisits,
   readRouteCache,
+  removeQueuedOrder,
+  type QueuedPreorder,
 } from '../../store/preventaOfflineQueue.store';
 import {
   addDaysToYmd,
@@ -85,6 +87,7 @@ export const PreventaNewOrderPage: React.FC = () => {
   const userId = user?.id || '';
   const customerIdParam = searchParams.get('customerId') || '';
   const editOrderId = searchParams.get('editOrderId') || '';
+  const queuedIdParam = searchParams.get('queuedId') || '';
 
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -100,6 +103,7 @@ export const PreventaNewOrderPage: React.FC = () => {
   const setItemQuantity = usePreventaOrderDraftStore((s) => s.setItemQuantity);
   const setItemUnitPrice = usePreventaOrderDraftStore((s) => s.setItemUnitPrice);
   const removeItem = usePreventaOrderDraftStore((s) => s.removeItem);
+  const reconcileActiveDraftItems = usePreventaOrderDraftStore((s) => s.reconcileActiveDraftItems);
   const setDeliveryDate = usePreventaOrderDraftStore((s) => s.setDeliveryDate);
   const setPaymentCondition = usePreventaOrderDraftStore((s) => s.setPaymentCondition);
   const setNotes = usePreventaOrderDraftStore((s) => s.setNotes);
@@ -120,6 +124,13 @@ export const PreventaNewOrderPage: React.FC = () => {
   // Estado de envío, conflictos y éxito
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<{ code?: string; message: string } | null>(null);
+  const [invalidLineKeys, setInvalidLineKeys] = useState<string[]>([]);
+  const [draftReconcileNotice, setDraftReconcileNotice] = useState<{
+    removedNames: string[];
+    priceChanges: Array<{ name: string; from: number; to: number }>;
+  } | null>(null);
+  const lastReconciledVersionRef = useRef<number>(0);
+  const skipAutoReconcileRef = useRef<boolean>(false);
   const [stockConflicts, setStockConflicts] = useState<PreorderInsufficientStockItem[] | null>(
     null,
   );
@@ -129,15 +140,19 @@ export const PreventaNewOrderPage: React.FC = () => {
   const [catalogState, setCatalogState] = useState<{
     items: PreventaCatalogProduct[];
     isLoading: boolean;
+    isRefreshing: boolean;
     fromCache: boolean;
     cachedAt: string | null;
     error: string | null;
+    syncVersion: number;
   }>({
     items: [],
     isLoading: true,
+    isRefreshing: false,
     fromCache: false,
     cachedAt: null,
     error: null,
+    syncVersion: 0,
   });
 
   useEffect(() => {
@@ -169,7 +184,16 @@ export const PreventaNewOrderPage: React.FC = () => {
     staleTime: 0,
   });
 
-  const resolvedCustomerId = editingOrder?.customerId || customerIdParam;
+  // 2b. Si estamos corrigiendo un pedido guardado sin conexión que volvió para revisar
+  const editingQueuedOrder: QueuedPreorder | null = useMemo(() => {
+    if (!queuedIdParam || !businessId || !userId) return null;
+    return (
+      readQueuedOrders(businessId, userId).find((o) => o.clientRequestId === queuedIdParam) || null
+    );
+  }, [queuedIdParam, businessId, userId]);
+
+  const resolvedCustomerId =
+    editingOrder?.customerId || editingQueuedOrder?.customerId || customerIdParam;
 
   // 3. Cliente (online con respaldo offline del caché)
   const { data: customer, isLoading: isLoadingCustomer } = useQuery<PreventaCustomer | null>({
@@ -248,12 +272,17 @@ export const PreventaNewOrderPage: React.FC = () => {
     if (!businessId || !userId || !customer) return;
     const initKey = editOrderId
       ? `edit:${editOrderId}:${editingOrder?.updatedAt || ''}`
-      : `new:${customer.id}`;
+      : queuedIdParam
+        ? `queued:${queuedIdParam}`
+        : `new:${customer.id}`;
     if (initializedKeyRef.current === initKey) return;
 
     if (editOrderId) {
       if (!editingOrder) return;
       initializedKeyRef.current = initKey;
+      lastReconciledVersionRef.current = 0;
+      setInvalidLineKeys([]);
+      setDraftReconcileNotice(null);
       setPendingSavedDraft(null);
       startFreshDraft({
         businessId,
@@ -286,7 +315,57 @@ export const PreventaNewOrderPage: React.FC = () => {
       return;
     }
 
+    if (queuedIdParam && editingQueuedOrder) {
+      initializedKeyRef.current = initKey;
+      lastReconciledVersionRef.current = 0;
+      setInvalidLineKeys([]);
+      setDraftReconcileNotice(null);
+      setPendingSavedDraft(null);
+      const validDeliveryDate =
+        editingQueuedOrder.deliveryDate && editingQueuedOrder.deliveryDate >= todayYmd
+          ? editingQueuedOrder.deliveryDate
+          : suggestedDeliveryDate;
+      startFreshDraft({
+        businessId,
+        userId,
+        customerId: customer.id,
+        customerName: customer.name,
+        deliveryDate: validDeliveryDate,
+        paymentCondition:
+          editingQueuedOrder.paymentCondition === 'CREDITO' ? 'CREDITO' : 'CONTADO',
+        queuedOrderId: editingQueuedOrder.clientRequestId,
+        clientRequestId: editingQueuedOrder.clientRequestId,
+        notes: editingQueuedOrder.notes || '',
+        items: editingQueuedOrder.items.map((it) => ({
+          key: makeDraftLineKey(it.productId, it.presentationId),
+          productId: it.productId,
+          presentationId: it.presentationId,
+          productName: it.productName,
+          unitName: it.unitName,
+          unitsPerPresentation: it.unitsPerPresentation,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          catalogUnitPrice: it.unitPrice,
+          priceTierApplied: customer.priceTier || 'RETAIL',
+          trackStock: true,
+          availableBase: null,
+        })),
+        persistNow: false,
+      });
+      if (editingQueuedOrder.lastErrorMessage) {
+        setSubmitError({
+          code: editingQueuedOrder.lastErrorCode || undefined,
+          message: editingQueuedOrder.lastErrorMessage,
+        });
+      }
+      setIsReviewOpen(true);
+      return;
+    }
+
     initializedKeyRef.current = initKey;
+    lastReconciledVersionRef.current = 0;
+    setInvalidLineKeys([]);
+    setDraftReconcileNotice(null);
     const saved = getSavedDraftForCustomer(businessId, userId, customer.id);
     if (saved && saved.items.length > 0 && !saved.editingOrderId) {
       // Cargar en memoria para vista inmediata pero preguntar si seguir o descartar
@@ -309,6 +388,9 @@ export const PreventaNewOrderPage: React.FC = () => {
     customer,
     editOrderId,
     editingOrder,
+    queuedIdParam,
+    editingQueuedOrder,
+    todayYmd,
     suggestedDeliveryDate,
     startFreshDraft,
     loadSavedDraft,
@@ -333,77 +415,80 @@ export const PreventaNewOrderPage: React.FC = () => {
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         if (!cancelled) {
-          setCatalogState({
+          setCatalogState((prev) => ({
             items: cached?.items || [],
             isLoading: false,
+            isRefreshing: false,
             fromCache: true,
             cachedAt: cached?.savedAt || cached?.serverNow || null,
             error: cached ? null : 'No tenés una copia local del catálogo todavía.',
-          });
+            syncVersion: prev.syncVersion,
+          }));
         }
         return;
       }
 
-      if (cached) {
+      if (cached && cached.items.length > 0) {
         setCatalogState((prev) => ({
           ...prev,
           items: cached.items,
           isLoading: false,
+          isRefreshing: true,
+          fromCache: false,
+          cachedAt: cached.savedAt || cached.serverNow,
+          error: null,
         }));
       } else {
-        setCatalogState((prev) => ({ ...prev, isLoading: true, error: null }));
+        setCatalogState((prev) => ({
+          ...prev,
+          isLoading: true,
+          isRefreshing: false,
+          fromCache: false,
+          error: null,
+        }));
       }
 
       try {
-        // Si ya tenemos copia local, solo refrescamos existencias con /catalog/stock
-        const synced =
-          cached && cached.items.length > 0
-            ? (await refreshPreventaCatalogStock({
-                businessId,
-                userId,
-                priceTier,
-              })) ||
-              (await syncPreventaCatalogCache({
-                businessId,
-                userId,
-                customerId: customer.id,
-                priceTier,
-                incremental: false,
-              }))
-            : await syncPreventaCatalogCache({
-                businessId,
-                userId,
-                customerId: customer.id,
-                priceTier,
-                incremental: false,
-              });
+        // Siempre pedir la lista completa al API y reemplazar la copia local (sin arrastrar inactivos)
+        const synced = await syncPreventaCatalogCache({
+          businessId,
+          userId,
+          customerId: customer.id,
+          priceTier,
+        });
         if (!cancelled) {
-          setCatalogState({
+          setCatalogState((prev) => ({
             items: synced.items,
             isLoading: false,
+            isRefreshing: false,
             fromCache: false,
             cachedAt: synced.savedAt,
             error: null,
-          });
+            syncVersion: prev.syncVersion + 1,
+          }));
         }
       } catch (err: any) {
         if (!cancelled) {
           if (cached) {
-            setCatalogState({
+            setCatalogState((prev) => ({
               items: cached.items,
               isLoading: false,
+              isRefreshing: false,
               fromCache: true,
               cachedAt: cached.savedAt || cached.serverNow,
               error: null,
-            });
+              syncVersion: prev.syncVersion,
+            }));
           } else {
-            setCatalogState({
+            setCatalogState((prev) => ({
               items: [],
               isLoading: false,
+              isRefreshing: false,
               fromCache: false,
               cachedAt: null,
               error: extractPreventaApiError(err, 'No se pudo cargar el catálogo.'),
-            });
+              syncVersion: prev.syncVersion,
+            }));
           }
         }
       }
@@ -444,6 +529,17 @@ export const PreventaNewOrderPage: React.FC = () => {
       .map(([id, name]) => ({ id, name }))
       .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [catalogState.items]);
+
+  // Si la categoría seleccionada ya no existe en el catálogo actualizado, volver a "Todas"
+  useEffect(() => {
+    if (
+      selectedCategory !== 'ALL' &&
+      catalogState.syncVersion > 0 &&
+      !categories.some((c) => c.id === selectedCategory)
+    ) {
+      setSelectedCategory('ALL');
+    }
+  }, [categories, selectedCategory, catalogState.syncVersion]);
 
   const filteredProducts = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -594,6 +690,142 @@ export const PreventaNewOrderPage: React.FC = () => {
   );
   const allowSellerPriceEdit = Boolean(settings?.allowSellerPriceEdit);
 
+  // Reconciliar borrador o pedido en curso contra el catálogo actualizado del servidor
+  useEffect(() => {
+    if (catalogState.syncVersion === 0 || catalogState.fromCache) return;
+    if (!activeDraft || pendingSavedDraft) return;
+    if (skipAutoReconcileRef.current) {
+      skipAutoReconcileRef.current = false;
+      lastReconciledVersionRef.current = catalogState.syncVersion;
+      return;
+    }
+    if (lastReconciledVersionRef.current === catalogState.syncVersion) return;
+    lastReconciledVersionRef.current = catalogState.syncVersion;
+
+    if (activeDraft.items.length === 0) return;
+
+    const byId = new Map(catalogState.items.map((p) => [p.id, p]));
+    const preserveOrderPrices = Boolean(editOrderId);
+    const nextItems: PreventaDraftItem[] = [];
+    const removedNames: string[] = [];
+    const priceChanges: Array<{ name: string; from: number; to: number }> = [];
+    let changed = false;
+
+    for (const line of activeDraft.items) {
+      const prod = byId.get(line.productId);
+      if (!prod) {
+        removedNames.push(line.productName);
+        changed = true;
+        continue;
+      }
+
+      let freshPrice = round2(prod.effectivePrice);
+      let freshFactor = 1;
+      let freshUnitName = prod.unit || 'UND';
+
+      if (line.presentationId) {
+        const pres = prod.presentations?.find((pr) => pr.id === line.presentationId);
+        if (!pres) {
+          removedNames.push(`${line.productName} (${line.unitName})`);
+          changed = true;
+          continue;
+        }
+        freshPrice = round2(pres.effectivePrice);
+        freshFactor = pres.unitsPerPresentation || pres.factor || 1;
+        freshUnitName = pres.name;
+      }
+
+      const ownReserved = originalReservedByProduct.get(prod.id) || 0;
+      const freshMaxBase =
+        prod.trackStock && prod.available !== null ? round3(prod.available + ownReserved) : null;
+
+      let nextUnitPrice = line.unitPrice;
+      let nextCatalogUnitPrice = line.catalogUnitPrice;
+
+      if (!preserveOrderPrices) {
+        const sellerCustomizedPrice =
+          allowSellerPriceEdit && round2(line.unitPrice) !== round2(line.catalogUnitPrice);
+        if (!sellerCustomizedPrice && round2(line.unitPrice) !== freshPrice) {
+          priceChanges.push({
+            name: line.presentationId ? `${prod.name} (${freshUnitName})` : prod.name,
+            from: round2(line.unitPrice),
+            to: freshPrice,
+          });
+          nextUnitPrice = freshPrice;
+          nextCatalogUnitPrice = freshPrice;
+          changed = true;
+        } else if (round2(line.catalogUnitPrice) !== freshPrice) {
+          nextCatalogUnitPrice = freshPrice;
+          changed = true;
+        }
+      }
+
+      if (
+        line.productName !== prod.name ||
+        line.unitName !== freshUnitName ||
+        line.unitsPerPresentation !== freshFactor ||
+        line.trackStock !== prod.trackStock ||
+        line.availableBase !== freshMaxBase
+      ) {
+        changed = true;
+      }
+
+      nextItems.push({
+        ...line,
+        productName: prod.name,
+        unitName: freshUnitName,
+        unitsPerPresentation: freshFactor,
+        unitPrice: nextUnitPrice,
+        catalogUnitPrice: nextCatalogUnitPrice,
+        priceTierApplied: prod.priceTierApplied || priceTier,
+        trackStock: prod.trackStock,
+        availableBase: freshMaxBase,
+      });
+    }
+
+    if (changed) {
+      reconcileActiveDraftItems(nextItems, !editOrderId && !queuedIdParam);
+    }
+
+    if (removedNames.length > 0 || priceChanges.length > 0) {
+      setDraftReconcileNotice({ removedNames, priceChanges });
+      setInvalidLineKeys([]);
+      if (
+        removedNames.length > 0 &&
+        (submitError?.code === 'INVALID_PRODUCT' || submitError?.code === 'INVALID_PRESENTATION')
+      ) {
+        setSubmitError(null);
+      }
+    }
+  }, [
+    catalogState.syncVersion,
+    catalogState.fromCache,
+    catalogState.items,
+    activeDraft,
+    pendingSavedDraft,
+    editOrderId,
+    queuedIdParam,
+    allowSellerPriceEdit,
+    originalReservedByProduct,
+    priceTier,
+    reconcileActiveDraftItems,
+    submitError?.code,
+  ]);
+
+  const handleRemoveLine = (lineKey: string) => {
+    removeItem(lineKey);
+    setInvalidLineKeys((prev) => {
+      const next = prev.filter((k) => k !== lineKey);
+      if (
+        next.length === 0 &&
+        (submitError?.code === 'INVALID_PRODUCT' || submitError?.code === 'INVALID_PRESENTATION')
+      ) {
+        setSubmitError(null);
+      }
+      return next;
+    });
+  };
+
   // Confirmar pedido (online o cola offline)
   const submitOrder = async (overridePaymentCondition?: PreventaPaymentCondition) => {
     if (!activeDraft || !customer) return;
@@ -636,13 +868,14 @@ export const PreventaNewOrderPage: React.FC = () => {
           })),
         });
         clearActiveDraft();
+        setInvalidLineKeys([]);
         queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
         queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
         setIsReviewOpen(false);
         setStockConflicts(null);
         setConfirmedOrder(updated);
       } catch (err: any) {
-        handleOrderSubmitError(err);
+        await handleOrderSubmitError(err);
       } finally {
         setIsSubmitting(false);
       }
@@ -689,10 +922,17 @@ export const PreventaNewOrderPage: React.FC = () => {
         total: draftTotal,
         queuedAt: new Date().toISOString(),
         syncStatus: 'PENDING',
+        lastErrorCode: null,
+        lastErrorMessage: null,
+        stockConflictItems: undefined,
       });
-      discardDraft(businessId, userId, customer.id);
+      if (queuedIdParam) {
+        clearActiveDraft();
+      } else {
+        discardDraft(businessId, userId, customer.id);
+      }
       toast('Sin señal. El pedido quedó pendiente de enviar.');
-      navigate('/preventa/inicio', { replace: true });
+      navigate(queuedIdParam ? '/preventa/mis-pedidos' : '/preventa/inicio', { replace: true });
     };
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -703,7 +943,13 @@ export const PreventaNewOrderPage: React.FC = () => {
     setIsSubmitting(true);
     try {
       const created = await createPreventaOrder(payload);
-      discardDraft(businessId, userId, customer.id);
+      if (queuedIdParam) {
+        removeQueuedOrder(businessId, userId, queuedIdParam);
+        clearActiveDraft();
+      } else {
+        discardDraft(businessId, userId, customer.id);
+      }
+      setInvalidLineKeys([]);
       queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
       queryClient.invalidateQueries({ queryKey: ['preventa', 'my-route'] });
       setIsReviewOpen(false);
@@ -713,14 +959,14 @@ export const PreventaNewOrderPage: React.FC = () => {
       if (isNetworkLikeError(err)) {
         queueLocally();
       } else {
-        handleOrderSubmitError(err);
+        await handleOrderSubmitError(err);
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleOrderSubmitError = (err: any) => {
+  const handleOrderSubmitError = async (err: any) => {
     const data = err?.response?.data || {};
     const code = String(data.code || '');
     const msg = extractPreventaApiError(err, 'No se pudo confirmar el pedido.');
@@ -735,6 +981,70 @@ export const PreventaNewOrderPage: React.FC = () => {
       navigate('/preventa/mis-pedidos', { replace: true });
       return;
     }
+    if (code === 'INVALID_PRODUCT' || code === 'INVALID_PRESENTATION') {
+      let freshItems = catalogState.items;
+      if (customer && businessId && userId) {
+        try {
+          const synced = await syncPreventaCatalogCache({
+            businessId,
+            userId,
+            customerId: customer.id,
+            priceTier,
+          });
+          freshItems = synced.items;
+          skipAutoReconcileRef.current = true;
+          setCatalogState((prev) => ({
+            items: synced.items,
+            isLoading: false,
+            isRefreshing: false,
+            fromCache: false,
+            cachedAt: synced.savedAt,
+            error: null,
+            syncVersion: prev.syncVersion + 1,
+          }));
+        } catch {
+          // Si falla la recarga, comparar con el catálogo cargado en pantalla
+        }
+      }
+
+      const freshById = new Map(freshItems.map((p) => [p.id, p]));
+      const apiInvalidIds = new Set<string>(
+        [
+          ...(Array.isArray(data.invalidProductIds) ? data.invalidProductIds : []),
+          ...(typeof data.productId === 'string' ? [data.productId] : []),
+        ].filter(Boolean),
+      );
+      const currentItems = usePreventaOrderDraftStore.getState().activeDraft?.items || [];
+      const badKeys: string[] = [];
+      const badNames: string[] = [];
+
+      for (const line of currentItems) {
+        const prod = freshById.get(line.productId);
+        const missingProduct = !prod || apiInvalidIds.has(line.productId);
+        const missingPresentation =
+          !missingProduct &&
+          line.presentationId !== null &&
+          !prod.presentations?.some((pr) => pr.id === line.presentationId);
+
+        if (missingProduct || missingPresentation) {
+          badKeys.push(line.key);
+          badNames.push(
+            missingPresentation ? `${line.productName} (${line.unitName})` : line.productName,
+          );
+        }
+      }
+
+      setInvalidLineKeys(badKeys);
+      const detailedMessage =
+        badNames.length === 1
+          ? `“${badNames[0]}” ya no está disponible. Quitalo del pedido para confirmar.`
+          : badNames.length > 1
+            ? `Estos productos ya no están disponibles: ${badNames.join(', ')}. Quitalos del pedido para confirmar.`
+            : msg;
+
+      setSubmitError({ code, message: detailedMessage });
+      return;
+    }
     setSubmitError({ code, message: msg });
   };
 
@@ -747,7 +1057,9 @@ export const PreventaNewOrderPage: React.FC = () => {
         customerRuc={customer?.ruc}
         wasEdited={Boolean(editOrderId)}
         onBackToRoute={() =>
-          navigate(editOrderId ? '/preventa/mis-pedidos' : '/preventa/inicio', { replace: true })
+          navigate(editOrderId || queuedIdParam ? '/preventa/mis-pedidos' : '/preventa/inicio', {
+            replace: true,
+          })
         }
       />
     );
@@ -799,7 +1111,7 @@ export const PreventaNewOrderPage: React.FC = () => {
             <button
               type="button"
               onClick={() =>
-                navigate(editOrderId ? '/preventa/mis-pedidos' : '/preventa/inicio')
+                navigate(editOrderId || queuedIdParam ? '/preventa/mis-pedidos' : '/preventa/inicio')
               }
               aria-label="Volver"
               className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer shrink-0"
@@ -838,8 +1150,8 @@ export const PreventaNewOrderPage: React.FC = () => {
             <div className="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
               <WarningCircle size={15} weight="fill" className="shrink-0" />
               <span>
-                {customer?.creditSummary?.overdueCount} factura
-                {customer?.creditSummary?.overdueCount === 1 ? '' : 's'} vencida
+                {customer?.creditSummary?.overdueCount} comprobante
+                {customer?.creditSummary?.overdueCount === 1 ? '' : 's'} vencido
                 {customer?.creditSummary?.overdueCount === 1 ? '' : 's'} (
                 {formatCordobas(customer?.creditSummary?.overdueAmount)})
               </span>
@@ -858,11 +1170,29 @@ export const PreventaNewOrderPage: React.FC = () => {
           </div>
         )}
 
+        {/* Aviso mientras se actualiza la lista completa desde el servidor */}
+        {catalogState.isRefreshing && isOnline && !catalogState.fromCache && (
+          <div
+            role="status"
+            data-testid="catalog-refreshing-banner"
+            className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 border-t border-blue-200 dark:border-blue-800/60 text-xs font-medium text-blue-900 dark:text-blue-200 flex items-center gap-2"
+          >
+            <CircleNotch size={14} className="animate-spin shrink-0" />
+            <span>Actualizando productos…</span>
+          </div>
+        )}
+
         {/* Aviso de copia guardada sin señal */}
         {(catalogState.fromCache || !isOnline) && (
-          <div className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 border-t border-blue-200 dark:border-blue-800/60 text-xs font-medium text-blue-900 dark:text-blue-200">
-            Precios y existencias{cachedTimeStr ? ` de las ${cachedTimeStr}` : ' guardados'}. Se
-            confirman al enviar.
+          <div
+            role="status"
+            data-testid="catalog-offline-banner"
+            className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 border-t border-blue-200 dark:border-blue-800/60 text-xs font-medium text-blue-900 dark:text-blue-200"
+          >
+            Sin conexión. Los precios y existencias pueden haber cambiado.
+            {cachedTimeStr
+              ? ` Última copia: ${cachedTimeStr}${cachedTimeStr.endsWith('.') ? '' : '.'}`
+              : ''}
           </div>
         )}
       </div>
@@ -918,6 +1248,50 @@ export const PreventaNewOrderPage: React.FC = () => {
                 className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-amber-900 dark:text-amber-200 text-xs font-semibold cursor-pointer"
               >
                 Descartar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Aviso de cambios aplicados al borrador al actualizar el catálogo */}
+        {draftReconcileNotice && !pendingSavedDraft && (
+          <div
+            role="status"
+            data-testid="draft-reconcile-notice"
+            className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <p className="font-semibold">Actualizamos tu pedido con el catálogo vigente</p>
+                {draftReconcileNotice.removedNames.length > 0 && (
+                  <p>
+                    Se quitaron porque ya no están disponibles:{' '}
+                    <span className="font-semibold">
+                      {draftReconcileNotice.removedNames.join(', ')}
+                    </span>
+                    .
+                  </p>
+                )}
+                {draftReconcileNotice.priceChanges.length > 0 && (
+                  <p>
+                    Se actualizó el precio de:{' '}
+                    {draftReconcileNotice.priceChanges
+                      .map(
+                        (ch) =>
+                          `${ch.name} (${formatCordobas(ch.from)} → ${formatCordobas(ch.to)})`,
+                      )
+                      .join(', ')}
+                    .
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDraftReconcileNotice(null)}
+                aria-label="Cerrar aviso de cambios"
+                className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg text-amber-800 dark:text-amber-200 cursor-pointer shrink-0"
+              >
+                <X size={15} />
               </button>
             </div>
           </div>
@@ -1240,6 +1614,49 @@ export const PreventaNewOrderPage: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {draftReconcileNotice && (
+                <div
+                  role="status"
+                  data-testid="review-reconcile-notice"
+                  className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 space-y-1"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-semibold">Actualizamos tu pedido con el catálogo vigente</p>
+                      {draftReconcileNotice.removedNames.length > 0 && (
+                        <p>
+                          Se quitaron porque ya no están disponibles:{' '}
+                          <span className="font-semibold">
+                            {draftReconcileNotice.removedNames.join(', ')}
+                          </span>
+                          .
+                        </p>
+                      )}
+                      {draftReconcileNotice.priceChanges.length > 0 && (
+                        <p>
+                          Se actualizó el precio de:{' '}
+                          {draftReconcileNotice.priceChanges
+                            .map(
+                              (ch) =>
+                                `${ch.name} (${formatCordobas(ch.from)} → ${formatCordobas(ch.to)})`,
+                            )
+                            .join(', ')}
+                          .
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDraftReconcileNotice(null)}
+                      aria-label="Cerrar aviso"
+                      className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg text-amber-800 dark:text-amber-200 cursor-pointer shrink-0"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {stockAlert && (
                 <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs font-semibold text-red-700 dark:text-red-300 flex items-start gap-2">
                   <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
@@ -1279,17 +1696,30 @@ export const PreventaNewOrderPage: React.FC = () => {
                   {draftItems.map((line) => {
                     const lineTotal = round2(line.quantity * line.unitPrice);
                     const isEditingThisQty = editingQtyKey === line.key;
+                    const isInvalidLine = invalidLineKeys.includes(line.key);
 
                     return (
                       <div
                         key={line.key}
-                        className="p-3 rounded-2xl border border-nx-border-strong bg-nx-surface space-y-2.5"
+                        data-testid={isInvalidLine ? `invalid-line-${line.productId}` : undefined}
+                        className={`p-3 rounded-2xl border space-y-2.5 ${
+                          isInvalidLine
+                            ? 'border-red-400 dark:border-red-700 bg-red-50/70 dark:bg-red-950/40'
+                            : 'border-nx-border-strong bg-nx-surface'
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-nx-ink leading-snug">
-                              {line.productName}
-                            </p>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <p className="text-sm font-semibold text-nx-ink leading-snug">
+                                {line.productName}
+                              </p>
+                              {isInvalidLine && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-red-200">
+                                  No disponible
+                                </span>
+                              )}
+                            </div>
                             <p className="text-xs text-nx-ink-2 mt-0.5">
                               {line.unitName} · {formatCordobas(line.unitPrice)}
                             </p>
@@ -1297,13 +1727,24 @@ export const PreventaNewOrderPage: React.FC = () => {
 
                           <button
                             type="button"
-                            onClick={() => removeItem(line.key)}
+                            onClick={() => handleRemoveLine(line.key)}
                             aria-label={`Quitar ${line.productName}`}
                             className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-red-600 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 cursor-pointer shrink-0"
                           >
                             <Trash size={17} />
                           </button>
                         </div>
+
+                        {isInvalidLine && (
+                          <button
+                            type="button"
+                            data-testid={`remove-invalid-line-${line.productId}`}
+                            onClick={() => handleRemoveLine(line.key)}
+                            className="w-full min-h-[44px] px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Quitar del pedido
+                          </button>
+                        )}
 
                         <div className="flex items-center justify-between gap-2">
                           <div className="inline-flex items-center gap-1.5">

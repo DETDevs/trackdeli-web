@@ -315,6 +315,7 @@ export const PreventaMisPedidosPage: React.FC = () => {
         const updated = {
           ...reviewingQueued,
           stockConflictItems: data.items,
+          lastErrorCode: data.code,
           lastErrorMessage: data.message,
         };
         setReviewingQueued(updated);
@@ -322,7 +323,22 @@ export const PreventaMisPedidosPage: React.FC = () => {
           updateQueuedOrder(businessId, userId, reviewingQueued.clientRequestId, () => updated),
         );
       } else {
-        setResendError(extractPreventaApiError(err, 'No se pudo enviar el pedido.'));
+        const msg = extractPreventaApiError(err, 'No se pudo enviar el pedido.');
+        setResendError(msg);
+        if (data.code === 'INVALID_PRODUCT' || data.code === 'INVALID_PRESENTATION') {
+          const updated = {
+            ...reviewingQueued,
+            syncStatus: 'NEEDS_REVIEW' as const,
+            stockConflictItems: undefined,
+            lastErrorCode: data.code,
+            lastErrorMessage: msg,
+          };
+          setQueuedOrders(
+            updateQueuedOrder(businessId, userId, reviewingQueued.clientRequestId, () => updated),
+          );
+          setReviewingQueued(null);
+          toast.error(msg);
+        }
       }
     } finally {
       setIsResendingQueued(false);
@@ -528,16 +544,30 @@ export const PreventaMisPedidosPage: React.FC = () => {
 
                   {needsReview && (
                     <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResendError(null);
-                          setReviewingQueued(qo);
-                        }}
-                        className="flex-1 min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
-                      >
-                        Revisar y ajustar
-                      </button>
+                      {qo.stockConflictItems && qo.stockConflictItems.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResendError(null);
+                            setReviewingQueued(qo);
+                          }}
+                          className="flex-1 min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+                        >
+                          Revisar y ajustar
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(
+                              `/preventa/pedido/nuevo?customerId=${encodeURIComponent(qo.customerId)}&queuedId=${encodeURIComponent(qo.clientRequestId)}`,
+                            )
+                          }
+                          className="flex-1 min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+                        >
+                          Editar pedido
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {

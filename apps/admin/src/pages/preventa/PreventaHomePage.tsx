@@ -55,11 +55,7 @@ import {
   getSavedDraftForCustomer,
   usePreventaOrderDraftStore,
 } from '../../store/preventaOrderDraft.store';
-import {
-  readCatalogCache,
-  refreshPreventaCatalogStock,
-  syncPreventaCatalogCache,
-} from '../../store/preventaCatalogCache.store';
+import { syncPreventaCatalogCache } from '../../store/preventaCatalogCache.store';
 import {
   SellerCustomerDetailSheet,
   fromPreventaCustomer,
@@ -177,24 +173,14 @@ export const PreventaHomePage: React.FC = () => {
     staleTime: 10000,
   });
 
-  // Precarga silenciosa del catálogo offline (RETAIL) o refresco ligero de existencias
+  // 439a: Precarga silenciosa del catálogo completo (RETAIL) para mantener copia offline al día
   useEffect(() => {
     if (!businessId || !userId || !isOnline) return;
-    const cached = readCatalogCache(businessId, userId, 'RETAIL');
-    if (cached && cached.items.length > 0) {
-      refreshPreventaCatalogStock({
-        businessId,
-        userId,
-        priceTier: 'RETAIL',
-      }).catch(() => {});
-    } else {
-      syncPreventaCatalogCache({
-        businessId,
-        userId,
-        priceTier: 'RETAIL',
-        incremental: true,
-      }).catch(() => {});
-    }
+    syncPreventaCatalogCache({
+      businessId,
+      userId,
+      priceTier: 'RETAIL',
+    }).catch(() => {});
   }, [businessId, userId, isOnline]);
 
   // Búsqueda "Buscar otro cliente tuyo"
@@ -476,6 +462,7 @@ export const PreventaHomePage: React.FC = () => {
         const updated = {
           ...reviewingQueuedOrder,
           stockConflictItems: data.items,
+          lastErrorCode: data.code,
           lastErrorMessage: data.message,
         };
         setReviewingQueuedOrder(updated);
@@ -488,7 +475,27 @@ export const PreventaHomePage: React.FC = () => {
           ),
         );
       } else {
-        setResendError(extractPreventaApiError(err, 'No se pudo enviar el pedido.'));
+        const msg = extractPreventaApiError(err, 'No se pudo enviar el pedido.');
+        setResendError(msg);
+        if (data.code === 'INVALID_PRODUCT' || data.code === 'INVALID_PRESENTATION') {
+          const updated = {
+            ...reviewingQueuedOrder,
+            syncStatus: 'NEEDS_REVIEW' as const,
+            stockConflictItems: undefined,
+            lastErrorCode: data.code,
+            lastErrorMessage: msg,
+          };
+          setQueuedOrders(
+            updateQueuedOrder(
+              businessId,
+              userId,
+              reviewingQueuedOrder.clientRequestId,
+              () => updated,
+            ),
+          );
+          setReviewingQueuedOrder(null);
+          toast.error(msg);
+        }
       }
     } finally {
       setIsResendingQueued(false);
@@ -633,8 +640,15 @@ export const PreventaHomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                setResendError(null);
-                setReviewingQueuedOrder(needsReviewOrders[0]);
+                const target = needsReviewOrders[0];
+                if (target.stockConflictItems && target.stockConflictItems.length > 0) {
+                  setResendError(null);
+                  setReviewingQueuedOrder(target);
+                } else {
+                  navigate(
+                    `/preventa/pedido/nuevo?customerId=${encodeURIComponent(target.customerId)}&queuedId=${encodeURIComponent(target.clientRequestId)}`,
+                  );
+                }
               }}
               className="min-h-[36px] px-3 rounded-lg bg-red-600 text-white text-xs font-semibold shrink-0 cursor-pointer"
             >
