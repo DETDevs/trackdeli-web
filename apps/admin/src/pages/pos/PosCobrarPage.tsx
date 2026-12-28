@@ -549,12 +549,55 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         setAlreadyOpenNotice(null);
       }
       return res;
-    } catch (err) {
+    } catch (err: any) {
       if (!otherRegisterToClose) {
         closedLocallyRef.current = false;
       }
+      // Si el servidor respondió con un error HTTP de negocio (ej. reconteo, PIN o nota requerida),
+      // rotar la clave de idempotencia para que el siguiente intento con nuevo conteo o datos no reutilice la clave.
+      if (err?.response) {
+        closeShiftKeyRef.current = '';
+      }
       throw err;
     }
+  };
+
+  const handleRefreshShiftForCloseModal = async (): Promise<{ expectedCash?: number | null }> => {
+    if (otherRegisterToClose) {
+      if (isSupervisor) {
+        try {
+          const summaryRes = await getCashRegisterSummary(otherRegisterToClose.id);
+          const regData = summaryRes?.register ?? summaryRes;
+          if (regData) {
+            const nextExpected =
+              regData.expectedCash != null
+                ? Number(regData.expectedCash)
+                : Number(regData.openingCash ?? otherRegisterToClose.openingCash);
+            setOtherRegisterToClose((prev) =>
+              prev && prev.id === otherRegisterToClose.id
+                ? {
+                    ...prev,
+                    openingCash: Number(regData.openingCash ?? regData.initialAmount ?? prev.openingCash),
+                    expectedCash: nextExpected,
+                    tipsSummary: regData.tipsSummary ?? summaryRes?.summary?.tipsSummary ?? null,
+                  }
+                : prev,
+            );
+            return { expectedCash: nextExpected };
+          }
+        } catch {
+          // Mantener datos actuales si falla el resumen
+        }
+      }
+      await refetchShift();
+      return { expectedCash: null };
+    }
+    const res = await refetchShift();
+    const rawExpected = res.data?.shift?.expectedCash;
+    return {
+      expectedCash:
+        rawExpected != null && Number.isFinite(Number(rawExpected)) ? Number(rawExpected) : null,
+    };
   };
 
   const handleAddMovementWithIdempotency = async (dto: any) => {
@@ -2160,6 +2203,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         isSupervisor={isSupervisor}
         businessInfo={businessInfo}
         onCloseShift={handleCloseShiftWithIdempotency}
+        onRefreshShift={handleRefreshShiftForCloseModal}
         isClosing={isClosingShift || isClosingById}
       />
 
