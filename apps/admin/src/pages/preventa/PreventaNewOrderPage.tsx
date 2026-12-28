@@ -88,6 +88,8 @@ export const PreventaNewOrderPage: React.FC = () => {
   const customerIdParam = searchParams.get('customerId') || '';
   const editOrderId = searchParams.get('editOrderId') || '';
   const queuedIdParam = searchParams.get('queuedId') || '';
+  const repeatOrderId = searchParams.get('repeatOrderId') || '';
+  const replaceDraftParam = searchParams.get('replaceDraft') === '1';
 
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -127,6 +129,25 @@ export const PreventaNewOrderPage: React.FC = () => {
   const [invalidLineKeys, setInvalidLineKeys] = useState<string[]>([]);
   const [draftReconcileNotice, setDraftReconcileNotice] = useState<{
     removedNames: string[];
+    priceChanges: Array<{ name: string; from: number; to: number }>;
+  } | null>(null);
+  const [repeatBlockReason, setRepeatBlockReason] = useState<{
+    title: string;
+    message: string;
+    details?: string[];
+  } | null>(null);
+  const [repeatPendingDraftConfirm, setRepeatPendingDraftConfirm] = useState<{
+    draftItemsCount: number;
+  } | null>(null);
+  const [repeatReplaceApproved, setRepeatReplaceApproved] = useState<boolean>(
+    replaceDraftParam,
+  );
+  const [repeatSummaryNotice, setRepeatSummaryNotice] = useState<{
+    sourceOrderNumber: string;
+    sourceIsActive: boolean;
+    unavailableNames: string[];
+    outOfStockNames: string[];
+    reducedLines: Array<{ name: string; requested: number; available: number }>;
     priceChanges: Array<{ name: string; from: number; to: number }>;
   } | null>(null);
   const lastReconciledVersionRef = useRef<number>(0);
@@ -176,10 +197,27 @@ export const PreventaNewOrderPage: React.FC = () => {
   });
 
   // 2. Si estamos editando un pedido "Levantado", cargarlo primero
-  const { data: editingOrder, isLoading: isLoadingEditOrder } = useQuery({
+  const {
+    data: editingOrder,
+    isLoading: isLoadingEditOrder,
+    refetch: refetchEditOrder,
+  } = useQuery({
     queryKey: ['preventa', 'order', editOrderId],
     queryFn: () => getPreventaOrderById(editOrderId),
     enabled: Boolean(editOrderId),
+    retry: false,
+    staleTime: 0,
+  });
+
+  // 2a. Si estamos repitiendo un pedido, cargarlo desde el servidor (requiere conexión al abrir)
+  const {
+    data: repeatingOrder,
+    isLoading: isLoadingRepeatOrder,
+    isError: isRepeatOrderError,
+  } = useQuery({
+    queryKey: ['preventa', 'order', repeatOrderId],
+    queryFn: () => getPreventaOrderById(repeatOrderId),
+    enabled: Boolean(repeatOrderId && isOnline),
     retry: false,
     staleTime: 0,
   });
@@ -193,7 +231,10 @@ export const PreventaNewOrderPage: React.FC = () => {
   }, [queuedIdParam, businessId, userId]);
 
   const resolvedCustomerId =
-    editingOrder?.customerId || editingQueuedOrder?.customerId || customerIdParam;
+    editingOrder?.customerId ||
+    repeatingOrder?.customerId ||
+    editingQueuedOrder?.customerId ||
+    customerIdParam;
 
   // 3. Cliente (online con respaldo offline del caché)
   const { data: customer, isLoading: isLoadingCustomer } = useQuery<PreventaCustomer | null>({
@@ -270,6 +311,8 @@ export const PreventaNewOrderPage: React.FC = () => {
   // 4. Inicializar borrador (o detectar borrador sin terminar para este cliente)
   useEffect(() => {
     if (!businessId || !userId || !customer) return;
+    // El modo "Repetir pedido" se inicializa tras recibir el catálogo fresco del servidor
+    if (repeatOrderId) return;
     const initKey = editOrderId
       ? `edit:${editOrderId}:${editingOrder?.updatedAt || ''}`
       : queuedIdParam
@@ -394,13 +437,235 @@ export const PreventaNewOrderPage: React.FC = () => {
     suggestedDeliveryDate,
     startFreshDraft,
     loadSavedDraft,
+    repeatOrderId,
   ]);
 
-  // 5. Cargar catálogo online o desde copia guardada
+  // Precio efectivo del cliente (RETAIL o WHOLESALE)
   const priceTier =
     (customer?.priceTier || 'RETAIL').toUpperCase() === 'WHOLESALE'
       ? 'WHOLESALE'
       : 'RETAIL';
+
+  // 4b. Inicializar "Repetir pedido" usando precios y existencias actuales del catálogo
+  useEffect(() => {
+    if (!repeatOrderId || !businessId || !userId) return;
+    const targetInitKey = `repeat:${repeatOrderId}`;
+    if (initializedKeyRef.current === targetInitKey) return;
+
+    // Requiere conexión para abrirse (si ya se abrió y luego se cae la señal, sigue como pedido nuevo normal)
+    if (!isOnline || isRepeatOrderError) {
+      setRepeatBlockReason({
+        title: 'Necesitás conexión a internet',
+        message: 'Para repetir un pedido con precios y existencias actuales necesitás conexión.',
+      });
+      return;
+    }
+
+    if (!repeatingOrder || !customer) return;
+
+    // Si hay un borrador previo y se entró sin confirmar reemplazo, preguntar primero sin borrar nada
+    if (!repeatReplaceApproved) {
+      const existingDraft = getSavedDraftForCustomer(businessId, userId, customer.id);
+      if (existingDraft && existingDraft.items.length > 0 && !existingDraft.editingOrderId) {
+        setRepeatPendingDraftConfirm({ draftItemsCount: existingDraft.items.length });
+        return;
+      }
+    } else {
+      setRepeatPendingDraftConfirm(null);
+    }
+
+    if (catalogState.isLoading || catalogState.isRefreshing) return;
+
+    if (catalogState.fromCache || catalogState.error) {
+      setRepeatBlockReason({
+        title: 'No se pudo cargar el catálogo vigente',
+        message:
+          catalogState.error ||
+          'Necesitás conexión para repetir un pedido con precios y existencias actuales.',
+      });
+      return;
+    }
+
+    // Esperar a que llegue el catálogo fresco del servidor
+    if (catalogState.syncVersion === 0) return;
+
+    const byId = new Map(catalogState.items.map((p) => [p.id, p]));
+    const usedBaseByProduct = new Map<string, number>();
+    const preparedItems: PreventaDraftItem[] = [];
+    const unavailableNames: string[] = [];
+    const outOfStockNames: string[] = [];
+    const reducedLines: Array<{ name: string; requested: number; available: number }> = [];
+    const priceChanges: Array<{ name: string; from: number; to: number }> = [];
+
+    for (const srcItem of repeatingOrder.items || []) {
+      const prod = byId.get(srcItem.productId);
+      const displayLabel = srcItem.presentationId
+        ? `${srcItem.productName} (${srcItem.unitName})`
+        : srcItem.productName;
+
+      if (!prod) {
+        unavailableNames.push(displayLabel);
+        continue;
+      }
+
+      let freshPrice = round2(prod.effectivePrice);
+      let freshFactor = 1;
+      let freshUnitName = prod.unit || 'UND';
+
+      if (srcItem.presentationId) {
+        const pres = prod.presentations?.find((pr) => pr.id === srcItem.presentationId);
+        if (!pres) {
+          unavailableNames.push(displayLabel);
+          continue;
+        }
+        freshPrice = round2(pres.effectivePrice);
+        freshFactor = pres.unitsPerPresentation || pres.factor || 1;
+        freshUnitName = pres.name;
+      }
+
+      const requestedQty = round3(Number(srcItem.orderedQty || 0));
+      if (requestedQty <= 0) continue;
+
+      let finalQty = requestedQty;
+      const freshAvailableBase =
+        prod.trackStock && prod.available !== null ? round3(prod.available) : null;
+
+      if (freshAvailableBase !== null) {
+        const alreadyUsedBase = usedBaseByProduct.get(prod.id) || 0;
+        const remainingBase = Math.max(0, round3(freshAvailableBase - alreadyUsedBase));
+        const maxAllowedInUnit = srcItem.presentationId
+          ? Math.floor(remainingBase / freshFactor)
+          : remainingBase;
+
+        if (maxAllowedInUnit <= 0) {
+          outOfStockNames.push(
+            srcItem.presentationId ? `${prod.name} (${freshUnitName})` : prod.name,
+          );
+          continue;
+        }
+        if (requestedQty > maxAllowedInUnit + 1e-6) {
+          finalQty = round3(maxAllowedInUnit);
+          reducedLines.push({
+            name: srcItem.presentationId ? `${prod.name} (${freshUnitName})` : prod.name,
+            requested: requestedQty,
+            available: finalQty,
+          });
+        }
+        usedBaseByProduct.set(
+          prod.id,
+          round3(alreadyUsedBase + finalQty * freshFactor),
+        );
+      }
+
+      const oldPrice = round2(Number(srcItem.unitPrice || 0));
+      if (oldPrice !== freshPrice) {
+        priceChanges.push({
+          name: srcItem.presentationId ? `${prod.name} (${freshUnitName})` : prod.name,
+          from: oldPrice,
+          to: freshPrice,
+        });
+      }
+
+      preparedItems.push({
+        key: makeDraftLineKey(prod.id, srcItem.presentationId),
+        productId: prod.id,
+        presentationId: srcItem.presentationId,
+        productName: prod.name,
+        unitName: freshUnitName,
+        unitsPerPresentation: freshFactor,
+        quantity: finalQty,
+        unitPrice: freshPrice,
+        catalogUnitPrice: freshPrice,
+        priceTierApplied: prod.priceTierApplied || priceTier,
+        trackStock: prod.trackStock,
+        availableBase: freshAvailableBase,
+      });
+    }
+
+    // Ajuste #4: si ningún producto está disponible, avisar y no abrir un pedido vacío
+    if (preparedItems.length === 0) {
+      const details: string[] = [];
+      if (unavailableNames.length > 0) {
+        details.push(`No disponibles: ${unavailableNames.join(', ')}.`);
+      }
+      if (outOfStockNames.length > 0) {
+        details.push(`Sin existencias: ${outOfStockNames.join(', ')}.`);
+      }
+      setRepeatBlockReason({
+        title: `No se pudo repetir ${repeatingOrder.orderNumber}`,
+        message: 'Ninguno de los productos de este pedido está disponible ahora.',
+        details,
+      });
+      return;
+    }
+
+    initializedKeyRef.current = targetInitKey;
+    lastReconciledVersionRef.current = catalogState.syncVersion;
+    setRepeatBlockReason(null);
+    setPendingSavedDraft(null);
+    setInvalidLineKeys([]);
+    setDraftReconcileNotice(null);
+
+    const customerSupportsCredit = Boolean(
+      customer.paymentCondition === 'CREDITO' && customer.creditSummary !== null,
+    );
+    const nextPaymentCond: PreventaPaymentCondition =
+      repeatingOrder.paymentCondition === 'CREDITO' && customerSupportsCredit
+        ? 'CREDITO'
+        : 'CONTADO';
+
+    // Ajuste #2: persistNow: false — no sobrescribe un borrador previo hasta que edite o confirme
+    startFreshDraft({
+      businessId,
+      userId,
+      customerId: customer.id,
+      customerName: customer.name,
+      deliveryDate: suggestedDeliveryDate,
+      paymentCondition: nextPaymentCond,
+      notes: '',
+      items: preparedItems,
+      persistNow: false,
+    });
+
+    const sourceIsActive = ['RAISED', 'PREPARING', 'READY'].includes(repeatingOrder.status);
+    if (
+      sourceIsActive ||
+      unavailableNames.length > 0 ||
+      outOfStockNames.length > 0 ||
+      reducedLines.length > 0 ||
+      priceChanges.length > 0
+    ) {
+      setRepeatSummaryNotice({
+        sourceOrderNumber: repeatingOrder.orderNumber,
+        sourceIsActive,
+        unavailableNames,
+        outOfStockNames,
+        reducedLines,
+        priceChanges,
+      });
+    }
+    setIsReviewOpen(true);
+  }, [
+    repeatOrderId,
+    businessId,
+    userId,
+    isOnline,
+    isRepeatOrderError,
+    repeatingOrder,
+    customer,
+    repeatReplaceApproved,
+    catalogState.isLoading,
+    catalogState.isRefreshing,
+    catalogState.syncVersion,
+    catalogState.fromCache,
+    catalogState.error,
+    catalogState.items,
+    priceTier,
+    suggestedDeliveryDate,
+    startFreshDraft,
+  ]);
+
+  // 5. Cargar catálogo online o desde copia guardada
 
   useEffect(() => {
     if (!businessId || !userId || !customer) return;
@@ -859,6 +1124,7 @@ export const PreventaNewOrderPage: React.FC = () => {
           deliveryDate: delivery,
           paymentCondition: paymentCond,
           notes: activeDraft.notes.trim() || null,
+          ...(editingOrder?.updatedAt ? { expectedUpdatedAt: editingOrder.updatedAt } : {}),
           items: activeDraft.items.map((it) => ({
             ...(it.existingItemId ? { id: it.existingItemId } : {}),
             productId: it.productId,
@@ -978,7 +1244,17 @@ export const PreventaNewOrderPage: React.FC = () => {
     if (code === 'PREORDER_LOCKED') {
       toast.error(msg);
       queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      if (editOrderId) {
+        queryClient.invalidateQueries({ queryKey: ['preventa', 'order', editOrderId] });
+      }
       navigate('/preventa/mis-pedidos', { replace: true });
+      return;
+    }
+    if (code === 'PREORDER_CONCURRENT_MODIFICATION' && editOrderId) {
+      setSubmitError({ code, message: msg });
+      toast.error(msg);
+      queryClient.invalidateQueries({ queryKey: ['preventa', 'orders'] });
+      await refetchEditOrder();
       return;
     }
     if (code === 'INVALID_PRODUCT' || code === 'INVALID_PRESENTATION') {
@@ -1057,15 +1333,133 @@ export const PreventaNewOrderPage: React.FC = () => {
         customerRuc={customer?.ruc}
         wasEdited={Boolean(editOrderId)}
         onBackToRoute={() =>
-          navigate(editOrderId || queuedIdParam ? '/preventa/mis-pedidos' : '/preventa/inicio', {
-            replace: true,
-          })
+          navigate(
+            editOrderId || queuedIdParam || repeatOrderId
+              ? '/preventa/mis-pedidos'
+              : '/preventa/inicio',
+            {
+              replace: true,
+            },
+          )
         }
       />
     );
   }
 
-  if (!resolvedCustomerId && !editOrderId) {
+  // Si intentaron abrir ?editOrderId= de un pedido ya ajustado por bodega o fuera de RAISED
+  if (
+    editOrderId &&
+    editingOrder &&
+    (editingOrder.status !== 'RAISED' ||
+      editingOrder.hasAdjustments ||
+      editingOrder.items.some((it) => Number(it.preparedQty) < Number(it.orderedQty)))
+  ) {
+    const lockedByWarehouse =
+      editingOrder.status === 'RAISED' &&
+      (editingOrder.hasAdjustments ||
+        editingOrder.items.some((it) => Number(it.preparedQty) < Number(it.orderedQty)));
+    return (
+      <div className="min-h-[100dvh] bg-nx-bg flex items-center justify-center p-5">
+        <div className="w-full max-w-md bg-nx-surface rounded-2xl border border-nx-border-strong p-5 text-center space-y-3">
+          <WarningCircle size={28} weight="fill" className="text-amber-600 dark:text-amber-300 mx-auto" />
+          <h1 className="text-base font-semibold text-nx-ink">
+            No podés editar {editingOrder.orderNumber}
+          </h1>
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
+            {lockedByWarehouse
+              ? 'Este pedido ya fue ajustado por bodega y no se puede editar. Si necesitás otro ajuste, pedilo al encargado.'
+              : 'Este pedido ya cambió de estado y no se puede modificar.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/preventa/mis-pedidos', { replace: true })}
+            className="w-full min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+          >
+            Volver a Mis pedidos
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Bloqueo al repetir pedido (sin conexión o ningún producto disponible)
+  if (repeatOrderId && repeatBlockReason) {
+    return (
+      <div className="min-h-[100dvh] bg-nx-bg flex items-center justify-center p-5">
+        <div
+          data-testid="repeat-order-blocked"
+          className="w-full max-w-md bg-nx-surface rounded-2xl border border-nx-border-strong p-5 space-y-3.5"
+        >
+          <div className="flex items-start gap-2.5">
+            <WarningCircle
+              size={22}
+              weight="fill"
+              className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+            />
+            <div className="space-y-1 min-w-0">
+              <h1 className="text-sm font-semibold text-nx-ink">{repeatBlockReason.title}</h1>
+              <p className="text-xs text-nx-ink-2 leading-relaxed">{repeatBlockReason.message}</p>
+            </div>
+          </div>
+          {repeatBlockReason.details && repeatBlockReason.details.length > 0 && (
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+              {repeatBlockReason.details.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/preventa/mis-pedidos', { replace: true })}
+            className="w-full min-h-[44px] px-4 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+          >
+            Volver a Mis pedidos
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Confirmación de borrador al entrar directo a ?repeatOrderId=
+  if (repeatOrderId && repeatPendingDraftConfirm && repeatingOrder) {
+    return (
+      <div className="min-h-[100dvh] bg-nx-bg flex items-center justify-center p-5">
+        <div
+          role="alertdialog"
+          data-testid="repeat-url-draft-confirm"
+          className="w-full max-w-md bg-nx-surface rounded-2xl border border-nx-border-strong p-5 space-y-3.5"
+        >
+          <h1 className="text-sm font-semibold text-nx-ink">
+            Tenés un pedido sin terminar para {customer?.name || 'este cliente'}
+          </h1>
+          <p className="text-xs text-nx-ink-2 leading-relaxed">
+            Tenés {repeatPendingDraftConfirm.draftItemsCount}{' '}
+            {repeatPendingDraftConfirm.draftItemsCount === 1 ? 'producto' : 'productos'} en tu
+            borrador. ¿Querés reemplazarlo con los productos de {repeatingOrder.orderNumber}? Si
+            salís sin editar ni confirmar, tu borrador actual se conserva.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/preventa/mis-pedidos', { replace: true })}
+              className="min-h-[44px] px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-nx-ink text-xs font-semibold cursor-pointer"
+            >
+              Conservar borrador
+            </button>
+            <button
+              type="button"
+              onClick={() => setRepeatReplaceApproved(true)}
+              className="min-h-[44px] px-3 rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+            >
+              Reemplazar borrador
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!resolvedCustomerId && !editOrderId && !repeatOrderId) {
     return (
       <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-5 text-center space-y-3">
         <p className="text-sm font-semibold text-nx-ink">Elegí un cliente desde tu ruta</p>
@@ -1080,11 +1474,19 @@ export const PreventaNewOrderPage: React.FC = () => {
     );
   }
 
-  if ((isLoadingCustomer && !customer) || (editOrderId && isLoadingEditOrder)) {
+  if (
+    (isLoadingCustomer && !customer) ||
+    (editOrderId && isLoadingEditOrder) ||
+    (repeatOrderId && (isLoadingRepeatOrder || catalogState.syncVersion === 0))
+  ) {
     return (
       <div className="min-h-[100dvh] bg-nx-bg flex flex-col items-center justify-center p-6 text-nx-ink-2">
         <CircleNotch size={24} className="animate-spin text-nx-ink-2 mb-3" />
-        <p className="text-xs font-medium">Preparando el pedido…</p>
+        <p className="text-xs font-medium">
+          {repeatOrderId
+            ? 'Cargando precios y existencias actuales…'
+            : 'Preparando el pedido…'}
+        </p>
       </div>
     );
   }
@@ -1110,9 +1512,16 @@ export const PreventaNewOrderPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                navigate(editOrderId || queuedIdParam ? '/preventa/mis-pedidos' : '/preventa/inicio')
-              }
+              onClick={() => {
+                if (repeatOrderId) {
+                  clearActiveDraft();
+                }
+                navigate(
+                  editOrderId || queuedIdParam || repeatOrderId
+                    ? '/preventa/mis-pedidos'
+                    : '/preventa/inicio',
+                );
+              }}
               aria-label="Volver"
               className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-nx-ink-2 hover:bg-nx-surface-2 cursor-pointer shrink-0"
             >
@@ -1248,6 +1657,80 @@ export const PreventaNewOrderPage: React.FC = () => {
                 className="min-h-[44px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-amber-900 dark:text-amber-200 text-xs font-semibold cursor-pointer"
               >
                 Descartar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Aviso agrupado al repetir pedido (Ajuste #5) */}
+        {repeatSummaryNotice && (
+          <div
+            role="status"
+            data-testid="repeat-summary-notice"
+            className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 space-y-1.5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-1 min-w-0">
+                <p className="font-semibold">
+                  Repitiendo {repeatSummaryNotice.sourceOrderNumber} con precios y existencias
+                  actuales
+                </p>
+                {repeatSummaryNotice.sourceIsActive && (
+                  <p className="font-medium">
+                    El pedido original ({repeatSummaryNotice.sourceOrderNumber}) sigue activo y no
+                    se cancela.
+                  </p>
+                )}
+                {repeatSummaryNotice.unavailableNames.length > 0 && (
+                  <p>
+                    No disponibles (no se agregaron):{' '}
+                    <span className="font-semibold">
+                      {repeatSummaryNotice.unavailableNames.join(', ')}
+                    </span>
+                    .
+                  </p>
+                )}
+                {repeatSummaryNotice.outOfStockNames.length > 0 && (
+                  <p>
+                    Sin existencias (no se agregaron):{' '}
+                    <span className="font-semibold">
+                      {repeatSummaryNotice.outOfStockNames.join(', ')}
+                    </span>
+                    .
+                  </p>
+                )}
+                {repeatSummaryNotice.reducedLines.length > 0 && (
+                  <p>
+                    Cantidad ajustada por existencias:{' '}
+                    {repeatSummaryNotice.reducedLines
+                      .map(
+                        (r) =>
+                          `${r.name} (pediste ${fmtQty(r.requested)}, alcanzan ${fmtQty(r.available)})`,
+                      )
+                      .join(', ')}
+                    .
+                  </p>
+                )}
+                {repeatSummaryNotice.priceChanges.length > 0 && (
+                  <p>
+                    Precios actualizados:{' '}
+                    {repeatSummaryNotice.priceChanges
+                      .map(
+                        (ch) =>
+                          `${ch.name} (${formatCordobas(ch.from)} → ${formatCordobas(ch.to)})`,
+                      )
+                      .join(', ')}
+                    .
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setRepeatSummaryNotice(null)}
+                aria-label="Cerrar aviso de repetición"
+                className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg text-amber-800 dark:text-amber-200 cursor-pointer shrink-0"
+              >
+                <X size={15} />
               </button>
             </div>
           </div>
@@ -1614,6 +2097,79 @@ export const PreventaNewOrderPage: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {repeatSummaryNotice && (
+                <div
+                  role="status"
+                  data-testid="review-repeat-summary-notice"
+                  className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 space-y-1"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-semibold">
+                        Repitiendo {repeatSummaryNotice.sourceOrderNumber} con precios y existencias
+                        actuales
+                      </p>
+                      {repeatSummaryNotice.sourceIsActive && (
+                        <p className="font-medium">
+                          El pedido original ({repeatSummaryNotice.sourceOrderNumber}) sigue activo
+                          y no se cancela.
+                        </p>
+                      )}
+                      {repeatSummaryNotice.unavailableNames.length > 0 && (
+                        <p>
+                          No disponibles (no se agregaron):{' '}
+                          <span className="font-semibold">
+                            {repeatSummaryNotice.unavailableNames.join(', ')}
+                          </span>
+                          .
+                        </p>
+                      )}
+                      {repeatSummaryNotice.outOfStockNames.length > 0 && (
+                        <p>
+                          Sin existencias (no se agregaron):{' '}
+                          <span className="font-semibold">
+                            {repeatSummaryNotice.outOfStockNames.join(', ')}
+                          </span>
+                          .
+                        </p>
+                      )}
+                      {repeatSummaryNotice.reducedLines.length > 0 && (
+                        <p>
+                          Cantidad ajustada por existencias:{' '}
+                          {repeatSummaryNotice.reducedLines
+                            .map(
+                              (r) =>
+                                `${r.name} (pediste ${fmtQty(r.requested)}, alcanzan ${fmtQty(r.available)})`,
+                            )
+                            .join(', ')}
+                          .
+                        </p>
+                      )}
+                      {repeatSummaryNotice.priceChanges.length > 0 && (
+                        <p>
+                          Precios actualizados:{' '}
+                          {repeatSummaryNotice.priceChanges
+                            .map(
+                              (ch) =>
+                                `${ch.name} (${formatCordobas(ch.from)} → ${formatCordobas(ch.to)})`,
+                            )
+                            .join(', ')}
+                          .
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRepeatSummaryNotice(null)}
+                      aria-label="Cerrar aviso de repetición"
+                      className="min-h-[36px] min-w-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg text-amber-800 dark:text-amber-200 cursor-pointer shrink-0"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {draftReconcileNotice && (
                 <div
                   role="status"
