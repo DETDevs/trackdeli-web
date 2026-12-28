@@ -82,6 +82,27 @@ const DISCREPANCY_REASONS = [
   { value: 'OTRO', label: 'Otro motivo (requiere detalle)' },
 ];
 
+const INITIAL_DENOMS_NIO: Record<number, number> = {
+  1000: 0,
+  500: 0,
+  200: 0,
+  100: 0,
+  50: 0,
+  20: 0,
+  10: 0,
+  5: 0,
+  1: 0,
+};
+
+const INITIAL_DENOMS_USD: Record<number, number> = {
+  100: 0,
+  50: 0,
+  20: 0,
+  10: 0,
+  5: 0,
+  1: 0,
+};
+
 export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   isOpen,
   onClose,
@@ -97,27 +118,14 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   const [countingMode, setCountingMode] = useState<'DENOMINATIONS' | 'DIRECT'>('DENOMINATIONS');
 
   // Cantidades de denominaciones NIO
-  const [denomsNio, setDenomsNio] = useState<Record<number, number>>({
-    1000: 0,
-    500: 0,
-    200: 0,
-    100: 0,
-    50: 0,
-    20: 0,
-    10: 0,
-    5: 0,
-    1: 0,
-  });
+  const [denomsNio, setDenomsNio] = useState<Record<number, number>>(() => ({
+    ...INITIAL_DENOMS_NIO,
+  }));
 
   // Cantidades de denominaciones USD (si multi-currency)
-  const [denomsUsd, setDenomsUsd] = useState<Record<number, number>>({
-    100: 0,
-    50: 0,
-    20: 0,
-    10: 0,
-    5: 0,
-    1: 0,
-  });
+  const [denomsUsd, setDenomsUsd] = useState<Record<number, number>>(() => ({
+    ...INITIAL_DENOMS_USD,
+  }));
 
   // Monto directo alternativo
   const [directAmountNioStr, setDirectAmountNioStr] = useState('');
@@ -140,6 +148,14 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
+      setCountingMode('DENOMINATIONS');
+      setDenomsNio({ ...INITIAL_DENOMS_NIO });
+      setDenomsUsd({ ...INITIAL_DENOMS_USD });
+      setDirectAmountNioStr('');
+      setDirectAmountUsdStr('');
+      setDiscrepancyReason('FALTANTE_CONTEO');
+      setDiscrepancyNote('');
+      setNotes('');
       setErrorMessage(null);
       setAuthorizerPin('');
       setShowAuthFields(false);
@@ -413,6 +429,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
           <div
             data-testid="close-shift-success-summary"
+            data-closed-shift-id={closedResultData.shiftId}
             className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs"
           >
             {closedResultData.isBlindClose ? (
@@ -475,6 +492,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <button
               type="button"
               data-testid="download-shift-close-pdf-btn"
+              data-shift-id={closedResultData.shiftId}
               onClick={() => downloadShiftClosePdf(closedResultData, businessInfo)}
               className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >
