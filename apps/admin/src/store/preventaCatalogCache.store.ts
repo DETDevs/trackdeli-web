@@ -1,12 +1,13 @@
 import {
   getPreventaAllCatalog,
-  getPreventaCatalogStock,
   type PreventaCatalogProduct,
   type PreventaCustomer,
 } from 'api-client';
 
-const CATALOG_CACHE_PREFIX = 'trackdeli_preventa_catalog_cache_v1';
+const LEGACY_CATALOG_CACHE_PREFIX = 'trackdeli_preventa_catalog_cache_v1';
+const CATALOG_CACHE_PREFIX = 'trackdeli_preventa_catalog_cache_v2';
 const CUSTOMER_CACHE_PREFIX = 'trackdeli_preventa_customer_cache_v1';
+const ROUTE_CACHE_PREFIX = 'trackdeli_preventa_route_cache_v1';
 
 export interface CachedPreventaCatalog {
   serverNow: string;
@@ -23,12 +24,64 @@ function getCustomerKey(businessId: string, userId: string, customerId: string):
   return `${CUSTOMER_CACHE_PREFIX}:${businessId}:${userId}:${customerId}`;
 }
 
+/**
+ * 439a: Invalida y limpia copias viejas del catálogo (v1) en localStorage.
+ * NUNCA toca borradores (trackdeli_preventa_order_drafts_v1) ni colas offline pendientes
+ * (trackdeli_preventa_offline_orders_v1 / trackdeli_preventa_offline_visits_v1).
+ */
+export function purgeLegacyPreventaCatalogCacheV1(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(`${LEGACY_CATALOG_CACHE_PREFIX}:`)) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignorar errores de acceso a localStorage
+  }
+}
+
+/**
+ * 439a: Al cerrar sesión, borra solo copias de lectura (catálogo v1/v2, clientes y rutas).
+ * NUNCA borra borradores sin terminar ni pedidos/visitas hechos sin conexión pendientes de enviar.
+ */
+export function clearPreventaSessionCaches(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const prefixes = [
+      `${LEGACY_CATALOG_CACHE_PREFIX}:`,
+      `${CATALOG_CACHE_PREFIX}:`,
+      `${CUSTOMER_CACHE_PREFIX}:`,
+      `${ROUTE_CACHE_PREFIX}:`,
+    ];
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && prefixes.some((p) => k.startsWith(p))) {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignorar errores de acceso a localStorage
+  }
+}
+
 export function readCatalogCache(
   businessId: string,
   userId: string,
   priceTier: string,
 ): CachedPreventaCatalog | null {
   if (!businessId || !userId || typeof window === 'undefined') return null;
+  purgeLegacyPreventaCatalogCacheV1();
   try {
     const raw = localStorage.getItem(getCatalogKey(businessId, userId, priceTier));
     if (!raw) return null;
@@ -47,6 +100,7 @@ export function saveCatalogCache(
   data: CachedPreventaCatalog,
 ): void {
   if (!businessId || !userId || typeof window === 'undefined') return;
+  purgeLegacyPreventaCatalogCacheV1();
   try {
     localStorage.setItem(getCatalogKey(businessId, userId, priceTier), JSON.stringify(data));
   } catch {
@@ -55,73 +109,27 @@ export function saveCatalogCache(
 }
 
 /**
- * Sincroniza el catálogo completo (con soporte incremental via updatedSince cuando
- * se solicita, o refresco completo para asegurar existencias/reservas al día).
+ * 439a: Descarga siempre el catálogo completo vigente del negocio/sucursal actual
+ * (GET /pos/preventa/catalog/all sin updatedSince) y reemplaza la copia v2 por completo,
+ * eliminando productos desactivados/borrados y reflejando altas, precios y existencias reales.
  */
 export async function syncPreventaCatalogCache(params: {
   businessId: string;
   userId: string;
   customerId?: string;
   priceTier: string;
-  incremental?: boolean;
 }): Promise<CachedPreventaCatalog> {
-  const { businessId, userId, customerId, priceTier, incremental = false } = params;
-  const existing = readCatalogCache(businessId, userId, priceTier);
-  const updatedSince = incremental && existing?.serverNow ? existing.serverNow : undefined;
+  const { businessId, userId, customerId, priceTier } = params;
 
   const res = await getPreventaAllCatalog({
     customerId,
-    updatedSince,
   });
-
-  let mergedItems: PreventaCatalogProduct[];
-  if (updatedSince && existing) {
-    const byId = new Map(existing.items.map((p) => [p.id, p]));
-    for (const prod of res.items) {
-      byId.set(prod.id, prod);
-    }
-    mergedItems = Array.from(byId.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  } else {
-    mergedItems = res.items;
-  }
 
   const next: CachedPreventaCatalog = {
     serverNow: res.serverNow || new Date().toISOString(),
     savedAt: new Date().toISOString(),
     priceTier: res.priceTier || priceTier,
-    items: mergedItems,
-  };
-  saveCatalogCache(businessId, userId, next.priceTier, next);
-  return next;
-}
-
-/**
- * Refresco ligero de existencias (GET /pos/preventa/catalog/stock) sobre la copia
- * local del catálogo para no volver a bajar todos los productos cada vez.
- */
-export async function refreshPreventaCatalogStock(params: {
-  businessId: string;
-  userId: string;
-  priceTier: string;
-}): Promise<CachedPreventaCatalog | null> {
-  const { businessId, userId, priceTier } = params;
-  const existing = readCatalogCache(businessId, userId, priceTier);
-  if (!existing || existing.items.length === 0) return null;
-
-  const stockRes = await getPreventaCatalogStock();
-  const stockById = new Map<string, number | null>(
-    stockRes.items.map((item) => [item.id, item.available]),
-  );
-
-  const updatedItems = existing.items.map((prod) =>
-    stockById.has(prod.id) ? { ...prod, available: stockById.get(prod.id) ?? null } : prod,
-  );
-
-  const next: CachedPreventaCatalog = {
-    ...existing,
-    serverNow: stockRes.serverNow || existing.serverNow,
-    savedAt: new Date().toISOString(),
-    items: updatedItems,
+    items: Array.isArray(res.items) ? res.items : [],
   };
   saveCatalogCache(businessId, userId, next.priceTier, next);
   return next;

@@ -6,6 +6,8 @@ import {
   WarningCircle,
   ArrowsClockwise,
   CheckCircle,
+  FileText,
+  Receipt,
 } from "@phosphor-icons/react";
 import { ReportDocument, ReportModalOption } from "../../types/report";
 import {
@@ -14,6 +16,11 @@ import {
   printReportHtmlViaIframe,
 } from "../../utils/reportPdfHtml";
 import { buildSuggestedReportPdfName } from "../../utils/reportHelpers";
+import {
+  getSavedPreventaPrintFormat,
+  setSavedPreventaPrintFormat,
+  type PreventaPaperFormat,
+} from "../../utils/preventaPrintFormat";
 
 interface ReportPrintModalProps {
   isOpen: boolean;
@@ -22,6 +29,7 @@ interface ReportPrintModalProps {
   isPreparing?: boolean;
   options?: ReportModalOption[];
   headerContent?: React.ReactNode;
+  allowThermal80?: boolean;
 }
 
 export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
@@ -31,7 +39,11 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
   isPreparing = false,
   options = [],
   headerContent,
+  allowThermal80 = false,
 }) => {
+  const [paperFormat, setPaperFormat] = useState<PreventaPaperFormat>(() =>
+    getSavedPreventaPrintFormat(),
+  );
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [isSavingPdf, setIsSavingPdf] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
@@ -40,13 +52,35 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    if (isOpen && allowThermal80) {
+      setPaperFormat(getSavedPreventaPrintFormat());
+    }
+  }, [isOpen, allowThermal80]);
+
+  const effectiveDocument = useMemo<ReportDocument | null>(() => {
+    if (!document) return null;
+    if (!allowThermal80) return document;
+    return {
+      ...document,
+      paperFormat,
+    };
+  }, [document, allowThermal80, paperFormat]);
+
+  const isThermal80 = allowThermal80 && paperFormat === "thermal80";
+
+  const handlePaperFormatChange = (next: PreventaPaperFormat) => {
+    setPaperFormat(next);
+    setSavedPreventaPrintFormat(next);
+  };
+
+  useEffect(() => {
     setFeedback(null);
-  }, [isOpen, document]);
+  }, [isOpen, effectiveDocument]);
 
   const previewHtml = useMemo(() => {
-    if (!document) return "";
+    if (!effectiveDocument) return "";
     try {
-      return buildReportPdfHtml(document);
+      return buildReportPdfHtml(effectiveDocument);
     } catch (err) {
       console.error(
         "[ReportPrintModal] Error construyendo HTML de reporte:",
@@ -54,17 +88,17 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
       );
       return '<div style="padding:20px;color:red;">Error al generar la vista previa del reporte.</div>';
     }
-  }, [document]);
+  }, [effectiveDocument]);
 
   const suggestedPdfName = useMemo(() => {
-    if (!document) return "Reporte.pdf";
-    return buildSuggestedReportPdfName(document);
-  }, [document]);
+    if (!effectiveDocument) return "Reporte.pdf";
+    return buildSuggestedReportPdfName(effectiveDocument);
+  }, [effectiveDocument]);
 
   if (!isOpen) return null;
 
   const handlePrint = async () => {
-    if (!document || isPrinting || isSavingPdf || isPreparing) return;
+    if (!effectiveDocument || isPrinting || isSavingPdf || isPreparing) return;
     setIsPrinting(true);
     setFeedback(null);
 
@@ -88,12 +122,12 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
   };
 
   const handleSavePdf = async () => {
-    if (!document || isSavingPdf || isPrinting || isPreparing) return;
+    if (!effectiveDocument || isSavingPdf || isPrinting || isPreparing) return;
     setIsSavingPdf(true);
     setFeedback(null);
 
     try {
-      await downloadReportPdfDocument(document);
+      await downloadReportPdfDocument(effectiveDocument);
       setFeedback({
         type: "success",
         message: `PDF preparado: ${suggestedPdfName}`,
@@ -124,7 +158,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
     }
   };
 
-  const rowCount = document?.rowCount || 0;
+  const rowCount = effectiveDocument?.rowCount || 0;
   const isLargeDocument = rowCount > 150;
 
   return (
@@ -149,9 +183,11 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
                 Imprimir reporte
               </h2>
               <p className="text-xs text-nx-ink-2">
-                {document?.title
-                  ? `${document.title} · Hoja carta (PDF)`
-                  : "Vista previa de hoja carta"}
+                {effectiveDocument?.title
+                  ? `${effectiveDocument.title} · ${isThermal80 ? "Rollo 80 mm" : "Hoja carta (PDF)"}`
+                  : isThermal80
+                    ? "Vista previa en rollo 80 mm"
+                    : "Vista previa de hoja carta"}
               </p>
             </div>
           </div>
@@ -175,8 +211,47 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
 
         {/* Barra de opciones y avisos */}
         <div className="px-5 py-2.5 bg-nx-surface-2 border-b border-nx-border flex flex-wrap items-center justify-between gap-2 text-xs">
-          {/* Opciones configurables del reporte */}
-          <div className="flex items-center gap-4 flex-wrap">
+          {/* Opciones configurables del reporte + selector de papel (solo cuando allowThermal80 está activo) */}
+          <div className="flex items-center gap-3 flex-wrap">
+            {allowThermal80 && (
+              <div
+                role="group"
+                aria-label="Tamaño de papel"
+                className="inline-flex rounded-xl border border-nx-border-strong bg-nx-surface p-0.5 gap-0.5"
+              >
+                <button
+                  type="button"
+                  data-testid="report-format-letter"
+                  aria-pressed={!isThermal80}
+                  disabled={isPreparing}
+                  onClick={() => handlePaperFormatChange("letter")}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                    !isThermal80
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                      : "text-nx-ink-2 hover:text-nx-ink"
+                  }`}
+                >
+                  <FileText size={14} weight="bold" />
+                  <span>Carta</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="report-format-thermal80"
+                  aria-pressed={isThermal80}
+                  disabled={isPreparing}
+                  onClick={() => handlePaperFormatChange("thermal80")}
+                  className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                    isThermal80
+                      ? "bg-nx-btn-primary-bg text-nx-btn-primary-ink"
+                      : "text-nx-ink-2 hover:text-nx-ink"
+                  }`}
+                >
+                  <Receipt size={14} weight="bold" />
+                  <span>Rollo 80 mm</span>
+                </button>
+              </div>
+            )}
+
             {options.map((opt) => (
               <label
                 key={opt.id}
@@ -249,14 +324,16 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
                 Preparando reporte...
               </p>
             </div>
-          ) : !document ? (
+          ) : !effectiveDocument ? (
             <div className="m-auto text-center py-16 text-xs text-nx-ink-3">
               No hay documento para previsualizar.
             </div>
           ) : (
             <div
               data-print-light="true"
-              className="paper-surface w-full max-w-[780px] bg-white rounded-xl shadow-lg border border-gray-200/90 overflow-hidden flex flex-col min-h-[580px]"
+              className={`paper-surface w-full bg-white rounded-xl shadow-lg border border-gray-200/90 overflow-hidden flex flex-col min-h-[580px] ${
+                isThermal80 ? "max-w-[340px]" : "max-w-[780px]"
+              }`}
             >
               {/* Vista previa real mediante iframe con aislamiento de estilos */}
               <iframe
@@ -287,7 +364,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
             <button
               type="button"
               onClick={handleSavePdf}
-              disabled={isSavingPdf || isPreparing || !document}
+              disabled={isSavingPdf || isPreparing || !effectiveDocument}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Guardar archivo PDF"
             >
@@ -302,7 +379,7 @@ export const ReportPrintModal: React.FC<ReportPrintModalProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              disabled={isPrinting || isPreparing || !document}
+              disabled={isPrinting || isPreparing || !effectiveDocument}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               title="Abrir diálogo de impresión del navegador"
             >

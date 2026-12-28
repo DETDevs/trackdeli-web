@@ -209,6 +209,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
   // Estados de modales
   const [isOpenShiftModalOpen, setIsOpenShiftModalOpen] = useState(false);
   const [isCloseShiftModalOpen, setIsCloseShiftModalOpen] = useState(false);
+  const [closeShiftModalSessionKey, setCloseShiftModalSessionKey] = useState(0);
   const [otherRegisterToClose, setOtherRegisterToClose] = useState<{
     id: string;
     openedAt: string;
@@ -485,6 +486,12 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     void refetchShift();
   };
 
+  const openCurrentShiftCloseModal = () => {
+    setOtherRegisterToClose(null);
+    setCloseShiftModalSessionKey((k) => k + 1);
+    setIsCloseShiftModalOpen(true);
+  };
+
   const handleOpenOtherRegisterClose = async (reg: OtherOpenWebRegisterItem) => {
     setOtherRegisterToClose({
       id: reg.id,
@@ -492,6 +499,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       openingCash: Number(reg.openingCash ?? 0),
       expectedCash: Number(reg.openingCash ?? 0),
     });
+    setCloseShiftModalSessionKey((k) => k + 1);
     setIsCloseShiftModalOpen(true);
 
     if (isSupervisor) {
@@ -549,12 +557,55 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         setAlreadyOpenNotice(null);
       }
       return res;
-    } catch (err) {
+    } catch (err: any) {
       if (!otherRegisterToClose) {
         closedLocallyRef.current = false;
       }
+      // Si el servidor respondió con un error HTTP de negocio (ej. reconteo, PIN o nota requerida),
+      // rotar la clave de idempotencia para que el siguiente intento con nuevo conteo o datos no reutilice la clave.
+      if (err?.response) {
+        closeShiftKeyRef.current = '';
+      }
       throw err;
     }
+  };
+
+  const handleRefreshShiftForCloseModal = async (): Promise<{ expectedCash?: number | null }> => {
+    if (otherRegisterToClose) {
+      if (isSupervisor) {
+        try {
+          const summaryRes = await getCashRegisterSummary(otherRegisterToClose.id);
+          const regData = summaryRes?.register ?? summaryRes;
+          if (regData) {
+            const nextExpected =
+              regData.expectedCash != null
+                ? Number(regData.expectedCash)
+                : Number(regData.openingCash ?? otherRegisterToClose.openingCash);
+            setOtherRegisterToClose((prev) =>
+              prev && prev.id === otherRegisterToClose.id
+                ? {
+                    ...prev,
+                    openingCash: Number(regData.openingCash ?? regData.initialAmount ?? prev.openingCash),
+                    expectedCash: nextExpected,
+                    tipsSummary: regData.tipsSummary ?? summaryRes?.summary?.tipsSummary ?? null,
+                  }
+                : prev,
+            );
+            return { expectedCash: nextExpected };
+          }
+        } catch {
+          // Mantener datos actuales si falla el resumen
+        }
+      }
+      await refetchShift();
+      return { expectedCash: null };
+    }
+    const res = await refetchShift();
+    const rawExpected = res.data?.shift?.expectedCash;
+    return {
+      expectedCash:
+        rawExpected != null && Number.isFinite(Number(rawExpected)) ? Number(rawExpected) : null,
+    };
   };
 
   const handleAddMovementWithIdempotency = async (dto: any) => {
@@ -1467,7 +1518,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                           type="button"
                           onClick={() => {
                             setIsMenuOpen(false);
-                            setIsCloseShiftModalOpen(true);
+                            openCurrentShiftCloseModal();
                           }}
                           className="w-full px-4 py-3 text-left text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50/40 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/60 flex items-center gap-2.5 min-h-[48px] cursor-pointer"
                         >
@@ -1611,10 +1662,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                     <button
                       type="button"
                       data-testid="pos-stale-close-btn"
-                      onClick={() => {
-                        setOtherRegisterToClose(null);
-                        setIsCloseShiftModalOpen(true);
-                      }}
+                      onClick={openCurrentShiftCloseModal}
                       className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer shrink-0"
                     >
                       Cerrar caja
@@ -2120,8 +2168,9 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
       />
 
       {/* Modal de Cierre de Caja (sirve tanto para la caja actual como para otra caja web sin cerrar) */}
+      {/* La clave solo avanza al abrir el modal para un cierre nuevo; así un refetchShift() o limpiar otherRegisterToClose tras cerrar NO desmonta la pantalla "Cierre de caja completado". */}
       <CloseShiftModal
-        key={otherRegisterToClose?.id || shiftId || 'current'}
+        key={`close-shift-${closeShiftModalSessionKey}`}
         isOpen={isCloseShiftModalOpen}
         onClose={() => {
           setIsCloseShiftModalOpen(false);
@@ -2160,6 +2209,7 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
         isSupervisor={isSupervisor}
         businessInfo={businessInfo}
         onCloseShift={handleCloseShiftWithIdempotency}
+        onRefreshShift={handleRefreshShiftForCloseModal}
         isClosing={isClosingShift || isClosingById}
       />
 

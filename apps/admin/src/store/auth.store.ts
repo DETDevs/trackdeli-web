@@ -8,6 +8,8 @@ import {
   type Branch,
 } from 'api-client';
 import { usePosCartStore } from './posCart.store';
+import { clearPreventaSessionCaches } from './preventaCatalogCache.store';
+import { usePreventaOrderDraftStore } from './preventaOrderDraft.store';
 
 export type { Branch };
 
@@ -161,6 +163,10 @@ export const useAuthStore = create<AuthState>()(
         localStorage.removeItem('trackdeli_access_token');
         localStorage.removeItem('trackdeli_refresh_token');
         usePosCartStore.getState().clearCart();
+        // 439a: Borrar cachés de lectura de preventa (catálogo, clientes, rutas) y el borrador activo en memoria.
+        // Los borradores sin terminar en localStorage y los pedidos/visitas offline pendientes NUNCA se borran.
+        clearPreventaSessionCaches();
+        usePreventaOrderDraftStore.getState().clearActiveDraft();
         // NOTA (Ticket 167b): NO eliminar 'trackdeli_pos_device_id' ni 'trackdeli_pos_device_secret'.
         // El dispositivo web es persistente en el navegador y se reutiliza al volver a iniciar sesión o al cambiar de cajero.
         // Solo se eliminan cuando el API responde DEVICE_REVOKED o DEVICE_INVALID.

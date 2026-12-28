@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   CashRegister,
@@ -47,6 +47,7 @@ interface CloseShiftModalProps {
   isSupervisor: boolean; // ENCARGADO or SUPERADMIN
   businessInfo?: ReceiptBusinessInfo;
   onCloseShift: (dto: CloseCashRegisterDto) => Promise<any>;
+  onRefreshShift?: () => Promise<{ expectedCash?: number | null } | void>;
   isClosing: boolean;
 }
 
@@ -81,6 +82,27 @@ const DISCREPANCY_REASONS = [
   { value: 'OTRO', label: 'Otro motivo (requiere detalle)' },
 ];
 
+const INITIAL_DENOMS_NIO: Record<number, number> = {
+  1000: 0,
+  500: 0,
+  200: 0,
+  100: 0,
+  50: 0,
+  20: 0,
+  10: 0,
+  5: 0,
+  1: 0,
+};
+
+const INITIAL_DENOMS_USD: Record<number, number> = {
+  100: 0,
+  50: 0,
+  20: 0,
+  10: 0,
+  5: 0,
+  1: 0,
+};
+
 export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   isOpen,
   onClose,
@@ -90,32 +112,20 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   isSupervisor,
   businessInfo,
   onCloseShift,
+  onRefreshShift,
   isClosing,
 }) => {
   const [countingMode, setCountingMode] = useState<'DENOMINATIONS' | 'DIRECT'>('DENOMINATIONS');
 
   // Cantidades de denominaciones NIO
-  const [denomsNio, setDenomsNio] = useState<Record<number, number>>({
-    1000: 0,
-    500: 0,
-    200: 0,
-    100: 0,
-    50: 0,
-    20: 0,
-    10: 0,
-    5: 0,
-    1: 0,
-  });
+  const [denomsNio, setDenomsNio] = useState<Record<number, number>>(() => ({
+    ...INITIAL_DENOMS_NIO,
+  }));
 
   // Cantidades de denominaciones USD (si multi-currency)
-  const [denomsUsd, setDenomsUsd] = useState<Record<number, number>>({
-    100: 0,
-    50: 0,
-    20: 0,
-    10: 0,
-    5: 0,
-    1: 0,
-  });
+  const [denomsUsd, setDenomsUsd] = useState<Record<number, number>>(() => ({
+    ...INITIAL_DENOMS_USD,
+  }));
 
   // Monto directo alternativo
   const [directAmountNioStr, setDirectAmountNioStr] = useState('');
@@ -125,8 +135,9 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   const [revealExpected, setRevealExpected] = useState(false);
   const isBlind = Boolean(policies.blindCashClose) && (!isSupervisor || !revealExpected);
 
-  // Estados de autorización por descuadre
+  // Estados de autorización / nota por descuadre
   const [showAuthFields, setShowAuthFields] = useState(false);
+  const [showNoteFields, setShowNoteFields] = useState(false);
   const [discrepancyReason, setDiscrepancyReason] = useState('FALTANTE_CONTEO');
   const [discrepancyNote, setDiscrepancyNote] = useState('');
   const [authorizerPin, setAuthorizerPin] = useState('');
@@ -134,6 +145,25 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [closedResultData, setClosedResultData] = useState<ShiftClosePrintData | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCountingMode('DENOMINATIONS');
+      setDenomsNio({ ...INITIAL_DENOMS_NIO });
+      setDenomsUsd({ ...INITIAL_DENOMS_USD });
+      setDirectAmountNioStr('');
+      setDirectAmountUsdStr('');
+      setDiscrepancyReason('FALTANTE_CONTEO');
+      setDiscrepancyNote('');
+      setNotes('');
+      setErrorMessage(null);
+      setAuthorizerPin('');
+      setShowAuthFields(false);
+      setShowNoteFields(false);
+      setRevealExpected(false);
+      setClosedResultData(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -161,21 +191,72 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   const difference = effectiveClosingCash - expectedCash;
   const tolerance = policies.cashCloseTolerance || 0;
   const hasDiscrepancy = !isBlind && Math.abs(difference) > tolerance;
-  const requiresDiscrepancyFields = showAuthFields || hasDiscrepancy;
+  const requiresDiscrepancyFields = showAuthFields || showNoteFields || hasDiscrepancy;
+  const requiresPinField =
+    !isSupervisor &&
+    policies.cashCloseDiscrepancyPolicy === 'AUTORIZACION' &&
+    (showAuthFields || hasDiscrepancy);
+
+  // 450c: Al cambiar cualquier monto del conteo, limpiar error, PIN y estados de autorización/nota
+  // para que el siguiente intento vuelva a consultar al API (sin reiniciar intentos/bloqueos del servidor).
+  const resetCountValidationState = () => {
+    setErrorMessage(null);
+    setAuthorizerPin('');
+    setShowAuthFields(false);
+    setShowNoteFields(false);
+  };
+
+  const handleCountingModeChange = (mode: 'DENOMINATIONS' | 'DIRECT') => {
+    if (mode === countingMode) return;
+    resetCountValidationState();
+    setCountingMode(mode);
+  };
 
   const handleDenomNioChange = (val: number, qtyStr: string) => {
     const qty = Math.max(0, parseInt(qtyStr, 10) || 0);
+    resetCountValidationState();
     setDenomsNio((prev) => ({ ...prev, [val]: qty }));
   };
 
   const handleDenomUsdChange = (val: number, qtyStr: string) => {
     const qty = Math.max(0, parseInt(qtyStr, 10) || 0);
+    resetCountValidationState();
     setDenomsUsd((prev) => ({ ...prev, [val]: qty }));
+  };
+
+  const handleDirectAmountNioChange = (val: string) => {
+    resetCountValidationState();
+    setDirectAmountNioStr(val);
+  };
+
+  const handleDirectAmountUsdChange = (val: string) => {
+    resetCountValidationState();
+    setDirectAmountUsdStr(val);
+  };
+
+  const refreshShiftAndCheckExpectedChange = async (prevExpected: number): Promise<boolean> => {
+    if (!onRefreshShift) return false;
+    try {
+      const refreshed = await onRefreshShift();
+      if (isBlind) return false;
+      const nextExpected =
+        refreshed && typeof refreshed === 'object' && refreshed.expectedCash != null
+          ? Number(refreshed.expectedCash)
+          : null;
+      return (
+        nextExpected !== null &&
+        Number.isFinite(nextExpected) &&
+        Math.abs(nextExpected - prevExpected) >= 0.01
+      );
+    } catch {
+      return false;
+    }
   };
 
   const handleCloseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    const prevExpectedCash = expectedCash;
 
     // Si hay descuadre y es 'OTRO', exige al menos 10 caracteres
     if (requiresDiscrepancyFields && discrepancyReason === 'OTRO' && discrepancyNote.trim().length < 10) {
@@ -183,13 +264,8 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
       return;
     }
 
-    // Si es cajero y requiere autorización y hay descuadre, pedir PIN
-    if (
-      requiresDiscrepancyFields &&
-      policies.cashCloseDiscrepancyPolicy === 'AUTORIZACION' &&
-      !isSupervisor &&
-      !authorizerPin.trim()
-    ) {
+    // Si es cajero y requiere autorización por descuadre, pedir PIN
+    if (requiresPinField && !authorizerPin.trim()) {
       setShowAuthFields(true);
       setErrorMessage('El conteo presenta un descuadre. Ingresá el motivo y el PIN del encargado para autorizar el cierre.');
       return;
@@ -212,7 +288,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         discrepancyReason: requiresDiscrepancyFields ? discrepancyReason : undefined,
         discrepancyNote: requiresDiscrepancyFields ? discrepancyNote.trim() : undefined,
         authorizerPin:
-          requiresDiscrepancyFields && authorizerPin.trim() ? authorizerPin.trim() : undefined,
+          requiresPinField && authorizerPin.trim() ? authorizerPin.trim() : undefined,
       };
 
       const result = await onCloseShift(payload);
@@ -284,13 +360,13 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         notes: result?.notes ?? (notes.trim() || null),
         discrepancyReason: isBlindCloseResult
           ? null
-          : (result?.discrepancyReason ?? (hasDiscrepancy ? discrepancyReason : null)),
+          : (result?.discrepancyReason ?? (requiresDiscrepancyFields ? discrepancyReason : null)),
         discrepancyNote: isBlindCloseResult
           ? null
-          : (result?.discrepancyNote ?? (hasDiscrepancy ? discrepancyNote.trim() : null)),
+          : (result?.discrepancyNote ?? (requiresDiscrepancyFields ? discrepancyNote.trim() || null : null)),
         authorizedByName: isBlindCloseResult
           ? null
-          : (result?.discrepancyAuthorizer?.name || (authorizerPin ? 'Encargado (PIN)' : null)),
+          : (result?.discrepancyAuthorizer?.name || (requiresPinField && authorizerPin ? 'Encargado (PIN)' : null)),
       };
 
       setClosedResultData(printData);
@@ -299,11 +375,29 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
       const code = err?.response?.data?.code || '';
       const msg = err?.response?.data?.message || '';
 
-      if (code === 'CASH_CLOSE_AUTH_REQUIRED') {
+      if (code === 'CASH_DIFFERENCE_NOTE_REQUIRED') {
+        setShowNoteFields(true);
+        const expectedChanged = await refreshShiftAndCheckExpectedChange(prevExpectedCash);
+        if (!isBlind && expectedChanged) {
+          setErrorMessage('El esperado cambió porque hubo un movimiento nuevo. Revisá el conteo.');
+        } else {
+          setErrorMessage(msg || 'Se requiere indicar motivo y nota explicativa del descuadre.');
+        }
+      } else if (code === 'CASH_CLOSE_AUTH_REQUIRED') {
         setShowAuthFields(true);
-        setErrorMessage(msg || 'Se requiere autorización del encargado (PIN) para cerrar la caja con descuadre.');
+        const expectedChanged = await refreshShiftAndCheckExpectedChange(prevExpectedCash);
+        if (!isBlind && expectedChanged) {
+          setErrorMessage('El esperado cambió porque hubo un movimiento nuevo. Revisá el conteo.');
+        } else {
+          setErrorMessage(msg || 'Se requiere autorización del encargado (PIN) para cerrar la caja con descuadre.');
+        }
       } else if (code === 'CASH_CLOSE_COUNT_MISMATCH') {
-        setErrorMessage(msg || 'El conteo no coincide con lo registrado. Revisá el efectivo y volvé a contar.');
+        const expectedChanged = await refreshShiftAndCheckExpectedChange(prevExpectedCash);
+        if (!isBlind && expectedChanged) {
+          setErrorMessage('El esperado cambió porque hubo un movimiento nuevo. Revisá el conteo.');
+        } else {
+          setErrorMessage(msg || 'El conteo no coincide con lo registrado. Revisá el efectivo y volvé a contar.');
+        }
       } else if (code === 'CASH_CLOSE_PIN_LOCKED') {
         setErrorMessage(msg || 'Demasiados intentos con el PIN. Esperá unos minutos o pedile al encargado que cierre el turno.');
       } else {
@@ -335,6 +429,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
           <div
             data-testid="close-shift-success-summary"
+            data-closed-shift-id={closedResultData.shiftId}
             className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs"
           >
             {closedResultData.isBlindClose ? (
@@ -397,6 +492,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <button
               type="button"
               data-testid="download-shift-close-pdf-btn"
+              data-shift-id={closedResultData.shiftId}
               onClick={() => downloadShiftClosePdf(closedResultData, businessInfo)}
               className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >
@@ -444,7 +540,11 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleCloseSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
           {errorMessage && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-medium leading-relaxed">
+            <div
+              role="alert"
+              data-testid="close-shift-error"
+              className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 rounded-xl text-xs text-red-700 dark:text-red-300 font-medium leading-relaxed"
+            >
               {errorMessage}
             </div>
           )}
@@ -468,9 +568,12 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl flex items-center justify-between text-xs text-nx-ink-2">
+              <div
+                data-testid="close-shift-expected-box"
+                className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl flex items-center justify-between text-xs text-nx-ink-2"
+              >
                 <span className="text-nx-ink-2">Efectivo esperado según ventas:</span>
-                <span className="font-mono font-bold text-nx-ink">
+                <span data-testid="close-shift-expected-cash" className="font-mono font-bold text-nx-ink">
                   {formatCurrency(expectedCash)}
                 </span>
               </div>
@@ -484,7 +587,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           <div className="flex rounded-xl bg-nx-surface-2 p-1">
             <button
               type="button"
-              onClick={() => setCountingMode('DENOMINATIONS')}
+              onClick={() => handleCountingModeChange('DENOMINATIONS')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 countingMode === 'DENOMINATIONS'
                   ? 'bg-nx-surface text-nx-ink shadow-xs'
@@ -496,7 +599,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setCountingMode('DIRECT')}
+              onClick={() => handleCountingModeChange('DIRECT')}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-all min-h-[44px] cursor-pointer ${
                 countingMode === 'DIRECT'
                   ? 'bg-nx-surface text-nx-ink shadow-xs'
@@ -575,8 +678,9 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                     type="number"
                     step="0.01"
                     min="0"
+                    data-testid="close-shift-direct-nio"
                     value={directAmountNioStr}
-                    onChange={(e) => setDirectAmountNioStr(e.target.value)}
+                    onChange={(e) => handleDirectAmountNioChange(e.target.value)}
                     placeholder="0.00"
                     required
                     className="w-full pl-11 pr-3 py-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-base font-bold text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
@@ -597,8 +701,9 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                       type="number"
                       step="0.01"
                       min="0"
+                      data-testid="close-shift-direct-usd"
                       value={directAmountUsdStr}
-                      onChange={(e) => setDirectAmountUsdStr(e.target.value)}
+                      onChange={(e) => handleDirectAmountUsdChange(e.target.value)}
                       placeholder="0.00"
                       className="w-full pl-9 pr-3 py-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl text-base font-bold text-nx-ink focus:bg-nx-surface focus:border-nx-ink focus:outline-hidden transition-colors min-h-[44px]"
                     />
@@ -634,12 +739,19 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             )}
           </div>
 
-          {/* Campos de autorización por descuadre (si se detectó o si el API lo exigió) */}
-          {(showAuthFields || (!isBlind && hasDiscrepancy)) && (
-            <div className="p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl space-y-3">
+          {/* Campos de motivo, nota y autorización (si el API los pidió o si hay descuadre visible) */}
+          {requiresDiscrepancyFields && (
+            <div
+              data-testid="close-shift-discrepancy-fields"
+              className="p-4 bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 rounded-2xl space-y-3"
+            >
               <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 text-xs font-bold">
                 <WarningCircle size={18} />
-                <span>Descuadre fuera de tolerancia detectado</span>
+                <span>
+                  {isBlind
+                    ? 'Se requiere motivo y nota para completar el cierre'
+                    : 'Descuadre fuera de tolerancia detectado'}
+                </span>
               </div>
 
               <div>
@@ -647,6 +759,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                   Motivo del descuadre (obligatorio)
                 </label>
                 <select
+                  data-testid="close-shift-reason-select"
                   value={discrepancyReason}
                   onChange={(e) => setDiscrepancyReason(e.target.value)}
                   className="w-full px-3 py-2 bg-nx-surface border border-nx-border-strong rounded-xl text-xs text-nx-ink focus:outline-hidden min-h-[44px] cursor-pointer"
@@ -665,6 +778,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  data-testid="close-shift-note-input"
                   value={discrepancyNote}
                   onChange={(e) => setDiscrepancyNote(e.target.value)}
                   placeholder="Detalle o justificación de la diferencia"
@@ -673,8 +787,8 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 />
               </div>
 
-              {/* PIN de autorización si no es supervisor */}
-              {!isSupervisor && policies.cashCloseDiscrepancyPolicy === 'AUTORIZACION' && (
+              {/* PIN de autorización si no es supervisor y la política lo exige */}
+              {requiresPinField && (
                 <div>
                   <label className="block text-xs font-semibold text-nx-ink-2 mb-1">
                     PIN del encargado (obligatorio)
@@ -686,6 +800,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                     <input
                       type="password"
                       maxLength={6}
+                      data-testid="close-shift-pin-input"
                       value={authorizerPin}
                       onChange={(e) => setAuthorizerPin(e.target.value)}
                       placeholder="PIN de autorización"
@@ -716,6 +831,7 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
           <div className="pt-2">
             <button
               type="submit"
+              data-testid="close-shift-submit-btn"
               disabled={isClosing}
               className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-50 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
             >

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowCounterClockwise,
   CalendarBlank,
   CheckCircle,
   CircleNotch,
@@ -11,7 +12,9 @@ import {
   Printer,
   Prohibit,
   SlidersHorizontal,
+  Trash,
   WarningCircle,
+  WifiSlash,
   X,
 } from "@phosphor-icons/react";
 import toast from "react-hot-toast";
@@ -31,6 +34,7 @@ import {
 } from "api-client";
 import { useAuthStore } from "../../store/auth.store";
 import { useMyProducts } from "../../hooks/useMyProducts";
+import { hasModuleAccess } from "../../utils/userPermissions";
 import { PreventaSubNav } from "../../components/preventa/PreventaSubNav";
 import { ReportPrintModal } from "../../components/reports/ReportPrintModal";
 import type { ReportDocument } from "../../types/report";
@@ -78,14 +82,39 @@ function formatManaguaNow(): string {
   }).format(new Date());
 }
 
+function formatShortageDateTime(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("es-NI", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Managua",
+  }).format(d);
+}
+
+function normalizeWarnings(
+  warnings?: Array<{ code?: string; message: string } | string> | null,
+): string[] {
+  if (!Array.isArray(warnings)) return [];
+  return warnings
+    .map((w) => (typeof w === "string" ? w : w?.message || ""))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 interface ShortageDraftLine {
   itemId: string;
   productName: string;
   unitName: string;
+  unitsPerPresentation: number;
   orderedQty: number;
   currentPreparedQty: number;
   preparedQtyStr: string;
   unitPrice: number;
+  originalReason: string;
   reason: string;
 }
 
@@ -93,6 +122,26 @@ export const PreventaBodegaPage: React.FC = () => {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { isPreventaReadOnly } = useMyProducts(user?.role !== "SUPERADMIN");
+
+  const legacyManager =
+    user?.role === "ENCARGADO" || user?.role === "SUPERADMIN";
+  const hasEditPermission =
+    hasModuleAccess(user, "pos", "EDIT", legacyManager) && !isPreventaReadOnly;
+
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine !== false : true,
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   const todayYmd = getManaguaTodayYmd();
   const [deliveryDate, setDeliveryDate] = useState<string>(todayYmd);
@@ -104,9 +153,14 @@ export const PreventaBodegaPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
 
-  // Modo ajustar faltantes dentro del detalle
+  // Modo ajustar pedido dentro del detalle (RAISED, PREPARING, READY)
   const [isAdjustingShortage, setIsAdjustingShortage] = useState(false);
   const [shortageLines, setShortageLines] = useState<ShortageDraftLine[]>([]);
+  const [shortageError, setShortageError] = useState<string | null>(null);
+  const [shortageSuccess, setShortageSuccess] = useState<string | null>(null);
+  const [postAdjustNotices, setPostAdjustNotices] = useState<string[]>([]);
+  const [creditWarnings, setCreditWarnings] = useState<string[]>([]);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   // Cancelar pedido dentro del detalle
   const [isCancelOpen, setIsCancelOpen] = useState(false);
@@ -201,6 +255,11 @@ export const PreventaBodegaPage: React.FC = () => {
   useEffect(() => {
     setIsAdjustingShortage(false);
     setShortageLines([]);
+    setShortageError(null);
+    setShortageSuccess(null);
+    setPostAdjustNotices([]);
+    setCreditWarnings([]);
+    setShowDiscardConfirm(false);
     setIsCancelOpen(false);
     setCancelReason("");
   }, [detailOrderId]);
@@ -317,23 +376,60 @@ export const PreventaBodegaPage: React.FC = () => {
     mutationFn: ({
       orderId,
       items,
+      expectedUpdatedAt,
     }: {
       orderId: string;
       items: Array<{ itemId: string; preparedQty: number; reason?: string }>;
-    }) => reportPreventaOrderShortage(orderId, { items }),
-    onSuccess: (updated) => {
-      toast.success(`Faltantes guardados en ${updated.orderNumber}.`);
+      expectedUpdatedAt?: string;
+      wasReady: boolean;
+    }) =>
+      reportPreventaOrderShortage(orderId, {
+        items,
+        ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+      }),
+    onSuccess: (updated, variables) => {
+      queryClient.setQueryData(["preventa", "order", updated.id], updated);
       setIsAdjustingShortage(false);
       setShortageLines([]);
+      setShowDiscardConfirm(false);
+      setShortageError(null);
+      setShortageSuccess("Pedido ajustado y total actualizado correctamente.");
+
+      const notices: string[] = [];
+      if (variables.wasReady) {
+        notices.push(
+          "Este pedido ya estaba listo para entregar: reimprimí la hoja de pedido para que el repartidor lleve las cantidades actualizadas.",
+        );
+      }
+      if (updated.shareLinkInvalidated) {
+        notices.push(
+          "El enlace compartido anteriormente dejó de abrir. Si ya lo enviaste al cliente, compartilo de nuevo.",
+        );
+      }
+      setPostAdjustNotices(notices);
+      setCreditWarnings(normalizeWarnings(updated.warnings));
+      toast.success(`Pedido ${updated.orderNumber} ajustado.`);
       invalidateAllBodega();
     },
-    onError: (err: any) => {
-      toast.error(
-        extractPreventaApiError(
-          err,
-          "No se pudo guardar el ajuste de faltantes.",
-        ),
+    onError: async (err: any) => {
+      const errCode = err?.response?.data?.code;
+      const msg = extractPreventaApiError(
+        err,
+        "No se pudo guardar el ajuste del pedido.",
       );
+      if (errCode === "PREORDER_CONCURRENT_MODIFICATION") {
+        setShortageError(
+          msg ||
+            "Este pedido cambió mientras lo editabas. Se recargaron los datos actuales para que revisés antes de guardar.",
+        );
+        setIsAdjustingShortage(false);
+        setShowDiscardConfirm(false);
+        await refetchDetail();
+        refetchOrders();
+      } else {
+        // Mostrar el mensaje exacto del API sin perder lo que el usuario escribió
+        setShortageError(msg);
+      }
     },
   });
 
@@ -355,16 +451,23 @@ export const PreventaBodegaPage: React.FC = () => {
 
   const openAdjustShortage = () => {
     if (!detailOrder) return;
+    setShortageError(null);
+    setShortageSuccess(null);
+    setPostAdjustNotices([]);
+    setCreditWarnings([]);
+    setShowDiscardConfirm(false);
     setShortageLines(
       detailOrder.items.map((it) => ({
         itemId: it.id,
         productName: it.productName,
         unitName: it.unitName,
+        unitsPerPresentation: it.unitsPerPresentation,
         orderedQty: it.orderedQty,
-        currentPreparedQty: it.preparedQty,
+        currentPreparedQty: Number(it.preparedQty),
         preparedQtyStr: fmtQty(it.preparedQty),
         unitPrice: it.unitPrice,
-        reason: it.shortageReason || "Sin stock",
+        originalReason: (it.shortageReason || "").trim(),
+        reason: it.shortageReason || "",
       })),
     );
     setIsAdjustingShortage(true);
@@ -372,7 +475,7 @@ export const PreventaBodegaPage: React.FC = () => {
   };
 
   const shortagePreview = useMemo(() => {
-    let newTotal = 0;
+    let totalCents = 0;
     let changedCount = 0;
     let hasInvalid = false;
 
@@ -382,51 +485,120 @@ export const PreventaBodegaPage: React.FC = () => {
         line.preparedQtyStr.trim() === "" ||
         !Number.isFinite(parsed) ||
         parsed < 0 ||
-        parsed > line.currentPreparedQty
+        parsed > line.orderedQty
       ) {
         hasInvalid = true;
       } else {
-        newTotal += Math.round(parsed * line.unitPrice * 100) / 100;
-        if (Math.abs(parsed - line.currentPreparedQty) > 0.0001) {
+        totalCents += Math.round(parsed * line.unitPrice * 100);
+        const qtyChanged = Math.abs(parsed - line.currentPreparedQty) > 0.0001;
+        const reasonChanged = line.reason.trim() !== line.originalReason;
+        if (qtyChanged || reasonChanged) {
           changedCount += 1;
         }
       }
     }
 
     return {
-      newTotal: Math.round(newTotal * 100) / 100,
+      newTotal: totalCents / 100,
       changedCount,
       hasInvalid,
     };
   }, [shortageLines]);
 
+  const requestCloseDetailModal = () => {
+    if (shortageMutation.isPending || cancelMutation.isPending) return;
+    if (isAdjustingShortage && shortagePreview.changedCount > 0) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    setDetailOrderId(null);
+  };
+
+  useEffect(() => {
+    if (!detailOrderId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (showDiscardConfirm) {
+          setShowDiscardConfirm(false);
+        } else if (isAdjustingShortage && shortagePreview.changedCount > 0) {
+          setShowDiscardConfirm(true);
+        } else if (!shortageMutation.isPending && !cancelMutation.isPending) {
+          setDetailOrderId(null);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    detailOrderId,
+    showDiscardConfirm,
+    isAdjustingShortage,
+    shortagePreview.changedCount,
+    shortageMutation.isPending,
+    cancelMutation.isPending,
+  ]);
+
   const handleSaveShortage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!detailOrder) return;
-    if (shortagePreview.hasInvalid) {
-      toast.error(
-        "Revisá las cantidades: cada línea debe estar entre 0 y lo preparado actual.",
-      );
+    if (!detailOrder || shortageMutation.isPending) return;
+    if (!isOnline) {
+      setShortageError("Para ajustar un pedido necesitás conexión a internet.");
       return;
     }
 
-    const changedItems = shortageLines
-      .filter((line) => {
-        const parsed = Number(line.preparedQtyStr);
-        return Math.abs(parsed - line.currentPreparedQty) > 0.0001;
-      })
-      .map((line) => ({
-        itemId: line.itemId,
-        preparedQty: Math.round(Number(line.preparedQtyStr) * 1000) / 1000,
-        reason: line.reason.trim() || "Sin stock",
-      }));
+    setShortageError(null);
+    setShortageSuccess(null);
+
+    const changedItems: Array<{
+      itemId: string;
+      preparedQty: number;
+      reason?: string;
+    }> = [];
+
+    for (const line of shortageLines) {
+      const parsed = Number(line.preparedQtyStr);
+      if (
+        line.preparedQtyStr.trim() === "" ||
+        !Number.isFinite(parsed) ||
+        parsed < 0
+      ) {
+        setShortageError(
+          `Revisá la cantidad que sale de “${line.productName}”.`,
+        );
+        return;
+      }
+      if (parsed > line.orderedQty) {
+        setShortageError(
+          `En “${line.productName}” no podés preparar más de lo pedido (${fmtQty(line.orderedQty)}).`,
+        );
+        return;
+      }
+
+      const qtyChanged = Math.abs(parsed - line.currentPreparedQty) > 0.0001;
+      const cleanReason = line.reason.trim();
+      const reasonChanged = cleanReason !== line.originalReason;
+
+      if (qtyChanged || reasonChanged) {
+        changedItems.push({
+          itemId: line.itemId,
+          preparedQty: Math.round(parsed * 1000) / 1000,
+          ...(cleanReason ? { reason: cleanReason } : {}),
+        });
+      }
+    }
 
     if (changedItems.length === 0) {
-      toast("No modificaste ninguna cantidad.");
+      setIsAdjustingShortage(false);
       return;
     }
 
-    shortageMutation.mutate({ orderId: detailOrder.id, items: changedItems });
+    shortageMutation.mutate({
+      orderId: detailOrder.id,
+      items: changedItems,
+      expectedUpdatedAt: detailOrder.updatedAt,
+      wasReady: detailOrder.status === "READY",
+    });
   };
 
   const handleConfirmCancel = (e: React.FormEvent) => {
@@ -538,10 +710,18 @@ export const PreventaBodegaPage: React.FC = () => {
     }
   };
 
-  const canCancelOrder =
+  const isAdjustableStatus = Boolean(
+    detailOrder && ["RAISED", "PREPARING", "READY"].includes(detailOrder.status),
+  );
+  const canAdjustOrder = Boolean(isAdjustableStatus && hasEditPermission);
+  const canCancelOrder = Boolean(isAdjustableStatus && hasEditPermission);
+  const detailHasAdjustments = Boolean(
     detailOrder &&
-    !isPreventaReadOnly &&
-    ["RAISED", "PREPARING", "READY"].includes(detailOrder.status);
+      (detailOrder.hasAdjustments ||
+        detailOrder.items.some(
+          (it) => Number(it.preparedQty) < Number(it.orderedQty),
+        )),
+  );
 
   return (
     <div className="max-w-7xl mx-auto space-y-5">
@@ -878,8 +1058,11 @@ export const PreventaBodegaPage: React.FC = () => {
               <tbody className="divide-y divide-nx-border text-xs">
                 {filteredOrders.map((order) => {
                   const isChecked = selectedIds.includes(order.id);
-                  const hasShortage = order.items.some(
-                    (it) => it.preparedQty < it.orderedQty,
+                  const hasShortage = Boolean(
+                    order.hasAdjustments ||
+                      order.items.some(
+                        (it) => Number(it.preparedQty) < Number(it.orderedQty),
+                      ),
                   );
                   return (
                     <tr
@@ -916,9 +1099,20 @@ export const PreventaBodegaPage: React.FC = () => {
                           {order.customer?.name || "Cliente"}
                         </div>
                         {hasShortage && (
-                          <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                            Con ajuste de faltantes
-                          </span>
+                          <div className="mt-1 space-y-0.5">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60">
+                              Ajustado por bodega
+                            </span>
+                            {(order.shortageByName || order.shortageAt) && (
+                              <div className="text-xs text-nx-ink-2">
+                                {order.shortageByName || ""}
+                                {order.shortageByName && order.shortageAt
+                                  ? " · "
+                                  : ""}
+                                {formatShortageDateTime(order.shortageAt)}
+                              </div>
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="py-3 px-3 text-nx-ink-2">
@@ -954,19 +1148,23 @@ export const PreventaBodegaPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal de detalle del pedido + Ajustar faltantes + Cancelar */}
+      {/* Modal de detalle del pedido + Ajustar pedido + Cancelar */}
       {detailOrderId && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Detalle de pedido en bodega"
+          onClick={requestCloseDetailModal}
         >
-          <div className="bg-nx-surface w-full max-w-3xl max-h-[92vh] rounded-2xl border border-nx-border-strong shadow-2xl flex flex-col overflow-hidden">
+          <div
+            className="bg-nx-surface w-full max-w-3xl max-h-[92vh] rounded-2xl border border-nx-border-strong shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Header */}
-            <div className="px-5 py-4 border-b border-nx-border flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-nx-border flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-base font-bold text-nx-ink font-mono">
                     {detailOrder?.orderNumber || "Pedido"}
                   </h2>
@@ -979,6 +1177,14 @@ export const PreventaBodegaPage: React.FC = () => {
                       {formatPreorderStatus(detailOrder.status)}
                     </span>
                   )}
+                  {detailHasAdjustments && (
+                    <span
+                      data-testid="bodega-adjusted-badge"
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800/60"
+                    >
+                      Ajustado por bodega
+                    </span>
+                  )}
                 </div>
                 {detailOrder && (
                   <p className="text-xs text-nx-ink-2 mt-1">
@@ -987,26 +1193,151 @@ export const PreventaBodegaPage: React.FC = () => {
                     {detailOrder.sellerName}
                   </p>
                 )}
+                {detailOrder &&
+                  detailHasAdjustments &&
+                  (detailOrder.shortageByName || detailOrder.shortageAt) && (
+                    <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5 font-medium">
+                      Ajustado
+                      {detailOrder.shortageByName
+                        ? ` por ${detailOrder.shortageByName}`
+                        : ""}
+                      {detailOrder.shortageAt
+                        ? ` · ${formatShortageDateTime(detailOrder.shortageAt)}`
+                        : ""}
+                    </p>
+                  )}
               </div>
               <button
                 type="button"
-                onClick={() => setDetailOrderId(null)}
+                onClick={requestCloseDetailModal}
                 aria-label="Cerrar detalle"
-                className="p-2 rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-nx-ink-3 hover:text-nx-ink hover:bg-nx-surface-2 cursor-pointer shrink-0"
               >
                 <X size={18} weight="bold" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              {!isOnline && (
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center gap-2">
+                  <WifiSlash size={16} weight="bold" className="shrink-0" />
+                  <span>
+                    Sin conexión a internet. Para ajustar o cancelar este pedido
+                    necesitás conexión.
+                  </span>
+                </div>
+              )}
+
+              {shortageError && (
+                <div
+                  role="alert"
+                  data-testid="bodega-shortage-error"
+                  className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 flex items-start gap-2"
+                >
+                  <WarningCircle
+                    size={16}
+                    weight="fill"
+                    className="shrink-0 mt-0.5 text-red-600 dark:text-red-300"
+                  />
+                  <span className="font-medium leading-snug">
+                    {shortageError}
+                  </span>
+                </div>
+              )}
+
+              {shortageSuccess && (
+                <div
+                  role="status"
+                  data-testid="bodega-shortage-success"
+                  className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2"
+                >
+                  <CheckCircle
+                    size={16}
+                    weight="fill"
+                    className="shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-300"
+                  />
+                  <span className="font-medium">{shortageSuccess}</span>
+                </div>
+              )}
+
+              {postAdjustNotices.map((msg, i) => (
+                <div
+                  key={`notice-${i}`}
+                  data-testid={`bodega-post-notice-${i}`}
+                  className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2"
+                >
+                  <WarningCircle
+                    size={16}
+                    weight="fill"
+                    className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-300"
+                  />
+                  <span className="font-medium leading-snug">{msg}</span>
+                </div>
+              ))}
+
+              {creditWarnings.map((w, i) => (
+                <div
+                  key={`warn-${i}`}
+                  data-testid={`bodega-credit-warning-${i}`}
+                  className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2"
+                >
+                  <WarningCircle
+                    size={16}
+                    weight="fill"
+                    className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-300"
+                  />
+                  <span className="font-medium leading-snug">
+                    Aviso de crédito: {w}
+                  </span>
+                </div>
+              ))}
+
+              {showDiscardConfirm && (
+                <div
+                  role="alertdialog"
+                  data-testid="bodega-discard-confirm"
+                  className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-xs text-amber-950 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <span className="font-semibold">
+                    Tenés {shortagePreview.changedCount}{" "}
+                    {shortagePreview.changedCount === 1
+                      ? "línea modificada"
+                      : "líneas modificadas"}{" "}
+                    sin guardar. ¿Querés descartar los cambios?
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowDiscardConfirm(false)}
+                      className="min-h-[38px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface text-nx-ink text-xs font-semibold cursor-pointer"
+                    >
+                      Seguir editando
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowDiscardConfirm(false);
+                        setIsAdjustingShortage(false);
+                        setShortageLines([]);
+                        setShortageError(null);
+                        setDetailOrderId(null);
+                      }}
+                      className="min-h-[38px] px-3 rounded-lg bg-nx-btn-primary-bg text-nx-btn-primary-ink text-xs font-semibold cursor-pointer"
+                    >
+                      Descartar y cerrar
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {isLoadingDetail || !detailOrder ? (
                 <div className="py-12 flex items-center justify-center gap-2 text-xs text-nx-ink-2">
                   <CircleNotch size={18} className="animate-spin" />
                   <span>Cargando detalle del pedido…</span>
                 </div>
               ) : isAdjustingShortage ? (
-                /* Formulario de ajuste de faltantes */
+                /* Formulario de ajuste de pedido (RAISED, PREPARING, READY) */
                 <form onSubmit={handleSaveShortage} className="space-y-4">
                   <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
                     <SlidersHorizontal
@@ -1014,26 +1345,188 @@ export const PreventaBodegaPage: React.FC = () => {
                       className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5"
                     />
                     <div>
-                      <p className="font-semibold">Ajustar faltantes</p>
+                      <p className="font-semibold">Ajustar pedido</p>
                       <p className="mt-0.5">
                         Indicá cuánto sale realmente de bodega por cada
-                        producto. Las unidades que no salgan se liberan del
-                        inventario al guardar.
+                        producto. Podés reducir, quitar (dejar en 0) o restaurar
+                        hasta la cantidad pedida originalmente.
                       </p>
                     </div>
                   </div>
 
-                  <div className="border border-nx-border-strong rounded-xl overflow-hidden">
+                  {/* Vista móvil en tarjetas (< md) sin scroll horizontal */}
+                  <div className="md:hidden space-y-2.5">
+                    {shortageLines.map((line, idx) => {
+                      const parsed = Number(line.preparedQtyStr);
+                      const valid =
+                        line.preparedQtyStr.trim() !== "" &&
+                        Number.isFinite(parsed) &&
+                        parsed >= 0 &&
+                        parsed <= line.orderedQty;
+                      const previewQty = valid ? parsed : line.currentPreparedQty;
+                      const isReduced = previewQty < line.orderedQty;
+                      const isZero = previewQty === 0;
+                      const sub = valid
+                        ? Math.round(parsed * line.unitPrice * 100) / 100
+                        : 0;
+
+                      return (
+                        <div
+                          key={line.itemId}
+                          className={`p-3 rounded-xl border space-y-2.5 text-xs ${
+                            isZero
+                              ? "border-red-200 dark:border-red-800/60 bg-nx-surface-2/70"
+                              : "border-nx-border-strong bg-nx-surface"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p
+                                className={`font-semibold leading-snug ${
+                                  isZero
+                                    ? "line-through text-nx-ink-2"
+                                    : "text-nx-ink"
+                                }`}
+                              >
+                                {line.productName}
+                              </p>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5 text-nx-ink-2">
+                                <span>
+                                  {line.unitName} ·{" "}
+                                  {formatCordobas(line.unitPrice)}
+                                </span>
+                                {isZero && (
+                                  <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 font-semibold">
+                                    No sale
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <span className="font-mono font-bold text-nx-ink shrink-0">
+                              {formatCordobas(sub)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-nx-ink-2">
+                              Pedido:{" "}
+                              <strong className="font-mono text-nx-ink">
+                                {fmtQty(line.orderedQty)}
+                              </strong>
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <label
+                                htmlFor={`mob-qty-${line.itemId}`}
+                                className="text-nx-ink-2 font-medium"
+                              >
+                                Sale:
+                              </label>
+                              <input
+                                id={`mob-qty-${line.itemId}`}
+                                type="number"
+                                step={
+                                  line.unitsPerPresentation > 1 ? "1" : "any"
+                                }
+                                min={0}
+                                max={line.orderedQty}
+                                aria-label={`Cantidad que sale de ${line.productName}`}
+                                value={line.preparedQtyStr}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setShortageLines((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, preparedQtyStr: val }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                                className={`w-20 min-h-[40px] px-2 rounded-lg border text-center font-mono text-xs font-semibold focus:outline-none ${
+                                  valid
+                                    ? "border-nx-border-strong bg-nx-surface text-nx-ink focus:border-nx-ink"
+                                    : "border-red-400 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200"
+                                }`}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {!isZero && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShortageLines((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, preparedQtyStr: "0" }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                className="min-h-[38px] px-2.5 rounded-lg border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash size={13} />
+                                <span>Quitar</span>
+                              </button>
+                            )}
+                            {isReduced && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShortageLines((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? {
+                                            ...item,
+                                            preparedQtyStr: fmtQty(
+                                              item.orderedQty,
+                                            ),
+                                          }
+                                        : item,
+                                    ),
+                                  )
+                                }
+                                className="min-h-[38px] px-2.5 rounded-lg border border-nx-border-strong text-nx-ink hover:bg-nx-surface-2 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <ArrowCounterClockwise size={13} />
+                                <span>Restaurar</span>
+                              </button>
+                            )}
+                          </div>
+
+                          {isReduced && (
+                            <input
+                              type="text"
+                              maxLength={300}
+                              aria-label={`Motivo para ${line.productName}`}
+                              value={line.reason}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setShortageLines((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, reason: val } : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="Motivo del ajuste (opcional)"
+                              className="w-full min-h-[40px] px-2.5 rounded-lg border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Vista escritorio en tabla (>= md) */}
+                  <div className="hidden md:block border border-nx-border-strong rounded-xl overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                           <th className="py-2.5 px-3">Producto</th>
-                          <th className="py-2.5 px-3 text-right">Pedido</th>
-                          <th className="py-2.5 px-3 text-right w-28">Sale</th>
-                          <th className="py-2.5 px-3 w-48">Motivo</th>
-                          <th className="py-2.5 px-3 text-right">
-                            Nuevo subtotal
-                          </th>
+                          <th className="py-2.5 px-3 text-center">Pedido</th>
+                          <th className="py-2.5 px-3 text-center w-40">Sale</th>
+                          <th className="py-2.5 px-3 text-right">Precio</th>
+                          <th className="py-2.5 px-3 text-right">Subtotal</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-nx-border">
@@ -1043,68 +1536,150 @@ export const PreventaBodegaPage: React.FC = () => {
                             line.preparedQtyStr.trim() !== "" &&
                             Number.isFinite(qty) &&
                             qty >= 0 &&
-                            qty <= line.currentPreparedQty;
+                            qty <= line.orderedQty;
+                          const previewQty = valid
+                            ? qty
+                            : line.currentPreparedQty;
+                          const isReduced = previewQty < line.orderedQty;
+                          const isZero = previewQty === 0;
                           const sub = valid
                             ? Math.round(qty * line.unitPrice * 100) / 100
                             : 0;
                           return (
-                            <tr key={line.itemId}>
+                            <tr
+                              key={line.itemId}
+                              className={`align-top ${isZero ? "bg-nx-surface-2/60" : ""}`}
+                            >
                               <td className="py-2.5 px-3">
-                                <p className="font-semibold text-nx-ink">
+                                <p
+                                  className={`font-semibold ${
+                                    isZero
+                                      ? "line-through text-nx-ink-2"
+                                      : "text-nx-ink"
+                                  }`}
+                                >
                                   {line.productName}
                                 </p>
-                                <p className="text-xs text-nx-ink-2">
-                                  {line.unitName} ·{" "}
-                                  {formatCordobas(line.unitPrice)}
-                                </p>
+                                <div className="text-xs text-nx-ink-2 flex flex-wrap items-center gap-1.5 mt-0.5">
+                                  <span>
+                                    {line.unitName}
+                                    {line.unitsPerPresentation > 1
+                                      ? ` (×${line.unitsPerPresentation})`
+                                      : ""}
+                                  </span>
+                                  {isZero && (
+                                    <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 font-semibold">
+                                      No sale
+                                    </span>
+                                  )}
+                                </div>
+                                {isReduced && (
+                                  <input
+                                    type="text"
+                                    maxLength={300}
+                                    aria-label={`Motivo para ${line.productName}`}
+                                    value={line.reason}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setShortageLines((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, reason: val }
+                                            : item,
+                                        ),
+                                      );
+                                    }}
+                                    placeholder="Motivo del ajuste (opcional)"
+                                    className="mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800/60 bg-nx-surface text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+                                  />
+                                )}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
+                              <td className="py-2.5 px-3 text-center font-mono text-nx-ink-2">
                                 {fmtQty(line.orderedQty)}
                               </td>
                               <td className="py-2.5 px-3">
-                                <input
-                                  type="number"
-                                  step="any"
-                                  min={0}
-                                  max={line.currentPreparedQty}
-                                  aria-label={`Cantidad que sale de ${line.productName}`}
-                                  value={line.preparedQtyStr}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setShortageLines((prev) =>
-                                      prev.map((item, i) =>
-                                        i === idx
-                                          ? { ...item, preparedQtyStr: val }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  className={`w-full px-2.5 py-1.5 rounded-lg border text-right font-mono text-xs font-semibold focus:outline-none ${
-                                    valid
-                                      ? "border-nx-border-strong focus:border-nx-ink"
-                                      : "border-red-400 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200"
-                                  }`}
-                                />
+                                <div className="flex flex-col items-center gap-1.5">
+                                  <input
+                                    type="number"
+                                    step={
+                                      line.unitsPerPresentation > 1
+                                        ? "1"
+                                        : "any"
+                                    }
+                                    min={0}
+                                    max={line.orderedQty}
+                                    aria-label={`Cantidad que sale de ${line.productName}`}
+                                    value={line.preparedQtyStr}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setShortageLines((prev) =>
+                                        prev.map((item, i) =>
+                                          i === idx
+                                            ? { ...item, preparedQtyStr: val }
+                                            : item,
+                                        ),
+                                      );
+                                    }}
+                                    className={`w-20 px-2 py-1 rounded-lg border text-center font-mono text-xs font-semibold focus:outline-none ${
+                                      valid
+                                        ? "border-nx-border-strong bg-nx-surface text-nx-ink focus:border-nx-ink"
+                                        : "border-red-400 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200"
+                                    }`}
+                                  />
+                                  <div className="flex items-center gap-1">
+                                    {!isZero && (
+                                      <button
+                                        type="button"
+                                        data-testid={`shortage-remove-${line.itemId}`}
+                                        onClick={() =>
+                                          setShortageLines((prev) =>
+                                            prev.map((item, i) =>
+                                              i === idx
+                                                ? {
+                                                    ...item,
+                                                    preparedQtyStr: "0",
+                                                  }
+                                                : item,
+                                            ),
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-medium cursor-pointer"
+                                        title="Dejar en 0 (no sale)"
+                                      >
+                                        <Trash size={12} />
+                                        <span>Quitar</span>
+                                      </button>
+                                    )}
+                                    {isReduced && (
+                                      <button
+                                        type="button"
+                                        data-testid={`shortage-restore-${line.itemId}`}
+                                        onClick={() =>
+                                          setShortageLines((prev) =>
+                                            prev.map((item, i) =>
+                                              i === idx
+                                                ? {
+                                                    ...item,
+                                                    preparedQtyStr: fmtQty(
+                                                      item.orderedQty,
+                                                    ),
+                                                  }
+                                                : item,
+                                            ),
+                                          )
+                                        }
+                                        className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded border border-nx-border-strong text-nx-ink hover:bg-nx-surface-2 text-xs font-medium cursor-pointer"
+                                        title="Volver a la cantidad pedida"
+                                      >
+                                        <ArrowCounterClockwise size={12} />
+                                        <span>Restaurar</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
                               </td>
-                              <td className="py-2.5 px-3">
-                                <input
-                                  type="text"
-                                  maxLength={200}
-                                  aria-label={`Motivo para ${line.productName}`}
-                                  value={line.reason}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setShortageLines((prev) =>
-                                      prev.map((item, i) =>
-                                        i === idx
-                                          ? { ...item, reason: val }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="Sin stock"
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-nx-border-strong text-xs focus:outline-none focus:border-nx-ink"
-                                />
+                              <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
+                                {formatCordobas(line.unitPrice)}
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
                                 {formatCordobas(sub)}
@@ -1116,38 +1691,58 @@ export const PreventaBodegaPage: React.FC = () => {
                     </table>
                   </div>
 
-                  {/* Vista previa del nuevo total */}
-                  <div className="rounded-xl bg-nx-surface-2 border border-nx-border-strong p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  {/* Resumen antes de guardar: líneas cambiadas, total anterior y nuevo */}
+                  <div className="rounded-xl bg-nx-surface-2 border border-nx-border-strong p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="space-y-0.5">
                       <p className="text-nx-ink-2">
-                        Total actual:{" "}
+                        Líneas cambiadas:{" "}
+                        <strong
+                          data-testid="shortage-changed-count"
+                          className="font-mono text-nx-ink"
+                        >
+                          {shortagePreview.changedCount}
+                        </strong>{" "}
+                        · Total anterior:{" "}
                         <span className="font-mono font-semibold text-nx-ink">
                           {formatCordobas(detailOrder.total)}
                         </span>
                       </p>
                       <p className="text-nx-ink font-semibold text-sm">
-                        Nuevo total:{" "}
-                        <span className="font-mono font-bold">
+                        Total nuevo:{" "}
+                        <span
+                          data-testid="shortage-new-total"
+                          className="font-mono font-bold text-amber-800 dark:text-amber-200"
+                        >
                           {formatCordobas(shortagePreview.newTotal)}
                         </span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 justify-end">
                       <button
                         type="button"
-                        onClick={() => setIsAdjustingShortage(false)}
-                        className="px-4 py-2.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+                        onClick={() => {
+                          if (shortagePreview.changedCount > 0) {
+                            setShowDiscardConfirm(true);
+                          } else {
+                            setIsAdjustingShortage(false);
+                            setShortageError(null);
+                          }
+                        }}
+                        disabled={shortageMutation.isPending}
+                        className="min-h-[42px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
                       >
                         Cancelar
                       </button>
                       <button
                         type="submit"
+                        data-testid="save-shortage-btn"
                         disabled={
                           shortagePreview.hasInvalid ||
                           shortagePreview.changedCount === 0 ||
+                          !isOnline ||
                           shortageMutation.isPending
                         }
-                        className="px-4 py-2.5 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-45 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[42px] px-4 rounded-xl bg-nx-btn-primary-bg hover:opacity-90 disabled:opacity-45 text-nx-btn-primary-ink text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         {shortageMutation.isPending && (
                           <CircleNotch size={14} className="animate-spin" />
@@ -1217,10 +1812,29 @@ export const PreventaBodegaPage: React.FC = () => {
 
                   {/* Líneas del pedido */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-nx-ink-2">
-                      Líneas del pedido ({detailOrder.items.length})
-                    </h3>
-                    <div className="border border-nx-border-strong rounded-xl overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-xs font-semibold text-nx-ink-2">
+                        Líneas del pedido ({detailOrder.items.length})
+                      </h3>
+                      {canAdjustOrder && !isCancelOpen && (
+                        <button
+                          type="button"
+                          data-testid="adjust-preorder-btn"
+                          disabled={!isOnline}
+                          title={
+                            !isOnline
+                              ? "Necesitás conexión a internet para ajustar el pedido."
+                              : "Ajustar cantidades o quitar líneas antes de despachar"
+                          }
+                          onClick={openAdjustShortage}
+                          className="min-h-[38px] px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 disabled:opacity-40 disabled:cursor-not-allowed text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <SlidersHorizontal size={15} weight="bold" />
+                          <span>Ajustar pedido</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="border border-nx-border-strong rounded-xl overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
@@ -1238,22 +1852,44 @@ export const PreventaBodegaPage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-nx-border">
                           {detailOrder.items.map((it) => {
-                            const hasShortage = it.preparedQty < it.orderedQty;
+                            const isZero = Number(it.preparedQty) <= 0;
+                            const hasShortage =
+                              Number(it.preparedQty) < Number(it.orderedQty);
                             return (
-                              <tr key={it.id}>
+                              <tr
+                                key={it.id}
+                                className={isZero ? "bg-nx-surface-2/50" : ""}
+                              >
                                 <td className="py-2.5 px-3">
-                                  <p className="font-semibold text-nx-ink">
-                                    {it.productName}
-                                  </p>
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p
+                                      className={`font-semibold ${
+                                        isZero
+                                          ? "line-through text-nx-ink-2"
+                                          : "text-nx-ink"
+                                      }`}
+                                    >
+                                      {it.productName}
+                                    </p>
+                                    {isZero && (
+                                      <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 text-xs font-semibold">
+                                        No sale
+                                      </span>
+                                    )}
+                                  </div>
                                   <p className="text-xs text-nx-ink-2">
                                     {it.unitName}
                                   </p>
-                                  {hasShortage && (
+                                  {(hasShortage || it.shortageReason) && (
                                     <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
-                                      Ajuste: pedido {fmtQty(it.orderedQty)},
-                                      salen {fmtQty(it.preparedQty)}
+                                      {isZero
+                                        ? `No sale (pedido ${fmtQty(it.orderedQty)})`
+                                        : `Pedido ${fmtQty(it.orderedQty)}, sale ${fmtQty(it.preparedQty)}`}
                                       {it.shortageReason
                                         ? ` · ${it.shortageReason}`
+                                        : ""}
+                                      {it.shortageByName
+                                        ? ` · Por ${it.shortageByName}`
                                         : ""}
                                     </p>
                                   )}
@@ -1261,7 +1897,15 @@ export const PreventaBodegaPage: React.FC = () => {
                                 <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
                                   {fmtQty(it.orderedQty)}
                                 </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-semibold text-nx-ink">
+                                <td
+                                  className={`py-2.5 px-3 text-right font-mono font-semibold ${
+                                    isZero
+                                      ? "text-red-600 dark:text-red-300"
+                                      : hasShortage
+                                        ? "text-amber-700 dark:text-amber-300"
+                                        : "text-nx-ink"
+                                  }`}
+                                >
                                   {fmtQty(it.preparedQty)}
                                 </td>
                                 {detailOrder.deliveredTotal !== null && (
@@ -1275,7 +1919,7 @@ export const PreventaBodegaPage: React.FC = () => {
                                   {formatCordobas(it.unitPrice)}
                                 </td>
                                 <td className="py-2.5 px-3 text-right font-mono font-bold text-nx-ink">
-                                  {formatCordobas(it.lineTotal)}
+                                  {formatCordobas(isZero ? 0 : it.lineTotal)}
                                 </td>
                               </tr>
                             );
@@ -1434,21 +2078,13 @@ export const PreventaBodegaPage: React.FC = () => {
                     </button>
                   )}
 
-                  {!isPreventaReadOnly &&
+                  {hasEditPermission &&
                     detailOrder.status === "PREPARING" && (
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <span className="text-xs text-nx-ink-2">
                           Marcá listo el pedido cuando ya esté cargado en el
                           camión.
                         </span>
-                        <button
-                          type="button"
-                          onClick={openAdjustShortage}
-                          className="px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-amber-900 dark:text-amber-200 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <SlidersHorizontal size={15} weight="bold" />
-                          <span>Ajustar faltantes</span>
-                        </button>
                         <button
                           type="button"
                           disabled={readyMutation.isPending}
@@ -1467,7 +2103,7 @@ export const PreventaBodegaPage: React.FC = () => {
         </div>
       )}
 
-      {/* Modal de impresión reutilizado sin modificaciones */}
+      {/* Modal de impresión (Carta y Rollo 80 mm para preventa) */}
       <ReportPrintModal
         isOpen={isPrintModalOpen}
         onClose={() => {
@@ -1476,6 +2112,7 @@ export const PreventaBodegaPage: React.FC = () => {
         }}
         document={printDoc}
         isPreparing={isPreparingPrint}
+        allowThermal80
       />
     </div>
   );

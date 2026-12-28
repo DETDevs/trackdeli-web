@@ -3,7 +3,7 @@ import type {
   PreventaLoadingListResponse,
   PreventaPickSheet,
 } from 'api-client';
-import type { ReportDocument } from '../types/report';
+import type { ReportDocument, ReportPaperFormat } from '../types/report';
 import {
   formatCordobas,
   formatHumanDateYmd,
@@ -57,6 +57,7 @@ function safePdfText(text: string | null | undefined): string {
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
     .replace(/\u2014/g, '-')
     .replace(/\u2013/g, '-')
+    .replace(/\u2192/g, ' -> ')
     .replace(/\u00B7/g, ' - ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -126,12 +127,291 @@ export function buildPickSheetsReportDocument(data: PickSheetsDocumentData): Rep
   };
 }
 
-export function buildLoadingListHtml(data: LoadingListDocumentData): string {
+const THERMAL_80_BASE_CSS = `
+    @page { size: 80mm auto; margin: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    body {
+      width: 72mm;
+      max-width: 72mm;
+      margin: 0 auto;
+      padding: 3mm 1mm 6mm 1mm;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+      color: #0F172A;
+      background: #FFFFFF;
+    }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .bold { font-weight: 700; }
+    .mono { font-family: 'Courier New', Courier, monospace; }
+    .biz-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .biz-meta {
+      font-size: 10px;
+      color: #334155;
+      text-align: center;
+      margin-top: 1px;
+      word-break: break-word;
+    }
+    .doc-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      letter-spacing: 0.3px;
+    }
+    .pv-number {
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      color: #000000;
+      margin-top: 2px;
+      letter-spacing: 0.3px;
+    }
+    .divider {
+      border-top: 1px dashed #64748B;
+      margin: 6px 0;
+    }
+    .divider-double {
+      border-top: 2px dashed #1E293B;
+      margin: 7px 0;
+    }
+    .section-heading {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #000000;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 10.5px;
+      margin-bottom: 2px;
+    }
+    .meta-label { color: #334155; flex-shrink: 0; }
+    .meta-val { color: #0F172A; font-weight: 600; text-align: right; word-break: break-word; }
+    .info-line {
+      font-size: 10.5px;
+      color: #1E293B;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .item-block {
+      padding: 5px 0;
+      border-bottom: 1px dashed #CBD5E1;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .item-block:last-child { border-bottom: none; }
+    .item-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .check-box {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid #0F172A;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .item-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0F172A;
+      word-break: break-word;
+    }
+    .item-sub {
+      font-size: 10px;
+      color: #334155;
+      margin-top: 1.5px;
+      word-break: break-word;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 10.5px;
+      margin-top: 2px;
+    }
+    .shortage-note {
+      font-size: 10px;
+      color: #92400E;
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .grand-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #000000;
+      padding: 3px 0;
+    }
+    .sig-block {
+      margin-top: 10px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .sig-space { height: 28px; }
+    .sig-line {
+      border-top: 1px solid #0F172A;
+      padding-top: 3px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #1E293B;
+    }
+    .footer-note {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 9.5px;
+      color: #475569;
+      word-break: break-word;
+    }
+    .pick-sheet-80 {
+      padding-bottom: 4mm;
+    }
+    .page-break {
+      page-break-after: always;
+      break-after: page;
+    }
+    @media screen {
+      .pick-sheet-80.page-break {
+        border-bottom: 2px dotted #94A3B8;
+        margin-bottom: 8mm;
+        padding-bottom: 6mm;
+      }
+    }
+    @media print {
+      body {
+        width: 72mm;
+        max-width: 72mm;
+        margin: 0 auto !important;
+        padding: 2mm 1mm 4mm 1mm !important;
+      }
+      .pick-sheet-80.page-break {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+    }
+`;
+
+function buildLoadingListHtml80(data: LoadingListDocumentData): string {
   const { loadingList } = data;
+  const activeProducts = loadingList.products.filter(
+    (prod) => Number(prod.totalBaseQty) > 0,
+  );
+  const itemsHtml =
+    activeProducts.length === 0
+      ? `<div class="center info-line" style="padding:10px 0;color:#475569;">No hay productos para cargar en este filtro.</div>`
+      : activeProducts
+          .map((prod) => {
+            const code = prod.sku || prod.barcode || '';
+            const totalBaseLabel = `${fmtQty(prod.totalBaseQty)} ${prod.baseUnit || 'unidades'}`;
+            const breakdown = prod.breakdownLabel && prod.breakdownLabel !== totalBaseLabel
+              ? prod.breakdownLabel
+              : '';
+            return `
+              <div class="item-block">
+                <div class="item-head">
+                  <span class="check-box"></span>
+                  <div style="min-width:0;flex:1;">
+                    <div class="item-name">${escapeHtml(prod.name)}</div>
+                    ${code ? `<div class="item-sub mono">Cód.: ${escapeHtml(code)}</div>` : ''}
+                    <div class="item-row">
+                      <span>Total base:</span>
+                      <span class="mono bold">${escapeHtml(totalBaseLabel)}</span>
+                    </div>
+                    ${breakdown ? `<div class="item-sub"><strong>Cargar:</strong> ${escapeHtml(breakdown)}</div>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lista de carga 80 mm - ${escapeHtml(data.deliveryDate)}</title>
+  <style>${THERMAL_80_BASE_CSS}</style>
+</head>
+<body>
+  <div class="biz-name">${escapeHtml(data.businessName)}</div>
+  ${data.businessTaxId ? `<div class="biz-meta">RUC: ${escapeHtml(data.businessTaxId)}</div>` : ''}
+  ${data.businessAddress ? `<div class="biz-meta">${escapeHtml(data.businessAddress)}</div>` : ''}
+  ${data.businessPhone ? `<div class="biz-meta">Tel.: ${escapeHtml(data.businessPhone)}</div>` : ''}
+
+  <div class="divider-double"></div>
+  <div class="doc-title">LISTA DE CARGA</div>
+  <div class="divider"></div>
+
+  <div class="meta-row"><span class="meta-label">Entrega:</span><span class="meta-val">${escapeHtml(formatHumanDateYmd(data.deliveryDate))} (${escapeHtml(data.deliveryDate)})</span></div>
+  <div class="meta-row"><span class="meta-label">Ruta:</span><span class="meta-val">${escapeHtml(data.routeName)}</span></div>
+  <div class="meta-row"><span class="meta-label">Pedidos:</span><span class="meta-val">${loadingList.summary.ordersCount} (${loadingList.summary.customersCount} clientes)</span></div>
+  <div class="meta-row"><span class="meta-label">Total est.:</span><span class="meta-val mono">${escapeHtml(formatCordobas(loadingList.summary.totalAmount))}</span></div>
+  <div class="meta-row"><span class="meta-label">Impreso:</span><span class="meta-val">${escapeHtml(data.printedAt)}</span></div>
+
+  <div class="divider-double"></div>
+  <div class="section-heading">Productos por cargar (${activeProducts.length})</div>
+  <div>${itemsHtml}</div>
+
+  <div class="divider-double"></div>
+  <div class="sig-block">
+    <div class="sig-space"></div>
+    <div class="sig-line">Firma de quien carga</div>
+  </div>
+  <div class="sig-block">
+    <div class="sig-space"></div>
+    <div class="sig-line">Nombre y hora de despacho</div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="footer-note">${escapeHtml(data.businessName)} · Preventa · Impreso por ${escapeHtml(data.printedBy)}</div>
+</body>
+</html>`;
+}
+
+export function buildLoadingListHtml(
+  data: LoadingListDocumentData,
+  paperFormat: ReportPaperFormat = 'letter',
+): string {
+  if (paperFormat === 'thermal80') {
+    return buildLoadingListHtml80(data);
+  }
+  const { loadingList } = data;
+  const activeProducts = loadingList.products.filter(
+    (prod) => Number(prod.totalBaseQty) > 0,
+  );
   const rowsHtml =
-    loadingList.products.length === 0
+    activeProducts.length === 0
       ? `<tr><td colspan="5" style="text-align:center;padding:24px;color:#6B7280;">No hay productos para cargar en este filtro.</td></tr>`
-      : loadingList.products
+      : activeProducts
           .map((prod) => {
             const code = prod.sku || prod.barcode || '—';
             const totalBaseLabel = `${fmtQty(prod.totalBaseQty)} ${prod.baseUnit || 'unidades'}`;
@@ -316,7 +596,142 @@ export function buildLoadingListHtml(data: LoadingListDocumentData): string {
 </html>`;
 }
 
-export function buildPickSheetsHtml(data: PickSheetsDocumentData): string {
+function buildPickSheetsHtml80(data: PickSheetsDocumentData): string {
+  const pagesHtml =
+    data.sheets.length === 0
+      ? `<div class="center info-line" style="padding:14px 0;color:#475569;">No hay pedidos para imprimir en este filtro.</div>`
+      : data.sheets
+          .map((sheet, idx) => {
+            const condLabel =
+              (sheet.paymentCondition || '').toUpperCase() === 'CREDITO'
+                ? `Crédito${sheet.creditTermDays ? ` (${sheet.creditTermDays} días)` : ''}`
+                : formatPaymentCondition(sheet.paymentCondition);
+
+            const itemsHtml = sheet.items
+              .map((it) => {
+                const isZero = Number(it.preparedQty) <= 0;
+                const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+                const effectiveSubtotal = isZero ? 0 : it.lineTotal;
+                return `
+                  <div class="item-block" ${isZero ? 'style="opacity:0.75;"' : ''}>
+                    <div class="item-name"${isZero ? ' style="text-decoration:line-through;color:#64748B;"' : ''}>${escapeHtml(it.productName)}</div>
+                    <div class="item-row">
+                      <span>${
+                        isZero
+                          ? `<strong style="color:#991B1B;">NO SALE (0)</strong> · Ped: ${escapeHtml(fmtQty(it.orderedQty))} ${escapeHtml(it.unitName)}`
+                          : `Ped: ${escapeHtml(fmtQty(it.orderedQty))} · Sale: <strong>${escapeHtml(fmtQty(it.preparedQty))}</strong> ${escapeHtml(it.unitName)}`
+                      }</span>
+                      <span class="mono bold">${escapeHtml(formatCordobas(effectiveSubtotal))}</span>
+                    </div>
+                    <div class="item-sub mono">P. unit.: ${escapeHtml(formatCordobas(it.unitPrice))}</div>
+                    ${
+                      isZero
+                        ? `<div class="shortage-note" style="color:#991B1B;">No sale (pedido ${escapeHtml(
+                            fmtQty(it.orderedQty),
+                          )})${it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''}</div>`
+                        : hasShortage
+                          ? `<div class="shortage-note">Ajuste de bodega: pedido ${escapeHtml(
+                              fmtQty(it.orderedQty),
+                            )}, salen ${escapeHtml(fmtQty(it.preparedQty))}${
+                              it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
+                            }</div>`
+                          : ''
+                    }
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <article class="pick-sheet-80 ${idx < data.sheets.length - 1 ? 'page-break' : ''}">
+                <div class="biz-name">${escapeHtml(data.businessName)}</div>
+                ${data.businessTaxId ? `<div class="biz-meta">RUC: ${escapeHtml(data.businessTaxId)}</div>` : ''}
+                ${data.businessAddress ? `<div class="biz-meta">${escapeHtml(data.businessAddress)}</div>` : ''}
+                ${data.businessPhone ? `<div class="biz-meta">Tel.: ${escapeHtml(data.businessPhone)}</div>` : ''}
+
+                <div class="divider-double"></div>
+                <div class="doc-title">HOJA DE PEDIDO</div>
+                <div class="pv-number">${escapeHtml(sheet.orderNumber)}</div>
+                ${
+                  data.sheets.length > 1
+                    ? `<div class="biz-meta">Hoja ${idx + 1} de ${data.sheets.length}</div>`
+                    : ''
+                }
+                <div class="divider"></div>
+
+                <div class="meta-row"><span class="meta-label">Entrega:</span><span class="meta-val">${escapeHtml(formatHumanDateYmd(sheet.deliveryDate))} (${escapeHtml(sheet.deliveryDate)})</span></div>
+                <div class="meta-row"><span class="meta-label">Estado:</span><span class="meta-val">${escapeHtml(formatPreorderStatus(sheet.status))}</span></div>
+                <div class="meta-row"><span class="meta-label">Vendedor:</span><span class="meta-val">${escapeHtml(sheet.seller.name)}</span></div>
+                <div class="meta-row"><span class="meta-label">Ruta:</span><span class="meta-val">${escapeHtml(sheet.route?.name || 'Sin ruta')}</span></div>
+                <div class="meta-row"><span class="meta-label">Condición:</span><span class="meta-val">${escapeHtml(condLabel)}</span></div>
+
+                <div class="divider"></div>
+                <div class="section-heading">Datos del cliente</div>
+                <div class="info-line bold">${escapeHtml(sheet.customer.name)}</div>
+                ${sheet.customer.contactName ? `<div class="info-line">Contacto: ${escapeHtml(sheet.customer.contactName)}</div>` : ''}
+                ${sheet.customer.ruc ? `<div class="info-line">RUC: ${escapeHtml(sheet.customer.ruc)}</div>` : ''}
+                ${sheet.customer.phone ? `<div class="info-line">Tel.: ${escapeHtml(sheet.customer.phone)}</div>` : ''}
+                ${sheet.customer.address ? `<div class="info-line">Dir.: ${escapeHtml(sheet.customer.address)}</div>` : ''}
+                ${sheet.customer.reference ? `<div class="info-line">Ref.: ${escapeHtml(sheet.customer.reference)}</div>` : ''}
+                ${sheet.notes ? `<div class="info-line"><strong>Notas:</strong> ${escapeHtml(sheet.notes)}</div>` : ''}
+
+                <div class="divider"></div>
+                <div class="section-heading">Detalle de productos</div>
+                <div>${itemsHtml}</div>
+
+                <div class="divider-double"></div>
+                <div class="meta-row"><span class="meta-label">Condición de pago:</span><span class="meta-val">${escapeHtml(condLabel)}</span></div>
+                ${
+                  sheet.previousBalance !== null && sheet.previousBalance !== undefined
+                    ? `<div class="meta-row"><span class="meta-label">Saldo anterior:</span><span class="meta-val mono">${escapeHtml(formatCordobas(sheet.previousBalance))}</span></div>`
+                    : ''
+                }
+                <div class="grand-total">
+                  <span>TOTAL PEDIDO</span>
+                  <span class="mono">${escapeHtml(formatCordobas(sheet.total))}</span>
+                </div>
+
+                <div class="divider"></div>
+                <div class="section-heading">Recibí conforme</div>
+                <div class="info-line" style="font-size:9.5px;color:#475569;">
+                  Declaro haber recibido la mercadería detallada en esta hoja de pedido.
+                </div>
+                <div class="sig-block">
+                  <div class="sig-space"></div>
+                  <div class="sig-line">Firma del cliente</div>
+                </div>
+                <div class="sig-block">
+                  <div class="sig-space"></div>
+                  <div class="sig-line">Nombre de quien recibe</div>
+                </div>
+
+                <div class="divider"></div>
+                <div class="footer-note">${escapeHtml(data.businessName)} · ${escapeHtml(sheet.orderNumber)} · Hoja ${idx + 1} de ${data.sheets.length}</div>
+              </article>
+            `;
+          })
+          .join('');
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hojas de pedido 80 mm - ${escapeHtml(data.deliveryDate)}</title>
+  <style>${THERMAL_80_BASE_CSS}</style>
+</head>
+<body>
+  ${pagesHtml}
+</body>
+</html>`;
+}
+
+export function buildPickSheetsHtml(
+  data: PickSheetsDocumentData,
+  paperFormat: ReportPaperFormat = 'letter',
+): string {
+  if (paperFormat === 'thermal80') {
+    return buildPickSheetsHtml80(data);
+  }
   const pagesHtml =
     data.sheets.length === 0
       ? `<div style="padding:32px;text-align:center;color:#6B7280;">No hay pedidos para imprimir en este filtro.</div>`
@@ -329,26 +744,32 @@ export function buildPickSheetsHtml(data: PickSheetsDocumentData): string {
 
             const itemsHtml = sheet.items
               .map((it) => {
-                const hasShortage = it.preparedQty < it.orderedQty;
+                const isZero = Number(it.preparedQty) <= 0;
+                const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+                const effectiveSubtotal = isZero ? 0 : it.lineTotal;
                 return `
-                  <tr>
+                  <tr${isZero ? ' style="opacity:0.72;background:#F9FAFB;"' : ''}>
                     <td>
-                      <div class="prod-name">${escapeHtml(it.productName)}</div>
+                      <div class="prod-name"${isZero ? ' style="text-decoration:line-through;color:#6B7280;"' : ''}>${escapeHtml(it.productName)}</div>
                       ${
-                        hasShortage
-                          ? `<div class="shortage-note">Ajuste de bodega: pedido ${fmtQty(
+                        isZero
+                          ? `<div class="shortage-note" style="color:#B91C1C;font-weight:700;">NO SALE · Pedido original: ${fmtQty(
                               it.orderedQty,
-                            )}, salen ${fmtQty(it.preparedQty)}${
-                              it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
-                            }</div>`
-                          : ''
+                            )}${it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''}</div>`
+                          : hasShortage
+                            ? `<div class="shortage-note">Ajuste de bodega: pedido ${fmtQty(
+                                it.orderedQty,
+                              )}, salen ${fmtQty(it.preparedQty)}${
+                                it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
+                              }</div>`
+                            : ''
                       }
                     </td>
                     <td>${escapeHtml(it.unitName)}</td>
                     <td class="right mono">${fmtQty(it.orderedQty)}</td>
-                    <td class="right mono bold">${fmtQty(it.preparedQty)}</td>
+                    <td class="right mono bold"${isZero ? ' style="color:#B91C1C;"' : ''}>${isZero ? '0 (No sale)' : fmtQty(it.preparedQty)}</td>
                     <td class="right mono">${escapeHtml(formatCordobas(it.unitPrice))}</td>
-                    <td class="right mono bold">${escapeHtml(formatCordobas(it.lineTotal))}</td>
+                    <td class="right mono bold">${escapeHtml(formatCordobas(effectiveSubtotal))}</td>
                   </tr>
                 `;
               })
@@ -596,10 +1017,253 @@ export function buildPickSheetsHtml(data: PickSheetsDocumentData): string {
 </html>`;
 }
 
+function drawThermalDashedLine(
+  pdf: jsPDF,
+  x1: number,
+  y: number,
+  x2: number,
+  double = false,
+  dryRun = false,
+) {
+  if (dryRun) return;
+  pdf.setDrawColor(double ? 30 : 100, double ? 41 : 116, double ? 59 : 139);
+  pdf.setLineWidth(double ? 0.45 : 0.25);
+  const seg = 1.6;
+  const gap = 1.1;
+  let cx = x1;
+  while (cx < x2) {
+    const end = Math.min(cx + seg, x2);
+    pdf.line(cx, y, end, y);
+    if (double) {
+      pdf.line(cx, y + 0.9, end, y + 0.9);
+    }
+    cx += seg + gap;
+  }
+}
+
+function renderLoadingList80Pass(
+  pdf: jsPDF,
+  data: LoadingListDocumentData,
+  dryRun: boolean,
+): number {
+  const pageW = 80;
+  const marginX = 4;
+  const contentW = pageW - marginX * 2;
+  const centerX = pageW / 2;
+  let y = 6;
+
+  const drawCentered = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    pdf.setFont('helvetica', style);
+    pdf.setFontSize(fontSize);
+    const lines = pdf.splitTextToSize(safePdfText(text), contentW) as string[];
+    if (!dryRun) {
+      pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => {
+        pdf.text(ln, centerX, y + i * lineH, { align: 'center' });
+      });
+    }
+    y += lines.length * lineH;
+  };
+
+  const drawKv = (label: string, value: string, monoVal = false) => {
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    const cleanLabel = safePdfText(label);
+    const labelW = pdf.getTextWidth(cleanLabel) + 2;
+    const valW = Math.max(24, contentW - labelW);
+    pdf.setFont(monoVal ? 'courier' : 'helvetica', 'bold');
+    const valLines = pdf.splitTextToSize(safePdfText(value), valW) as string[];
+    if (!dryRun) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(51, 65, 85);
+      pdf.text(cleanLabel, marginX, y);
+      pdf.setFont(monoVal ? 'courier' : 'helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      valLines.forEach((ln, i) => {
+        pdf.text(ln, pageW - marginX, y + i * 3.6, { align: 'right' });
+      });
+    }
+    y += Math.max(1, valLines.length) * 3.6 + 0.6;
+  };
+
+  drawCentered(data.businessName, 10.5, 'bold', [0, 0, 0], 4.2);
+  if (data.businessTaxId) drawCentered(`RUC: ${data.businessTaxId}`, 7.5, 'normal', [51, 65, 85], 3.3);
+  if (data.businessAddress) drawCentered(data.businessAddress, 7.5, 'normal', [51, 65, 85], 3.3);
+  if (data.businessPhone) drawCentered(`Tel.: ${data.businessPhone}`, 7.5, 'normal', [51, 65, 85], 3.3);
+
+  y += 1.5;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 4.5;
+
+  drawCentered('LISTA DE CARGA', 10, 'bold', [0, 0, 0], 4.2);
+  y += 0.8;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 4;
+
+  const { loadingList } = data;
+  drawKv('Entrega:', `${formatHumanDateYmd(data.deliveryDate)} (${data.deliveryDate})`);
+  drawKv('Ruta:', data.routeName);
+  drawKv(
+    'Pedidos:',
+    `${loadingList.summary.ordersCount} (${loadingList.summary.customersCount} clientes)`,
+  );
+  drawKv('Total est.:', formatCordobas(loadingList.summary.totalAmount), true);
+  drawKv('Impreso:', data.printedAt);
+
+  y += 1;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 4.5;
+
+  const activeProducts = loadingList.products.filter((p) => Number(p.totalBaseQty) > 0);
+  if (!dryRun) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(0, 0, 0);
+    pdf.text(`PRODUCTOS POR CARGAR (${activeProducts.length})`, marginX, y);
+  }
+  y += 4;
+
+  if (activeProducts.length === 0) {
+    drawCentered('No hay productos para cargar en este filtro.', 8, 'normal', [71, 85, 105], 3.8);
+    y += 2;
+  } else {
+    activeProducts.forEach((prod, idx) => {
+      const boxSize = 3.6;
+      const textX = marginX + boxSize + 2;
+      const textW = pageW - marginX - textX;
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.5);
+      const nameLines = pdf.splitTextToSize(safePdfText(prod.name), textW) as string[];
+      if (!dryRun) {
+        pdf.setDrawColor(15, 23, 42);
+        pdf.setLineWidth(0.35);
+        pdf.rect(marginX, y - 2.6, boxSize, boxSize);
+        pdf.setTextColor(15, 23, 42);
+        nameLines.forEach((ln, i) => {
+          pdf.text(ln, textX, y + i * 3.7);
+        });
+      }
+      y += nameLines.length * 3.7;
+
+      const code = safePdfText(prod.sku || prod.barcode || '');
+      if (code) {
+        pdf.setFont('courier', 'normal');
+        pdf.setFontSize(7.5);
+        if (!dryRun) {
+          pdf.setTextColor(71, 85, 105);
+          pdf.text(`Cód.: ${code}`, textX, y);
+        }
+        y += 3.3;
+      }
+
+      const totalBaseLabel = safePdfText(
+        `${fmtQty(prod.totalBaseQty)} ${prod.baseUnit || 'unidades'}`,
+      );
+      if (!dryRun) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(8);
+        pdf.setTextColor(51, 65, 85);
+        pdf.text('Total base:', textX, y);
+        pdf.setFont('courier', 'bold');
+        pdf.setTextColor(15, 23, 42);
+        pdf.text(totalBaseLabel, pageW - marginX, y, { align: 'right' });
+      }
+      y += 3.6;
+
+      if (prod.breakdownLabel && safePdfText(prod.breakdownLabel) !== totalBaseLabel) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.8);
+        const brkLines = pdf.splitTextToSize(
+          safePdfText(`Cargar: ${prod.breakdownLabel}`),
+          textW,
+        ) as string[];
+        if (!dryRun) {
+          pdf.setTextColor(30, 41, 59);
+          brkLines.forEach((ln, i) => {
+            pdf.text(ln, textX, y + i * 3.4);
+          });
+        }
+        y += brkLines.length * 3.4;
+      }
+
+      if (idx < activeProducts.length - 1) {
+        y += 1.2;
+        drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+        y += 3.8;
+      } else {
+        y += 1.5;
+      }
+    });
+  }
+
+  y += 1;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 12;
+
+  if (!dryRun) {
+    pdf.setDrawColor(15, 23, 42);
+    pdf.setLineWidth(0.35);
+    pdf.line(marginX + 4, y, pageW - marginX - 4, y);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text('Firma de quien carga', centerX, y + 3.6, { align: 'center' });
+  }
+  y += 14;
+
+  if (!dryRun) {
+    pdf.setDrawColor(15, 23, 42);
+    pdf.setLineWidth(0.35);
+    pdf.line(marginX + 4, y, pageW - marginX - 4, y);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text('Nombre y hora de despacho', centerX, y + 3.6, { align: 'center' });
+  }
+  y += 8;
+
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+  drawCentered(
+    `${data.businessName} - Preventa - Impreso por ${data.printedBy}`,
+    7.2,
+    'normal',
+    [71, 85, 105],
+    3.2,
+  );
+
+  return y + 4;
+}
+
+function generateLoadingListPdfBlob80(data: LoadingListDocumentData): Blob {
+  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 200] });
+  const heightMm = Math.max(90, Math.ceil(renderLoadingList80Pass(probe, data, true)));
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [80, heightMm],
+  });
+  renderLoadingList80Pass(pdf, data, false);
+  return pdf.output('blob');
+}
+
 /**
- * Genera el PDF Letter vectorial de la Lista de carga con casillas de verificación y línea de firma.
+ * Genera el PDF vectorial de la Lista de carga en hoja carta o rollo térmico 80 mm.
  */
-export function generateLoadingListPdfBlob(data: LoadingListDocumentData): Blob {
+export function generateLoadingListPdfBlob(
+  data: LoadingListDocumentData,
+  paperFormat: ReportPaperFormat = 'letter',
+): Blob {
+  if (paperFormat === 'thermal80') {
+    return generateLoadingListPdfBlob80(data);
+  }
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -698,7 +1362,8 @@ export function generateLoadingListPdfBlob(data: LoadingListDocumentData): Blob 
   drawHeader();
   drawTableHeader();
 
-  if (data.loadingList.products.length === 0) {
+  const activeProducts = data.loadingList.products.filter((p) => Number(p.totalBaseQty) > 0);
+  if (activeProducts.length === 0) {
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(10);
     pdf.setTextColor(107, 114, 128);
@@ -707,7 +1372,7 @@ export function generateLoadingListPdfBlob(data: LoadingListDocumentData): Blob 
     });
     y += 16;
   } else {
-    for (const prod of data.loadingList.products) {
+    for (const prod of activeProducts) {
       const code = safePdfText(prod.sku || prod.barcode || '-');
       const nameLines = pdf.splitTextToSize(safePdfText(prod.name), 56);
       const totalBaseLabel = safePdfText(`${fmtQty(prod.totalBaseQty)} ${prod.baseUnit || 'unidades'}`);
@@ -797,10 +1462,324 @@ export function generateLoadingListPdfBlob(data: LoadingListDocumentData): Blob 
   return pdf.output('blob');
 }
 
+function renderSinglePickSheet80Pass(
+  pdf: jsPDF,
+  data: PickSheetsDocumentData,
+  sheet: PreventaPickSheet,
+  idx: number,
+  totalSheets: number,
+  dryRun: boolean,
+): number {
+  const pageW = 80;
+  const marginX = 4;
+  const contentW = pageW - marginX * 2;
+  const centerX = pageW / 2;
+  let y = 6;
+
+  const drawCentered = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    pdf.setFont('helvetica', style);
+    pdf.setFontSize(fontSize);
+    const lines = pdf.splitTextToSize(safePdfText(text), contentW) as string[];
+    if (!dryRun) {
+      pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => {
+        pdf.text(ln, centerX, y + i * lineH, { align: 'center' });
+      });
+    }
+    y += lines.length * lineH;
+  };
+
+  const drawKv = (label: string, value: string, monoVal = false) => {
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    const cleanLabel = safePdfText(label);
+    const labelW = pdf.getTextWidth(cleanLabel) + 2;
+    const valW = Math.max(24, contentW - labelW);
+    pdf.setFont(monoVal ? 'courier' : 'helvetica', 'bold');
+    const valLines = pdf.splitTextToSize(safePdfText(value), valW) as string[];
+    if (!dryRun) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setTextColor(51, 65, 85);
+      pdf.text(cleanLabel, marginX, y);
+      pdf.setFont(monoVal ? 'courier' : 'helvetica', 'bold');
+      pdf.setTextColor(15, 23, 42);
+      valLines.forEach((ln, i) => {
+        pdf.text(ln, pageW - marginX, y + i * 3.6, { align: 'right' });
+      });
+    }
+    y += Math.max(1, valLines.length) * 3.6 + 0.6;
+  };
+
+  const drawLeftLines = (
+    text: string,
+    fontSize: number,
+    style: 'normal' | 'bold',
+    rgb: [number, number, number],
+    lineH: number,
+  ) => {
+    pdf.setFont('helvetica', style);
+    pdf.setFontSize(fontSize);
+    const lines = pdf.splitTextToSize(safePdfText(text), contentW) as string[];
+    if (!dryRun) {
+      pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      lines.forEach((ln, i) => {
+        pdf.text(ln, marginX, y + i * lineH);
+      });
+    }
+    y += lines.length * lineH + 0.4;
+  };
+
+  const condLabel =
+    (sheet.paymentCondition || '').toUpperCase() === 'CREDITO'
+      ? `Crédito${sheet.creditTermDays ? ` (${sheet.creditTermDays} días)` : ''}`
+      : formatPaymentCondition(sheet.paymentCondition);
+
+  drawCentered(data.businessName, 10.5, 'bold', [0, 0, 0], 4.2);
+  if (data.businessTaxId) drawCentered(`RUC: ${data.businessTaxId}`, 7.5, 'normal', [51, 65, 85], 3.3);
+  if (data.businessAddress) drawCentered(data.businessAddress, 7.5, 'normal', [51, 65, 85], 3.3);
+  if (data.businessPhone) drawCentered(`Tel.: ${data.businessPhone}`, 7.5, 'normal', [51, 65, 85], 3.3);
+
+  y += 1.5;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 4.5;
+
+  drawCentered('HOJA DE PEDIDO', 9.5, 'bold', [0, 0, 0], 4);
+  drawCentered(sheet.orderNumber, 12.5, 'bold', [0, 0, 0], 5);
+  if (totalSheets > 1) {
+    drawCentered(`Hoja ${idx + 1} de ${totalSheets}`, 7.5, 'normal', [51, 65, 85], 3.3);
+  }
+  y += 0.8;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawKv('Entrega:', `${formatHumanDateYmd(sheet.deliveryDate)} (${sheet.deliveryDate})`);
+  drawKv('Estado:', formatPreorderStatus(sheet.status));
+  drawKv('Vendedor:', sheet.seller.name);
+  drawKv('Ruta:', sheet.route?.name || 'Sin ruta');
+  drawKv('Condición:', condLabel);
+
+  y += 1;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawLeftLines('DATOS DEL CLIENTE', 8, 'bold', [0, 0, 0], 3.5);
+  drawLeftLines(sheet.customer.name, 9, 'bold', [15, 23, 42], 3.8);
+  if (sheet.customer.contactName) {
+    drawLeftLines(`Contacto: ${sheet.customer.contactName}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+  if (sheet.customer.ruc) {
+    drawLeftLines(`RUC: ${sheet.customer.ruc}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+  if (sheet.customer.phone) {
+    drawLeftLines(`Tel.: ${sheet.customer.phone}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+  if (sheet.customer.address) {
+    drawLeftLines(`Dir.: ${sheet.customer.address}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+  if (sheet.customer.reference) {
+    drawLeftLines(`Ref.: ${sheet.customer.reference}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+  if (sheet.notes) {
+    drawLeftLines(`Notas: ${sheet.notes}`, 8, 'normal', [30, 41, 59], 3.4);
+  }
+
+  y += 1;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawLeftLines('DETALLE DE PRODUCTOS', 8, 'bold', [0, 0, 0], 3.8);
+
+  sheet.items.forEach((it, itemIdx) => {
+    const isZero = Number(it.preparedQty) <= 0;
+    const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+    const effectiveSubtotal = isZero ? 0 : it.lineTotal;
+    drawLeftLines(
+      isZero ? `${it.productName} [NO SALE]` : it.productName,
+      8.5,
+      'bold',
+      isZero ? [100, 116, 139] : [15, 23, 42],
+      3.6,
+    );
+
+    const qtySummary = safePdfText(
+      isZero
+        ? `NO SALE (0) - Ped: ${fmtQty(it.orderedQty)} ${it.unitName}`
+        : `Ped: ${fmtQty(it.orderedQty)} - Sale: ${fmtQty(it.preparedQty)} ${it.unitName}`,
+    );
+    const lineSub = safePdfText(formatCordobas(effectiveSubtotal));
+    pdf.setFont('courier', 'bold');
+    pdf.setFontSize(8.2);
+    const subW = pdf.getTextWidth(lineSub) + 2;
+    pdf.setFont('helvetica', isZero ? 'bold' : 'normal');
+    pdf.setFontSize(7.8);
+    const qtyLines = pdf.splitTextToSize(qtySummary, Math.max(24, contentW - subW)) as string[];
+    if (!dryRun) {
+      pdf.setTextColor(isZero ? 153 : 30, isZero ? 27 : 41, isZero ? 27 : 59);
+      qtyLines.forEach((ln, i) => {
+        pdf.text(ln, marginX, y + i * 3.4);
+      });
+      pdf.setFont('courier', 'bold');
+      pdf.setFontSize(8.2);
+      pdf.setTextColor(15, 23, 42);
+      pdf.text(lineSub, pageW - marginX, y, { align: 'right' });
+    }
+    y += Math.max(1, qtyLines.length) * 3.4 + 0.4;
+
+    if (!dryRun) {
+      pdf.setFont('courier', 'normal');
+      pdf.setFontSize(7.4);
+      pdf.setTextColor(71, 85, 105);
+      pdf.text(safePdfText(`P. unit.: ${formatCordobas(it.unitPrice)}`), marginX, y);
+    }
+    y += 3.3;
+
+    if (isZero) {
+      drawLeftLines(
+        `No sale (pedido ${fmtQty(it.orderedQty)})${
+          it.shortageReason ? ` - ${it.shortageReason}` : ''
+        }`,
+        7.4,
+        'bold',
+        [153, 27, 27],
+        3.2,
+      );
+    } else if (hasShortage) {
+      drawLeftLines(
+        `Ajuste de bodega: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}${
+          it.shortageReason ? ` - ${it.shortageReason}` : ''
+        }`,
+        7.4,
+        'bold',
+        [146, 64, 14],
+        3.2,
+      );
+    }
+
+    if (itemIdx < sheet.items.length - 1) {
+      y += 0.8;
+      drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+      y += 3.4;
+    } else {
+      y += 1.2;
+    }
+  });
+
+  y += 0.8;
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, true, dryRun);
+  y += 4.5;
+
+  drawKv('Condición de pago:', condLabel);
+  if (sheet.previousBalance !== null && sheet.previousBalance !== undefined) {
+    drawKv('Saldo anterior:', formatCordobas(sheet.previousBalance), true);
+  }
+  y += 1;
+  if (!dryRun) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10);
+    pdf.setTextColor(0, 0, 0);
+    pdf.text('TOTAL PEDIDO', marginX, y);
+    pdf.setFont('courier', 'bold');
+    pdf.text(safePdfText(formatCordobas(sheet.total)), pageW - marginX, y, { align: 'right' });
+  }
+  y += 4.5;
+
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+
+  drawLeftLines('RECIBÍ CONFORME', 8, 'bold', [0, 0, 0], 3.4);
+  drawLeftLines(
+    'Declaro haber recibido la mercadería detallada en esta hoja de pedido.',
+    7.4,
+    'normal',
+    [71, 85, 105],
+    3.2,
+  );
+  y += 10;
+
+  if (!dryRun) {
+    pdf.setDrawColor(15, 23, 42);
+    pdf.setLineWidth(0.35);
+    pdf.line(marginX + 4, y, pageW - marginX - 4, y);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text('Firma del cliente', centerX, y + 3.6, { align: 'center' });
+  }
+  y += 13;
+
+  if (!dryRun) {
+    pdf.setDrawColor(15, 23, 42);
+    pdf.setLineWidth(0.35);
+    pdf.line(marginX + 4, y, pageW - marginX - 4, y);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(8);
+    pdf.setTextColor(30, 41, 59);
+    pdf.text('Nombre de quien recibe', centerX, y + 3.6, { align: 'center' });
+  }
+  y += 8;
+
+  drawThermalDashedLine(pdf, marginX, y, pageW - marginX, false, dryRun);
+  y += 3.8;
+  drawCentered(
+    `${data.businessName} - ${sheet.orderNumber} - Hoja ${idx + 1} de ${totalSheets}`,
+    7.2,
+    'normal',
+    [71, 85, 105],
+    3.2,
+  );
+
+  return y + 4;
+}
+
+function generatePickSheetsPdfBlob80(data: PickSheetsDocumentData): Blob {
+  if (data.sheets.length === 0) {
+    const emptyPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 60] });
+    emptyPdf.setFont('helvetica', 'normal');
+    emptyPdf.setFontSize(9);
+    emptyPdf.text('No hay hojas de pedido para imprimir.', 40, 28, { align: 'center' });
+    return emptyPdf.output('blob');
+  }
+
+  const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [80, 200] });
+  const heights = data.sheets.map((sheet, idx) =>
+    Math.max(
+      95,
+      Math.ceil(renderSinglePickSheet80Pass(probe, data, sheet, idx, data.sheets.length, true)),
+    ),
+  );
+
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: [80, heights[0]],
+  });
+
+  data.sheets.forEach((sheet, idx) => {
+    if (idx > 0) {
+      pdf.addPage([80, heights[idx]], 'portrait');
+    }
+    renderSinglePickSheet80Pass(pdf, data, sheet, idx, data.sheets.length, false);
+  });
+
+  return pdf.output('blob');
+}
+
 /**
- * Genera un único PDF Letter multipágina con 1 página por hoja de pedido.
+ * Genera un único PDF multipágina con 1 página por hoja de pedido (carta u 80 mm).
  */
-export function generatePickSheetsPdfBlob(data: PickSheetsDocumentData): Blob {
+export function generatePickSheetsPdfBlob(
+  data: PickSheetsDocumentData,
+  paperFormat: ReportPaperFormat = 'letter',
+): Blob {
+  if (paperFormat === 'thermal80') {
+    return generatePickSheetsPdfBlob80(data);
+  }
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -956,15 +1935,26 @@ export function generatePickSheetsPdfBlob(data: PickSheetsDocumentData): Blob {
     y += 9.5;
 
     for (const it of sheet.items) {
-      const hasShortage = it.preparedQty < it.orderedQty;
-      const nameLines = pdf.splitTextToSize(safePdfText(it.productName), 70);
-      const extraNote = hasShortage
+      const isZero = Number(it.preparedQty) <= 0;
+      const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+      const effectiveSubtotal = isZero ? 0 : it.lineTotal;
+      const nameLines = pdf.splitTextToSize(
+        safePdfText(isZero ? `${it.productName} [NO SALE]` : it.productName),
+        70,
+      );
+      const extraNote = isZero
         ? safePdfText(
-            `Ajuste: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}${
+            `NO SALE - Pedido original: ${fmtQty(it.orderedQty)}${
               it.shortageReason ? ` - ${it.shortageReason}` : ''
             }`,
           )
-        : null;
+        : hasShortage
+          ? safePdfText(
+              `Ajuste: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}${
+                it.shortageReason ? ` - ${it.shortageReason}` : ''
+              }`,
+            )
+          : null;
       const rowH = Math.max(7, nameLines.length * 4 + (extraNote ? 4.5 : 2.5));
 
       if (y + rowH > pageHeight - 62) {
@@ -975,13 +1965,13 @@ export function generatePickSheetsPdfBlob(data: PickSheetsDocumentData): Blob {
 
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(8.5);
-      pdf.setTextColor(17, 24, 39);
+      pdf.setTextColor(isZero ? 107 : 17, isZero ? 114 : 24, isZero ? 128 : 39);
       pdf.text(nameLines, marginX + 2, y + 3.5);
 
       if (extraNote) {
-        pdf.setFont('helvetica', 'normal');
+        pdf.setFont('helvetica', isZero ? 'bold' : 'normal');
         pdf.setFontSize(7.5);
-        pdf.setTextColor(180, 83, 9);
+        pdf.setTextColor(isZero ? 185 : 180, isZero ? 28 : 83, isZero ? 28 : 9);
         pdf.text(extraNote, marginX + 2, y + 3.5 + nameLines.length * 4);
       }
 
@@ -994,14 +1984,16 @@ export function generatePickSheetsPdfBlob(data: PickSheetsDocumentData): Blob {
       pdf.text(fmtQty(it.orderedQty), marginX + 114, y + 3.5, { align: 'right' });
 
       pdf.setFont('courier', 'bold');
-      pdf.setTextColor(17, 24, 39);
-      pdf.text(fmtQty(it.preparedQty), marginX + 132, y + 3.5, { align: 'right' });
+      pdf.setTextColor(isZero ? 185 : 17, isZero ? 28 : 24, isZero ? 28 : 39);
+      pdf.text(isZero ? '0' : fmtQty(it.preparedQty), marginX + 132, y + 3.5, { align: 'right' });
 
       pdf.setFont('courier', 'normal');
+      pdf.setTextColor(55, 65, 81);
       pdf.text(formatCordobas(it.unitPrice), marginX + 158, y + 3.5, { align: 'right' });
 
       pdf.setFont('courier', 'bold');
-      pdf.text(formatCordobas(it.lineTotal), pageWidth - marginX - 2, y + 3.5, {
+      pdf.setTextColor(17, 24, 39);
+      pdf.text(formatCordobas(effectiveSubtotal), pageWidth - marginX - 2, y + 3.5, {
         align: 'right',
       });
 

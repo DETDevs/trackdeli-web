@@ -23,6 +23,7 @@ export interface PreventaOrderDraft {
   customerName: string;
   editingOrderId: string | null;
   editingOrderNumber: string | null;
+  queuedOrderId?: string | null;
   clientRequestId: string;
   items: PreventaDraftItem[];
   deliveryDate: string;
@@ -96,6 +97,7 @@ interface PreventaOrderDraftStoreState {
     paymentCondition?: PreventaPaymentCondition;
     editingOrderId?: string | null;
     editingOrderNumber?: string | null;
+    queuedOrderId?: string | null;
     clientRequestId?: string;
     items?: PreventaDraftItem[];
     notes?: string;
@@ -109,6 +111,7 @@ interface PreventaOrderDraftStoreState {
   setItemQuantity: (key: string, quantity: number) => void;
   setItemUnitPrice: (key: string, unitPrice: number) => void;
   removeItem: (key: string) => void;
+  reconcileActiveDraftItems: (nextItems: PreventaDraftItem[], persist?: boolean) => void;
   setDeliveryDate: (deliveryDate: string) => void;
   setPaymentCondition: (paymentCondition: PreventaPaymentCondition) => void;
   setNotes: (notes: string) => void;
@@ -120,8 +123,9 @@ function persistDraftIfScoped(
   draft: PreventaOrderDraft | null,
 ) {
   if (!businessId || !userId || !draft) return;
+  if (draft.editingOrderId || draft.queuedOrderId) return;
   const all = readScopeDrafts(businessId, userId);
-  if (draft.items.length === 0 && !draft.editingOrderId) {
+  if (draft.items.length === 0) {
     delete all[draft.customerId];
   } else {
     all[draft.customerId] = draft;
@@ -147,6 +151,7 @@ export const usePreventaOrderDraftStore = create<PreventaOrderDraftStoreState>((
     paymentCondition = 'CONTADO',
     editingOrderId = null,
     editingOrderNumber = null,
+    queuedOrderId = null,
     clientRequestId,
     items = [],
     notes = '',
@@ -157,6 +162,7 @@ export const usePreventaOrderDraftStore = create<PreventaOrderDraftStoreState>((
       customerName,
       editingOrderId,
       editingOrderNumber,
+      queuedOrderId,
       clientRequestId: clientRequestId || generateClientRequestId(),
       items,
       deliveryDate,
@@ -165,7 +171,7 @@ export const usePreventaOrderDraftStore = create<PreventaOrderDraftStoreState>((
       updatedAt: new Date().toISOString(),
     };
     set({ scopeBusinessId: businessId, scopeUserId: userId, activeDraft: draft });
-    if (persistNow || items.length > 0) {
+    if (persistNow) {
       persistDraftIfScoped(businessId, userId, draft);
     }
     return draft;
@@ -263,6 +269,20 @@ export const usePreventaOrderDraftStore = create<PreventaOrderDraftStoreState>((
     };
     set({ activeDraft: nextDraft });
     persistDraftIfScoped(scopeBusinessId, scopeUserId, nextDraft);
+  },
+
+  reconcileActiveDraftItems: (nextItems, persist = true) => {
+    const { activeDraft, scopeBusinessId, scopeUserId } = get();
+    if (!activeDraft) return;
+    const nextDraft: PreventaOrderDraft = {
+      ...activeDraft,
+      items: nextItems,
+      updatedAt: new Date().toISOString(),
+    };
+    set({ activeDraft: nextDraft });
+    if (persist) {
+      persistDraftIfScoped(scopeBusinessId, scopeUserId, nextDraft);
+    }
   },
 
   setDeliveryDate: (deliveryDate) => {

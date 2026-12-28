@@ -679,6 +679,9 @@ export interface PreorderItem {
   discountAmount: number;
   lineTotal: number;
   shortageReason: string | null;
+  shortageByUserId?: string | null;
+  shortageByName?: string | null;
+  shortageAt?: string | null;
 }
 
 export interface PreorderEvent {
@@ -729,6 +732,10 @@ export interface PreventaOrder {
   creditWarningSnapshot: PreorderCreditWarning[] | null;
   latitude: number | null;
   longitude: number | null;
+  hasAdjustments?: boolean;
+  shortageByName?: string | null;
+  shortageAt?: string | null;
+  shareLinkInvalidated?: boolean;
   createdAt: string;
   updatedAt: string;
   items: PreorderItem[];
@@ -761,6 +768,7 @@ export interface UpdatePreorderDto {
   paymentCondition?: PreventaPaymentCondition;
   deliveryDate?: string;
   notes?: string | null;
+  expectedUpdatedAt?: string;
 }
 
 export interface ListPreordersParams {
@@ -1002,6 +1010,9 @@ export interface PreventaPickSheetItem {
   priceTierApplied: PreventaPriceTier | string;
   lineTotal: number;
   shortageReason: string | null;
+  shortageByUserId?: string | null;
+  shortageByName?: string | null;
+  shortageAt?: string | null;
 }
 
 export interface PreventaPickSheet {
@@ -1015,6 +1026,9 @@ export interface PreventaPickSheet {
   subtotal: number;
   total: number;
   deliveredTotal: number | null;
+  hasAdjustments?: boolean;
+  shortageByName?: string | null;
+  shortageAt?: string | null;
   createdAt: string;
   customer: {
     id: string;
@@ -1049,6 +1063,7 @@ export interface ReportShortageItemDto {
 
 export interface ReportShortageDto {
   items: ReportShortageItemDto[];
+  expectedUpdatedAt?: string;
 }
 
 export interface DeliverPreorderItemDto {
