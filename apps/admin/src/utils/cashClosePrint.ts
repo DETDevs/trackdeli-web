@@ -21,6 +21,7 @@ export interface CashCloseMovementRow {
   id?: string;
   time: string;
   type: 'IN' | 'OUT';
+  source?: string | null;
   reason: string;
   amount: number;
   currency: string;
@@ -75,6 +76,10 @@ export interface CashCloseDocumentData {
   movements: CashCloseMovementRow[];
   movementsIn: number | null;
   movementsOut: number | null;
+  creditPaymentsIn: number | null;
+  creditPaymentsInUsd: number | null;
+  otherMovementsIn: number | null;
+  otherMovementsInUsd: number | null;
 
   // Propinas (solo en modo no ciego)
   tipsSummary?: CashRegisterTipsSummary | null;
@@ -450,6 +455,7 @@ export function buildCashCloseDocumentData(
         id: m.id,
         time: formatMovementTimeManagua(m.createdAt),
         type: isOut ? 'OUT' : 'IN',
+        source: m.source ?? null,
         reason: String(m.concept || m.reason || (isOut ? 'Salida de caja' : 'Entrada de caja')).trim(),
         amount: Number(m.amount || 0),
         currency: String(m.currency || currency).toUpperCase(),
@@ -477,6 +483,66 @@ export function buildCashCloseDocumentData(
               .reduce((a, b) => a + b.amount, 0) * 100,
           ) / 100
         : 0));
+
+  // #463c: Separar "Abonos de clientes" de "Otras entradas" sin sumarlos dos veces.
+  // En cierre a ciegas siempre vienen en null.
+  const rawCreditPaymentsIn = isBlindClose
+    ? null
+    : toNumOrNull(sum.creditPaymentsIn ?? reg.creditPaymentsIn ?? reg.closingBreakdown?.creditPaymentsIn);
+  const rawOtherMovementsIn = isBlindClose
+    ? null
+    : toNumOrNull(sum.otherMovementsIn ?? reg.otherMovementsIn ?? reg.closingBreakdown?.otherMovementsIn);
+  const rawCreditPaymentsInUsd = isBlindClose
+    ? null
+    : toNumOrNull(sum.creditPaymentsInUsd ?? reg.creditPaymentsInUsd ?? reg.closingBreakdown?.creditPaymentsInUsd);
+  const rawOtherMovementsInUsd = isBlindClose
+    ? null
+    : toNumOrNull(sum.otherMovementsInUsd ?? reg.otherMovementsInUsd ?? reg.closingBreakdown?.otherMovementsInUsd);
+
+  let creditPaymentsIn: number | null = rawCreditPaymentsIn;
+  let otherMovementsIn: number | null = rawOtherMovementsIn;
+  let creditPaymentsInUsd: number | null = rawCreditPaymentsInUsd;
+  let otherMovementsInUsd: number | null = rawOtherMovementsInUsd;
+
+  if (!isBlindClose && creditPaymentsIn === null && otherMovementsIn === null && movements.length > 0) {
+    const inNio = movements.filter((m) => m.type === 'IN' && m.currency !== 'USD');
+    if (inNio.length > 0) {
+      creditPaymentsIn =
+        Math.round(
+          inNio
+            .filter((m) => m.source === 'CREDIT_PAYMENT')
+            .reduce((a, b) => a + b.amount, 0) * 100,
+        ) / 100;
+      otherMovementsIn =
+        Math.round(
+          inNio
+            .filter((m) => m.source !== 'CREDIT_PAYMENT')
+            .reduce((a, b) => a + b.amount, 0) * 100,
+        ) / 100;
+    }
+  } else if (!isBlindClose && creditPaymentsIn !== null && otherMovementsIn === null && movementsIn !== null) {
+    otherMovementsIn = Math.max(0, Math.round((movementsIn - creditPaymentsIn) * 100) / 100);
+  } else if (!isBlindClose && otherMovementsIn !== null && creditPaymentsIn === null && movementsIn !== null) {
+    creditPaymentsIn = Math.max(0, Math.round((movementsIn - otherMovementsIn) * 100) / 100);
+  }
+
+  if (!isBlindClose && creditPaymentsInUsd === null && otherMovementsInUsd === null && movements.length > 0) {
+    const inUsd = movements.filter((m) => m.type === 'IN' && m.currency === 'USD');
+    if (inUsd.length > 0) {
+      creditPaymentsInUsd =
+        Math.round(
+          inUsd
+            .filter((m) => m.source === 'CREDIT_PAYMENT')
+            .reduce((a, b) => a + b.amount, 0) * 100,
+        ) / 100;
+      otherMovementsInUsd =
+        Math.round(
+          inUsd
+            .filter((m) => m.source !== 'CREDIT_PAYMENT')
+            .reduce((a, b) => a + b.amount, 0) * 100,
+        ) / 100;
+    }
+  }
 
   const tipsSummary: CashRegisterTipsSummary | null = isBlindClose
     ? null
@@ -524,6 +590,10 @@ export function buildCashCloseDocumentData(
     movements,
     movementsIn,
     movementsOut,
+    creditPaymentsIn,
+    creditPaymentsInUsd,
+    otherMovementsIn,
+    otherMovementsInUsd,
 
     tipsSummary,
 
@@ -631,11 +701,39 @@ export function buildCashCloseHtml80(data: CashCloseDocumentData): string {
     `
     : '';
 
+  const hasEntriesBreakdown =
+    !isBlind && (data.creditPaymentsIn != null || data.otherMovementsIn != null);
+  const creditInAmt = hasEntriesBreakdown ? Number(data.creditPaymentsIn ?? 0) : 0;
+  const otherInAmt = hasEntriesBreakdown ? Number(data.otherMovementsIn ?? 0) : 0;
   const hasMovements =
     !isBlind &&
     (data.movements.length > 0 ||
       (data.movementsIn != null && data.movementsIn > 0) ||
+      creditInAmt > 0 ||
+      otherInAmt > 0 ||
       (data.movementsOut != null && data.movementsOut > 0));
+
+  const movementsTotalsHtml = hasEntriesBreakdown
+    ? `
+      ${
+        creditInAmt > 0
+          ? `<div class="row"><span class="lbl">Abonos de clientes (+)</span><span class="val mono">+${escapeHtml(fmt(creditInAmt))}</span></div>`
+          : ''
+      }
+      ${
+        otherInAmt > 0
+          ? `<div class="row"><span class="lbl">Otras entradas (+)</span><span class="val mono">+${escapeHtml(fmt(otherInAmt))}</span></div>`
+          : ''
+      }
+      ${
+        creditInAmt > 0 && otherInAmt > 0 && data.movementsIn != null && data.movementsIn > 0
+          ? `<div class="row bold"><span class="lbl">Total entradas (+)</span><span class="val mono">+${escapeHtml(fmt(data.movementsIn))}</span></div>`
+          : ''
+      }
+    `
+    : data.movementsIn != null && data.movementsIn > 0
+      ? `<div class="row"><span class="lbl">Total entradas (+)</span><span class="val mono">+${escapeHtml(fmt(data.movementsIn))}</span></div>`
+      : '';
 
   const movementsHtml = hasMovements
     ? `
@@ -648,7 +746,12 @@ export function buildCashCloseHtml80(data: CashCloseDocumentData): string {
             m.currency === 'USD'
               ? `${sign}${formatUsdAmount(m.amount)}`
               : `${sign}${fmt(m.amount)}`;
-          const typeLabel = m.type === 'IN' ? 'Entrada' : 'Salida';
+          const typeLabel =
+            m.type === 'OUT'
+              ? 'Salida'
+              : m.source === 'CREDIT_PAYMENT'
+                ? 'Abono de cliente'
+                : 'Entrada';
           return `
             <div class="mov-item">
               <div class="row">
@@ -660,11 +763,7 @@ export function buildCashCloseHtml80(data: CashCloseDocumentData): string {
           `;
         })
         .join('')}
-      ${
-        data.movementsIn != null && data.movementsIn > 0
-          ? `<div class="row"><span class="lbl">Total entradas (+)</span><span class="val mono">+${escapeHtml(fmt(data.movementsIn))}</span></div>`
-          : ''
-      }
+      ${movementsTotalsHtml}
       ${
         data.movementsOut != null && data.movementsOut > 0
           ? `<div class="row"><span class="lbl">Total salidas (-)</span><span class="val mono">-${escapeHtml(fmt(data.movementsOut))}</span></div>`
@@ -707,9 +806,22 @@ export function buildCashCloseHtml80(data: CashCloseDocumentData): string {
           : ''
       }
       ${
-        data.movementsIn != null && data.movementsIn > 0
-          ? `<div class="row"><span>(+) Entradas de efectivo</span><span class="val mono">+${escapeHtml(fmt(data.movementsIn))}</span></div>`
-          : ''
+        hasEntriesBreakdown
+          ? `
+            ${
+              creditInAmt > 0
+                ? `<div class="row"><span>(+) Abonos de clientes</span><span class="val mono">+${escapeHtml(fmt(creditInAmt))}</span></div>`
+                : ''
+            }
+            ${
+              otherInAmt > 0
+                ? `<div class="row"><span>(+) Otras entradas</span><span class="val mono">+${escapeHtml(fmt(otherInAmt))}</span></div>`
+                : ''
+            }
+          `
+          : data.movementsIn != null && data.movementsIn > 0
+            ? `<div class="row"><span>(+) Entradas de efectivo</span><span class="val mono">+${escapeHtml(fmt(data.movementsIn))}</span></div>`
+            : ''
       }
       ${
         data.movementsOut != null && data.movementsOut > 0
@@ -733,6 +845,16 @@ export function buildCashCloseHtml80(data: CashCloseDocumentData): string {
         data.hasUsd
           ? `
             <div class="divider-thin"></div>
+            ${
+              data.creditPaymentsInUsd != null && data.creditPaymentsInUsd > 0
+                ? `<div class="row"><span>(+) Abonos de clientes USD</span><span class="val mono">+${escapeHtml(formatUsdAmount(data.creditPaymentsInUsd))}</span></div>`
+                : ''
+            }
+            ${
+              data.otherMovementsInUsd != null && data.otherMovementsInUsd > 0
+                ? `<div class="row"><span>(+) Otras entradas USD</span><span class="val mono">+${escapeHtml(formatUsdAmount(data.otherMovementsInUsd))}</span></div>`
+                : ''
+            }
             <div class="row"><span>Esperado USD</span><span class="val mono">${escapeHtml(formatUsdAmount(data.expectedCashUsd))}</span></div>
             <div class="row"><span>Contado USD</span><span class="val mono">${escapeHtml(formatUsdAmount(data.closingCashUsd))}</span></div>
             <div class="row bold"><span>Diferencia USD</span><span class="val mono">${escapeHtml(formatUsdDifferenceText(data.differenceUsd))}</span></div>
@@ -1269,7 +1391,18 @@ export function generateCashCloseLetterPdfBlob(data: CashCloseDocumentData): {
     if (data.salesCash != null) {
       drawKvRow('(+) Ventas en efectivo', `+${fmt(data.salesCash)}`);
     }
-    if (data.movementsIn != null && data.movementsIn > 0) {
+    const pdfHasEntriesBreakdown =
+      data.creditPaymentsIn != null || data.otherMovementsIn != null;
+    const pdfCreditInAmt = pdfHasEntriesBreakdown ? Number(data.creditPaymentsIn ?? 0) : 0;
+    const pdfOtherInAmt = pdfHasEntriesBreakdown ? Number(data.otherMovementsIn ?? 0) : 0;
+    if (pdfHasEntriesBreakdown) {
+      if (pdfCreditInAmt > 0) {
+        drawKvRow('(+) Abonos de clientes', `+${fmt(pdfCreditInAmt)}`, { color: [5, 122, 85] });
+      }
+      if (pdfOtherInAmt > 0) {
+        drawKvRow('(+) Otras entradas', `+${fmt(pdfOtherInAmt)}`);
+      }
+    } else if (data.movementsIn != null && data.movementsIn > 0) {
       drawKvRow('(+) Entradas de efectivo', `+${fmt(data.movementsIn)}`);
     }
     if (data.movementsOut != null && data.movementsOut > 0) {
@@ -1289,6 +1422,14 @@ export function generateCashCloseLetterPdfBlob(data: CashCloseDocumentData): {
     });
 
     if (data.hasUsd) {
+      if (data.creditPaymentsInUsd != null && data.creditPaymentsInUsd > 0) {
+        drawKvRow('(+) Abonos de clientes USD', `+${formatUsdAmount(data.creditPaymentsInUsd)}`, {
+          color: [5, 122, 85],
+        });
+      }
+      if (data.otherMovementsInUsd != null && data.otherMovementsInUsd > 0) {
+        drawKvRow('(+) Otras entradas USD', `+${formatUsdAmount(data.otherMovementsInUsd)}`);
+      }
       drawKvRow('Esperado USD', formatUsdAmount(data.expectedCashUsd));
       drawKvRow('Contado USD', formatUsdAmount(data.closingCashUsd));
       drawKvRow('Diferencia USD', formatUsdDifferenceText(data.differenceUsd), { bold: true });
@@ -1296,17 +1437,23 @@ export function generateCashCloseLetterPdfBlob(data: CashCloseDocumentData): {
   }
 
   // --- Entradas y salidas de efectivo (con paginación y cabecera repetida por página) ---
+  const pdfHasBreakdownTotals =
+    !isBlind && (data.creditPaymentsIn != null || data.otherMovementsIn != null);
+  const pdfCreditInTotal = pdfHasBreakdownTotals ? Number(data.creditPaymentsIn ?? 0) : 0;
+  const pdfOtherInTotal = pdfHasBreakdownTotals ? Number(data.otherMovementsIn ?? 0) : 0;
   if (
     !isBlind &&
     (data.movements.length > 0 ||
       (data.movementsIn != null && data.movementsIn > 0) ||
+      pdfCreditInTotal > 0 ||
+      pdfOtherInTotal > 0 ||
       (data.movementsOut != null && data.movementsOut > 0))
   ) {
     drawSectionHeader(`Entradas y salidas de efectivo (${data.movements.length})`);
 
     if (data.movements.length > 0) {
       const colTimeW = 24;
-      const colTypeW = 22;
+      const colTypeW = 30;
       const colAmtW = 34;
       const colReasonW = contentWidth - colTimeW - colTypeW - colAmtW;
 
@@ -1338,7 +1485,13 @@ export function generateCashCloseLetterPdfBlob(data: CashCloseDocumentData): {
         doc.setFontSize(8.8);
         doc.setTextColor(15, 23, 42);
         doc.text(sanitizePdfText(m.time), marginX + 1.5, y);
-        doc.text(m.type === 'IN' ? 'Entrada' : 'Salida', marginX + colTimeW + 1.5, y);
+        const pdfTypeLabel =
+          m.type === 'OUT'
+            ? 'Salida'
+            : m.source === 'CREDIT_PAYMENT'
+              ? 'Abono cliente'
+              : 'Entrada';
+        doc.text(pdfTypeLabel, marginX + colTimeW + 1.5, y);
         doc.text(reasonLines, marginX + colTimeW + colTypeW + 1.5, y);
 
         const sign = m.type === 'IN' ? '+' : '-';
@@ -1358,7 +1511,20 @@ export function generateCashCloseLetterPdfBlob(data: CashCloseDocumentData): {
       }
     }
 
-    if (data.movementsIn != null && data.movementsIn > 0) {
+    if (pdfHasBreakdownTotals) {
+      if (pdfCreditInTotal > 0) {
+        drawKvRow('Abonos de clientes (+)', `+${fmt(pdfCreditInTotal)}`, {
+          bold: true,
+          color: [5, 122, 85],
+        });
+      }
+      if (pdfOtherInTotal > 0) {
+        drawKvRow('Otras entradas (+)', `+${fmt(pdfOtherInTotal)}`, { bold: true });
+      }
+      if (pdfCreditInTotal > 0 && pdfOtherInTotal > 0 && data.movementsIn != null && data.movementsIn > 0) {
+        drawKvRow('Total entradas (+)', `+${fmt(data.movementsIn)}`, { bold: true });
+      }
+    } else if (data.movementsIn != null && data.movementsIn > 0) {
       drawKvRow('Total entradas (+)', `+${fmt(data.movementsIn)}`, { bold: true });
     }
     if (data.movementsOut != null && data.movementsOut > 0) {

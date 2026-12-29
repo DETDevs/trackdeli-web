@@ -39,6 +39,10 @@ interface CloseShiftModalProps {
     openedAt: string;
     openingCash?: number;
     expectedCash?: number;
+    movementsIn?: number | null;
+    movementsOut?: number | null;
+    creditPaymentsIn?: number | null;
+    otherMovementsIn?: number | null;
     tipsSummary?: CashRegisterTipsSummary | null;
     [key: string]: any;
   } | null;
@@ -332,6 +336,24 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
         closingCash: result?.closingCash ?? effectiveClosingCash,
         expectedCash: isBlindCloseResult ? null : (result?.expectedCash ?? expectedCash),
         difference: isBlindCloseResult ? null : (result?.difference ?? difference),
+        movementsIn: isBlindCloseResult
+          ? null
+          : (result?.movementsIn ?? currentShift?.movementsIn ?? null),
+        movementsOut: isBlindCloseResult
+          ? null
+          : (result?.movementsOut ?? currentShift?.movementsOut ?? null),
+        creditPaymentsIn: isBlindCloseResult
+          ? null
+          : (result?.creditPaymentsIn ?? currentShift?.creditPaymentsIn ?? null),
+        creditPaymentsInUsd: isBlindCloseResult
+          ? null
+          : (result?.creditPaymentsInUsd ?? null),
+        otherMovementsIn: isBlindCloseResult
+          ? null
+          : (result?.otherMovementsIn ?? currentShift?.otherMovementsIn ?? null),
+        otherMovementsInUsd: isBlindCloseResult
+          ? null
+          : (result?.otherMovementsInUsd ?? null),
         closingCashUsd: policies.multiCurrencyEnabled
           ? (result?.closingCashUsd ?? effectiveClosingCashUsd)
           : undefined,
@@ -534,6 +556,28 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
               </>
             ) : (
               <>
+                {closedDocData.creditPaymentsIn != null && closedDocData.creditPaymentsIn > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-nx-ink-2">Abonos de clientes:</span>
+                    <span
+                      data-testid="close-shift-success-credit-payments-in"
+                      className="font-mono font-bold text-emerald-700 dark:text-emerald-300"
+                    >
+                      +{formatCurrency(closedDocData.creditPaymentsIn)}
+                    </span>
+                  </div>
+                )}
+                {closedDocData.otherMovementsIn != null && closedDocData.otherMovementsIn > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-nx-ink-2">Otras entradas:</span>
+                    <span
+                      data-testid="close-shift-success-other-movements-in"
+                      className="font-mono font-bold text-nx-ink"
+                    >
+                      +{formatCurrency(closedDocData.otherMovementsIn)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-nx-ink-2">Efectivo esperado:</span>
                   <span className="font-mono font-bold text-nx-ink">
@@ -692,12 +736,44 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
             <div className="space-y-3">
               <div
                 data-testid="close-shift-expected-box"
-                className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl flex items-center justify-between text-xs text-nx-ink-2"
+                className="p-3 bg-nx-surface-2 border border-nx-border-strong rounded-xl space-y-1.5 text-xs text-nx-ink-2"
               >
-                <span className="text-nx-ink-2">Efectivo esperado según ventas:</span>
-                <span data-testid="close-shift-expected-cash" className="font-mono font-bold text-nx-ink">
-                  {formatCurrency(expectedCash)}
-                </span>
+                <div className="flex items-center justify-between">
+                  <span className="text-nx-ink-2">Efectivo esperado en caja:</span>
+                  <span data-testid="close-shift-expected-cash" className="font-mono font-bold text-nx-ink">
+                    {formatCurrency(expectedCash)}
+                  </span>
+                </div>
+                {((currentShift?.creditPaymentsIn != null && Number(currentShift.creditPaymentsIn) > 0) ||
+                  (currentShift?.otherMovementsIn != null && Number(currentShift.otherMovementsIn) > 0)) && (
+                  <div
+                    data-testid="close-shift-entries-breakdown"
+                    className="pt-1.5 border-t border-nx-border space-y-1 text-xs"
+                  >
+                    {currentShift?.creditPaymentsIn != null && Number(currentShift.creditPaymentsIn) > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-nx-ink-2">Abonos de clientes:</span>
+                        <span
+                          data-testid="close-shift-credit-payments-in"
+                          className="font-mono font-semibold text-emerald-700 dark:text-emerald-300"
+                        >
+                          +{formatCurrency(Number(currentShift.creditPaymentsIn))}
+                        </span>
+                      </div>
+                    )}
+                    {currentShift?.otherMovementsIn != null && Number(currentShift.otherMovementsIn) > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-nx-ink-2">Otras entradas:</span>
+                        <span
+                          data-testid="close-shift-other-movements-in"
+                          className="font-mono font-semibold text-nx-ink"
+                        >
+                          +{formatCurrency(Number(currentShift.otherMovementsIn))}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               {currentShift?.tipsSummary != null && (
                 <TipsSummaryBlock tipsSummary={currentShift.tipsSummary} compact />

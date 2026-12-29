@@ -60,6 +60,7 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
   if (!registerId) return null;
 
   const isClosed = Boolean(reg && (reg.status === 'CLOSED' || reg.closedAt));
+  const isBlindDetail = Boolean(reg && (reg.expectedCash === null || reg.expectedCash === undefined));
   const activeBranchName =
     Array.isArray(authBranches) && authBranches.length > 1
       ? authBranches.find((b) => b.id === authUser?.businessId)?.name || null
@@ -234,9 +235,9 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                 <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-2">
                   <div className="flex items-center justify-between text-xs font-semibold text-nx-ink">
                     <span className="uppercase text-xs text-nx-ink-2 tracking-wider">
-                      Arqueo de Efectivo
+                      Arqueo de efectivo
                     </span>
-                    {reg.difference !== null && (
+                    {!isBlindDetail && reg.difference !== null && (
                       <span
                         className={`px-2 py-0.5 rounded-md text-xs font-semibold ${
                           reg.difference === 0
@@ -255,38 +256,87 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-xs">
-                    <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border">
-                      <span className="text-xs text-nx-ink-3 uppercase block">Efectivo Esperado</span>
-                      <span className="font-bold text-nx-ink text-sm font-mono">
-                        {formatCurrency(reg.expectedCash, currency)}
-                      </span>
+                  {isBlindDetail ? (
+                    <div
+                      data-testid="detail-blind-notice"
+                      className="p-3 rounded-lg bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200"
+                    >
+                      Cierre a ciegas: el efectivo esperado, los totales y los movimientos del turno los revisa el encargado.
                     </div>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-xs">
+                        <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border">
+                          <span className="text-xs text-nx-ink-3 uppercase block">Efectivo esperado</span>
+                          <span
+                            data-testid="detail-expected-cash"
+                            className="font-bold text-nx-ink text-sm font-mono"
+                          >
+                            {formatCurrency(reg.expectedCash, currency)}
+                          </span>
+                        </div>
 
-                    <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border">
-                      <span className="text-xs text-nx-ink-3 uppercase block">Efectivo Contado</span>
-                      <span className="font-bold text-nx-ink text-sm font-mono">
-                        {reg.closingCash !== null ? formatCurrency(reg.closingCash, currency) : '—'}
-                      </span>
-                    </div>
+                        <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border">
+                          <span className="text-xs text-nx-ink-3 uppercase block">Efectivo contado</span>
+                          <span className="font-bold text-nx-ink text-sm font-mono">
+                            {reg.closingCash !== null ? formatCurrency(reg.closingCash, currency) : '—'}
+                          </span>
+                        </div>
 
-                    <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border col-span-2 sm:col-span-1">
-                      <span className="text-xs text-nx-ink-3 uppercase block">Diferencia</span>
-                      <span
-                        className={`font-bold text-sm font-mono ${
-                          reg.difference === null
-                            ? 'text-nx-ink-3'
-                            : reg.difference < 0
-                            ? 'text-red-700 dark:text-red-300'
-                            : reg.difference > 0
-                            ? 'text-blue-700 dark:text-blue-300'
-                            : 'text-emerald-700 dark:text-emerald-300'
-                        }`}
-                      >
-                        {reg.difference !== null ? formatCurrency(reg.difference, currency) : '—'}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border col-span-2 sm:col-span-1">
+                          <span className="text-xs text-nx-ink-3 uppercase block">Diferencia</span>
+                          <span
+                            className={`font-bold text-sm font-mono ${
+                              reg.difference === null
+                                ? 'text-nx-ink-3'
+                                : reg.difference < 0
+                                ? 'text-red-700 dark:text-red-300'
+                                : reg.difference > 0
+                                ? 'text-blue-700 dark:text-blue-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {reg.difference !== null ? formatCurrency(reg.difference, currency) : '—'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {((reg.creditPaymentsIn != null && Number(reg.creditPaymentsIn) > 0) ||
+                        (reg.otherMovementsIn != null && Number(reg.otherMovementsIn) > 0)) && (
+                        <div
+                          data-testid="detail-entries-breakdown"
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs"
+                        >
+                          {reg.creditPaymentsIn != null && Number(reg.creditPaymentsIn) > 0 && (
+                            <div className="p-2.5 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-between gap-2">
+                              <span className="text-xs font-medium text-emerald-900 dark:text-emerald-200">
+                                Abonos de clientes
+                              </span>
+                              <span
+                                data-testid="detail-credit-payments-in"
+                                className="font-bold text-emerald-800 dark:text-emerald-200 font-mono"
+                              >
+                                +{formatCurrency(Number(reg.creditPaymentsIn), currency)}
+                              </span>
+                            </div>
+                          )}
+                          {reg.otherMovementsIn != null && Number(reg.otherMovementsIn) > 0 && (
+                            <div className="p-2.5 rounded-lg bg-nx-surface border border-nx-border flex items-center justify-between gap-2">
+                              <span className="text-xs font-medium text-nx-ink-2">
+                                Otras entradas
+                              </span>
+                              <span
+                                data-testid="detail-other-movements-in"
+                                className="font-bold text-nx-ink font-mono"
+                              >
+                                +{formatCurrency(Number(reg.otherMovementsIn), currency)}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 {/* Detalle de Descuadre Autorizado (si existe) */}
@@ -346,6 +396,7 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                 )}
 
                 {/* Desglose de Ventas por Método */}
+                {!isBlindDetail && (
                 <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-2">
                   <span className="uppercase text-xs text-nx-ink-2 font-semibold tracking-wider block">
                     Ventas del Turno ({reg.salesCount || 0} comprobantes)
@@ -381,6 +432,7 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                     </div>
                   </div>
                 </div>
+                )}
 
                 {/* Propinas del turno (aparte de las ventas; oculto para cajero/vendedor en cierre ciego) */}
                 {reg.tipsSummary != null && (
@@ -448,37 +500,48 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                 )}
 
                 {/* Movimientos de Caja (Entradas / Salidas de dinero) */}
+                {!isBlindDetail && (
                 <div className="border border-nx-border rounded-xl overflow-hidden">
                   <div className="bg-nx-surface-2 px-3.5 py-2 border-b border-nx-border font-semibold text-nx-ink-2 text-xs flex justify-between">
-                    <span>Movimientos de Caja ({reg.movements?.length || 0})</span>
+                    <span>Movimientos de caja ({reg.movements?.length || 0})</span>
                     <span>Monto</span>
                   </div>
 
                   {(!reg.movements || reg.movements.length === 0) ? (
                     <div className="p-4 text-center text-nx-ink-3 text-xs">
-                      No se registraron entradas o salidas manuales de efectivo en esta caja.
+                      No se registraron entradas ni salidas de efectivo en esta caja.
                     </div>
                   ) : (
-                    <div className="divide-y divide-nx-border max-h-40 overflow-y-auto">
+                    <div className="divide-y divide-nx-border max-h-48 overflow-y-auto">
                       {reg.movements.map((mov) => {
                         const isIncome = mov.type === 'IN' || mov.type === 'INGRESO';
+                        const isCreditPayment = mov.source === 'CREDIT_PAYMENT';
                         return (
-                          <div key={mov.id} className="p-2.5 flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2">
+                          <div key={mov.id} className="p-2.5 flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
                               <div
-                                className={`w-6 h-6 rounded-md flex items-center justify-center ${
+                                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                                   isIncome ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
                                 }`}
                               >
                                 {isIncome ? <ArrowDownLeft size={13} /> : <ArrowUpRight size={13} />}
                               </div>
-                              <div>
-                                <p className="font-medium text-nx-ink">{mov.concept || (isIncome ? 'Ingreso' : 'Egreso')}</p>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="font-medium text-nx-ink truncate">
+                                    {mov.concept || (isIncome ? 'Entrada' : 'Salida')}
+                                  </p>
+                                  {isCreditPayment && (
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
+                                      Abono de cliente
+                                    </span>
+                                  )}
+                                </div>
                                 <p className="text-xs text-nx-ink-3">{formatDateTime(mov.createdAt)}</p>
                               </div>
                             </div>
                             <span
-                              className={`font-semibold font-mono ${
+                              className={`font-semibold font-mono shrink-0 ${
                                 isIncome ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'
                               }`}
                             >
@@ -490,6 +553,7 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Notas si existen */}
                 {reg.notes && (

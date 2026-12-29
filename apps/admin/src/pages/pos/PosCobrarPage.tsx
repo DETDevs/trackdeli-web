@@ -215,6 +215,10 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
     openedAt: string;
     openingCash: number;
     expectedCash?: number;
+    movementsIn?: number | null;
+    movementsOut?: number | null;
+    creditPaymentsIn?: number | null;
+    otherMovementsIn?: number | null;
     tipsSummary?: any;
   } | null>(null);
   const [isCashMovementsModalOpen, setIsCashMovementsModalOpen] = useState(false);
@@ -515,6 +519,22 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                   expectedCash: Number(
                     regData.expectedCash ?? regData.openingCash ?? prev.openingCash,
                   ),
+                  movementsIn:
+                    summaryRes?.summary?.movementsIn !== undefined
+                      ? summaryRes.summary.movementsIn
+                      : (regData.movementsIn ?? null),
+                  movementsOut:
+                    summaryRes?.summary?.movementsOut !== undefined
+                      ? summaryRes.summary.movementsOut
+                      : (regData.movementsOut ?? null),
+                  creditPaymentsIn:
+                    summaryRes?.summary?.creditPaymentsIn !== undefined
+                      ? summaryRes.summary.creditPaymentsIn
+                      : (regData.creditPaymentsIn ?? null),
+                  otherMovementsIn:
+                    summaryRes?.summary?.otherMovementsIn !== undefined
+                      ? summaryRes.summary.otherMovementsIn
+                      : (regData.otherMovementsIn ?? null),
                   tipsSummary: regData.tipsSummary ?? summaryRes?.summary?.tipsSummary ?? null,
                 }
               : prev,
@@ -587,6 +607,22 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                     ...prev,
                     openingCash: Number(regData.openingCash ?? regData.initialAmount ?? prev.openingCash),
                     expectedCash: nextExpected,
+                    movementsIn:
+                      summaryRes?.summary?.movementsIn !== undefined
+                        ? summaryRes.summary.movementsIn
+                        : (regData.movementsIn ?? null),
+                    movementsOut:
+                      summaryRes?.summary?.movementsOut !== undefined
+                        ? summaryRes.summary.movementsOut
+                        : (regData.movementsOut ?? null),
+                    creditPaymentsIn:
+                      summaryRes?.summary?.creditPaymentsIn !== undefined
+                        ? summaryRes.summary.creditPaymentsIn
+                        : (regData.creditPaymentsIn ?? null),
+                    otherMovementsIn:
+                      summaryRes?.summary?.otherMovementsIn !== undefined
+                        ? summaryRes.summary.otherMovementsIn
+                        : (regData.otherMovementsIn ?? null),
                     tipsSummary: regData.tipsSummary ?? summaryRes?.summary?.tipsSummary ?? null,
                   }
                 : prev,
@@ -2188,6 +2224,10 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                 openedAt: otherRegisterToClose.openedAt,
                 openingCash: otherRegisterToClose.openingCash,
                 expectedCash: otherRegisterToClose.expectedCash ?? otherRegisterToClose.openingCash,
+                movementsIn: otherRegisterToClose.movementsIn ?? null,
+                movementsOut: otherRegisterToClose.movementsOut ?? null,
+                creditPaymentsIn: otherRegisterToClose.creditPaymentsIn ?? null,
+                otherMovementsIn: otherRegisterToClose.otherMovementsIn ?? null,
                 tipsSummary: otherRegisterToClose.tipsSummary ?? null,
               }
             : {
@@ -2196,6 +2236,10 @@ export const PosCobrarPage: React.FC<PosCobrarPageProps> = ({ lockChannel = fals
                 openedAt: openedAt || new Date().toISOString(),
                 openingCash: Number(statusData?.shift?.openingCash ?? statusData?.shift?.initialAmount ?? 0),
                 expectedCash: Number(statusData?.shift?.expectedCash ?? statusData?.shift?.openingCash ?? 0),
+                movementsIn: statusData?.shift?.movementsIn ?? null,
+                movementsOut: statusData?.shift?.movementsOut ?? null,
+                creditPaymentsIn: statusData?.shift?.creditPaymentsIn ?? null,
+                otherMovementsIn: statusData?.shift?.otherMovementsIn ?? null,
                 tipsSummary: statusData?.shift?.tipsSummary ?? null,
               }
         }

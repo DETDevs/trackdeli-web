@@ -1,11 +1,15 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   X,
   Coins,
   WarningCircle,
+  CircleNotch,
+  CashRegister,
 } from '@phosphor-icons/react';
-import { registerCreditPayment } from 'api-client';
+import { getCashRegisterStatus, registerCreditPayment } from 'api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { getStoredWebDeviceHeaders } from '../../hooks/usePosWebDevice';
 import { formatCurrency } from '../../utils/formatters';
 import { formatManaguaDate } from '../../utils/dateManagua';
 import { CreditPaymentReceiptModal } from './CreditPaymentReceiptModal';
@@ -50,6 +54,7 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
   currency = 'NIO',
 }) => {
   const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
 
   const [amountStr, setAmountStr] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<string>('EFECTIVO');
@@ -57,44 +62,93 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // #463c: Estado de caja abierta para abonos en efectivo
+  // 'loading' = consultando; 'open' = caja abierta; 'closed' = sin caja (incluye 403); 'unknown' = error no-403 (decide el API)
+  const [shiftCheckState, setShiftCheckState] = useState<'loading' | 'open' | 'closed' | 'unknown'>('loading');
+  const [addToCurrentShift, setAddToCurrentShift] = useState<boolean>(false);
+
   // Recibo de abono post-éxito
   const [receiptData, setReceiptData] = useState<CreditAbonoPrintData | null>(null);
 
-  // Clave de idempotencia única por intento de abono (se preserva en reintentos mientras el modal esté abierto)
+  // Clave de idempotencia única por payload de abono (se conserva en reintentos idénticos y rota si cambian los datos)
   const idempotencyKeyRef = useRef<string>('');
+  const idempotencySigRef = useRef<string>('');
+
+  const checkCurrentShift = useCallback(
+    async (signal?: { cancelled: boolean }) => {
+      setShiftCheckState('loading');
+      try {
+        const res = await getCashRegisterStatus(undefined, getStoredWebDeviceHeaders(user?.businessId));
+        if (signal?.cancelled) return;
+        if (res?.isOpen) {
+          setShiftCheckState('open');
+          setAddToCurrentShift(true);
+        } else {
+          setShiftCheckState('closed');
+          setAddToCurrentShift(false);
+        }
+      } catch (err: any) {
+        if (signal?.cancelled) return;
+        const status = err?.response?.status;
+        if (status === 403) {
+          // 403 cuenta como sin caja abierta
+          setShiftCheckState('closed');
+          setAddToCurrentShift(false);
+        } else {
+          // Si no se pudo consultar por otro motivo, queda marcada y decide el API (409)
+          setShiftCheckState('unknown');
+          setAddToCurrentShift(true);
+        }
+      }
+    },
+    [user?.businessId],
+  );
 
   useEffect(() => {
-    if (isOpen && account) {
-      if (!idempotencyKeyRef.current) {
-        idempotencyKeyRef.current = window.crypto?.randomUUID ? window.crypto.randomUUID() : `abono-${Date.now()}`;
-      }
-    } else {
+    if (!isOpen || !account) {
       idempotencyKeyRef.current = '';
+      idempotencySigRef.current = '';
+      setAmountStr('');
+      setPaymentMethod('EFECTIVO');
+      setNotes('');
+      setErrorMsg(null);
+      setShiftCheckState('loading');
+      setAddToCurrentShift(false);
+      return;
     }
-  }, [isOpen, account]);
 
-  if (!isOpen || !account) return null;
+    const signal = { cancelled: false };
+    void checkCurrentShift(signal);
+    return () => {
+      signal.cancelled = true;
+    };
+  }, [isOpen, account?.id, checkCurrentShift]);
 
   const now = new Date();
-  const accBalance = Number(account.balance || 0);
+  const accBalance = Number(account?.balance || 0);
 
   // Cálculos de cuotas pendientes y vencidas
-  const processedInstallments = (account.installments || []).map((inst) => {
-    const amount = Number(inst.amount || 0);
-    const paid = Number(inst.paidAmount || 0);
-    const pending = Math.max(0, Number((amount - paid).toFixed(2)));
-    const isPaid = inst.status === 'PAID' || pending <= 0.005;
-    const isOverdue = inst.status === 'OVERDUE' || (new Date(inst.dueDate) < now && !isPaid);
+  const processedInstallments = useMemo(
+    () =>
+      (account?.installments || []).map((inst) => {
+        const amount = Number(inst.amount || 0);
+        const paid = Number(inst.paidAmount || 0);
+        const pending = Math.max(0, Number((amount - paid).toFixed(2)));
+        const isPaid = inst.status === 'PAID' || pending <= 0.005;
+        const isOverdue = inst.status === 'OVERDUE' || (new Date(inst.dueDate) < now && !isPaid);
 
-    return {
-      ...inst,
-      amount,
-      paid,
-      pending,
-      isPaid,
-      isOverdue,
-    };
-  });
+        return {
+          ...inst,
+          amount,
+          paid,
+          pending,
+          isPaid,
+          isOverdue,
+        };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [account?.installments, account?.id],
+  );
 
   // Vencido a hoy: suma de cuotas vencidas
   const todayOverdue = processedInstallments
@@ -107,10 +161,12 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
 
   const numericAmount = parseFloat(amountStr) || 0;
   const isAmountValid = numericAmount > 0 && numericAmount <= accBalance + 0.01;
+  const isCashMethod = paymentMethod === 'EFECTIVO';
+  const isCheckingShiftForCash = isCashMethod && shiftCheckState === 'loading';
 
   // Vista previa FIFO de cuotas cubiertas
   const paymentPreview = useMemo(() => {
-    if (numericAmount <= 0 || numericAmount > accBalance + 0.01) return null;
+    if (!account || numericAmount <= 0 || numericAmount > accBalance + 0.01) return null;
     let remaining = numericAmount;
     const coveredParts: string[] = [];
 
@@ -132,11 +188,13 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
       }
     }
     return coveredParts.join(', ');
-  }, [numericAmount, processedInstallments, accBalance, currency]);
+  }, [account, numericAmount, processedInstallments, accBalance, currency]);
+
+  if (!isOpen || !account) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || isCheckingShiftForCash) return;
 
     if (!isAmountValid) {
       if (numericAmount <= 0) {
@@ -150,8 +208,22 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
     setIsSubmitting(true);
     setErrorMsg(null);
 
-    if (!idempotencyKeyRef.current) {
-      idempotencyKeyRef.current = window.crypto?.randomUUID ? window.crypto.randomUUID() : `abono-${Date.now()}`;
+    const roundedAmount = Math.round(numericAmount * 100) / 100;
+    const trimmedNotes = notes.trim() || undefined;
+    const effectiveAddToShift = isCashMethod ? addToCurrentShift : undefined;
+    const payloadSig = JSON.stringify({
+      accountId: account.id,
+      amount: roundedAmount,
+      paymentMethod,
+      notes: trimmedNotes ?? null,
+      addToCurrentShift: effectiveAddToShift ?? null,
+    });
+
+    if (!idempotencyKeyRef.current || idempotencySigRef.current !== payloadSig) {
+      idempotencyKeyRef.current = window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : `abono-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      idempotencySigRef.current = payloadSig;
     }
     const idempotencyKey = idempotencyKeyRef.current;
 
@@ -159,9 +231,10 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
       const response = await registerCreditPayment(
         account.id,
         {
-          amount: Math.round(numericAmount * 100) / 100,
+          amount: roundedAmount,
           paymentMethod,
-          notes: notes.trim() || undefined,
+          notes: trimmedNotes,
+          ...(isCashMethod ? { addToCurrentShift } : {}),
         },
         undefined,
         {
@@ -174,6 +247,14 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
 
       setIsSubmitting(false);
       idempotencyKeyRef.current = '';
+      idempotencySigRef.current = '';
+
+      if (effectiveAddToShift) {
+        queryClient.invalidateQueries({ queryKey: ['pos', 'cash-register', 'status'] });
+        queryClient.invalidateQueries({ queryKey: ['pos', 'cash-registers', 'open-list'] });
+        queryClient.invalidateQueries({ queryKey: ['backoffice'] });
+      }
+
       onSuccess(payment, updatedAccount);
 
       // Preparar recibo
@@ -186,7 +267,7 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
         customerPhone: account.customer.phone || undefined,
         amount: numericAmount,
         paymentMethod,
-        notes: notes.trim() || undefined,
+        notes: trimmedNotes,
         previousBalance: accBalance,
         newBalance: updatedAccount?.balance !== undefined ? updatedAccount.balance : Math.max(0, accBalance - numericAmount),
         cashierName: user?.name || undefined,
@@ -194,7 +275,47 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
       });
     } catch (err: any) {
       setIsSubmitting(false);
-      const msg = err?.response?.data?.message?.message || err?.response?.data?.message || 'Error al registrar el abono';
+      const errData = err?.response?.data;
+      const errCode = errData?.code || errData?.message?.code;
+      const status = err?.response?.status;
+
+      if (
+        status === 409 &&
+        (errCode === 'NO_OPEN_SHIFT' || errCode === 'NO_OPEN_CASH_REGISTER')
+      ) {
+        // Si estábamos en estado 'open' o 'unknown', intentar refrescar el estado real de caja;
+        // si sigue sin responder, mantener habilitada la casilla para que pueda desmarcarla manualmente.
+        try {
+          const refreshed = await getCashRegisterStatus(
+            undefined,
+            getStoredWebDeviceHeaders(user?.businessId),
+          );
+          if (!refreshed?.isOpen) {
+            setShiftCheckState('closed');
+            setAddToCurrentShift(false);
+            setErrorMsg(
+              'No tenés una caja abierta para ingresar este abono en efectivo. La casilla quedó desmarcada: tocá "Confirmar abono" para registrarlo sin caja, o abrí tu turno primero.',
+            );
+            return;
+          }
+        } catch (refreshErr: any) {
+          if (refreshErr?.response?.status === 403) {
+            setShiftCheckState('closed');
+            setAddToCurrentShift(false);
+            setErrorMsg(
+              'No tenés una caja abierta para ingresar este abono en efectivo. La casilla quedó desmarcada: tocá "Confirmar abono" para registrarlo sin caja, o abrí tu turno primero.',
+            );
+            return;
+          }
+          setShiftCheckState('unknown');
+        }
+        setErrorMsg(
+          'No tenés una caja abierta para ingresar este abono en efectivo. Desmarcá "El efectivo entra a mi caja" para registrarlo sin caja, o abrí tu turno primero.',
+        );
+        return;
+      }
+
+      const msg = errData?.message?.message || errData?.message || 'Error al registrar el abono';
       setErrorMsg(typeof msg === 'string' ? msg : 'Error al registrar el abono');
     }
   };
@@ -211,7 +332,7 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-nx-ink">
-                  Registrar Abono a Crédito
+                  Registrar abono a crédito
                 </h3>
                 <p className="text-xs text-emerald-800 dark:text-emerald-200">
                   Cliente: <span className="font-semibold">{account.customer.name}</span>
@@ -341,14 +462,18 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
               </div>
             )}
 
-            {/* Método de Pago */}
+            {/* Método de pago */}
             <div className="space-y-1.5">
               <label className="font-bold text-xs text-nx-ink block">
                 Método de pago <span className="text-rose-600 dark:text-rose-300">*</span>
               </label>
               <select
+                data-testid="credit-payment-method-select"
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
+                onChange={(e) => {
+                  setPaymentMethod(e.target.value);
+                  setErrorMsg(null);
+                }}
                 className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               >
                 <option value="EFECTIVO">Efectivo</option>
@@ -356,6 +481,71 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
                 <option value="TRANSFERENCIA">Transferencia bancaria</option>
               </select>
             </div>
+
+            {/* #463c: Casilla de ingreso a caja (solo cuando el método es Efectivo) */}
+            {isCashMethod && (
+              <div
+                data-testid="credit-payment-shift-box"
+                className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-2"
+              >
+                {shiftCheckState === 'loading' ? (
+                  <div
+                    data-testid="credit-payment-shift-loading"
+                    className="flex items-center gap-2 text-xs text-nx-ink-2"
+                  >
+                    <CircleNotch size={16} className="animate-spin text-emerald-600 dark:text-emerald-300 shrink-0" />
+                    <span>Verificando si tenés una caja abierta…</span>
+                  </div>
+                ) : (
+                  <>
+                    <label
+                      className={`flex items-start gap-2.5 text-xs ${
+                        shiftCheckState === 'closed' ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        data-testid="credit-payment-add-to-shift-checkbox"
+                        checked={addToCurrentShift}
+                        disabled={shiftCheckState === 'closed' || isSubmitting}
+                        onChange={(e) => {
+                          setAddToCurrentShift(e.target.checked);
+                          setErrorMsg(null);
+                        }}
+                        className="mt-0.5 w-4 h-4 rounded border-nx-border-strong accent-emerald-600 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                      />
+                      <span className="space-y-0.5">
+                        <span className="font-semibold text-nx-ink flex items-center gap-1.5">
+                          <CashRegister size={15} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
+                          <span>El efectivo entra a mi caja</span>
+                        </span>
+                        <span className="block text-xs text-nx-ink-2 leading-relaxed">
+                          Se suma a tu turno actual automáticamente; no hace falta anotar la entrada a mano.
+                        </span>
+                      </span>
+                    </label>
+
+                    {shiftCheckState === 'closed' && (
+                      <div
+                        data-testid="credit-payment-no-shift-notice"
+                        className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 leading-relaxed"
+                      >
+                        No tenés una caja abierta en este momento. Podés registrar el abono igual sin ingresarlo a caja, o abrir tu turno primero.
+                      </div>
+                    )}
+
+                    {shiftCheckState === 'unknown' && (
+                      <div
+                        data-testid="credit-payment-unknown-shift-notice"
+                        className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-xs text-blue-900 dark:text-blue-200 leading-relaxed"
+                      >
+                        No se pudo comprobar tu caja ahora. Si no tenés turno abierto, podés desmarcar esta casilla para registrar el abono sin ingresarlo a caja.
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
             {/* Referencia o notas */}
             <div className="space-y-1.5">
@@ -367,7 +557,7 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="N° de transferencia, recibo manual, etc."
-                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink focus:outline-none focus:border-nx-ink"
+                className="w-full h-11 px-3 rounded-xl border border-nx-border-strong text-xs text-nx-ink bg-nx-surface focus:outline-none focus:border-nx-ink"
               />
             </div>
 
@@ -383,7 +573,8 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting || !isAmountValid}
+                data-testid="credit-payment-submit-btn"
+                disabled={isSubmitting || !isAmountValid || isCheckingShiftForCash}
                 className="w-full sm:w-auto h-11 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50"
               >
                 {isSubmitting ? (
@@ -391,7 +582,7 @@ export const RegisterCreditPaymentModal: React.FC<RegisterCreditPaymentModalProp
                 ) : (
                   <>
                     <Coins size={16} weight="bold" />
-                    <span>Confirmar abono</span>
+                    <span>{isCheckingShiftForCash ? 'Verificando caja…' : 'Confirmar abono'}</span>
                   </>
                 )}
               </button>

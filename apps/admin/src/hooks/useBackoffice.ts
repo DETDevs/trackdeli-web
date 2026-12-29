@@ -290,6 +290,7 @@ export interface CashRegisterMovement {
   amount: number;
   currency: string;
   concept?: string | null;
+  source?: string | null;
   user?: { id: string; name: string } | null;
   createdAt: string;
 }
@@ -327,6 +328,12 @@ export interface BackofficeCashRegisterDetail extends BackofficeCashRegisterItem
   expectedCashUsd?: number | null;
   movementsIn?: number | null;
   movementsOut?: number | null;
+  movementsInUsd?: number | null;
+  movementsOutUsd?: number | null;
+  creditPaymentsIn?: number | null;
+  creditPaymentsInUsd?: number | null;
+  otherMovementsIn?: number | null;
+  otherMovementsInUsd?: number | null;
   registerSource?: 'WEB' | 'DESKTOP' | 'MOBILE' | string;
   closingBreakdown?: any;
   movements: CashRegisterMovement[];
@@ -647,8 +654,38 @@ export const useBackofficeCashRegisterDetail = (registerId: string | null, busin
           totalCashUsd: summary.totalCashUsd ?? reg.totalCashUsd ?? null,
           totalCard: summary.totalCard ?? reg.totalCard ?? 0,
           totalTransfer: summary.totalTransfer ?? reg.totalTransfer ?? 0,
-          movementsIn: summary.movementsIn ?? reg.movementsIn ?? null,
-          movementsOut: summary.movementsOut ?? reg.movementsOut ?? null,
+          movementsIn:
+            summary.movementsIn !== undefined
+              ? summary.movementsIn
+              : (reg.movementsIn !== undefined ? reg.movementsIn : null),
+          movementsOut:
+            summary.movementsOut !== undefined
+              ? summary.movementsOut
+              : (reg.movementsOut !== undefined ? reg.movementsOut : null),
+          movementsInUsd:
+            summary.movementsInUsd !== undefined
+              ? summary.movementsInUsd
+              : (reg.movementsInUsd !== undefined ? reg.movementsInUsd : null),
+          movementsOutUsd:
+            summary.movementsOutUsd !== undefined
+              ? summary.movementsOutUsd
+              : (reg.movementsOutUsd !== undefined ? reg.movementsOutUsd : null),
+          creditPaymentsIn:
+            summary.creditPaymentsIn !== undefined
+              ? summary.creditPaymentsIn
+              : (reg.creditPaymentsIn !== undefined ? reg.creditPaymentsIn : null),
+          creditPaymentsInUsd:
+            summary.creditPaymentsInUsd !== undefined
+              ? summary.creditPaymentsInUsd
+              : (reg.creditPaymentsInUsd !== undefined ? reg.creditPaymentsInUsd : null),
+          otherMovementsIn:
+            summary.otherMovementsIn !== undefined
+              ? summary.otherMovementsIn
+              : (reg.otherMovementsIn !== undefined ? reg.otherMovementsIn : null),
+          otherMovementsInUsd:
+            summary.otherMovementsInUsd !== undefined
+              ? summary.otherMovementsInUsd
+              : (reg.otherMovementsInUsd !== undefined ? reg.otherMovementsInUsd : null),
           salesCount: summary.salesCount ?? reg.salesCount ?? (reg.sales?.length || 0),
           notes: reg.notes || null,
           deviceId: reg.deviceId ?? null,
@@ -672,6 +709,7 @@ export const useBackofficeCashRegisterDetail = (registerId: string | null, busin
             amount: Number(m.amount ?? 0),
             currency: m.currency || 'NIO',
             concept: m.concept || m.reason || null,
+            source: m.source ?? null,
             user: m.user ? { id: m.user.id, name: m.user.name } : null,
             createdAt: m.createdAt,
           })),

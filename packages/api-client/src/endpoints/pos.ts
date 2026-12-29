@@ -66,6 +66,14 @@ export interface CashRegisterStatusResponse {
     registerSource?: 'WEB' | 'DESKTOP' | 'MOBILE' | string;
     alreadyOpen?: boolean;
     otherOpenWebRegisters?: OtherOpenWebRegisterItem[];
+    movementsIn?: number | null;
+    movementsOut?: number | null;
+    movementsInUsd?: number | null;
+    movementsOutUsd?: number | null;
+    creditPaymentsIn?: number | null;
+    creditPaymentsInUsd?: number | null;
+    otherMovementsIn?: number | null;
+    otherMovementsInUsd?: number | null;
     tipsSummary?: CashRegisterTipsSummary | null;
     [key: string]: any;
   } | null;
@@ -1188,6 +1196,7 @@ export interface RegisterCreditPaymentDto {
   amount: number;
   paymentMethod: string;
   notes?: string;
+  addToCurrentShift?: boolean;
 }
 
 export const registerCreditPayment = async (
