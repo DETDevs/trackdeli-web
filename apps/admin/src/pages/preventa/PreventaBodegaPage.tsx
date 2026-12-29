@@ -27,6 +27,7 @@ import {
   getPreventaPickSheet,
   getPreventaRoutes,
   getPreventaSellers,
+  getPreventaSettings,
   markPreventaOrdersReady,
   preparePreventaOrders,
   reportPreventaOrderShortage,
@@ -36,6 +37,10 @@ import { useAuthStore } from "../../store/auth.store";
 import { useMyProducts } from "../../hooks/useMyProducts";
 import { hasModuleAccess } from "../../utils/userPermissions";
 import { PreventaSubNav } from "../../components/preventa/PreventaSubNav";
+import {
+  OverDispatchConfirmModal,
+  type OverDispatchConfirmItem,
+} from "../../components/preventa/OverDispatchConfirmModal";
 import { ReportPrintModal } from "../../components/reports/ReportPrintModal";
 import type { ReportDocument } from "../../types/report";
 import {
@@ -112,10 +117,72 @@ interface ShortageDraftLine {
   unitsPerPresentation: number;
   orderedQty: number;
   currentPreparedQty: number;
+  currentBonusQty: number;
   preparedQtyStr: string;
   unitPrice: number;
   originalReason: string;
   reason: string;
+}
+
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
+/**
+ * Calcula cómo se reparte la cantidad total que sale de bodega en cobradas (preparedQty) y regalía (bonusQty),
+ * preservando la clasificación ya guardada en guardados anteriores (#462c OK #3).
+ */
+function resolveBodegaLineSplit(
+  line: ShortageDraftLine,
+  parsedTotal: number,
+  excessMode: "BONUS" | "CHARGED",
+): { preparedQty: number; bonusQty: number; newExcess: number } {
+  const currentTotal = round3(line.currentPreparedQty + line.currentBonusQty);
+  if (Math.abs(parsedTotal - currentTotal) <= 0.0001) {
+    return {
+      preparedQty: line.currentPreparedQty,
+      bonusQty: line.currentBonusQty,
+      newExcess: 0,
+    };
+  }
+  if (parsedTotal < currentTotal) {
+    const reduction = round3(currentTotal - parsedTotal);
+    const cutBonus = Math.min(line.currentBonusQty, reduction);
+    const nextBonus = round3(line.currentBonusQty - cutBonus);
+    const nextPrepared = round3(Math.max(0, parsedTotal - nextBonus));
+    return {
+      preparedQty: nextPrepared,
+      bonusQty: nextBonus,
+      newExcess: 0,
+    };
+  }
+  const baseline = Math.max(line.orderedQty, currentTotal);
+  const newExcess =
+    parsedTotal > baseline + 0.0001 ? round3(parsedTotal - baseline) : 0;
+  const restoredCharged = round3(
+    Math.max(0, Math.min(parsedTotal, baseline) - currentTotal),
+  );
+  const basePrepared = round3(line.currentPreparedQty + restoredCharged);
+  const baseBonus = line.currentBonusQty;
+  if (newExcess <= 0) {
+    return {
+      preparedQty: basePrepared,
+      bonusQty: baseBonus,
+      newExcess: 0,
+    };
+  }
+  if (excessMode === "BONUS") {
+    return {
+      preparedQty: basePrepared,
+      bonusQty: round3(baseBonus + newExcess),
+      newExcess,
+    };
+  }
+  return {
+    preparedQty: round3(basePrepared + newExcess),
+    bonusQty: baseBonus,
+    newExcess,
+  };
 }
 
 export const PreventaBodegaPage: React.FC = () => {
@@ -161,6 +228,12 @@ export const PreventaBodegaPage: React.FC = () => {
   const [postAdjustNotices, setPostAdjustNotices] = useState<string[]>([]);
   const [creditWarnings, setCreditWarnings] = useState<string[]>([]);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [pendingOverDispatch, setPendingOverDispatch] = useState<{
+    items: OverDispatchConfirmItem[];
+    totalBefore: number;
+    totalIfBonus: number;
+    totalIfCharged: number;
+  } | null>(null);
 
   // Cancelar pedido dentro del detalle
   const [isCancelOpen, setIsCancelOpen] = useState(false);
@@ -183,6 +256,14 @@ export const PreventaBodegaPage: React.FC = () => {
     queryFn: () => getPreventaRoutes(),
     staleTime: 30000,
   });
+
+  const { data: preventaSettings } = useQuery({
+    queryKey: ["preventa", "settings"],
+    queryFn: () => getPreventaSettings(),
+    staleTime: 30000,
+    retry: false,
+  });
+  const allowOverDispatch = Boolean(preventaSettings?.allowOverDispatch);
 
   const { data: sellersData } = useQuery({
     queryKey: ["preventa", "sellers"],
@@ -379,7 +460,12 @@ export const PreventaBodegaPage: React.FC = () => {
       expectedUpdatedAt,
     }: {
       orderId: string;
-      items: Array<{ itemId: string; preparedQty: number; reason?: string }>;
+      items: Array<{
+        itemId: string;
+        preparedQty: number;
+        bonusQty?: number;
+        reason?: string;
+      }>;
       expectedUpdatedAt?: string;
       wasReady: boolean;
     }) =>
@@ -389,6 +475,7 @@ export const PreventaBodegaPage: React.FC = () => {
       }),
     onSuccess: (updated, variables) => {
       queryClient.setQueryData(["preventa", "order", updated.id], updated);
+      setPendingOverDispatch(null);
       setIsAdjustingShortage(false);
       setShortageLines([]);
       setShowDiscardConfirm(false);
@@ -412,6 +499,7 @@ export const PreventaBodegaPage: React.FC = () => {
       invalidateAllBodega();
     },
     onError: async (err: any) => {
+      setPendingOverDispatch(null);
       const errCode = err?.response?.data?.code;
       const msg = extractPreventaApiError(
         err,
@@ -456,41 +544,69 @@ export const PreventaBodegaPage: React.FC = () => {
     setPostAdjustNotices([]);
     setCreditWarnings([]);
     setShowDiscardConfirm(false);
+    setPendingOverDispatch(null);
     setShortageLines(
-      detailOrder.items.map((it) => ({
-        itemId: it.id,
-        productName: it.productName,
-        unitName: it.unitName,
-        unitsPerPresentation: it.unitsPerPresentation,
-        orderedQty: it.orderedQty,
-        currentPreparedQty: Number(it.preparedQty),
-        preparedQtyStr: fmtQty(it.preparedQty),
-        unitPrice: it.unitPrice,
-        originalReason: (it.shortageReason || "").trim(),
-        reason: it.shortageReason || "",
-      })),
+      detailOrder.items.map((it) => {
+        const curPrep = Number(it.preparedQty);
+        const curBonus = Number(it.bonusQty || 0);
+        return {
+          itemId: it.id,
+          productName: it.productName,
+          unitName: it.unitName,
+          unitsPerPresentation: it.unitsPerPresentation,
+          orderedQty: Number(it.orderedQty),
+          currentPreparedQty: curPrep,
+          currentBonusQty: curBonus,
+          preparedQtyStr: fmtQty(round3(curPrep + curBonus)),
+          unitPrice: Number(it.unitPrice),
+          originalReason: (it.shortageReason || "").trim(),
+          reason: it.shortageReason || "",
+        };
+      }),
     );
     setIsAdjustingShortage(true);
     setIsCancelOpen(false);
   };
 
   const shortagePreview = useMemo(() => {
-    let totalCents = 0;
+    let totalIfBonusCents = 0;
+    let totalIfChargedCents = 0;
     let changedCount = 0;
     let hasInvalid = false;
+    const excessItems: OverDispatchConfirmItem[] = [];
 
     for (const line of shortageLines) {
       const parsed = Number(line.preparedQtyStr);
+      const currentTotal = round3(
+        line.currentPreparedQty + line.currentBonusQty,
+      );
+      const maxAllowedWhenOff = Math.max(line.orderedQty, currentTotal);
       if (
         line.preparedQtyStr.trim() === "" ||
         !Number.isFinite(parsed) ||
         parsed < 0 ||
-        parsed > line.orderedQty
+        (!allowOverDispatch && parsed > maxAllowedWhenOff + 0.0001)
       ) {
         hasInvalid = true;
       } else {
-        totalCents += Math.round(parsed * line.unitPrice * 100);
-        const qtyChanged = Math.abs(parsed - line.currentPreparedQty) > 0.0001;
+        const asBonus = resolveBodegaLineSplit(line, parsed, "BONUS");
+        const asCharged = resolveBodegaLineSplit(line, parsed, "CHARGED");
+        totalIfBonusCents += Math.round(
+          asBonus.preparedQty * line.unitPrice * 100,
+        );
+        totalIfChargedCents += Math.round(
+          asCharged.preparedQty * line.unitPrice * 100,
+        );
+        if (asBonus.newExcess > 0.0001) {
+          excessItems.push({
+            itemId: line.itemId,
+            productName: line.productName,
+            unitName: line.unitName,
+            extraQty: asBonus.newExcess,
+            unitPrice: line.unitPrice,
+          });
+        }
+        const qtyChanged = Math.abs(parsed - currentTotal) > 0.0001;
         const reasonChanged = line.reason.trim() !== line.originalReason;
         if (qtyChanged || reasonChanged) {
           changedCount += 1;
@@ -499,11 +615,14 @@ export const PreventaBodegaPage: React.FC = () => {
     }
 
     return {
-      newTotal: totalCents / 100,
+      newTotal: totalIfChargedCents / 100,
+      totalIfBonus: totalIfBonusCents / 100,
+      totalIfCharged: totalIfChargedCents / 100,
       changedCount,
       hasInvalid,
+      excessItems,
     };
-  }, [shortageLines]);
+  }, [shortageLines, allowOverDispatch]);
 
   const requestCloseDetailModal = () => {
     if (shortageMutation.isPending || cancelMutation.isPending) return;
@@ -539,6 +658,49 @@ export const PreventaBodegaPage: React.FC = () => {
     cancelMutation.isPending,
   ]);
 
+  const submitShortageWithMode = (excessMode: "BONUS" | "CHARGED") => {
+    if (!detailOrder || shortageMutation.isPending) return;
+    const changedItems: Array<{
+      itemId: string;
+      preparedQty: number;
+      bonusQty?: number;
+      reason?: string;
+    }> = [];
+
+    for (const line of shortageLines) {
+      const parsed = Number(line.preparedQtyStr);
+      const currentTotal = round3(
+        line.currentPreparedQty + line.currentBonusQty,
+      );
+      const qtyChanged = Math.abs(parsed - currentTotal) > 0.0001;
+      const cleanReason = line.reason.trim();
+      const reasonChanged = cleanReason !== line.originalReason;
+
+      if (qtyChanged || reasonChanged) {
+        const split = resolveBodegaLineSplit(line, parsed, excessMode);
+        changedItems.push({
+          itemId: line.itemId,
+          preparedQty: split.preparedQty,
+          bonusQty: split.bonusQty,
+          ...(cleanReason ? { reason: cleanReason } : {}),
+        });
+      }
+    }
+
+    if (changedItems.length === 0) {
+      setPendingOverDispatch(null);
+      setIsAdjustingShortage(false);
+      return;
+    }
+
+    shortageMutation.mutate({
+      orderId: detailOrder.id,
+      items: changedItems,
+      expectedUpdatedAt: detailOrder.updatedAt,
+      wasReady: detailOrder.status === "READY",
+    });
+  };
+
   const handleSaveShortage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!detailOrder || shortageMutation.isPending) return;
@@ -550,14 +712,15 @@ export const PreventaBodegaPage: React.FC = () => {
     setShortageError(null);
     setShortageSuccess(null);
 
-    const changedItems: Array<{
-      itemId: string;
-      preparedQty: number;
-      reason?: string;
-    }> = [];
+    const excessItems: OverDispatchConfirmItem[] = [];
+    let hasAnyChange = false;
 
     for (const line of shortageLines) {
       const parsed = Number(line.preparedQtyStr);
+      const currentTotal = round3(
+        line.currentPreparedQty + line.currentBonusQty,
+      );
+      const maxAllowedWhenOff = Math.max(line.orderedQty, currentTotal);
       if (
         line.preparedQtyStr.trim() === "" ||
         !Number.isFinite(parsed) ||
@@ -568,37 +731,48 @@ export const PreventaBodegaPage: React.FC = () => {
         );
         return;
       }
-      if (parsed > line.orderedQty) {
+      if (!allowOverDispatch && parsed > maxAllowedWhenOff + 0.0001) {
         setShortageError(
           `En “${line.productName}” no podés preparar más de lo pedido (${fmtQty(line.orderedQty)}).`,
         );
         return;
       }
 
-      const qtyChanged = Math.abs(parsed - line.currentPreparedQty) > 0.0001;
+      const qtyChanged = Math.abs(parsed - currentTotal) > 0.0001;
       const cleanReason = line.reason.trim();
       const reasonChanged = cleanReason !== line.originalReason;
 
       if (qtyChanged || reasonChanged) {
-        changedItems.push({
+        hasAnyChange = true;
+      }
+      const split = resolveBodegaLineSplit(line, parsed, "BONUS");
+      if (split.newExcess > 0.0001) {
+        excessItems.push({
           itemId: line.itemId,
-          preparedQty: Math.round(parsed * 1000) / 1000,
-          ...(cleanReason ? { reason: cleanReason } : {}),
+          productName: line.productName,
+          unitName: line.unitName,
+          extraQty: split.newExcess,
+          unitPrice: line.unitPrice,
         });
       }
     }
 
-    if (changedItems.length === 0) {
+    if (!hasAnyChange) {
       setIsAdjustingShortage(false);
       return;
     }
 
-    shortageMutation.mutate({
-      orderId: detailOrder.id,
-      items: changedItems,
-      expectedUpdatedAt: detailOrder.updatedAt,
-      wasReady: detailOrder.status === "READY",
-    });
+    if (excessItems.length > 0) {
+      setPendingOverDispatch({
+        items: excessItems,
+        totalBefore: Number(detailOrder.total),
+        totalIfBonus: shortagePreview.totalIfBonus,
+        totalIfCharged: shortagePreview.totalIfCharged,
+      });
+      return;
+    }
+
+    submitShortageWithMode("CHARGED");
   };
 
   const handleConfirmCancel = (e: React.FormEvent) => {
@@ -1347,9 +1521,9 @@ export const PreventaBodegaPage: React.FC = () => {
                     <div>
                       <p className="font-semibold">Ajustar pedido</p>
                       <p className="mt-0.5">
-                        Indicá cuánto sale realmente de bodega por cada
-                        producto. Podés reducir, quitar (dejar en 0) o restaurar
-                        hasta la cantidad pedida originalmente.
+                        {allowOverDispatch
+                          ? "Indicá cuánto sale realmente de bodega por cada producto. Podés reducir, quitar (dejar en 0) o despachar más de lo pedido (al guardar elegís si es regalía o se cobra)."
+                          : "Indicá cuánto sale realmente de bodega por cada producto. Podés reducir, quitar (dejar en 0) o restaurar hasta la cantidad pedida originalmente."}
                       </p>
                     </div>
                   </div>
@@ -1358,16 +1532,33 @@ export const PreventaBodegaPage: React.FC = () => {
                   <div className="md:hidden space-y-2.5">
                     {shortageLines.map((line, idx) => {
                       const parsed = Number(line.preparedQtyStr);
+                      const currentTotal = round3(
+                        line.currentPreparedQty + line.currentBonusQty,
+                      );
+                      const maxWhenOff = Math.max(
+                        line.orderedQty,
+                        currentTotal,
+                      );
                       const valid =
                         line.preparedQtyStr.trim() !== "" &&
                         Number.isFinite(parsed) &&
                         parsed >= 0 &&
-                        parsed <= line.orderedQty;
-                      const previewQty = valid ? parsed : line.currentPreparedQty;
-                      const isReduced = previewQty < line.orderedQty;
-                      const isZero = previewQty === 0;
+                        (allowOverDispatch || parsed <= maxWhenOff + 0.0001);
+                      const previewTotal = valid ? parsed : currentTotal;
+                      const isReduced = previewTotal < line.orderedQty;
+                      const isOver = previewTotal > line.orderedQty + 0.0001;
+                      const isZero = previewTotal === 0;
+                      const splitPreview = valid
+                        ? resolveBodegaLineSplit(line, parsed, "CHARGED")
+                        : {
+                            preparedQty: line.currentPreparedQty,
+                            bonusQty: line.currentBonusQty,
+                            newExcess: 0,
+                          };
                       const sub = valid
-                        ? Math.round(parsed * line.unitPrice * 100) / 100
+                        ? Math.round(
+                            splitPreview.preparedQty * line.unitPrice * 100,
+                          ) / 100
                         : 0;
 
                       return (
@@ -1428,7 +1619,17 @@ export const PreventaBodegaPage: React.FC = () => {
                                   line.unitsPerPresentation > 1 ? "1" : "any"
                                 }
                                 min={0}
-                                max={line.orderedQty}
+                                max={
+                                  allowOverDispatch
+                                    ? undefined
+                                    : Math.max(
+                                        line.orderedQty,
+                                        round3(
+                                          line.currentPreparedQty +
+                                            line.currentBonusQty,
+                                        ),
+                                      )
+                                }
                                 aria-label={`Cantidad que sale de ${line.productName}`}
                                 value={line.preparedQtyStr}
                                 onChange={(e) => {
@@ -1494,7 +1695,7 @@ export const PreventaBodegaPage: React.FC = () => {
                             )}
                           </div>
 
-                          {isReduced && (
+                          {(isReduced || isOver) && (
                             <input
                               type="text"
                               maxLength={300}
@@ -1532,18 +1733,33 @@ export const PreventaBodegaPage: React.FC = () => {
                       <tbody className="divide-y divide-nx-border">
                         {shortageLines.map((line, idx) => {
                           const qty = Number(line.preparedQtyStr);
+                          const currentTotal = round3(
+                            line.currentPreparedQty + line.currentBonusQty,
+                          );
+                          const maxWhenOff = Math.max(
+                            line.orderedQty,
+                            currentTotal,
+                          );
                           const valid =
                             line.preparedQtyStr.trim() !== "" &&
                             Number.isFinite(qty) &&
                             qty >= 0 &&
-                            qty <= line.orderedQty;
-                          const previewQty = valid
-                            ? qty
-                            : line.currentPreparedQty;
-                          const isReduced = previewQty < line.orderedQty;
-                          const isZero = previewQty === 0;
+                            (allowOverDispatch || qty <= maxWhenOff + 0.0001);
+                          const previewTotal = valid ? qty : currentTotal;
+                          const isReduced = previewTotal < line.orderedQty;
+                          const isOver = previewTotal > line.orderedQty + 0.0001;
+                          const isZero = previewTotal === 0;
+                          const splitPreview = valid
+                            ? resolveBodegaLineSplit(line, qty, "CHARGED")
+                            : {
+                                preparedQty: line.currentPreparedQty,
+                                bonusQty: line.currentBonusQty,
+                                newExcess: 0,
+                              };
                           const sub = valid
-                            ? Math.round(qty * line.unitPrice * 100) / 100
+                            ? Math.round(
+                                splitPreview.preparedQty * line.unitPrice * 100,
+                              ) / 100
                             : 0;
                           return (
                             <tr
@@ -1567,13 +1783,18 @@ export const PreventaBodegaPage: React.FC = () => {
                                       ? ` (×${line.unitsPerPresentation})`
                                       : ""}
                                   </span>
+                                  {line.currentBonusQty > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                      Regalía actual: {fmtQty(line.currentBonusQty)}
+                                    </span>
+                                  )}
                                   {isZero && (
                                     <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 font-semibold">
                                       No sale
                                     </span>
                                   )}
                                 </div>
-                                {isReduced && (
+                                {(isReduced || isOver) && (
                                   <input
                                     type="text"
                                     maxLength={300}
@@ -1607,7 +1828,10 @@ export const PreventaBodegaPage: React.FC = () => {
                                         : "any"
                                     }
                                     min={0}
-                                    max={line.orderedQty}
+                                    max={
+                                      allowOverDispatch ? undefined : maxWhenOff
+                                    }
+                                    data-testid={`shortage-qty-input-${line.itemId}`}
                                     aria-label={`Cantidad que sale de ${line.productName}`}
                                     value={line.preparedQtyStr}
                                     onChange={(e) => {
@@ -1840,7 +2064,8 @@ export const PreventaBodegaPage: React.FC = () => {
                           <tr className="bg-nx-surface-2 border-b border-nx-border-strong text-nx-ink-2 font-semibold">
                             <th className="py-2.5 px-3">Producto</th>
                             <th className="py-2.5 px-3 text-right">Pedido</th>
-                            <th className="py-2.5 px-3 text-right">Sale</th>
+                            <th className="py-2.5 px-3 text-right">Despachado</th>
+                            <th className="py-2.5 px-3 text-right">Regalía</th>
                             {detailOrder.deliveredTotal !== null && (
                               <th className="py-2.5 px-3 text-right">
                                 Entregado
@@ -1852,9 +2077,17 @@ export const PreventaBodegaPage: React.FC = () => {
                         </thead>
                         <tbody className="divide-y divide-nx-border">
                           {detailOrder.items.map((it) => {
-                            const isZero = Number(it.preparedQty) <= 0;
+                            const prepQty = Number(it.preparedQty);
+                            const bonusQty = Number(it.bonusQty || 0);
+                            const totalOut = round3(prepQty + bonusQty);
+                            const delBonusQty = Number(
+                              it.deliveredBonusQty ?? 0,
+                            );
+                            const isZero = totalOut <= 0;
                             const hasShortage =
-                              Number(it.preparedQty) < Number(it.orderedQty);
+                              !isZero && totalOut < Number(it.orderedQty);
+                            const isOverDispatched =
+                              totalOut > Number(it.orderedQty) + 0.0001;
                             return (
                               <tr
                                 key={it.id}
@@ -1876,15 +2109,34 @@ export const PreventaBodegaPage: React.FC = () => {
                                         No sale
                                       </span>
                                     )}
+                                    {bonusQty > 0 && (
+                                      <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+                                        +{fmtQty(bonusQty)} regalía (C$ 0.00)
+                                      </span>
+                                    )}
                                   </div>
                                   <p className="text-xs text-nx-ink-2">
                                     {it.unitName}
                                   </p>
-                                  {(hasShortage || it.shortageReason) && (
-                                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-0.5">
+                                  {(hasShortage ||
+                                    isOverDispatched ||
+                                    it.shortageReason) && (
+                                    <p
+                                      className={`text-xs font-medium mt-0.5 ${
+                                        isOverDispatched && !hasShortage
+                                          ? "text-emerald-700 dark:text-emerald-300"
+                                          : "text-amber-700 dark:text-amber-300"
+                                      }`}
+                                    >
                                       {isZero
                                         ? `No sale (pedido ${fmtQty(it.orderedQty)})`
-                                        : `Pedido ${fmtQty(it.orderedQty)}, sale ${fmtQty(it.preparedQty)}`}
+                                        : isOverDispatched
+                                          ? `Pedido ${fmtQty(it.orderedQty)}, despachado ${fmtQty(totalOut)}${
+                                              bonusQty > 0
+                                                ? ` (${fmtQty(prepQty)} cobradas + ${fmtQty(bonusQty)} regalía)`
+                                                : " (cobradas)"
+                                            }`
+                                          : `Pedido ${fmtQty(it.orderedQty)}, sale ${fmtQty(prepQty)}`}
                                       {it.shortageReason
                                         ? ` · ${it.shortageReason}`
                                         : ""}
@@ -1903,16 +2155,41 @@ export const PreventaBodegaPage: React.FC = () => {
                                       ? "text-red-600 dark:text-red-300"
                                       : hasShortage
                                         ? "text-amber-700 dark:text-amber-300"
-                                        : "text-nx-ink"
+                                        : isOverDispatched
+                                          ? "text-emerald-700 dark:text-emerald-300"
+                                          : "text-nx-ink"
                                   }`}
                                 >
-                                  {fmtQty(it.preparedQty)}
+                                  {fmtQty(totalOut)}
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-mono">
+                                  {bonusQty > 0 ? (
+                                    <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+                                      {fmtQty(bonusQty)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-nx-ink-3">—</span>
+                                  )}
                                 </td>
                                 {detailOrder.deliveredTotal !== null && (
                                   <td className="py-2.5 px-3 text-right font-mono text-emerald-700 dark:text-emerald-300 font-semibold">
-                                    {it.deliveredQty !== null
-                                      ? fmtQty(it.deliveredQty)
-                                      : "—"}
+                                    {it.deliveredQty !== null ? (
+                                      <>
+                                        {fmtQty(
+                                          round3(
+                                            Number(it.deliveredQty) +
+                                              delBonusQty,
+                                          ),
+                                        )}
+                                        {delBonusQty > 0 && (
+                                          <span className="block text-xs font-normal text-emerald-700 dark:text-emerald-300">
+                                            ({fmtQty(delBonusQty)} reg.)
+                                          </span>
+                                        )}
+                                      </>
+                                    ) : (
+                                      "—"
+                                    )}
                                   </td>
                                 )}
                                 <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
@@ -2102,6 +2379,19 @@ export const PreventaBodegaPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Modal de confirmación: Regalía o Se cobran al despachar más de lo pedido (#462c) */}
+      <OverDispatchConfirmModal
+        isOpen={Boolean(pendingOverDispatch)}
+        items={pendingOverDispatch?.items || []}
+        totalBefore={pendingOverDispatch?.totalBefore ?? 0}
+        totalIfBonus={pendingOverDispatch?.totalIfBonus ?? 0}
+        totalIfCharged={pendingOverDispatch?.totalIfCharged ?? 0}
+        isSubmitting={shortageMutation.isPending}
+        onChooseBonus={() => submitShortageWithMode("BONUS")}
+        onChooseCharged={() => submitShortageWithMode("CHARGED")}
+        onCancel={() => setPendingOverDispatch(null)}
+      />
 
       {/* Modal de impresión (Carta y Rollo 80 mm para preventa) */}
       <ReportPrintModal

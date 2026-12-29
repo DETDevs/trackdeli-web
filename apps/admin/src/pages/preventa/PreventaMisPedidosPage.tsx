@@ -895,9 +895,13 @@ export const PreventaMisPedidosPage: React.FC = () => {
                     </h3>
                     <div className="bg-nx-surface rounded-2xl border border-nx-border-strong divide-y divide-nx-border">
                       {orderDetail.items.map((it) => {
-                        const isZero = Number(it.preparedQty) <= 0;
-                        const hasShortage = Number(it.preparedQty) < Number(it.orderedQty);
-                        const effectiveQty = hasShortage ? it.preparedQty : it.orderedQty;
+                        const prepQty = Number(it.preparedQty);
+                        const bonusQty = Number(it.bonusQty || 0);
+                        const totalOut = Math.round((prepQty + bonusQty) * 1000) / 1000;
+                        const delBonusQty = Number(it.deliveredBonusQty ?? 0);
+                        const isZero = totalOut <= 0;
+                        const hasShortage = !isZero && totalOut < Number(it.orderedQty);
+                        const isOverDispatched = totalOut > Number(it.orderedQty) + 0.0001;
                         return (
                           <div
                             key={it.id}
@@ -919,21 +923,35 @@ export const PreventaMisPedidosPage: React.FC = () => {
                                     No sale
                                   </span>
                                 )}
+                                {bonusQty > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                    Regalía: {fmtQty(bonusQty)} (C$ 0.00)
+                                  </span>
+                                )}
                               </div>
                               <p className="text-nx-ink-2 mt-0.5">
-                                {fmtQty(effectiveQty)} {it.unitName} × {formatCordobas(it.unitPrice)}
+                                Pedido: {fmtQty(it.orderedQty)} · Despachado: {fmtQty(totalOut)} {it.unitName} · {formatCordobas(it.unitPrice)}
                               </p>
                               {hasShortage && (
                                 <p className="text-amber-700 dark:text-amber-300 font-medium mt-0.5">
                                   {isZero
                                     ? `No sale (pediste ${fmtQty(it.orderedQty)})`
-                                    : `Pediste ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}`}
+                                    : `Pediste ${fmtQty(it.orderedQty)}, salen ${fmtQty(prepQty)}`}
+                                  {it.shortageReason ? ` · ${it.shortageReason}` : ''}
+                                </p>
+                              )}
+                              {isOverDispatched && (
+                                <p className="text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
+                                  {bonusQty > 0
+                                    ? `${fmtQty(prepQty)} cobradas + ${fmtQty(bonusQty)} regalía a C$ 0.00`
+                                    : `${fmtQty(prepQty)} cobradas`}
                                   {it.shortageReason ? ` · ${it.shortageReason}` : ''}
                                 </p>
                               )}
                               {it.deliveredQty !== null && (
                                 <p className="text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
-                                  Entregado: {fmtQty(it.deliveredQty)} {it.unitName}
+                                  Entregado: {fmtQty(Math.round((Number(it.deliveredQty) + delBonusQty) * 1000) / 1000)} {it.unitName}
+                                  {delBonusQty > 0 ? ` (${fmtQty(delBonusQty)} regalía)` : ''}
                                 </p>
                               )}
                             </div>

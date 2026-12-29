@@ -25,6 +25,7 @@ import {
   getPosExchangeRate,
   getPreventaOrders,
   getPreventaRoutes,
+  getPreventaSettings,
   markPreventaOrderNotDelivered,
   type DeliverPreorderDto,
   type PreventaNotDeliveredReason,
@@ -37,6 +38,10 @@ import { usePosShift } from '../../hooks/usePosShift';
 import { usePosPolicies } from '../../hooks/usePosPolicies';
 import { PreventaSubNav } from '../../components/preventa/PreventaSubNav';
 import { SaleSuccessView } from '../../components/pos/cobrar/SaleSuccessView';
+import {
+  OverDispatchConfirmModal,
+  type OverDispatchConfirmItem,
+} from '../../components/preventa/OverDispatchConfirmModal';
 import {
   addDaysToYmd,
   extractPreventaApiError,
@@ -62,14 +67,73 @@ function createClientRequestId(): string {
   return `del-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function round3(n: number): number {
+  return Math.round(n * 1000) / 1000;
+}
+
 interface DeliverLineDraft {
   itemId: string;
   productName: string;
   unitName: string;
   orderedQty: number;
   preparedQty: number;
+  preparedBonusQty: number;
   deliveredQtyStr: string;
+  extraMode?: 'BONUS' | 'CHARGED' | null;
   unitPrice: number;
+}
+
+function resolveDeliverLineSplit(
+  line: DeliverLineDraft,
+  parsedTotal: number,
+  modeOverride?: 'BONUS' | 'CHARGED',
+): {
+  deliveredQty: number;
+  deliveredBonusQty: number;
+  newExcess: number;
+  needsChoice: boolean;
+} {
+  const preparedTotal = round3(line.preparedQty + line.preparedBonusQty);
+  if (parsedTotal <= preparedTotal + 0.0001) {
+    if (parsedTotal >= line.preparedQty) {
+      return {
+        deliveredQty: line.preparedQty,
+        deliveredBonusQty: round3(parsedTotal - line.preparedQty),
+        newExcess: 0,
+        needsChoice: false,
+      };
+    }
+    return {
+      deliveredQty: round3(parsedTotal),
+      deliveredBonusQty: 0,
+      newExcess: 0,
+      needsChoice: false,
+    };
+  }
+  const newExcess = round3(parsedTotal - preparedTotal);
+  const effectiveMode = modeOverride ?? line.extraMode ?? null;
+  if (effectiveMode === 'BONUS') {
+    return {
+      deliveredQty: line.preparedQty,
+      deliveredBonusQty: round3(line.preparedBonusQty + newExcess),
+      newExcess,
+      needsChoice: false,
+    };
+  }
+  if (effectiveMode === 'CHARGED') {
+    return {
+      deliveredQty: round3(line.preparedQty + newExcess),
+      deliveredBonusQty: line.preparedBonusQty,
+      newExcess,
+      needsChoice: false,
+    };
+  }
+  return {
+    deliveredQty: line.preparedQty,
+    deliveredBonusQty: line.preparedBonusQty,
+    newExcess,
+    needsChoice: true,
+  };
 }
 
 export const PreventaEntregasPage: React.FC = () => {
@@ -111,6 +175,23 @@ export const PreventaEntregasPage: React.FC = () => {
     message: string;
     isCreditRejection?: boolean;
   } | null>(null);
+  const [pendingDeliverOverDispatch, setPendingDeliverOverDispatch] = useState<{
+    items: OverDispatchConfirmItem[];
+    totalBefore: number;
+    totalIfBonus: number;
+    totalIfCharged: number;
+  } | null>(null);
+
+  const { data: preventaSettings } = useQuery({
+    queryKey: ['preventa', 'settings'],
+    queryFn: () => getPreventaSettings(),
+    enabled: !isCajero,
+    staleTime: 30000,
+    retry: false,
+  });
+  // 462a (Decisión #1): CAJERO solo entrega hasta lo preparado, sin sobre-despacho ni regalías nuevas
+  const canOverDispatchAtDelivery =
+    !isCajero && Boolean(preventaSettings?.allowOverDispatch);
 
   // Comprobante tras entregar (reutiliza SaleSuccessView sin modificarlo)
   const [completedSale, setCompletedSale] = useState<{
@@ -249,16 +330,23 @@ export const PreventaEntregasPage: React.FC = () => {
 
   const openDeliverModal = (order: PreventaOrder) => {
     setDeliveringOrder(order);
+    setPendingDeliverOverDispatch(null);
     setDeliverLines(
-      order.items.map((it) => ({
-        itemId: it.id,
-        productName: it.productName,
-        unitName: it.unitName,
-        orderedQty: it.orderedQty,
-        preparedQty: it.preparedQty,
-        deliveredQtyStr: fmtQty(it.preparedQty),
-        unitPrice: it.unitPrice,
-      })),
+      order.items.map((it) => {
+        const prep = Number(it.preparedQty);
+        const prepBonus = Number(it.bonusQty || 0);
+        return {
+          itemId: it.id,
+          productName: it.productName,
+          unitName: it.unitName,
+          orderedQty: Number(it.orderedQty),
+          preparedQty: prep,
+          preparedBonusQty: prepBonus,
+          deliveredQtyStr: fmtQty(round3(prep + prepBonus)),
+          extraMode: null,
+          unitPrice: Number(it.unitPrice),
+        };
+      }),
     );
     const wantsCredit =
       hasCarteraCobro && (order.paymentCondition || '').toUpperCase() === 'CREDITO';
@@ -276,42 +364,68 @@ export const PreventaEntregasPage: React.FC = () => {
 
   const deliverCalc = useMemo(() => {
     let totalNio = 0;
+    let totalIfBonusNio = 0;
+    let totalIfChargedNio = 0;
     let totalDeliveredUnits = 0;
+    let totalChargedUnits = 0;
     let hasInvalid = false;
     let isPartial = false;
+    const pendingExcessItems: OverDispatchConfirmItem[] = [];
 
     for (const line of deliverLines) {
       const qty = Number(line.deliveredQtyStr);
+      const preparedTotal = round3(line.preparedQty + line.preparedBonusQty);
       if (
         line.deliveredQtyStr.trim() === '' ||
         !Number.isFinite(qty) ||
         qty < 0 ||
-        qty > line.preparedQty
+        (!canOverDispatchAtDelivery && qty > preparedTotal + 0.0001)
       ) {
         hasInvalid = true;
       } else {
-        totalNio += Math.round(qty * line.unitPrice * 100) / 100;
+        const currentSplit = resolveDeliverLineSplit(line, qty);
+        const asBonus = resolveDeliverLineSplit(line, qty, 'BONUS');
+        const asCharged = resolveDeliverLineSplit(line, qty, 'CHARGED');
+        totalNio += Math.round(currentSplit.deliveredQty * line.unitPrice * 100) / 100;
+        totalIfBonusNio += Math.round(asBonus.deliveredQty * line.unitPrice * 100) / 100;
+        totalIfChargedNio += Math.round(asCharged.deliveredQty * line.unitPrice * 100) / 100;
         totalDeliveredUnits += qty;
-        if (qty < line.preparedQty - 0.0001) {
+        totalChargedUnits += currentSplit.deliveredQty;
+        if (qty < preparedTotal - 0.0001) {
           isPartial = true;
+        }
+        if (currentSplit.needsChoice && currentSplit.newExcess > 0.0001) {
+          pendingExcessItems.push({
+            itemId: line.itemId,
+            productName: line.productName,
+            unitName: line.unitName,
+            extraQty: currentSplit.newExcess,
+            unitPrice: line.unitPrice,
+          });
         }
       }
     }
 
     const roundedTotalNio = Math.round(totalNio * 100) / 100;
+    const roundedIfBonusNio = Math.round(totalIfBonusNio * 100) / 100;
+    const roundedIfChargedNio = Math.round(totalIfChargedNio * 100) / 100;
     const rate = Number(exchangeRateStr);
     const validRate = Number.isFinite(rate) && rate > 0 ? rate : defaultExchangeRate;
     const totalUsd = Math.round((roundedTotalNio / validRate) * 100) / 100;
 
     return {
       totalNio: roundedTotalNio,
+      totalIfBonusNio: roundedIfBonusNio,
+      totalIfChargedNio: roundedIfChargedNio,
       totalUsd,
       validRate,
       totalDeliveredUnits,
+      totalChargedUnits,
       hasInvalid,
       isPartial,
+      pendingExcessItems,
     };
-  }, [deliverLines, exchangeRateStr, defaultExchangeRate]);
+  }, [deliverLines, exchangeRateStr, defaultExchangeRate, canOverDispatchAtDelivery]);
 
   const changeAmount = useMemo(() => {
     if (deliverCondition !== 'CONTADO' || paymentMethod !== 'EFECTIVO') return 0;
@@ -329,7 +443,11 @@ export const PreventaEntregasPage: React.FC = () => {
       setDeliveringOrder(null);
       setDeliverError(null);
       setCompletedSale({
-        sale: res.sale,
+        sale: {
+          ...res.sale,
+          sellerId: res.sale.sellerId || res.order.sellerId || null,
+          sellerName: res.sale.sellerName || res.order.sellerName || null,
+        },
         orderNumber: res.order.orderNumber,
       });
       queryClient.invalidateQueries({ queryKey: ['preventa', 'entregas'] });
@@ -375,6 +493,101 @@ export const PreventaEntregasPage: React.FC = () => {
     },
   });
 
+  const executeDeliverSubmit = (modeOverride?: 'BONUS' | 'CHARGED') => {
+    if (!deliveringOrder) return;
+    const resolvedLines = deliverLines.map((l) => {
+      const qty = Number(l.deliveredQtyStr);
+      const split = resolveDeliverLineSplit(l, qty, modeOverride);
+      return { line: l, split };
+    });
+
+    const effectiveTotalNio =
+      Math.round(
+        resolvedLines.reduce(
+          (sum, r) => sum + Math.round(r.split.deliveredQty * r.line.unitPrice * 100) / 100,
+          0,
+        ) * 100,
+      ) / 100;
+    const effectiveTotalUsd =
+      Math.round((effectiveTotalNio / deliverCalc.validRate) * 100) / 100;
+
+    // #462c OK #2: si eligió "Se cobran" y el monto escrito a mano quedó menor al nuevo total,
+    // NO se envía nada: vuelve al modal con el total actualizado y el aviso.
+    if (
+      modeOverride === 'CHARGED' &&
+      deliverCondition === 'CONTADO' &&
+      paymentMethod === 'EFECTIVO' &&
+      amountPaidStr.trim() !== ''
+    ) {
+      const typedAmount = Number(amountPaidStr);
+      const expectedTarget = currency === 'USD' ? effectiveTotalUsd : effectiveTotalNio;
+      if (!Number.isFinite(typedAmount) || typedAmount < expectedTarget - 0.005) {
+        setPendingDeliverOverDispatch(null);
+        setDeliverLines((prev) =>
+          prev.map((item) => {
+            const q = Number(item.deliveredQtyStr);
+            const prepTotal = round3(item.preparedQty + item.preparedBonusQty);
+            return q > prepTotal + 0.0001
+              ? { ...item, extraMode: 'CHARGED' }
+              : item;
+          }),
+        );
+        const totalLabel =
+          currency === 'USD'
+            ? `US$ ${effectiveTotalUsd.toFixed(2)}`
+            : formatCordobas(effectiveTotalNio);
+        setDeliverError({
+          message: `El total a cobrar subió a ${totalLabel}. Actualizá el monto recibido para confirmar la entrega.`,
+        });
+        return;
+      }
+    }
+
+    const selectedBank = activeBanks.find((b) => b.id === bankId);
+    const dto: DeliverPreorderDto = {
+      clientRequestId: deliverClientReqId || createClientRequestId(),
+      items: resolvedLines.map((r) => ({
+        itemId: r.line.itemId,
+        deliveredQty: r.split.deliveredQty,
+        deliveredBonusQty: r.split.deliveredBonusQty,
+      })),
+      paymentCondition: deliverCondition,
+      cashRegisterId: shiftId || undefined,
+      notes: deliverNotes.trim() || undefined,
+    };
+
+    if (deliverCondition === 'CONTADO') {
+      dto.paymentMethod = paymentMethod;
+      dto.currency = currency;
+      if (currency === 'USD') {
+        dto.exchangeRate = deliverCalc.validRate;
+        const paidUsd = Number(amountPaidStr);
+        dto.amountPaid =
+          paymentMethod === 'EFECTIVO' && Number.isFinite(paidUsd) && paidUsd > 0
+            ? paidUsd
+            : effectiveTotalUsd;
+      } else {
+        const paidNio = Number(amountPaidStr);
+        dto.amountPaid =
+          paymentMethod === 'EFECTIVO' && Number.isFinite(paidNio) && paidNio > 0
+            ? paidNio
+            : effectiveTotalNio;
+      }
+      if (paymentMethod === 'TARJETA' || paymentMethod === 'TRANSFERENCIA') {
+        if (selectedBank) {
+          dto.bankId = selectedBank.id;
+          dto.bankName = selectedBank.name;
+        }
+        if (reference.trim()) {
+          dto.reference = reference.trim();
+        }
+      }
+    }
+
+    setPendingDeliverOverDispatch(null);
+    deliverMutation.mutate({ orderId: deliveringOrder.id, dto });
+  };
+
   const handleConfirmDeliver = (e: React.FormEvent) => {
     e.preventDefault();
     if (!deliveringOrder) return;
@@ -382,7 +595,9 @@ export const PreventaEntregasPage: React.FC = () => {
 
     if (deliverCalc.hasInvalid) {
       setDeliverError({
-        message: 'Revisá las cantidades entregadas: cada línea debe estar entre 0 y lo preparado.',
+        message: canOverDispatchAtDelivery
+          ? 'Revisá las cantidades entregadas: cada línea debe ser 0 o mayor.'
+          : 'Revisá las cantidades entregadas: cada línea debe estar entre 0 y lo preparado.',
       });
       return;
     }
@@ -424,47 +639,17 @@ export const PreventaEntregasPage: React.FC = () => {
       }
     }
 
-    const selectedBank = activeBanks.find((b) => b.id === bankId);
-    const dto: DeliverPreorderDto = {
-      clientRequestId: deliverClientReqId || createClientRequestId(),
-      items: deliverLines.map((l) => ({
-        itemId: l.itemId,
-        deliveredQty: Math.round(Number(l.deliveredQtyStr) * 1000) / 1000,
-      })),
-      paymentCondition: deliverCondition,
-      cashRegisterId: shiftId || undefined,
-      notes: deliverNotes.trim() || undefined,
-    };
-
-    if (deliverCondition === 'CONTADO') {
-      dto.paymentMethod = paymentMethod;
-      dto.currency = currency;
-      if (currency === 'USD') {
-        dto.exchangeRate = deliverCalc.validRate;
-        const paidUsd = Number(amountPaidStr);
-        dto.amountPaid =
-          paymentMethod === 'EFECTIVO' && Number.isFinite(paidUsd) && paidUsd > 0
-            ? paidUsd
-            : deliverCalc.totalUsd;
-      } else {
-        const paidNio = Number(amountPaidStr);
-        dto.amountPaid =
-          paymentMethod === 'EFECTIVO' && Number.isFinite(paidNio) && paidNio > 0
-            ? paidNio
-            : deliverCalc.totalNio;
-      }
-      if (paymentMethod === 'TARJETA' || paymentMethod === 'TRANSFERENCIA') {
-        if (selectedBank) {
-          dto.bankId = selectedBank.id;
-          dto.bankName = selectedBank.name;
-        }
-        if (reference.trim()) {
-          dto.reference = reference.trim();
-        }
-      }
+    if (deliverCalc.pendingExcessItems.length > 0) {
+      setPendingDeliverOverDispatch({
+        items: deliverCalc.pendingExcessItems,
+        totalBefore: Number(deliveringOrder.total),
+        totalIfBonus: deliverCalc.totalIfBonusNio,
+        totalIfCharged: deliverCalc.totalIfChargedNio,
+      });
+      return;
     }
 
-    deliverMutation.mutate({ orderId: deliveringOrder.id, dto });
+    executeDeliverSubmit();
   };
 
   const handleConfirmNotDelivered = (e: React.FormEvent) => {
@@ -750,7 +935,10 @@ export const PreventaEntregasPage: React.FC = () => {
                   {order.items.slice(0, 3).map((it) => (
                     <div key={it.id} className="flex items-center justify-between gap-2">
                       <span className="text-nx-ink-2 truncate">
-                        {fmtQty(it.preparedQty)} {it.unitName} · {it.productName}
+                        {fmtQty(round3(Number(it.preparedQty) + Number(it.bonusQty || 0)))} {it.unitName} · {it.productName}
+                        {Number(it.bonusQty || 0) > 0
+                          ? ` (+${fmtQty(it.bonusQty)} regalía)`
+                          : ''}
                       </span>
                       <span className="font-mono font-semibold text-nx-ink shrink-0">
                         {formatCordobas(it.lineTotal)}
@@ -837,7 +1025,9 @@ export const PreventaEntregasPage: React.FC = () => {
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-nx-ink-2">
-                    Cantidad que recibió el cliente (0 a lo preparado)
+                    {canOverDispatchAtDelivery
+                      ? 'Cantidad que recibió el cliente'
+                      : 'Cantidad que recibió el cliente (0 a lo preparado)'}
                   </h3>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs text-nx-ink-2">
@@ -864,36 +1054,60 @@ export const PreventaEntregasPage: React.FC = () => {
                     <tbody className="divide-y divide-nx-border">
                       {deliverLines.map((line, idx) => {
                         const qty = Number(line.deliveredQtyStr);
+                        const preparedTotal = round3(
+                          line.preparedQty + line.preparedBonusQty,
+                        );
                         const valid =
                           line.deliveredQtyStr.trim() !== '' &&
                           Number.isFinite(qty) &&
                           qty >= 0 &&
-                          qty <= line.preparedQty;
-                        const sub = valid ? Math.round(qty * line.unitPrice * 100) / 100 : 0;
+                          (canOverDispatchAtDelivery || qty <= preparedTotal + 0.0001);
+                        const split = valid
+                          ? resolveDeliverLineSplit(line, qty)
+                          : { deliveredQty: 0, deliveredBonusQty: 0, newExcess: 0, needsChoice: false };
+                        const sub = valid
+                          ? Math.round(split.deliveredQty * line.unitPrice * 100) / 100
+                          : 0;
                         return (
                           <tr key={line.itemId}>
                             <td className="py-2.5 px-3">
-                              <p className="font-semibold text-nx-ink">{line.productName}</p>
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="font-semibold text-nx-ink">{line.productName}</p>
+                                {line.preparedBonusQty > 0 && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+                                    +{fmtQty(line.preparedBonusQty)} regalía
+                                  </span>
+                                )}
+                                {line.extraMode === 'CHARGED' && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 text-xs font-semibold">
+                                    Extra cobrado
+                                  </span>
+                                )}
+                              </div>
                               <p className="text-xs text-nx-ink-2">
                                 {line.unitName} · {formatCordobas(line.unitPrice)}
                               </p>
                             </td>
                             <td className="py-2.5 px-3 text-right font-mono text-nx-ink-2">
-                              {fmtQty(line.preparedQty)}
+                              {fmtQty(preparedTotal)}
                             </td>
                             <td className="py-2.5 px-3">
                               <input
                                 type="number"
                                 step="any"
                                 min={0}
-                                max={line.preparedQty}
+                                max={canOverDispatchAtDelivery ? undefined : preparedTotal}
+                                data-testid={`deliver-qty-input-${line.itemId}`}
                                 aria-label={`Cantidad entregada de ${line.productName}`}
                                 value={line.deliveredQtyStr}
                                 onChange={(e) => {
                                   const val = e.target.value;
+                                  setDeliverError(null);
                                   setDeliverLines((prev) =>
                                     prev.map((item, i) =>
-                                      i === idx ? { ...item, deliveredQtyStr: val } : item,
+                                      i === idx
+                                        ? { ...item, deliveredQtyStr: val, extraMode: null }
+                                        : item,
                                     ),
                                   );
                                 }}
@@ -918,7 +1132,7 @@ export const PreventaEntregasPage: React.FC = () => {
               {/* Total a cobrar */}
               <div className="rounded-xl bg-nx-btn-primary-bg text-nx-btn-primary-ink p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-nx-ink-3">Total a facturar</p>
+                  <p className="text-xs text-nx-ink-3">Total a cobrar</p>
                   {deliverCalc.isPartial && (
                     <p className="text-xs text-teal-300 mt-0.5">
                       Lo no entregado vuelve al inventario automáticamente.
@@ -1362,6 +1576,18 @@ export const PreventaEntregasPage: React.FC = () => {
           </form>
         </div>
       )}
+      {/* Modal de confirmación: Regalía o Se cobran al despachar más en entrega (#462c) */}
+      <OverDispatchConfirmModal
+        isOpen={Boolean(pendingDeliverOverDispatch)}
+        items={pendingDeliverOverDispatch?.items || []}
+        totalBefore={pendingDeliverOverDispatch?.totalBefore ?? 0}
+        totalIfBonus={pendingDeliverOverDispatch?.totalIfBonus ?? 0}
+        totalIfCharged={pendingDeliverOverDispatch?.totalIfCharged ?? 0}
+        isSubmitting={deliverMutation.isPending}
+        onChooseBonus={() => executeDeliverSubmit('BONUS')}
+        onChooseCharged={() => executeDeliverSubmit('CHARGED')}
+        onCancel={() => setPendingDeliverOverDispatch(null)}
+      />
     </div>
   );
 };

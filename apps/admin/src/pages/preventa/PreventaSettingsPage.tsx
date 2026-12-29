@@ -87,6 +87,7 @@ export const PreventaSettingsPage: React.FC = () => {
   const [requireGpsOnVisit, setRequireGpsOnVisit] = useState(false);
   const [allowCreditDeliveryWithoutShift, setAllowCreditDeliveryWithoutShift] =
     useState(true);
+  const [allowOverDispatch, setAllowOverDispatch] = useState(false);
   const [preorderNumberPrefix, setPreorderNumberPrefix] = useState('PV');
   const [reservationExpireDays, setReservationExpireDays] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -104,6 +105,7 @@ export const PreventaSettingsPage: React.FC = () => {
     setAllowSellerCreateCustomers(data.allowSellerCreateCustomers !== false);
     setRequireGpsOnVisit(Boolean(data.requireGpsOnVisit));
     setAllowCreditDeliveryWithoutShift(data.allowCreditDeliveryWithoutShift !== false);
+    setAllowOverDispatch(Boolean(data.allowOverDispatch));
     setPreorderNumberPrefix(data.preorderNumberPrefix || 'PV');
     setReservationExpireDays(
       data.reservationExpireDays !== null && data.reservationExpireDays !== undefined
@@ -163,6 +165,7 @@ export const PreventaSettingsPage: React.FC = () => {
       allowSellerCreateCustomers,
       requireGpsOnVisit,
       allowCreditDeliveryWithoutShift,
+      allowOverDispatch,
       preorderNumberPrefix: cleanPrefix,
       reservationExpireDays: parsedExpire,
     });
@@ -446,6 +449,13 @@ export const PreventaSettingsPage: React.FC = () => {
                 checked={allowCreditDeliveryWithoutShift}
                 disabled={isPreventaReadOnly}
                 onChange={setAllowCreditDeliveryWithoutShift}
+              />
+              <SwitchRow
+                label="Permitir despachar más de lo pedido"
+                tooltip="Permite que bodega o el encargado despachen más unidades que las pedidas por el vendedor, como regalía o cobradas."
+                checked={allowOverDispatch}
+                disabled={isPreventaReadOnly}
+                onChange={setAllowOverDispatch}
               />
             </div>
           </div>

@@ -185,16 +185,24 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
       deliveryReference: resolvedReference,
       creditAccount: pos?.creditAccount ?? s.creditAccount,
       cashier: sale.cashier,
-      items: (sale.items || []).map((it: any) => ({
-        productName: it.productName || it.product?.name || "Producto",
-        quantity: Number(it.quantity || 1),
-        unitPrice: Number(it.unitPrice || 0),
-        subtotal: Number(it.subtotal || 0),
-        discount: Number(it.discount || 0),
-        taxable: Boolean(it.taxable),
-        listPrice: it.listPrice,
-        presentationName: it.presentationName || it.presentation?.name || null,
-      })),
+      sellerId: pos?.sellerId ?? s.sellerId ?? null,
+      sellerName: pos?.sellerName ?? s.sellerName ?? s.seller?.name ?? null,
+      items: (sale.items || []).map((it: any, idx: number) => {
+        const posIt = Array.isArray(pos?.items)
+          ? (pos.items.find((pi: any) => pi?.id && pi.id === it.id) ?? pos.items[idx])
+          : null;
+        return {
+          productName: it.productName || it.product?.name || "Producto",
+          quantity: Number(it.quantity || 1),
+          unitPrice: Number(it.unitPrice || 0),
+          subtotal: Number(it.subtotal || 0),
+          discount: Number(it.discount || 0),
+          taxable: Boolean(it.taxable),
+          listPrice: it.listPrice,
+          presentationName: it.presentationName || it.presentation?.name || null,
+          isBonus: Boolean(it.isBonus || posIt?.isBonus),
+        };
+      }),
       payments: sale.payments || [],
       tip: posSaleData?.tip ?? s.tip ?? null,
       isVoided: Boolean(sale.isVoided || sale.status === "CANCELLED"),
@@ -635,7 +643,13 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                   </div>
 
                   <div className="divide-y divide-nx-border max-h-56 overflow-y-auto">
-                    {sale.items?.map((item) => (
+                    {sale.items?.map((item, idx) => {
+                      const posIt = Array.isArray((posSaleData as any)?.items)
+                        ? ((posSaleData as any).items.find((pi: any) => pi?.id && pi.id === item.id) ??
+                          (posSaleData as any).items[idx])
+                        : null;
+                      const isBonusItem = Boolean((item as any).isBonus || posIt?.isBonus);
+                      return (
                       <div
                         key={item.id}
                         className="p-3 flex items-start justify-between gap-3"
@@ -649,7 +663,12 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                                 (item as any).presentationName || (item as any).presentation?.name,
                               ) || item.productName}
                             </p>
-                            {sale.taxModel === "PER_LINE" && (
+                            {isBonusItem && (
+                              <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                                Regalía
+                              </span>
+                            )}
+                            {!isBonusItem && sale.taxModel === "PER_LINE" && (
                               <span
                                 className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
                                   item.taxable
@@ -664,9 +683,10 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                           <div className="flex items-center gap-2 text-xs text-nx-ink-2 mt-0.5 flex-wrap">
                             <span>
                               {formatQuantity(item.quantity, item.unit)} ×{" "}
-                              {formatCurrency(item.unitPrice, currency)}
+                              {formatCurrency(isBonusItem ? 0 : item.unitPrice, currency)}
                             </span>
-                            {item.listPrice &&
+                            {!isBonusItem &&
+                            item.listPrice &&
                             item.listPriceDiscount &&
                             item.listPriceDiscount > 0 ? (
                               <span className="text-nx-ink-3 line-through text-xs">
@@ -684,12 +704,13 @@ export const SaleDetailModal: React.FC<SaleDetailModalProps> = ({
                         </div>
 
                         <div className="text-right shrink-0">
-                          <span className="font-semibold text-nx-ink text-xs">
-                            {formatCurrency(item.total, currency)}
+                          <span className={`font-semibold text-xs ${isBonusItem ? "text-emerald-700 dark:text-emerald-300" : "text-nx-ink"}`}>
+                            {formatCurrency(isBonusItem ? 0 : item.total, currency)}
                           </span>
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                   </div>
                 </div>
 

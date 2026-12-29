@@ -89,19 +89,29 @@ function generatePreorderReceiptHtml80(
   const deliveryStr = formatDateShortYmd(order.deliveryDate);
 
   const linesHtml = (order.items || [])
-    .map(
-      (it) => `
+    .map((it) => {
+      const chargedQty = Number(it.preparedQty ?? it.orderedQty);
+      const bonusQty = Number(it.bonusQty || 0);
+      return `
       <div class="item-block">
         <div class="item-name">${escapeHtml(it.productName)}</div>
         <div class="item-row">
-          <span>${escapeHtml(formatQty(it.orderedQty))} ${escapeHtml(it.unitName)}${
+          <span>${escapeHtml(formatQty(chargedQty))} ${escapeHtml(it.unitName)}${
             it.unitsPerPresentation > 1 ? ` (${escapeHtml(formatQty(it.unitsPerPresentation))} u)` : ''
           } × ${escapeHtml(formatCordobas(it.unitPrice))}</span>
           <span class="mono bold">${escapeHtml(formatCordobas(it.lineTotal))}</span>
         </div>
+        ${
+          bonusQty > 0
+            ? `<div class="item-row" style="color:#15803d;font-weight:700;">
+                <span>Regalía: ${escapeHtml(formatQty(bonusQty))} ${escapeHtml(it.unitName)}</span>
+                <span class="mono">C$ 0.00</span>
+              </div>`
+            : ''
+        }
       </div>
-    `,
-    )
+    `;
+    })
     .join('');
 
   return `<!DOCTYPE html>
@@ -306,8 +316,10 @@ export function generatePreorderReceiptHtml(
   const deliveryStr = formatDateShortYmd(order.deliveryDate);
 
   const linesHtml = (order.items || [])
-    .map(
-      (it) => `
+    .map((it) => {
+      const chargedQty = Number(it.preparedQty ?? it.orderedQty);
+      const bonusQty = Number(it.bonusQty || 0);
+      const mainRow = `
       <tr>
         <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;vertical-align:top;">
           <div style="font-weight:600;">${escapeHtml(it.productName)}</div>
@@ -316,7 +328,7 @@ export function generatePreorderReceiptHtml(
           }</div>
         </td>
         <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#111827;text-align:center;white-space:nowrap;vertical-align:top;">
-          ${escapeHtml(formatQty(it.orderedQty))}
+          ${escapeHtml(formatQty(chargedQty))}
         </td>
         <td style="padding:8px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#374151;text-align:right;white-space:nowrap;vertical-align:top;">
           ${escapeHtml(formatCordobas(it.unitPrice))}
@@ -325,8 +337,29 @@ export function generatePreorderReceiptHtml(
           ${escapeHtml(formatCordobas(it.lineTotal))}
         </td>
       </tr>
-    `,
-    )
+    `;
+      const bonusRow =
+        bonusQty > 0
+          ? `
+      <tr style="background:#f0fdf4;">
+        <td style="padding:6px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#15803d;vertical-align:top;">
+          <div style="font-weight:700;">${escapeHtml(it.productName)} · Regalía</div>
+          <div style="color:#15803d;font-size:11px;margin-top:2px;">${escapeHtml(it.unitName)}</div>
+        </td>
+        <td style="padding:6px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#15803d;font-weight:700;text-align:center;white-space:nowrap;vertical-align:top;">
+          ${escapeHtml(formatQty(bonusQty))}
+        </td>
+        <td style="padding:6px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#15803d;text-align:right;white-space:nowrap;vertical-align:top;">
+          C$ 0.00
+        </td>
+        <td style="padding:6px 6px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#15803d;font-weight:700;text-align:right;white-space:nowrap;vertical-align:top;">
+          C$ 0.00
+        </td>
+      </tr>
+    `
+          : '';
+      return mainRow + bonusRow;
+    })
     .join('');
 
   return `<!DOCTYPE html>
@@ -546,9 +579,11 @@ function renderPreorder80Pass(
 
   const items = order.items || [];
   items.forEach((it, idx) => {
+    const chargedQty = Number(it.preparedQty ?? it.orderedQty);
+    const bonusQty = Number(it.bonusQty || 0);
     drawLeft(it.productName, 8.4, 'bold', [15, 23, 42], 3.5);
     const leftText = safePdfText(
-      `${formatQty(it.orderedQty)} ${it.unitName}${
+      `${formatQty(chargedQty)} ${it.unitName}${
         it.unitsPerPresentation > 1 ? ` (${formatQty(it.unitsPerPresentation)} u)` : ''
       } x ${formatCordobas(it.unitPrice)}`,
     );
@@ -568,6 +603,18 @@ function renderPreorder80Pass(
       doc.text(rightText, pageW - marginX, y, { align: 'right' });
     }
     y += Math.max(1, leftLines.length) * 3.3 + 0.6;
+
+    if (bonusQty > 0) {
+      if (!dryRun) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.8);
+        doc.setTextColor(21, 128, 61);
+        doc.text(safePdfText(`Regalía: ${formatQty(bonusQty)} ${it.unitName}`), marginX, y);
+        doc.setFont('courier', 'bold');
+        doc.text('C$ 0.00', pageW - marginX, y, { align: 'right' });
+      }
+      y += 3.5;
+    }
 
     if (idx < items.length - 1) {
       y += 0.6;
@@ -738,11 +785,13 @@ export function generatePreorderPdfBlob(
       doc.addPage();
       y = 18;
     }
+    const chargedQty = Number(it.preparedQty ?? it.orderedQty);
+    const bonusQty = Number(it.bonusQty || 0);
     const prodLines = doc.splitTextToSize(it.productName, colPriceX - colProdX - 22);
     const formLines = doc.splitTextToSize(it.unitName, colProdX - colFormX - 3);
     const rowLines = Math.max(prodLines.length, formLines.length);
 
-    doc.text(formatQty(it.orderedQty), colQtyX + 2, y);
+    doc.text(formatQty(chargedQty), colQtyX + 2, y);
     doc.text(formLines, colFormX, y);
     doc.text(prodLines, colProdX, y);
     doc.text(formatCordobas(it.unitPrice), colPriceX, y, { align: 'right' });
@@ -753,6 +802,27 @@ export function generatePreorderPdfBlob(
     y += rowLines * 4.8 + 2.5;
     doc.setDrawColor(226, 232, 240);
     doc.line(margin, y - 1.2, pageWidth - margin, y - 1.2);
+
+    if (bonusQty > 0) {
+      if (y > 250) {
+        doc.addPage();
+        y = 18;
+      }
+      doc.setTextColor(21, 128, 61);
+      doc.setFont('helvetica', 'bold');
+      doc.text(formatQty(bonusQty), colQtyX + 2, y);
+      doc.setFont('helvetica', 'normal');
+      doc.text(it.unitName.slice(0, 14), colFormX, y);
+      doc.setFont('helvetica', 'bold');
+      doc.text(safePdfText(`${it.productName} - Regalía`).slice(0, 46), colProdX, y);
+      doc.text('C$ 0.00', colPriceX, y, { align: 'right' });
+      doc.text('C$ 0.00', colSubX - 2, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(15, 23, 42);
+      y += 6.5;
+      doc.setDrawColor(226, 232, 240);
+      doc.line(margin, y - 1.2, pageWidth - margin, y - 1.2);
+    }
   }
 
   y += 4;

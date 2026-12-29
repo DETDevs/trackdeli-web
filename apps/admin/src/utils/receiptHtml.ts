@@ -251,23 +251,25 @@ export const generateReceiptHtml = (
   const itemsHtml = (sale.items || [])
     .map((item: any) => {
       const qty = Number(Number(item.quantity || 1).toFixed(3));
+      const isBonus = Boolean(item.isBonus);
       const unitStr =
         item.unit && item.unit.toUpperCase() !== 'UND'
           ? ` ${escapeHtml(item.unit)}`
           : '';
-      const rawListPrice = item.listPrice ?? item.product?.listPrice;
+      const rawListPrice = isBonus ? null : (item.listPrice ?? item.product?.listPrice);
       const listPrice =
         rawListPrice != null && Number(rawListPrice) > 0
           ? Number(rawListPrice)
           : null;
-      const displayTotal =
-        listPrice != null
+      const displayTotal = isBonus
+        ? 0
+        : listPrice != null
           ? qty * listPrice
           : Number(item.subtotal ?? (item.quantity || 1) * (item.unitPrice || 0));
       const itemSubtotal = displayTotal.toFixed(2);
       const batches = item.batches || item.batchAllocations;
 
-      const isTaxable = Boolean(item.taxable);
+      const isTaxable = !isBonus && Boolean(item.taxable);
       const rawName = item.productName || item.name || 'Producto';
       const presName = item.presentationName || item.presentation?.name;
       const formattedPresLine = presName
@@ -275,8 +277,11 @@ export const generateReceiptHtml = (
         : null;
       const baseName = formattedPresLine || rawName;
       const displayName = isPerLine && isTaxable ? `${baseName} (G)` : baseName;
+      const bonusBadgeHtml = isBonus
+        ? ` <span style="font-weight:700;color:#15803d;">(Regalía)</span>`
+        : '';
 
-      const promoDiscount = Number(item.promoDiscount || 0);
+      const promoDiscount = isBonus ? 0 : Number(item.promoDiscount || 0);
       let promoHtml = '';
       if (promoDiscount > 0) {
         const pLabel = item.promotionName ? escapeHtml(item.promotionName) : 'Promoción';
@@ -293,13 +298,17 @@ export const generateReceiptHtml = (
         batchesHtml = `<div class="item-batch">${batchTexts.join(' &bull; ')}</div>`;
       }
 
+      const subLineHtml = isBonus
+        ? `${qty}${unitStr} x C$0.00 · Regalía`
+        : `${qty}${unitStr} x C$${(listPrice != null ? listPrice : Number(item.unitPrice || 0)).toFixed(2)}`;
+
       return `
         <div class="item-row">
           <div class="item-main">
-            <span class="item-name">${escapeHtml(displayName)}</span>
+            <span class="item-name">${escapeHtml(displayName)}${bonusBadgeHtml}</span>
             <span class="item-total">C$${itemSubtotal}</span>
           </div>
-          <div class="item-sub">${qty}${unitStr} x C$${(listPrice != null ? listPrice : Number(item.unitPrice || 0)).toFixed(2)}</div>
+          <div class="item-sub">${subLineHtml}</div>
           ${promoHtml}
           ${batchesHtml}
         </div>

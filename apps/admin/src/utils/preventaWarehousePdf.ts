@@ -609,9 +609,22 @@ function buildPickSheetsHtml80(data: PickSheetsDocumentData): string {
 
             const itemsHtml = sheet.items
               .map((it) => {
-                const isZero = Number(it.preparedQty) <= 0;
-                const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+                const prepQty = Number(it.preparedQty);
+                const bonusQty = Number(it.bonusQty || 0);
+                const totalOut = Math.round((prepQty + bonusQty) * 1000) / 1000;
+                const isZero = totalOut <= 0;
+                const hasShortage = !isZero && totalOut < Number(it.orderedQty);
+                const isOverCharged = prepQty > Number(it.orderedQty) + 0.0001;
                 const effectiveSubtotal = isZero ? 0 : it.lineTotal;
+                const bonusRowHtml =
+                  bonusQty > 0
+                    ? `
+                      <div class="item-row" style="color:#15803D;font-weight:700;margin-top:2px;">
+                        <span>Regalía: ${escapeHtml(fmtQty(bonusQty))} ${escapeHtml(it.unitName)}</span>
+                        <span class="mono">C$ 0.00</span>
+                      </div>
+                    `
+                    : '';
                 return `
                   <div class="item-block" ${isZero ? 'style="opacity:0.75;"' : ''}>
                     <div class="item-name"${isZero ? ' style="text-decoration:line-through;color:#64748B;"' : ''}>${escapeHtml(it.productName)}</div>
@@ -619,11 +632,12 @@ function buildPickSheetsHtml80(data: PickSheetsDocumentData): string {
                       <span>${
                         isZero
                           ? `<strong style="color:#991B1B;">NO SALE (0)</strong> · Ped: ${escapeHtml(fmtQty(it.orderedQty))} ${escapeHtml(it.unitName)}`
-                          : `Ped: ${escapeHtml(fmtQty(it.orderedQty))} · Sale: <strong>${escapeHtml(fmtQty(it.preparedQty))}</strong> ${escapeHtml(it.unitName)}`
+                          : `Ped: ${escapeHtml(fmtQty(it.orderedQty))} · Sale: <strong>${escapeHtml(fmtQty(prepQty))}</strong> ${escapeHtml(it.unitName)}`
                       }</span>
                       <span class="mono bold">${escapeHtml(formatCordobas(effectiveSubtotal))}</span>
                     </div>
                     <div class="item-sub mono">P. unit.: ${escapeHtml(formatCordobas(it.unitPrice))}</div>
+                    ${bonusRowHtml}
                     ${
                       isZero
                         ? `<div class="shortage-note" style="color:#991B1B;">No sale (pedido ${escapeHtml(
@@ -632,10 +646,16 @@ function buildPickSheetsHtml80(data: PickSheetsDocumentData): string {
                         : hasShortage
                           ? `<div class="shortage-note">Ajuste de bodega: pedido ${escapeHtml(
                               fmtQty(it.orderedQty),
-                            )}, salen ${escapeHtml(fmtQty(it.preparedQty))}${
+                            )}, salen ${escapeHtml(fmtQty(totalOut))}${
                               it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
                             }</div>`
-                          : ''
+                          : isOverCharged
+                            ? `<div class="shortage-note" style="color:#15803D;">Despacho adicional: pedido ${escapeHtml(
+                                fmtQty(it.orderedQty),
+                              )}, salen ${escapeHtml(fmtQty(totalOut))}${
+                                it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
+                              }</div>`
+                            : ''
                     }
                   </div>
                 `;
@@ -744,10 +764,14 @@ export function buildPickSheetsHtml(
 
             const itemsHtml = sheet.items
               .map((it) => {
-                const isZero = Number(it.preparedQty) <= 0;
-                const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+                const prepQty = Number(it.preparedQty);
+                const bonusQty = Number(it.bonusQty || 0);
+                const totalOut = Math.round((prepQty + bonusQty) * 1000) / 1000;
+                const isZero = totalOut <= 0;
+                const hasShortage = !isZero && totalOut < Number(it.orderedQty);
+                const isOverCharged = prepQty > Number(it.orderedQty) + 0.0001;
                 const effectiveSubtotal = isZero ? 0 : it.lineTotal;
-                return `
+                const mainRow = `
                   <tr${isZero ? ' style="opacity:0.72;background:#F9FAFB;"' : ''}>
                     <td>
                       <div class="prod-name"${isZero ? ' style="text-decoration:line-through;color:#6B7280;"' : ''}>${escapeHtml(it.productName)}</div>
@@ -759,19 +783,41 @@ export function buildPickSheetsHtml(
                           : hasShortage
                             ? `<div class="shortage-note">Ajuste de bodega: pedido ${fmtQty(
                                 it.orderedQty,
-                              )}, salen ${fmtQty(it.preparedQty)}${
+                              )}, salen ${fmtQty(totalOut)}${
                                 it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
                               }</div>`
-                            : ''
+                            : isOverCharged
+                              ? `<div class="shortage-note" style="color:#15803D;">Despacho adicional: pedido ${fmtQty(
+                                  it.orderedQty,
+                                )}, salen ${fmtQty(totalOut)}${
+                                  it.shortageReason ? ` · ${escapeHtml(it.shortageReason)}` : ''
+                                }</div>`
+                              : ''
                       }
                     </td>
                     <td>${escapeHtml(it.unitName)}</td>
                     <td class="right mono">${fmtQty(it.orderedQty)}</td>
-                    <td class="right mono bold"${isZero ? ' style="color:#B91C1C;"' : ''}>${isZero ? '0 (No sale)' : fmtQty(it.preparedQty)}</td>
+                    <td class="right mono bold"${isZero ? ' style="color:#B91C1C;"' : ''}>${isZero ? '0 (No sale)' : fmtQty(prepQty)}</td>
                     <td class="right mono">${escapeHtml(formatCordobas(it.unitPrice))}</td>
                     <td class="right mono bold">${escapeHtml(formatCordobas(effectiveSubtotal))}</td>
                   </tr>
                 `;
+                const bonusRow =
+                  bonusQty > 0
+                    ? `
+                      <tr style="background:#F0FDF4;">
+                        <td>
+                          <div class="prod-name" style="color:#15803D;">${escapeHtml(it.productName)} · <strong>Regalía</strong></div>
+                        </td>
+                        <td>${escapeHtml(it.unitName)}</td>
+                        <td class="right mono">—</td>
+                        <td class="right mono bold" style="color:#15803D;">${fmtQty(bonusQty)}</td>
+                        <td class="right mono" style="color:#15803D;">C$ 0.00</td>
+                        <td class="right mono bold" style="color:#15803D;">C$ 0.00</td>
+                      </tr>
+                    `
+                    : '';
+                return mainRow + bonusRow;
               })
               .join('');
 
@@ -1596,8 +1642,12 @@ function renderSinglePickSheet80Pass(
   drawLeftLines('DETALLE DE PRODUCTOS', 8, 'bold', [0, 0, 0], 3.8);
 
   sheet.items.forEach((it, itemIdx) => {
-    const isZero = Number(it.preparedQty) <= 0;
-    const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+    const prepQty = Number(it.preparedQty);
+    const bonusQty = Number(it.bonusQty || 0);
+    const totalOut = Math.round((prepQty + bonusQty) * 1000) / 1000;
+    const isZero = totalOut <= 0;
+    const hasShortage = !isZero && totalOut < Number(it.orderedQty);
+    const isOverCharged = prepQty > Number(it.orderedQty) + 0.0001;
     const effectiveSubtotal = isZero ? 0 : it.lineTotal;
     drawLeftLines(
       isZero ? `${it.productName} [NO SALE]` : it.productName,
@@ -1610,7 +1660,7 @@ function renderSinglePickSheet80Pass(
     const qtySummary = safePdfText(
       isZero
         ? `NO SALE (0) - Ped: ${fmtQty(it.orderedQty)} ${it.unitName}`
-        : `Ped: ${fmtQty(it.orderedQty)} - Sale: ${fmtQty(it.preparedQty)} ${it.unitName}`,
+        : `Ped: ${fmtQty(it.orderedQty)} - Sale: ${fmtQty(prepQty)} ${it.unitName}`,
     );
     const lineSub = safePdfText(formatCordobas(effectiveSubtotal));
     pdf.setFont('courier', 'bold');
@@ -1639,6 +1689,19 @@ function renderSinglePickSheet80Pass(
     }
     y += 3.3;
 
+    if (bonusQty > 0) {
+      const bonusLabel = safePdfText(`Regalía: ${fmtQty(bonusQty)} ${it.unitName}`);
+      if (!dryRun) {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(7.8);
+        pdf.setTextColor(21, 128, 61);
+        pdf.text(bonusLabel, marginX, y);
+        pdf.setFont('courier', 'bold');
+        pdf.text('C$ 0.00', pageW - marginX, y, { align: 'right' });
+      }
+      y += 3.4;
+    }
+
     if (isZero) {
       drawLeftLines(
         `No sale (pedido ${fmtQty(it.orderedQty)})${
@@ -1651,12 +1714,22 @@ function renderSinglePickSheet80Pass(
       );
     } else if (hasShortage) {
       drawLeftLines(
-        `Ajuste de bodega: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}${
+        `Ajuste de bodega: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(totalOut)}${
           it.shortageReason ? ` - ${it.shortageReason}` : ''
         }`,
         7.4,
         'bold',
         [146, 64, 14],
+        3.2,
+      );
+    } else if (isOverCharged) {
+      drawLeftLines(
+        `Despacho adicional: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(totalOut)}${
+          it.shortageReason ? ` - ${it.shortageReason}` : ''
+        }`,
+        7.4,
+        'bold',
+        [21, 128, 61],
         3.2,
       );
     }
@@ -1935,8 +2008,12 @@ export function generatePickSheetsPdfBlob(
     y += 9.5;
 
     for (const it of sheet.items) {
-      const isZero = Number(it.preparedQty) <= 0;
-      const hasShortage = !isZero && Number(it.preparedQty) < Number(it.orderedQty);
+      const prepQty = Number(it.preparedQty);
+      const bonusQty = Number(it.bonusQty || 0);
+      const totalOut = Math.round((prepQty + bonusQty) * 1000) / 1000;
+      const isZero = totalOut <= 0;
+      const hasShortage = !isZero && totalOut < Number(it.orderedQty);
+      const isOverCharged = prepQty > Number(it.orderedQty) + 0.0001;
       const effectiveSubtotal = isZero ? 0 : it.lineTotal;
       const nameLines = pdf.splitTextToSize(
         safePdfText(isZero ? `${it.productName} [NO SALE]` : it.productName),
@@ -1950,11 +2027,17 @@ export function generatePickSheetsPdfBlob(
           )
         : hasShortage
           ? safePdfText(
-              `Ajuste: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(it.preparedQty)}${
+              `Ajuste: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(totalOut)}${
                 it.shortageReason ? ` - ${it.shortageReason}` : ''
               }`,
             )
-          : null;
+          : isOverCharged
+            ? safePdfText(
+                `Despacho adicional: pedido ${fmtQty(it.orderedQty)}, salen ${fmtQty(totalOut)}${
+                  it.shortageReason ? ` - ${it.shortageReason}` : ''
+                }`,
+              )
+            : null;
       const rowH = Math.max(7, nameLines.length * 4 + (extraNote ? 4.5 : 2.5));
 
       if (y + rowH > pageHeight - 62) {
@@ -1971,7 +2054,9 @@ export function generatePickSheetsPdfBlob(
       if (extraNote) {
         pdf.setFont('helvetica', isZero ? 'bold' : 'normal');
         pdf.setFontSize(7.5);
-        pdf.setTextColor(isZero ? 185 : 180, isZero ? 28 : 83, isZero ? 28 : 9);
+        if (isZero) pdf.setTextColor(185, 28, 28);
+        else if (isOverCharged && !hasShortage) pdf.setTextColor(21, 128, 61);
+        else pdf.setTextColor(180, 83, 9);
         pdf.text(extraNote, marginX + 2, y + 3.5 + nameLines.length * 4);
       }
 
@@ -1985,7 +2070,7 @@ export function generatePickSheetsPdfBlob(
 
       pdf.setFont('courier', 'bold');
       pdf.setTextColor(isZero ? 185 : 17, isZero ? 28 : 24, isZero ? 28 : 39);
-      pdf.text(isZero ? '0' : fmtQty(it.preparedQty), marginX + 132, y + 3.5, { align: 'right' });
+      pdf.text(isZero ? '0' : fmtQty(prepQty), marginX + 132, y + 3.5, { align: 'right' });
 
       pdf.setFont('courier', 'normal');
       pdf.setTextColor(55, 65, 81);
@@ -2001,6 +2086,30 @@ export function generatePickSheetsPdfBlob(
       pdf.setDrawColor(229, 231, 235);
       pdf.setLineWidth(0.2);
       pdf.line(marginX, y - 0.8, pageWidth - marginX, y - 0.8);
+
+      if (bonusQty > 0) {
+        if (y + 7 > pageHeight - 62) {
+          pdf.addPage();
+          y = 18;
+        }
+        pdf.setFillColor(240, 253, 244);
+        pdf.rect(marginX, y - 0.5, contentW, 6.8, 'F');
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8.2);
+        pdf.setTextColor(21, 128, 61);
+        pdf.text(safePdfText(`${it.productName} - Regalía`).slice(0, 48), marginX + 2, y + 3.5);
+        pdf.setFont('helvetica', 'normal');
+        pdf.text(safePdfText(it.unitName).slice(0, 14), marginX + 76, y + 3.5);
+        pdf.setFont('courier', 'normal');
+        pdf.text('-', marginX + 114, y + 3.5, { align: 'right' });
+        pdf.setFont('courier', 'bold');
+        pdf.text(fmtQty(bonusQty), marginX + 132, y + 3.5, { align: 'right' });
+        pdf.text('C$ 0.00', marginX + 158, y + 3.5, { align: 'right' });
+        pdf.text('C$ 0.00', pageWidth - marginX - 2, y + 3.5, { align: 'right' });
+        y += 7;
+        pdf.setDrawColor(229, 231, 235);
+        pdf.line(marginX, y - 0.8, pageWidth - marginX, y - 0.8);
+      }
     }
 
     y += 4;

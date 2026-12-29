@@ -59,6 +59,7 @@ export interface PreventaSettings {
   allowSellerCreateCustomers: boolean;
   requireGpsOnVisit: boolean;
   allowCreditDeliveryWithoutShift?: boolean;
+  allowOverDispatch?: boolean;
   preorderNumberPrefix: string;
   reservationExpireDays?: number | null;
   createdAt?: string;
@@ -75,6 +76,7 @@ export interface UpdatePreventaSettingsDto {
   allowSellerCreateCustomers?: boolean;
   requireGpsOnVisit?: boolean;
   allowCreditDeliveryWithoutShift?: boolean;
+  allowOverDispatch?: boolean;
   preorderNumberPrefix?: string;
   reservationExpireDays?: number | null;
 }
@@ -673,6 +675,7 @@ export interface PreorderItem {
   preparedQty: number;
   deliveredQty: number | null;
   bonusQty: number;
+  deliveredBonusQty?: number | null;
   reservedBaseQty: number;
   unitPrice: number;
   priceTierApplied: PreventaPriceTier | string;
@@ -1005,7 +1008,10 @@ export interface PreventaPickSheetItem {
   unitsPerPresentation: number;
   orderedQty: number;
   preparedQty: number;
+  bonusQty?: number;
+  totalPreparedQty?: number;
   deliveredQty: number | null;
+  deliveredBonusQty?: number | null;
   unitPrice: number;
   priceTierApplied: PreventaPriceTier | string;
   lineTotal: number;
@@ -1058,6 +1064,7 @@ export interface PreventaPickSheet {
 export interface ReportShortageItemDto {
   itemId: string;
   preparedQty: number;
+  bonusQty?: number;
   reason?: string;
 }
 
@@ -1069,6 +1076,7 @@ export interface ReportShortageDto {
 export interface DeliverPreorderItemDto {
   itemId: string;
   deliveredQty: number;
+  deliveredBonusQty?: number;
 }
 
 export interface DeliverPreorderDto {
