@@ -11,6 +11,7 @@ import {
   Funnel,
   Clock,
   User,
+  Printer,
 } from '@phosphor-icons/react';
 import {
   useBackofficeCashRegisters,
@@ -451,6 +452,21 @@ export const PosCashRegistersPage: React.FC = () => {
                                 Cerrar caja
                               </button>
                             )}
+                            {reg.status !== 'OPEN' && (
+                              <button
+                                type="button"
+                                data-testid={`reprint-shift-row-${reg.id}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedRegisterId(reg.id);
+                                }}
+                                title="Reimprimir comprobante de cierre"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-nx-ink bg-nx-surface hover:bg-nx-surface-2 border border-nx-border-strong transition-colors cursor-pointer"
+                              >
+                                <Printer size={13} weight="bold" />
+                                <span>Reimprimir</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={(e) => {
@@ -559,6 +575,21 @@ export const PosCashRegistersPage: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  {reg.status !== 'OPEN' && (
+                    <div className="pt-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedRegisterId(reg.id);
+                        }}
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface-2 hover:bg-nx-surface text-xs font-semibold text-nx-ink inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Printer size={14} weight="bold" />
+                        <span>Reimprimir comprobante</span>
+                      </button>
+                    </div>
+                  )}
                   {isManagerOrAdmin && reg.status === 'OPEN' && (
                     <div className="pt-2 flex justify-end">
                       <button

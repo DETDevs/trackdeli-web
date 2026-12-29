@@ -25,6 +25,11 @@ import {
   resolveBaseUnitLabel,
   roundFactor,
 } from '../../utils/packagingLevels';
+import {
+  hasPurchaseFinancialBreakdown,
+  normalizeTaxRateDecimal,
+  round2,
+} from '../../utils/purchaseFinancials';
 
 export interface PurchaseDetailModalProps {
   isOpen: boolean;
@@ -101,6 +106,27 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
   const activePaymentsCount = payable
     ? (payable.payments || []).filter((p) => !p.isVoided).length
     : 0;
+  const showFinancialBreakdown = hasPurchaseFinancialBreakdown(purchase);
+  const finSubtotal =
+    purchase?.subtotal != null
+      ? Number(purchase.subtotal)
+      : round2(items.reduce((acc, it) => acc + Number(it.subtotal || 0), 0));
+  const finDiscountAmount = Number(purchase?.discountAmount ?? 0);
+  const finDiscountPct =
+    purchase?.discountPct != null ? Number(purchase.discountPct) : null;
+  const finTaxAmount = Number(purchase?.taxAmount ?? 0);
+  const finTaxRateDec = normalizeTaxRateDecimal(purchase?.taxRate);
+  const finTaxRateLabel =
+    finTaxRateDec != null ? `${round2(finTaxRateDec * 100)} %` : null;
+  const finInventoryCost = round2(
+    items.reduce((acc, it) => acc + Number(it.subtotal || 0), 0),
+  );
+  const finCostModeLabel =
+    purchase?.costIncludesTax === true
+      ? 'con IVA'
+      : purchase?.costIncludesTax === false
+        ? 'sin IVA'
+        : null;
 
   return (
     <div className={`fixed inset-0 ${zIndexClass} bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200`}>
@@ -259,7 +285,8 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                     Productos ingresados ({items.length})
                   </span>
                   <span className="font-bold font-mono text-sm text-nx-ink sm:hidden">
-                    Total: {formatCurrency(Number(purchase.total), currency)}
+                    {showFinancialBreakdown ? 'Total a pagar' : 'Total'}:{' '}
+                    {formatCurrency(Number(purchase.total), currency)}
                   </span>
                 </div>
 
@@ -280,6 +307,9 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                     const baseSingular = baseLabel.toLowerCase();
                     const basePlural = pluralizeUnitLabel(baseLabel, baseQty).toLowerCase();
                     const baseCost = computeBaseUnitCost(Number(it.unitCost), factor);
+                    const hasLineDisc =
+                      (it.lineDiscountPct != null && Number(it.lineDiscountPct) > 0) ||
+                      (it.lineDiscountAmount != null && Number(it.lineDiscountAmount) > 0);
                     return (
                       <div
                         key={it.id}
@@ -323,6 +353,21 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                               {formatCurrency(Number(it.unitCost), currency)}
                             </span>
                           )}
+                          {hasLineDisc && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60 font-mono text-xs">
+                              {it.grossUnitCost != null
+                                ? `Lista ${formatCurrency(Number(it.grossUnitCost), currency)} · `
+                                : ''}
+                              {it.lineDiscountPct != null && Number(it.lineDiscountPct) > 0
+                                ? `−${round2(Number(it.lineDiscountPct))} %`
+                                : `−${formatCurrency(Number(it.lineDiscountAmount || 0), currency)}`}
+                            </span>
+                          )}
+                          {it.taxExempt && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-nx-surface-2 text-nx-ink-2 border border-nx-border text-xs">
+                              Exento
+                            </span>
+                          )}
                           {lot && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 font-mono font-semibold text-xs">
                               Lote: {lot}
@@ -337,6 +382,46 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                       </div>
                     );
                   })}
+
+                  {showFinancialBreakdown && (
+                    <div
+                      data-testid="purchase-detail-financial-breakdown-mobile"
+                      className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border-strong space-y-1.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-mono">
+                        <span className="text-nx-ink-2 font-sans">Subtotal</span>
+                        <span className="text-nx-ink">{formatCurrency(finSubtotal, currency)}</span>
+                      </div>
+                      {finDiscountAmount > 0 && (
+                        <div className="flex items-center justify-between font-mono text-emerald-800 dark:text-emerald-300">
+                          <span className="font-sans">
+                            Descuento{finDiscountPct != null ? ` (${round2(finDiscountPct)} %)` : ''}
+                          </span>
+                          <span>−{formatCurrency(finDiscountAmount, currency)}</span>
+                        </div>
+                      )}
+                      {finTaxAmount > 0 && (
+                        <div className="flex items-center justify-between font-mono">
+                          <span className="text-nx-ink-2 font-sans">
+                            IVA{finTaxRateLabel ? ` (${finTaxRateLabel})` : ''}
+                          </span>
+                          <span className="text-nx-ink">{formatCurrency(finTaxAmount, currency)}</span>
+                        </div>
+                      )}
+                      <div className="pt-1.5 border-t border-nx-border flex items-center justify-between font-mono">
+                        <span className="font-bold text-nx-ink font-sans">Total a pagar</span>
+                        <span className="font-bold text-sm text-nx-ink">
+                          {formatCurrency(Number(purchase.total), currency)}
+                        </span>
+                      </div>
+                      <div className="pt-1 flex items-center justify-between font-mono text-nx-ink-2">
+                        <span className="font-sans">
+                          Costo que entra al inventario{finCostModeLabel ? ` (${finCostModeLabel})` : ''}
+                        </span>
+                        <span>{formatCurrency(finInventoryCost, currency)}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Vista escritorio */}
@@ -423,6 +508,21 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                               ) : (
                                 formatCurrency(Number(it.unitCost), currency)
                               )}
+                              {((it.lineDiscountPct != null && Number(it.lineDiscountPct) > 0) ||
+                                (it.lineDiscountAmount != null &&
+                                  Number(it.lineDiscountAmount) > 0)) && (
+                                <div className="text-xs text-emerald-700 dark:text-emerald-300 font-normal">
+                                  {it.grossUnitCost != null
+                                    ? `${formatCurrency(Number(it.grossUnitCost), currency)} `
+                                    : ''}
+                                  {it.lineDiscountPct != null && Number(it.lineDiscountPct) > 0
+                                    ? `(−${round2(Number(it.lineDiscountPct))} %)`
+                                    : `(−${formatCurrency(Number(it.lineDiscountAmount || 0), currency)})`}
+                                </div>
+                              )}
+                              {it.taxExempt && (
+                                <div className="text-xs text-nx-ink-3 font-sans">Exento</div>
+                              )}
                             </td>
                             <td className="py-2.5 px-3.5 text-right font-mono font-semibold text-nx-ink whitespace-nowrap">
                               {formatCurrency(Number(it.subtotal), currency)}
@@ -431,18 +531,87 @@ export const PurchaseDetailModal: React.FC<PurchaseDetailModalProps> = ({
                         );
                       })}
                     </tbody>
-                    <tfoot className="bg-nx-surface-2 border-t border-nx-border-strong">
-                      <tr>
-                        <td
-                          colSpan={hasBatches ? 5 : 3}
-                          className="py-3 px-3.5 text-right font-bold text-nx-ink"
-                        >
-                          Total de la compra
-                        </td>
-                        <td className="py-3 px-3.5 text-right font-bold font-mono text-nx-ink text-sm whitespace-nowrap">
-                          {formatCurrency(Number(purchase.total), currency)}
-                        </td>
-                      </tr>
+                    <tfoot
+                      data-testid="purchase-detail-financial-footer"
+                      className="bg-nx-surface-2 border-t border-nx-border-strong"
+                    >
+                      {showFinancialBreakdown ? (
+                        <>
+                          <tr>
+                            <td
+                              colSpan={hasBatches ? 5 : 3}
+                              className="pt-2.5 pb-1 px-3.5 text-right text-nx-ink-2"
+                            >
+                              Subtotal
+                            </td>
+                            <td className="pt-2.5 pb-1 px-3.5 text-right font-mono text-nx-ink whitespace-nowrap">
+                              {formatCurrency(finSubtotal, currency)}
+                            </td>
+                          </tr>
+                          {finDiscountAmount > 0 && (
+                            <tr>
+                              <td
+                                colSpan={hasBatches ? 5 : 3}
+                                className="py-1 px-3.5 text-right text-emerald-800 dark:text-emerald-300"
+                              >
+                                Descuento
+                                {finDiscountPct != null ? ` (${round2(finDiscountPct)} %)` : ''}
+                              </td>
+                              <td className="py-1 px-3.5 text-right font-mono text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+                                −{formatCurrency(finDiscountAmount, currency)}
+                              </td>
+                            </tr>
+                          )}
+                          {finTaxAmount > 0 && (
+                            <tr>
+                              <td
+                                colSpan={hasBatches ? 5 : 3}
+                                className="py-1 px-3.5 text-right text-nx-ink-2"
+                              >
+                                IVA{finTaxRateLabel ? ` (${finTaxRateLabel})` : ''}
+                              </td>
+                              <td className="py-1 px-3.5 text-right font-mono text-nx-ink whitespace-nowrap">
+                                {formatCurrency(finTaxAmount, currency)}
+                              </td>
+                            </tr>
+                          )}
+                          <tr className="border-t border-nx-border">
+                            <td
+                              colSpan={hasBatches ? 5 : 3}
+                              className="pt-2 pb-1 px-3.5 text-right font-bold text-nx-ink"
+                            >
+                              Total a pagar
+                            </td>
+                            <td className="pt-2 pb-1 px-3.5 text-right font-bold font-mono text-nx-ink text-sm whitespace-nowrap">
+                              {formatCurrency(Number(purchase.total), currency)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td
+                              colSpan={hasBatches ? 5 : 3}
+                              className="pt-0.5 pb-2.5 px-3.5 text-right text-nx-ink-2"
+                            >
+                              Costo que entra al inventario
+                              {finCostModeLabel ? ` (${finCostModeLabel})` : ''}
+                            </td>
+                            <td className="pt-0.5 pb-2.5 px-3.5 text-right font-mono text-nx-ink-2 whitespace-nowrap">
+                              {formatCurrency(finInventoryCost, currency)}
+                            </td>
+                          </tr>
+                        </>
+                      ) : (
+                        <tr>
+                          <td
+                            colSpan={hasBatches ? 5 : 3}
+                            className="py-3 px-3.5 text-right font-bold text-nx-ink"
+                          >
+                            Total de la compra
+                          </td>
+                          <td className="py-3 px-3.5 text-right font-bold font-mono text-nx-ink text-sm whitespace-nowrap">
+                            {formatCurrency(Number(purchase.total), currency)}
+                          </td>
+                        </tr>
+                      )}
                     </tfoot>
                   </table>
                 </div>

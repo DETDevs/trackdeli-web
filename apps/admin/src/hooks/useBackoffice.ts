@@ -294,20 +294,41 @@ export interface CashRegisterMovement {
   createdAt: string;
 }
 
+export interface CashRegisterSalePaymentSummary {
+  method: string;
+  amount: number;
+  currency?: string;
+  amountBase?: number;
+}
+
+export interface CashRegisterSaleReturnSummary {
+  refundAmount: number;
+  refundMethod?: string | null;
+}
+
 export interface CashRegisterSaleSummary {
   id: string;
   invoiceNumber: string;
   createdAt: string;
   total: number;
   paymentMethod?: string | null;
+  pedidosYaPaymentMode?: string | null;
   customerName?: string | null;
   status: string;
+  payments?: CashRegisterSalePaymentSummary[];
+  returns?: CashRegisterSaleReturnSummary[];
 }
 
 export interface BackofficeCashRegisterDetail extends BackofficeCashRegisterItem {
   totalCash: number;
+  totalCashUsd?: number | null;
   totalCard: number;
   totalTransfer: number;
+  expectedCashUsd?: number | null;
+  movementsIn?: number | null;
+  movementsOut?: number | null;
+  registerSource?: 'WEB' | 'DESKTOP' | 'MOBILE' | string;
+  closingBreakdown?: any;
   movements: CashRegisterMovement[];
   sales: CashRegisterSaleSummary[];
   salesByChannel?: Record<string, { count: number; total: number }>;
@@ -612,19 +633,28 @@ export const useBackofficeCashRegisterDetail = (registerId: string | null, busin
           openedBy: reg.openedBy || (reg.cashier ? { id: reg.cashier.id, name: reg.cashier.name } : null),
           closedBy: reg.closedBy || null,
           openingCash: reg.openingCash ?? reg.initialAmount ?? 0,
-          expectedCash: reg.expectedCash ?? summary.currentCash ?? 0,
+          expectedCash:
+            reg.expectedCash !== undefined
+              ? reg.expectedCash
+              : (summary.currentCash ?? null),
           closingCash: reg.closingCash ?? reg.actualAmount ?? null,
           difference: reg.difference ?? null,
+          expectedCashUsd: reg.expectedCashUsd ?? null,
           closingCashUsd: reg.closingCashUsd ?? null,
           differenceUsd: reg.differenceUsd ?? null,
           totalSales: summary.totalSales ?? reg.totalSales ?? 0,
           totalCash: summary.totalCash ?? reg.totalCash ?? 0,
+          totalCashUsd: summary.totalCashUsd ?? reg.totalCashUsd ?? null,
           totalCard: summary.totalCard ?? reg.totalCard ?? 0,
           totalTransfer: summary.totalTransfer ?? reg.totalTransfer ?? 0,
+          movementsIn: summary.movementsIn ?? reg.movementsIn ?? null,
+          movementsOut: summary.movementsOut ?? reg.movementsOut ?? null,
           salesCount: summary.salesCount ?? reg.salesCount ?? (reg.sales?.length || 0),
           notes: reg.notes || null,
           deviceId: reg.deviceId ?? null,
           deviceName: reg.deviceName ?? null,
+          registerSource: reg.registerSource ?? undefined,
+          closingBreakdown: reg.closingBreakdown ?? null,
           recountAttempts: reg.recountAttempts ?? 0,
           discrepancyReason: reg.discrepancyReason ?? null,
           discrepancyNote: reg.discrepancyNote ?? null,
@@ -651,8 +681,24 @@ export const useBackofficeCashRegisterDetail = (registerId: string | null, busin
             createdAt: s.createdAt,
             total: Number(s.total ?? 0),
             paymentMethod: s.paymentMethod || null,
+            pedidosYaPaymentMode: s.pedidosYaPaymentMode || null,
             customerName: s.customerName || null,
             status: s.status,
+            payments: Array.isArray(s.payments)
+              ? s.payments.map((p: any) => ({
+                  method: p.method,
+                  amount: Number(p.amount ?? 0),
+                  currency: p.currency || 'NIO',
+                  amountBase:
+                    p.amountBase != null ? Number(p.amountBase) : Number(p.amount ?? 0),
+                }))
+              : undefined,
+            returns: Array.isArray(s.returns)
+              ? s.returns.map((r: any) => ({
+                  refundAmount: Number(r.refundAmount ?? 0),
+                  refundMethod: r.refundMethod || null,
+                }))
+              : undefined,
           })),
         };
       } catch (err) {

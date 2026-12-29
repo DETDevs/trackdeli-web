@@ -1287,6 +1287,13 @@ export interface CreatePurchaseItemDto {
   expiryDate?: string;
   updatePrice?: boolean;
   newPrice?: number;
+  // 452a: campos financieros por línea (opcionales)
+  lineTotal?: number | null;
+  grossUnitCost?: number | null;
+  lineDiscountPct?: number | null;
+  lineDiscountAmount?: number | null;
+  taxExempt?: boolean | null;
+  taxAmount?: number | null;
 }
 
 export interface PurchasePriceSuggestionPresentation {
@@ -1342,12 +1349,22 @@ export interface CreatePurchaseDto {
   purchaseDate?: string;
   notes?: string;
   force?: boolean;
-  taxLinePrices?: 'INCLUDED' | 'EXCLUDED';
+  invoicePricesIncludeTax?: boolean | null;
+  taxLinePrices?: 'INCLUDED' | 'EXCLUDED' | 'MISMATCH' | 'UNKNOWN';
   paymentCondition?: 'CONTADO' | 'CREDITO';
   dueDate?: string;
   downPayment?: number;
   downPaymentMethod?: string;
   deductFromCurrentShift?: boolean;
+  // 452a: campos financieros de cabecera (opcionales)
+  subtotal?: number | null;
+  discountAmount?: number | null;
+  discountPct?: number | null;
+  taxAmount?: number | null;
+  taxRate?: number | null;
+  invoiceTotal?: number | null;
+  costIncludesTax?: boolean | null;
+  applyGeneralDiscountToItems?: boolean;
   items: CreatePurchaseItemDto[];
 }
 
@@ -1366,6 +1383,12 @@ export interface PosPurchaseItem {
   unitCost: number;
   unitCostExact?: number;
   subtotal: number;
+  // 452a: desglose financiero por línea
+  grossUnitCost?: number | null;
+  lineDiscountPct?: number | null;
+  lineDiscountAmount?: number | null;
+  taxExempt?: boolean;
+  taxAmount?: number | null;
   lotNumber?: string | null;
   batchNumber?: string | null;
   expiryDate?: string | null;
@@ -1409,6 +1432,13 @@ export interface PosPurchase {
   notes?: string | null;
   status: 'RECEIVED' | 'VOIDED' | string;
   total: number;
+  // 452a: desglose financiero de cabecera (nulos en compras legadas sin desglose)
+  subtotal?: number | null;
+  discountAmount?: number | null;
+  discountPct?: number | null;
+  taxAmount?: number | null;
+  taxRate?: number | null;
+  costIncludesTax?: boolean | null;
   paymentCondition?: 'CONTADO' | 'CREDITO' | string | null;
   downPayment?: number | null;
   dueDate?: string | null;
@@ -1455,6 +1485,13 @@ export interface UpdatePurchaseItemDto {
   expiryDate?: string | null;
   updatePrice?: boolean;
   newPrice?: number;
+  // 452a: campos financieros por línea (opcionales)
+  lineTotal?: number | null;
+  grossUnitCost?: number | null;
+  lineDiscountPct?: number | null;
+  lineDiscountAmount?: number | null;
+  taxExempt?: boolean | null;
+  taxAmount?: number | null;
 }
 
 export interface UpdatePosPurchaseDto {
@@ -1465,6 +1502,15 @@ export interface UpdatePosPurchaseDto {
   notes?: string | null;
   dueDate?: string | null;
   force?: boolean;
+  // 452a: campos financieros de cabecera (opcionales; requeridos en compras con IVA o descuento)
+  subtotal?: number | null;
+  discountAmount?: number | null;
+  discountPct?: number | null;
+  taxAmount?: number | null;
+  taxRate?: number | null;
+  invoiceTotal?: number | null;
+  costIncludesTax?: boolean | null;
+  applyGeneralDiscountToItems?: boolean;
   items: UpdatePurchaseItemDto[];
 }
 
@@ -1516,6 +1562,12 @@ export interface AiInvoiceScanHeader {
   invoiceDate: string | null;
   currency: string | null;
   subtotal: number | null;
+  discountAmount?: number | null;
+  discountPct?: number | null;
+  promptPaymentNotice?: string | null;
+  discountOrderWarning?: boolean;
+  taxableSubtotal?: number | null;
+  exemptSubtotal?: number | null;
   tax: number | null;
   taxRate: number | null;
   linesIncludeTax: boolean | null;
@@ -1529,6 +1581,27 @@ export interface AiInvoiceScanMatchedSupplier {
 
 export type AiInvoiceScanMeasureCheck = 'OK' | 'UNKNOWN';
 export type AiInvoiceScanSupplierSignal = 'CODE' | 'HISTORY' | null;
+
+export type AiInvoiceScanSupplierRelation =
+  | 'LEARNED_CODE'
+  | 'PRODUCT_SUPPLIER'
+  | 'PURCHASE_HISTORY'
+  | 'NO_SUPPLIER'
+  | 'OTHER_SUPPLIER';
+
+export type AiInvoiceScanReviewAlertCode =
+  | 'OTHER_SUPPLIER_PRODUCT'
+  | 'MEASURE_MISMATCH'
+  | 'UNIT_MISMATCH'
+  | 'NAME_VERY_DIFFERENT'
+  | 'COST_CHANGE_HIGH';
+
+export interface AiInvoiceScanReviewAlert {
+  code: AiInvoiceScanReviewAlertCode | string;
+  severity: 'WARNING' | 'INFO' | string;
+  message: string;
+  details?: Record<string, any>;
+}
 
 export interface AiInvoiceScanDifferingWords {
   invoice: string[];
@@ -1546,6 +1619,11 @@ export interface AiInvoiceScanCandidate {
   quickConfirmAllowed?: boolean;
   supplierSignal?: AiInvoiceScanSupplierSignal;
   differingWords?: AiInvoiceScanDifferingWords | null;
+  // 452a: proveedor del candidato y motivo legible
+  supplierId?: string | null;
+  supplierName?: string | null;
+  supplierRelation?: AiInvoiceScanSupplierRelation | string;
+  matchReason?: string | null;
 }
 
 export type AiInvoiceScanLineCheckStatus =
@@ -1579,10 +1657,18 @@ export interface AiInvoiceScanLine {
   quantity: number;
   unit: string | null;
   rawUnitCost: number | null;
+  grossUnitCost?: number | null;
   discountPct: number | null;
+  lineDiscountAmount?: number | null;
+  unitCostAlreadyNet?: boolean;
+  generalDiscountShare?: number | null;
+  taxExempt?: boolean | null;
+  lineTaxAmount?: number | null;
   unitCost: number;
   unitCostWithoutTax?: number | null;
   unitCostWithTax: number | null;
+  netUnitCostWithoutTax?: number | null;
+  netUnitCostWithTax?: number | null;
   lineTotal: number | null;
   lotNumber: string | null;
   expiryDate: string | null;
@@ -1599,6 +1685,13 @@ export interface AiInvoiceScanLine {
   lineCheck?: AiInvoiceScanLineCheck | null;
   detectedPackaging?: unknown;
   candidates: AiInvoiceScanCandidate[];
+  noSupplierCount?: number;
+  otherSupplierCount?: number;
+  otherSuppliersCount?: number;
+  noSupplierCandidates?: AiInvoiceScanCandidate[];
+  otherSupplierCandidates?: AiInvoiceScanCandidate[];
+  otherSuppliersCandidates?: AiInvoiceScanCandidate[];
+  reviewAlerts?: AiInvoiceScanReviewAlert[];
   sharedCandidateWith?: number[];
 }
 
@@ -1809,9 +1902,68 @@ export const previewPosPurchasePriceSuggestions = async (
   }
 };
 
+export interface RematchInvoiceLineDto {
+  lineNumber?: number;
+  supplierCode?: string | null;
+  barcode?: string | null;
+  description: string;
+  quantity: number;
+  unit?: string | null;
+  rawUnitCost?: number | null;
+  discountPct?: number | null;
+  unitCost?: number | null;
+  unitCostWithoutTax?: number | null;
+  unitCostWithTax?: number | null;
+  lineTotal?: number | null;
+  taxExempt?: boolean | null;
+  lotNumber?: string | null;
+  expiryDate?: string | null;
+  confidence?: 'high' | 'medium' | 'low';
+  detectedPackaging?: unknown;
+  selectedProductId?: string | null;
+  selectedConversionFactor?: number | null;
+}
+
+export interface RematchInvoiceDto {
+  supplierId?: string | null;
+  supplierScoped?: boolean;
+  invoiceNumber?: string | null;
+  costIncludesTax?: boolean | null;
+  /** Tasa decimal 0-1 (ej. 0.15) */
+  taxRate?: number | null;
+  lines: RematchInvoiceLineDto[];
+}
+
+export interface RematchInvoiceResponse {
+  matchedSupplier: AiInvoiceScanMatchedSupplier | null;
+  duplicateInvoiceWarning: AiInvoiceScanDuplicateInvoice | null;
+  lines: AiInvoiceScanLine[];
+  warnings: string[];
+}
+
+export const rematchPosPurchaseInvoice = async (
+  dto: RematchInvoiceDto,
+  options?: { businessId?: string; signal?: AbortSignal },
+): Promise<RematchInvoiceResponse> => {
+  const res = await apiClient.post<RematchInvoiceResponse>(
+    '/pos/purchases/rematch-invoice',
+    dto,
+    {
+      params: options?.businessId ? { businessId: options.businessId } : undefined,
+      signal: options?.signal,
+    },
+  );
+  return res.data;
+};
+
 export const scanPosPurchaseInvoice = async (
   fileOrFiles: File | Blob | Array<File | Blob>,
-  options?: { businessId?: string; supplierId?: string; signal?: AbortSignal },
+  options?: {
+    businessId?: string;
+    supplierId?: string;
+    supplierScoped?: boolean;
+    signal?: AbortSignal;
+  },
 ): Promise<AiInvoiceScanResponse> => {
   const list = Array.isArray(fileOrFiles) ? fileOrFiles : [fileOrFiles];
   const formData = new FormData();
@@ -1837,6 +1989,9 @@ export const scanPosPurchaseInvoice = async (
   if (options?.businessId) params.businessId = options.businessId;
   const cleanSupplierId = options?.supplierId?.trim();
   if (cleanSupplierId) params.supplierId = cleanSupplierId;
+  if (options?.supplierScoped !== undefined) {
+    params.supplierScoped = options.supplierScoped ? 'true' : 'false';
+  }
 
   const res = await apiClient.post<AiInvoiceScanResponse>(
     '/pos/purchases/scan-invoice',

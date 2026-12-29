@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   X,
   CashRegister,
@@ -10,11 +11,21 @@ import {
   Storefront,
   Motorcycle,
   DeviceMobile,
+  Printer,
+  FilePdf,
+  CircleNotch,
 } from '@phosphor-icons/react';
+import { getMyBusiness } from 'api-client';
 import { useBackofficeCashRegisterDetail } from '../../hooks/useBackoffice';
+import { useAuthStore } from '../../store/auth.store';
 import { formatCurrency } from '../../utils/formatters';
 import { formatDateTime } from '../../utils/formatDate';
 import { formatDiscrepancyReason, getVisibleChannels } from '../../utils/visibleChannels';
+import {
+  buildCashCloseDocumentData,
+  downloadCashCloseLetterPdf,
+  printCashClose80,
+} from '../../utils/cashClosePrint';
 import { TipsSummaryBlock } from './TipsSummaryBlock';
 
 interface CashRegisterDetailModalProps {
@@ -29,8 +40,76 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
   currency = 'NIO',
 }) => {
   const { data: reg, isLoading, isError, error } = useBackofficeCashRegisterDetail(registerId);
+  const authUser = useAuthStore((s) => s.user);
+  const authBranches = useAuthStore((s) => s.branches);
+  const { data: business } = useQuery<any>({
+    queryKey: ['business', 'me'],
+    queryFn: () => getMyBusiness(),
+    enabled: Boolean(registerId),
+    staleTime: 60000,
+  });
+
+  const [isPrinting80, setIsPrinting80] = useState(false);
+  const [printErrorMsg, setPrintErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsPrinting80(false);
+    setPrintErrorMsg(null);
+  }, [registerId]);
 
   if (!registerId) return null;
+
+  const isClosed = Boolean(reg && (reg.status === 'CLOSED' || reg.closedAt));
+  const activeBranchName =
+    Array.isArray(authBranches) && authBranches.length > 1
+      ? authBranches.find((b) => b.id === authUser?.businessId)?.name || null
+      : null;
+
+  const buildReprintDoc = () => {
+    if (!reg) return null;
+    const isBlind = reg.expectedCash === null || reg.expectedCash === undefined;
+    return buildCashCloseDocumentData({
+      register: reg,
+      businessInfo: {
+        name: business?.name || (authUser as any)?.business?.name || 'NEXOL POS',
+        branchName: activeBranchName,
+        address: business?.address || business?.posAddress || null,
+        phone: business?.phone || business?.posPhone || null,
+        taxId: business?.taxId || null,
+      },
+      currency,
+      isBlindClose: isBlind,
+      isReprint: true,
+      detailFetchFailed: false,
+    });
+  };
+
+  const handlePrintReprint80 = async () => {
+    const doc = buildReprintDoc();
+    if (!doc || isPrinting80) return;
+    setIsPrinting80(true);
+    setPrintErrorMsg(null);
+    try {
+      await printCashClose80(doc);
+    } catch {
+      setPrintErrorMsg(
+        'No se pudo imprimir el comprobante. Podés reintentar o descargar el PDF.',
+      );
+    } finally {
+      setIsPrinting80(false);
+    }
+  };
+
+  const handleDownloadReprintPdf = () => {
+    const doc = buildReprintDoc();
+    if (!doc) return;
+    setPrintErrorMsg(null);
+    try {
+      downloadCashCloseLetterPdf(doc);
+    } catch {
+      setPrintErrorMsg('No se pudo generar el PDF. Intentá de nuevo.');
+    }
+  };
 
   const hasAuthorizedDiscrepancy = Boolean(
     reg?.discrepancyAuthorizer || reg?.discrepancyReason
@@ -423,15 +502,55 @@ export const CashRegisterDetailModal: React.FC<CashRegisterDetailModalProps> = (
             )}
           </div>
 
-          {/* Footer - Solo lectura */}
-          <div className="px-5 py-3 border-t border-nx-border bg-nx-surface-2/50 flex justify-end shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-medium transition-colors shadow-2xs cursor-pointer"
-            >
-              Cerrar
-            </button>
+          {/* Footer con reimpresión 80 mm y PDF carta para turnos cerrados */}
+          <div className="px-5 py-3 border-t border-nx-border bg-nx-surface-2/50 space-y-2 shrink-0">
+            {printErrorMsg && (
+              <div
+                role="alert"
+                data-testid="history-print-error"
+                className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200"
+              >
+                {printErrorMsg}
+              </div>
+            )}
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2">
+              {isClosed ? (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="history-print-close-80-btn"
+                    disabled={isPrinting80}
+                    onClick={handlePrintReprint80}
+                    className="min-h-[44px] px-4 py-2 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isPrinting80 ? (
+                      <CircleNotch size={15} className="animate-spin" />
+                    ) : (
+                      <Printer size={15} weight="bold" />
+                    )}
+                    <span>{isPrinting80 ? 'Imprimiendo…' : 'Imprimir en 80 mm'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="history-download-close-pdf-btn"
+                    onClick={handleDownloadReprintPdf}
+                    className="min-h-[44px] px-4 py-2 border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FilePdf size={15} weight="bold" />
+                    <span>Descargar PDF (carta)</span>
+                  </button>
+                </div>
+              ) : (
+                <div />
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-4 py-2 border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
       </div>

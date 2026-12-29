@@ -9,20 +9,25 @@ import {
   Eye,
   CircleNotch,
   FilePdf,
+  Printer,
   Key,
 } from '@phosphor-icons/react';
 import {
+  apiClient,
   type CloseCashRegisterDto,
   type DenominationItemDto,
   type CashRegisterTipsSummary,
 } from 'api-client';
+import { useAuthStore } from '../../../store/auth.store';
 import { formatCurrency } from '../../../utils/formatters';
 import { TipsSummaryBlock } from '../TipsSummaryBlock';
+import type { ReceiptBusinessInfo } from '../../../utils/receiptPdf';
 import {
-  downloadShiftClosePdf,
-  type ShiftClosePrintData,
-  type ReceiptBusinessInfo,
-} from '../../../utils/receiptPdf';
+  buildCashCloseDocumentData,
+  downloadCashCloseLetterPdf,
+  printCashClose80,
+  type CashCloseDocumentData,
+} from '../../../utils/cashClosePrint';
 
 interface CloseShiftModalProps {
   isOpen: boolean;
@@ -143,8 +148,18 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
   const [authorizerPin, setAuthorizerPin] = useState('');
   const [notes, setNotes] = useState('');
 
+  const authUser = useAuthStore((s) => s.user);
+  const authBranches = useAuthStore((s) => s.branches);
+  const activeBranchName =
+    Array.isArray(authBranches) && authBranches.length > 1
+      ? authBranches.find((b) => b.id === authUser?.businessId)?.name || null
+      : null;
+
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [closedResultData, setClosedResultData] = useState<ShiftClosePrintData | null>(null);
+  const [closedDocData, setClosedDocData] = useState<CashCloseDocumentData | null>(null);
+  const [isLoadingClosedDetail, setIsLoadingClosedDetail] = useState(false);
+  const [isPrinting80, setIsPrinting80] = useState(false);
+  const [printErrorMsg, setPrintErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -161,7 +176,10 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
       setShowAuthFields(false);
       setShowNoteFields(false);
       setRevealExpected(false);
-      setClosedResultData(null);
+      setClosedDocData(null);
+      setIsLoadingClosedDetail(false);
+      setIsPrinting80(false);
+      setPrintErrorMsg(null);
     }
   }, [isOpen]);
 
@@ -293,84 +311,119 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
       const result = await onCloseShift(payload);
 
-      const toNumOrNull = (val: unknown): number | null => {
-        if (val === null || val === undefined || val === '') return null;
-        const n = Number(val);
-        return Number.isFinite(n) ? n : null;
-      };
-
       // Respetar cierre a ciegas igual que el API y la pantalla: si es cierre ciego
       // para rol no supervisor o el API ofuscó expectedCash en null, no exponer totales ni cuadre.
       const isBlindCloseResult = Boolean(
         (policies.blindCashClose && !isSupervisor) || result?.expectedCash === null,
       );
 
-      const closedTipsSummary: CashRegisterTipsSummary | null = isBlindCloseResult
-        ? null
-        : result?.closingBreakdown && 'tipsSummary' in result.closingBreakdown
-          ? result.closingBreakdown.tipsSummary ?? null
-          : result && 'tipsSummary' in result
-            ? result.tipsSummary ?? null
-            : !isBlind
-              ? currentShift?.tipsSummary ?? null
-              : null;
+      const resolvedBusinessContext = {
+        ...(businessInfo || {}),
+        name: businessInfo?.name || (authUser as any)?.business?.name || 'NEXOL POS',
+        branchName: activeBranchName,
+      };
 
-      const resolvedOpeningCash =
-        toNumOrNull(result?.openingCash ?? result?.initialAmount) ??
-        toNumOrNull(currentShift?.openingCash);
-
-      const resolvedCreditSales = toNumOrNull(
-        result?.totalCredit ??
-          result?.creditSales ??
-          result?.byMethodAndBank?.CREDIT?.expected ??
-          result?.closingBreakdown?.CREDIT?.expected,
-      );
-
-      // Preparar datos para reporte PDF con los totales reales del turno del API
-      const printData: ShiftClosePrintData = {
-        shiftId: result?.id || currentShift?.shiftId || currentShift?.id || 'TURNO',
-        cashierName:
-          result?.cashier?.name ||
-          result?.openedBy?.name ||
-          currentShift?.cashierName ||
-          currentShift?.openedBy?.name ||
-          'Cajero',
+      const baseRegisterForDoc = {
+        ...result,
+        id: result?.id || currentShift?.shiftId || currentShift?.id || 'TURNO',
         openedAt: result?.openedAt || currentShift?.openedAt || new Date().toISOString(),
         closedAt: result?.closedAt || new Date().toISOString(),
-        openingCash: resolvedOpeningCash,
-        totalSales: isBlindCloseResult ? null : toNumOrNull(result?.totalSales),
-        cashSales: isBlindCloseResult ? null : toNumOrNull(result?.totalCash),
-        cardSales: isBlindCloseResult ? null : toNumOrNull(result?.totalCard),
-        transferSales: isBlindCloseResult ? null : toNumOrNull(result?.totalTransfer),
-        creditSales: isBlindCloseResult ? null : resolvedCreditSales,
-        movementsIn: isBlindCloseResult ? null : toNumOrNull(result?.movementsIn),
-        movementsOut: isBlindCloseResult ? null : toNumOrNull(result?.movementsOut),
-        expectedCash: isBlindCloseResult
-          ? null
-          : (toNumOrNull(result?.expectedCash) ?? expectedCash),
-        closingCash: toNumOrNull(result?.closingCash) ?? effectiveClosingCash,
-        difference: isBlindCloseResult
-          ? null
-          : (toNumOrNull(result?.difference) ?? difference),
+        openingCash: result?.openingCash ?? result?.initialAmount ?? currentShift?.openingCash ?? null,
+        closingCash: result?.closingCash ?? effectiveClosingCash,
+        expectedCash: isBlindCloseResult ? null : (result?.expectedCash ?? expectedCash),
+        difference: isBlindCloseResult ? null : (result?.difference ?? difference),
         closingCashUsd: policies.multiCurrencyEnabled
-          ? (toNumOrNull(result?.closingCashUsd) ?? effectiveClosingCashUsd)
+          ? (result?.closingCashUsd ?? effectiveClosingCashUsd)
           : undefined,
-        isBlindClose: isBlindCloseResult,
-        tipsSummary: closedTipsSummary,
-        notes: result?.notes ?? (notes.trim() || null),
+        notes: isBlindCloseResult ? null : (result?.notes ?? (notes.trim() || null)),
         discrepancyReason: isBlindCloseResult
           ? null
           : (result?.discrepancyReason ?? (requiresDiscrepancyFields ? discrepancyReason : null)),
         discrepancyNote: isBlindCloseResult
           ? null
           : (result?.discrepancyNote ?? (requiresDiscrepancyFields ? discrepancyNote.trim() || null : null)),
-        authorizedByName: isBlindCloseResult
+        discrepancyAuthorizer: isBlindCloseResult
           ? null
-          : (result?.discrepancyAuthorizer?.name || (requiresPinField && authorizerPin ? 'Encargado (PIN)' : null)),
+          : (result?.discrepancyAuthorizer ||
+            (requiresPinField && authorizerPin ? { name: 'Encargado (PIN)' } : null)),
+        tipsSummary: isBlindCloseResult
+          ? null
+          : (result?.closingBreakdown?.tipsSummary ??
+            result?.tipsSummary ??
+            (!isBlind ? currentShift?.tipsSummary ?? null : null)),
       };
 
-      setClosedResultData(printData);
+      const initialDoc = buildCashCloseDocumentData({
+        register: baseRegisterForDoc,
+        businessInfo: resolvedBusinessContext,
+        isBlindClose: isBlindCloseResult,
+        isReprint: false,
+        detailFetchFailed: false,
+        fallbackCashierName:
+          currentShift?.cashierName || currentShift?.openedBy?.name || authUser?.name || 'Cajero',
+        fallbackStationName: currentShift?.deviceName || 'Caja web',
+        fallbackOpenedAt: currentShift?.openedAt,
+        fallbackOpeningCash: currentShift?.openingCash ?? null,
+        fallbackClosingCash: effectiveClosingCash,
+      });
+
+      setClosedDocData(initialDoc);
+      setPrintErrorMsg(null);
       onSuccess?.();
+
+      // 453b: En modo no ciego, enriquecer con GET /pos/cash-register/:id/summary para incluir ventas por método
+      // (cantidades sin anuladas), devoluciones, anulaciones y movimientos, manteniendo los totales oficiales del cierre.
+      // Si falla, avisar en el comprobante sin omitirlo en silencio (OK #4).
+      const closedShiftId = result?.id || currentShift?.shiftId || currentShift?.id;
+      if (!isBlindCloseResult && closedShiftId && closedShiftId !== 'ACTIVO' && closedShiftId !== 'TURNO') {
+        setIsLoadingClosedDetail(true);
+        try {
+          const sumRes = await apiClient.get<any>(`/pos/cash-register/${closedShiftId}/summary`);
+          const sumPayload = sumRes?.data || {};
+          const sumReg = sumPayload.register || sumPayload;
+          const sumTotals = sumPayload.summary || {};
+          const mergedReg = {
+            ...sumReg,
+            ...baseRegisterForDoc,
+            sales: Array.isArray(sumReg?.sales) ? sumReg.sales : baseRegisterForDoc.sales,
+            movements: Array.isArray(sumReg?.movements) ? sumReg.movements : baseRegisterForDoc.movements,
+          };
+          setClosedDocData(
+            buildCashCloseDocumentData({
+              register: mergedReg,
+              summary: sumTotals,
+              businessInfo: resolvedBusinessContext,
+              isBlindClose: false,
+              isReprint: false,
+              detailFetchFailed: false,
+              fallbackCashierName:
+                currentShift?.cashierName || currentShift?.openedBy?.name || authUser?.name || 'Cajero',
+              fallbackStationName: sumReg?.deviceName || currentShift?.deviceName || 'Caja web',
+              fallbackOpenedAt: currentShift?.openedAt,
+              fallbackOpeningCash: currentShift?.openingCash ?? null,
+              fallbackClosingCash: effectiveClosingCash,
+            }),
+          );
+        } catch {
+          setClosedDocData(
+            buildCashCloseDocumentData({
+              register: baseRegisterForDoc,
+              businessInfo: resolvedBusinessContext,
+              isBlindClose: false,
+              isReprint: false,
+              detailFetchFailed: true,
+              fallbackCashierName:
+                currentShift?.cashierName || currentShift?.openedBy?.name || authUser?.name || 'Cajero',
+              fallbackStationName: currentShift?.deviceName || 'Caja web',
+              fallbackOpenedAt: currentShift?.openedAt,
+              fallbackOpeningCash: currentShift?.openingCash ?? null,
+              fallbackClosingCash: effectiveClosingCash,
+            }),
+          );
+        } finally {
+          setIsLoadingClosedDetail(false);
+        }
+      }
     } catch (err: any) {
       const code = err?.response?.data?.code || '';
       const msg = err?.response?.data?.message || '';
@@ -406,8 +459,35 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
     }
   };
 
-  // Pantalla de cierre exitoso con descarga de comprobante
-  if (closedResultData) {
+  const handlePrintClosed80 = async () => {
+    if (!closedDocData || isPrinting80) return;
+    setIsPrinting80(true);
+    setPrintErrorMsg(null);
+    try {
+      await printCashClose80(closedDocData);
+    } catch {
+      setPrintErrorMsg(
+        'El cierre ya quedó registrado, pero no se pudo imprimir. Podés reintentar o descargar el PDF.',
+      );
+    } finally {
+      setIsPrinting80(false);
+    }
+  };
+
+  const handleDownloadClosedPdf = () => {
+    if (!closedDocData) return;
+    setPrintErrorMsg(null);
+    try {
+      downloadCashCloseLetterPdf(closedDocData);
+    } catch {
+      setPrintErrorMsg(
+        'El cierre ya quedó registrado, pero no se pudo generar el PDF. Intentá de nuevo.',
+      );
+    }
+  };
+
+  // Pantalla de cierre exitoso con salida 80 mm y PDF tamaño carta (solo bajo pedido del usuario)
+  if (closedDocData) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs select-none">
         <div className="bg-nx-surface rounded-3xl w-full max-w-md max-h-[92vh] overflow-y-auto p-6 text-center space-y-5 shadow-2xl border border-nx-border-strong">
@@ -429,23 +509,23 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
 
           <div
             data-testid="close-shift-success-summary"
-            data-closed-shift-id={closedResultData.shiftId}
+            data-closed-shift-id={closedDocData.registerId}
             className="bg-nx-surface-2 rounded-2xl p-4 border border-nx-border space-y-2 text-left text-xs"
           >
-            {closedResultData.isBlindClose ? (
+            {closedDocData.isBlindClose ? (
               <>
-                {closedResultData.openingCash != null && (
+                {closedDocData.openingCash != null && (
                   <div className="flex justify-between">
-                    <span className="text-nx-ink-2">Monto inicial:</span>
+                    <span className="text-nx-ink-2">Fondo inicial:</span>
                     <span className="font-mono font-bold text-nx-ink">
-                      {formatCurrency(closedResultData.openingCash)}
+                      {formatCurrency(closedDocData.openingCash)}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between">
                   <span className="text-nx-ink-2">Efectivo contado:</span>
                   <span className="font-mono font-bold text-nx-ink">
-                    {formatCurrency(closedResultData.closingCash)}
+                    {formatCurrency(closedDocData.closingCash)}
                   </span>
                 </div>
                 <p className="pt-1.5 border-t border-nx-border-strong text-nx-ink-2 leading-snug">
@@ -457,47 +537,89 @@ export const CloseShiftModal: React.FC<CloseShiftModalProps> = ({
                 <div className="flex justify-between">
                   <span className="text-nx-ink-2">Efectivo esperado:</span>
                   <span className="font-mono font-bold text-nx-ink">
-                    {formatCurrency(closedResultData.expectedCash ?? 0)}
+                    {formatCurrency(closedDocData.expectedCash ?? 0)}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-nx-ink-2">Efectivo contado:</span>
                   <span className="font-mono font-bold text-nx-ink">
-                    {formatCurrency(closedResultData.closingCash)}
+                    {formatCurrency(closedDocData.closingCash)}
                   </span>
                 </div>
                 <div className="flex justify-between pt-1 border-t border-nx-border-strong font-semibold">
                   <span className="text-nx-ink-2">Diferencia:</span>
                   <span
                     className={`font-mono ${
-                      Math.abs(closedResultData.difference ?? 0) < 0.01
+                      Math.abs(closedDocData.difference ?? 0) < 0.01
                         ? 'text-emerald-700 dark:text-emerald-300'
-                        : (closedResultData.difference ?? 0) < 0
+                        : (closedDocData.difference ?? 0) < 0
                         ? 'text-red-700 dark:text-red-300'
                         : 'text-blue-700 dark:text-blue-300'
                     }`}
                   >
-                    {formatCurrency(closedResultData.difference ?? 0)}
+                    {formatCurrency(closedDocData.difference ?? 0)}
                   </span>
                 </div>
               </>
             )}
           </div>
 
-          {!closedResultData.isBlindClose && closedResultData.tipsSummary != null && (
-            <TipsSummaryBlock tipsSummary={closedResultData.tipsSummary} compact />
+          {!closedDocData.isBlindClose && closedDocData.tipsSummary != null && (
+            <TipsSummaryBlock tipsSummary={closedDocData.tipsSummary} compact />
+          )}
+
+          {closedDocData.detailFetchFailed && (
+            <div
+              data-testid="close-shift-detail-warning"
+              className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 text-left"
+            >
+              No se pudo cargar el detalle de movimientos y ventas. El comprobante saldrá con los datos básicos del cierre.
+            </div>
+          )}
+
+          {printErrorMsg && (
+            <div
+              role="alert"
+              data-testid="close-shift-print-error"
+              className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-xs text-red-800 dark:text-red-200 text-left"
+            >
+              {printErrorMsg}
+            </div>
           )}
 
           <div className="space-y-2 pt-1">
             <button
               type="button"
+              data-testid="print-shift-close-80-btn"
+              data-shift-id={closedDocData.registerId}
+              disabled={isPrinting80 || isLoadingClosedDetail}
+              onClick={handlePrintClosed80}
+              className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer disabled:opacity-50"
+            >
+              {isPrinting80 || isLoadingClosedDetail ? (
+                <CircleNotch size={18} className="animate-spin" />
+              ) : (
+                <Printer size={18} />
+              )}
+              <span>
+                {isLoadingClosedDetail
+                  ? 'Preparando comprobante…'
+                  : isPrinting80
+                    ? 'Imprimiendo…'
+                    : 'Imprimir en 80 mm'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               data-testid="download-shift-close-pdf-btn"
-              data-shift-id={closedResultData.shiftId}
-              onClick={() => downloadShiftClosePdf(closedResultData, businessInfo)}
-              className="w-full py-3 px-4 bg-nx-btn-primary-bg hover:opacity-90 text-nx-btn-primary-ink text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 min-h-[44px] cursor-pointer"
+              data-shift-id={closedDocData.registerId}
+              disabled={isLoadingClosedDetail}
+              onClick={handleDownloadClosedPdf}
+              className="w-full py-3 px-4 border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-nx-ink text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 min-h-[44px] cursor-pointer disabled:opacity-50"
             >
               <FilePdf size={18} />
-              <span>Descargar comprobante en PDF</span>
+              <span>Descargar PDF (carta)</span>
             </button>
 
             <button

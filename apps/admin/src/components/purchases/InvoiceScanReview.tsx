@@ -17,12 +17,14 @@ import {
 import {
   checkPosPurchaseInvoice,
   fetchPosPurchasePackagingSuggestions,
+  rematchPosPurchaseInvoice,
   type AiInvoiceScanCandidate,
   type AiInvoiceScanDuplicateInvoice,
   type AiInvoiceScanLineCheck,
   type AiInvoiceScanMatchSource,
   type AiInvoiceScanMatchStatus,
   type AiInvoiceScanResponse,
+  type AiInvoiceScanReviewAlert,
   type AiInvoiceScanSuspectLine,
   type PackagingAlert,
   type PackagingProposal,
@@ -58,6 +60,16 @@ import {
   buildLiveSuspectLines,
   checkInvoiceLineLive,
 } from '../../utils/invoiceLineCheck';
+import {
+  computePurchaseFinancialSummary,
+  round2,
+  round4,
+} from '../../utils/purchaseFinancials';
+
+const BLOCKING_REVIEW_ALERT_CODES = new Set([
+  'MEASURE_MISMATCH',
+  'OTHER_SUPPLIER_PRODUCT',
+]);
 
 export type ScanCostMode = 'WITHOUT_TAX' | 'WITH_TAX';
 export type ScanTaxOriginChoice = 'INCLUDED' | 'EXCLUDED' | 'NO_TAX';
@@ -79,6 +91,14 @@ export interface ScanReviewLine {
   unitCostInput: string;
   unitCost: number;
   costEditedManually?: boolean;
+  // 452c: descuentos, IVA por línea y sugeridos acotados al proveedor
+  grossUnitCost?: number | null;
+  lineDiscountPct?: number | null;
+  lineDiscountAmount?: number | null;
+  unitCostAlreadyNet?: boolean;
+  taxExempt?: boolean;
+  netUnitCostWithoutTax?: number | null;
+  netUnitCostWithTax?: number | null;
   printedLineTotal: number | null;
   initialLineCheck: AiInvoiceScanLineCheck | null;
   lastBaseUnitCost: number | null;
@@ -92,6 +112,7 @@ export interface ScanReviewLine {
   productName: string | null;
   productUnit: string;
   tracksBatches: boolean;
+  manuallySelectedByUser?: boolean;
   presentationId: string | null;
   presentationName: string | null;
   conversionFactor: number;
@@ -103,6 +124,11 @@ export interface ScanReviewLine {
   packagingSuggestionDismissed?: boolean;
   baseUnitLabel: string | null;
   candidates: AiInvoiceScanCandidate[];
+  noSupplierCandidates?: AiInvoiceScanCandidate[];
+  otherSupplierCandidates?: AiInvoiceScanCandidate[];
+  noSupplierCount?: number;
+  otherSupplierCount?: number;
+  reviewAlerts?: AiInvoiceScanReviewAlert[];
   sharedCandidateWith: number[];
 }
 
@@ -186,6 +212,14 @@ export interface ScanReviewDraft {
   notes: string;
   costMode: ScanCostMode | null;
   taxOriginChoice: ScanTaxOriginChoice | null;
+  // 452c: montos financieros de cabecera editables (los impresos nunca cambian solos)
+  headerSubtotal: number | null;
+  headerDiscountAmount: number;
+  headerDiscountPct: number | null;
+  headerTaxAmount: number;
+  headerPrintedTotal: number | null;
+  headerEditedManually?: boolean;
+  linesRemovedOrEdited?: boolean;
   lines: ScanReviewLine[];
 }
 
@@ -508,6 +542,30 @@ export function buildScanReviewDraft(
       unitCostInput: formatCostDisplay(readCost),
       unitCost: readCost,
       costEditedManually: false,
+      grossUnitCost:
+        ln.grossUnitCost != null && Number.isFinite(Number(ln.grossUnitCost))
+          ? roundCost4Internal(Number(ln.grossUnitCost))
+          : null,
+      lineDiscountPct:
+        ln.discountPct != null && Number.isFinite(Number(ln.discountPct)) && Number(ln.discountPct) > 0
+          ? Number(ln.discountPct)
+          : null,
+      lineDiscountAmount:
+        ln.lineDiscountAmount != null &&
+        Number.isFinite(Number(ln.lineDiscountAmount)) &&
+        Number(ln.lineDiscountAmount) > 0
+          ? round2(Number(ln.lineDiscountAmount))
+          : null,
+      unitCostAlreadyNet: Boolean(ln.unitCostAlreadyNet),
+      taxExempt: Boolean(ln.taxExempt),
+      netUnitCostWithoutTax:
+        ln.netUnitCostWithoutTax != null && Number.isFinite(Number(ln.netUnitCostWithoutTax))
+          ? roundCost4Internal(Number(ln.netUnitCostWithoutTax))
+          : null,
+      netUnitCostWithTax:
+        ln.netUnitCostWithTax != null && Number.isFinite(Number(ln.netUnitCostWithTax))
+          ? roundCost4Internal(Number(ln.netUnitCostWithTax))
+          : null,
       printedLineTotal:
         ln.lineTotal !== null && ln.lineTotal !== undefined && Number.isFinite(Number(ln.lineTotal))
           ? Number(ln.lineTotal)
@@ -532,6 +590,7 @@ export function buildScanReviewDraft(
       productName: ln.productName || matchedProd?.name || null,
       productUnit: matchedProd?.unit || 'UND',
       tracksBatches: Boolean(matchedProd?.tracksBatches),
+      manuallySelectedByUser: false,
       presentationId: effectivePresId,
       presentationName: effectivePresName,
       conversionFactor: effectiveFactor,
@@ -543,6 +602,31 @@ export function buildScanReviewDraft(
       packagingSuggestionDismissed: false,
       baseUnitLabel: proposal?.baseUnitLabel ?? null,
       candidates: Array.isArray(ln.candidates) ? ln.candidates : [],
+      noSupplierCandidates: Array.isArray(ln.noSupplierCandidates)
+        ? ln.noSupplierCandidates
+        : [],
+      otherSupplierCandidates: Array.isArray(ln.otherSupplierCandidates)
+        ? ln.otherSupplierCandidates
+        : Array.isArray(ln.otherSuppliersCandidates)
+          ? ln.otherSuppliersCandidates
+          : [],
+      noSupplierCount:
+        typeof ln.noSupplierCount === 'number'
+          ? ln.noSupplierCount
+          : Array.isArray(ln.noSupplierCandidates)
+            ? ln.noSupplierCandidates.length
+            : 0,
+      otherSupplierCount:
+        typeof ln.otherSupplierCount === 'number'
+          ? ln.otherSupplierCount
+          : typeof ln.otherSuppliersCount === 'number'
+            ? ln.otherSuppliersCount
+            : Array.isArray(ln.otherSupplierCandidates)
+              ? ln.otherSupplierCandidates.length
+              : Array.isArray(ln.otherSuppliersCandidates)
+                ? ln.otherSuppliersCandidates.length
+                : 0,
+      reviewAlerts: Array.isArray(ln.reviewAlerts) ? ln.reviewAlerts : [],
       sharedCandidateWith: Array.isArray(ln.sharedCandidateWith)
         ? ln.sharedCandidateWith.filter((n) => typeof n === 'number' && Number.isFinite(n))
         : [],
@@ -550,6 +634,28 @@ export function buildScanReviewDraft(
   });
 
   const parsedDate = toYmd(scan.header?.invoiceDate) || getManaguaTodayYMD();
+  const rawHeaderSubtotal =
+    scan.header?.subtotal != null && Number.isFinite(Number(scan.header.subtotal))
+      ? round2(Number(scan.header.subtotal))
+      : null;
+  const rawHeaderDiscAmt =
+    scan.header?.discountAmount != null && Number.isFinite(Number(scan.header.discountAmount))
+      ? round2(Math.max(0, Number(scan.header.discountAmount)))
+      : 0;
+  const rawHeaderDiscPct =
+    scan.header?.discountPct != null &&
+    Number.isFinite(Number(scan.header.discountPct)) &&
+    Number(scan.header.discountPct) > 0
+      ? Number(scan.header.discountPct)
+      : null;
+  const rawHeaderTax =
+    scan.header?.tax != null && Number.isFinite(Number(scan.header.tax))
+      ? round2(Math.max(0, Number(scan.header.tax)))
+      : 0;
+  const rawHeaderTotal =
+    scan.header?.total != null && Number.isFinite(Number(scan.header.total))
+      ? round2(Math.max(0, Number(scan.header.total)))
+      : null;
 
   return {
     scanId: scan.scanId,
@@ -560,6 +666,13 @@ export function buildScanReviewDraft(
     notes: '',
     costMode: null,
     taxOriginChoice: null,
+    headerSubtotal: rawHeaderSubtotal,
+    headerDiscountAmount: rawHeaderDiscAmt,
+    headerDiscountPct: rawHeaderDiscPct,
+    headerTaxAmount: rawHeaderTax,
+    headerPrintedTotal: rawHeaderTotal,
+    headerEditedManually: false,
+    linesRemovedOrEdited: false,
     lines,
   };
 }
@@ -576,9 +689,9 @@ export interface InvoiceScanReviewProps {
   errorMsg: string | null;
   onClearError: () => void;
   onBack: () => void;
-  onSubmit: () => void;
+  onSubmit: (opts?: { forceDuplicate?: boolean }) => void;
   onOpenCreateSupplier: (initial: { name: string; taxId: string }) => void;
-  onOpenCreateProductForLine: (line: ScanReviewLine) => void;
+  onOpenCreateProductForLine: (line: ScanReviewLine, finalBaseUnitCost?: number) => void;
   onViewPurchase?: (purchaseId: string) => void;
   formSuggestions?: SuggestedSaleForm[];
 }
@@ -630,6 +743,25 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     count: number;
     hasMismatch: boolean;
   } | null>(null);
+  // 452c: estado de rematch por proveedor, expansión de candidatos fuera de proveedor, edición de totales y revisiones previas
+  const [isRematching, setIsRematching] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
+  const lastRematchedSupplierRef = useRef<string>(draft.supplierId);
+  const rematchAbortRef = useRef<AbortController | null>(null);
+  const [expandedOtherCandidatesByLine, setExpandedOtherCandidatesByLine] = useState<
+    Record<string, boolean>
+  >({});
+  const [showHeaderTotalsEditor, setShowHeaderTotalsEditor] = useState(false);
+  const [useCalcTotalConfirm, setUseCalcTotalConfirm] = useState<{
+    printedTotal: number;
+    calculatedTotal: number;
+    calculatedSubtotal: number;
+    calculatedTax: number;
+  } | null>(null);
+  const [reviewAlertsModalOpen, setReviewAlertsModalOpen] = useState(false);
+  const [approvedAlertLines, setApprovedAlertLines] = useState<Record<string, boolean>>({});
+  const [shortConfirmModalOpen, setShortConfirmModalOpen] = useState(false);
+  const [duplicateInvoiceConfirmOpen, setDuplicateInvoiceConfirmOpen] = useState(false);
   const [highlightedLineNumber, setHighlightedLineNumber] = useState<number | null>(null);
   const [taxPromptMessage, setTaxPromptMessage] = useState<string | null>(null);
   const [highlightTaxQuestion, setHighlightTaxQuestion] = useState(false);
@@ -639,17 +771,32 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   useEffect(() => {
     return () => {
       if (highlightTaxTimerRef.current) clearTimeout(highlightTaxTimerRef.current);
+      if (rematchAbortRef.current) rematchAbortRef.current.abort();
     };
   }, []);
 
   // Bloquear atajos de teclado (Esc, F12) por detrás mientras esté abierto algún diálogo de confirmación
   useEffect(() => {
-    if (!duplicateProductConfirm && !costModeConfirm && !flaggedLinesConfirm) return;
+    if (
+      !duplicateProductConfirm &&
+      !costModeConfirm &&
+      !flaggedLinesConfirm &&
+      !useCalcTotalConfirm &&
+      !reviewAlertsModalOpen &&
+      !shortConfirmModalOpen &&
+      !duplicateInvoiceConfirmOpen
+    ) {
+      return;
+    }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        if (flaggedLinesConfirm) setFlaggedLinesConfirm(null);
+        if (duplicateInvoiceConfirmOpen) setDuplicateInvoiceConfirmOpen(false);
+        else if (shortConfirmModalOpen) setShortConfirmModalOpen(false);
+        else if (reviewAlertsModalOpen) setReviewAlertsModalOpen(false);
+        else if (useCalcTotalConfirm) setUseCalcTotalConfirm(null);
+        else if (flaggedLinesConfirm) setFlaggedLinesConfirm(null);
         else if (costModeConfirm) setCostModeConfirm(null);
         else if (duplicateProductConfirm) setDuplicateProductConfirm(null);
       } else if (e.key === 'F12') {
@@ -659,7 +806,15 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [duplicateProductConfirm, costModeConfirm, flaggedLinesConfirm]);
+  }, [
+    duplicateProductConfirm,
+    costModeConfirm,
+    flaggedLinesConfirm,
+    useCalcTotalConfirm,
+    reviewAlertsModalOpen,
+    shortConfirmModalOpen,
+    duplicateInvoiceConfirmOpen,
+  ]);
   const [liveDuplicateInvoice, setLiveDuplicateInvoice] =
     useState<AiInvoiceScanDuplicateInvoice | null>(
       draft.response.checks?.duplicateInvoice || null,
@@ -918,6 +1073,209 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     [draft.lines],
   );
 
+  const productsById = useMemo(() => {
+    const map = new Map<string, PosProductItem>();
+    for (const p of products) map.set(p.id, p);
+    return map;
+  }, [products]);
+
+  const selectedSupplier = useMemo(
+    () => suppliers.find((s) => s.id === draft.supplierId) || null,
+    [suppliers, draft.supplierId],
+  );
+  const selectedSupplierName = selectedSupplier?.name || '';
+
+  // 452c: Al elegir o cambiar de proveedor, recalcular sugeridos, códigos aprendidos y reviewAlerts vía rematch-invoice sin volver a llamar a la IA
+  const runRematchForSupplier = async (
+    nextSupplierId: string,
+    linesSnapshot: ScanReviewLine[],
+    opts?: { silent?: boolean },
+  ) => {
+    if (linesSnapshot.length === 0) return;
+    if (rematchAbortRef.current) {
+      rematchAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    rematchAbortRef.current = controller;
+    if (!opts?.silent) {
+      setIsRematching(true);
+      setRematchError(null);
+    }
+    try {
+      const rateDec = effectiveTaxRate > 0 ? round4(effectiveTaxRate) : null;
+      const costIncludesTaxFlag =
+        draft.costMode === 'WITH_TAX'
+          ? true
+          : draft.costMode === 'WITHOUT_TAX'
+            ? false
+            : null;
+      const res = await rematchPosPurchaseInvoice(
+        {
+          supplierId: nextSupplierId || null,
+          supplierScoped: true,
+          invoiceNumber: draft.invoiceNumber.trim() || null,
+          costIncludesTax: costIncludesTaxFlag,
+          taxRate: rateDec,
+          lines: linesSnapshot.map((ln) => ({
+            lineNumber: ln.lineNumber,
+            supplierCode: ln.supplierCode,
+            barcode: ln.barcode,
+            description: ln.description,
+            quantity: ln.quantity > 0 ? ln.quantity : 1,
+            unit: ln.unit,
+            rawUnitCost: ln.printedUnitCost,
+            discountPct: ln.lineDiscountPct ?? null,
+            unitCost: ln.unitCost,
+            unitCostWithoutTax: ln.unitCostWithoutTax,
+            unitCostWithTax: ln.unitCostWithTax,
+            lineTotal: ln.printedLineTotal,
+            taxExempt: Boolean(ln.taxExempt),
+            lotNumber: ln.lotNumber || null,
+            expiryDate: ln.expiryDate || null,
+            selectedProductId:
+              ln.manuallySelectedByUser && ln.productId ? ln.productId : null,
+            selectedConversionFactor:
+              ln.manuallySelectedByUser && ln.productId ? ln.conversionFactor : null,
+          })),
+        },
+        { signal: controller.signal },
+      );
+
+      if (controller.signal.aborted) return;
+
+      if (res.duplicateInvoiceWarning !== undefined) {
+        setLiveDuplicateInvoice(res.duplicateInvoiceWarning);
+      }
+
+      const returnedByLineNum = new Map<number, (typeof res.lines)[number]>();
+      for (const rl of res.lines || []) {
+        returnedByLineNum.set(rl.lineNumber, rl);
+      }
+
+      onChangeDraft((prev) => ({
+        ...prev,
+        lines: prev.lines.map((ln) => {
+          const updated = returnedByLineNum.get(ln.lineNumber);
+          if (!updated) return ln;
+          const nextNoSup = Array.isArray(updated.noSupplierCandidates)
+            ? updated.noSupplierCandidates
+            : [];
+          const nextOtherSup = Array.isArray(updated.otherSupplierCandidates)
+            ? updated.otherSupplierCandidates
+            : Array.isArray(updated.otherSuppliersCandidates)
+              ? updated.otherSuppliersCandidates
+              : [];
+          const nextNoSupCount =
+            typeof updated.noSupplierCount === 'number'
+              ? updated.noSupplierCount
+              : nextNoSup.length;
+          const nextOtherSupCount =
+            typeof updated.otherSupplierCount === 'number'
+              ? updated.otherSupplierCount
+              : typeof updated.otherSuppliersCount === 'number'
+                ? updated.otherSuppliersCount
+                : nextOtherSup.length;
+          const nextAlerts = Array.isArray(updated.reviewAlerts)
+            ? updated.reviewAlerts
+            : [];
+
+          // Conservar selección manual del usuario y marcarla para revisión si es de otro proveedor
+          if (ln.manuallySelectedByUser && ln.productId) {
+            return {
+              ...ln,
+              candidates: Array.isArray(updated.candidates) ? updated.candidates : [],
+              noSupplierCandidates: nextNoSup,
+              otherSupplierCandidates: nextOtherSup,
+              noSupplierCount: nextNoSupCount,
+              otherSupplierCount: nextOtherSupCount,
+              reviewAlerts: nextAlerts,
+            };
+          }
+
+          const matchedProd = updated.productId
+            ? productsById.get(updated.productId)
+            : undefined;
+          const prop = updated.packagingProposal ?? ln.packagingProposal;
+          const autoApply =
+            !ln.packagingTouchedByUser && shouldAutoApplyPackagingProposal(prop);
+          const nextLevels = autoApply
+            ? buildEditableLevelsFromProposal(prop)
+            : ln.packagingTouchedByUser
+              ? ln.packagingLevels
+              : [];
+          const nextFactor = autoApply && prop && Number(prop.conversionFactor) > 1
+            ? roundFactor(Number(prop.conversionFactor))
+            : ln.packagingTouchedByUser
+              ? ln.conversionFactor
+              : 1;
+
+          return {
+            ...ln,
+            matchStatus:
+              updated.matchStatus || (updated.productId ? 'MATCHED' : 'UNMATCHED'),
+            matchSource: updated.matchSource || null,
+            productId: updated.productId || null,
+            productName: updated.productName || matchedProd?.name || null,
+            productUnit: matchedProd?.unit || ln.productUnit || 'UND',
+            tracksBatches: matchedProd ? Boolean(matchedProd.tracksBatches) : false,
+            candidates: Array.isArray(updated.candidates) ? updated.candidates : [],
+            noSupplierCandidates: nextNoSup,
+            otherSupplierCandidates: nextOtherSup,
+            noSupplierCount: nextNoSupCount,
+            otherSupplierCount: nextOtherSupCount,
+            reviewAlerts: nextAlerts,
+            sharedCandidateWith: Array.isArray(updated.sharedCandidateWith)
+              ? updated.sharedCandidateWith
+              : [],
+            packagingProposal: prop,
+            packagingAlert: updated.packagingAlert ?? null,
+            packagingLevels: nextLevels,
+            conversionFactor: nextFactor,
+            presentationId: autoApply
+              ? (updated.presentationId ?? prop?.presentationId ?? null)
+              : ln.packagingTouchedByUser
+                ? ln.presentationId
+                : null,
+            presentationName:
+              nextFactor > 1
+                ? updated.presentationName ||
+                  (autoApply ? prop?.packagingName : null) ||
+                  nextLevels[0]?.name ||
+                  ln.presentationName
+                : null,
+            baseUnitLabel: prop?.baseUnitLabel ?? ln.baseUnitLabel,
+          };
+        }),
+      }));
+    } catch (err: any) {
+      if (
+        controller.signal.aborted ||
+        err?.code === 'ERR_CANCELED' ||
+        err?.name === 'CanceledError' ||
+        err?.name === 'AbortError'
+      ) {
+        return;
+      }
+      if (!opts?.silent) {
+        setRematchError(
+          'No se pudieron actualizar las sugerencias para este proveedor. Podés buscar los productos manualmente.',
+        );
+      }
+    } finally {
+      if (!opts?.silent && rematchAbortRef.current === controller) {
+        setIsRematching(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (draft.supplierId === lastRematchedSupplierRef.current) return;
+    lastRematchedSupplierRef.current = draft.supplierId;
+    setExpandedOtherCandidatesByLine({});
+    setApprovedAlertLines({});
+    void runRematchForSupplier(draft.supplierId, draft.lines);
+  }, [draft.supplierId]);
+
   const linesSum = useMemo(
     () =>
       draft.lines.reduce((acc, ln) => {
@@ -926,6 +1284,195 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       }, 0),
     [draft.lines],
   );
+
+  // 452c: Desglose financiero completo (Total a pagar vs Costo que entra al inventario)
+  const scanFinancials = useMemo(() => {
+    const isWithTaxCost =
+      draft.costMode === 'WITH_TAX' ||
+      (draft.costMode === null && effectiveTaxOrigin === 'INCLUDED');
+    const hasTax = Boolean(
+      !confirmedNoTax &&
+        effectiveTaxOrigin !== 'NO_TAX' &&
+        (draft.headerTaxAmount > 0 || effectiveTaxRate > 0),
+    );
+    const rateDec = hasTax && effectiveTaxRate > 0 ? round4(effectiveTaxRate) : null;
+    const discAmt = round2(Math.max(0, Number(draft.headerDiscountAmount || 0)));
+    const linesWereEdited = Boolean(
+      draft.linesRemovedOrEdited || anyLineEditedForCheck,
+    );
+
+    // Base sin IVA calculada a partir de las líneas actuales
+    const liveLinesExTaxSum = round2(
+      draft.lines.reduce((acc, ln) => {
+        const lineBasis = round2((Number(ln.quantity) || 0) * (Number(ln.unitCost) || 0));
+        if (!isWithTaxCost || !hasTax || ln.taxExempt || !rateDec) return acc + lineBasis;
+        return acc + round2(lineBasis / (1 + rateDec));
+      }, 0),
+    );
+
+    // Si el usuario no editó líneas ni montos, usar los montos impresos de la factura sin recalcular el IVA (HACER A.3).
+    // Si cambió cantidad/costo o quitó una línea, recalcular líneas y comparar contra el total impreso sin mover el total impreso solo (HACER A.4).
+    const usePrintedHeader = !linesWereEdited && !draft.headerEditedManually;
+    const effectiveSubtotal =
+      usePrintedHeader && draft.headerSubtotal != null
+        ? draft.headerSubtotal
+        : draft.headerEditedManually && draft.headerSubtotal != null
+          ? draft.headerSubtotal
+          : liveLinesExTaxSum;
+
+    const effectiveNetSub = round2(Math.max(0, effectiveSubtotal - discAmt));
+    const taxableLiveRatio = (() => {
+      if (liveLinesExTaxSum <= 0) return 1;
+      const taxableSum = draft.lines.reduce((acc, ln) => {
+        if (ln.taxExempt) return acc;
+        const lineBasis = round2((Number(ln.quantity) || 0) * (Number(ln.unitCost) || 0));
+        if (!isWithTaxCost || !hasTax || !rateDec) return acc + lineBasis;
+        return acc + round2(lineBasis / (1 + rateDec));
+      }, 0);
+      return Math.min(1, Math.max(0, taxableSum / liveLinesExTaxSum));
+    })();
+
+    const calculatedTaxWhenLinesEdited =
+      hasTax && rateDec
+        ? round2(effectiveNetSub * taxableLiveRatio * rateDec)
+        : draft.headerTaxAmount;
+
+    const effectiveTaxAmount = !hasTax
+      ? 0
+      : draft.headerEditedManually || !linesWereEdited
+        ? draft.headerTaxAmount
+        : calculatedTaxWhenLinesEdited;
+
+    const summary = computePurchaseFinancialSummary({
+      lines: draft.lines.map((ln) => ({
+        quantity: ln.quantity,
+        unitCost: ln.unitCost,
+        conversionFactor: ln.conversionFactor,
+        taxExempt: Boolean(ln.taxExempt),
+      })),
+      subtotal: effectiveSubtotal,
+      discountAmount: discAmt,
+      discountPct: draft.headerDiscountPct,
+      taxAmount: effectiveTaxAmount,
+      taxRate: rateDec,
+      invoiceTotal: draft.headerPrintedTotal,
+      costIncludesTax: isWithTaxCost,
+      applyGeneralDiscountToItems: true,
+    });
+
+    const hasFinancialBreakdown = Boolean(
+      summary.taxAmount > 0 ||
+        summary.discountAmount > 0 ||
+        (hasTax && !confirmedNoTax && effectiveTaxOrigin !== 'NO_TAX'),
+    );
+
+    return {
+      ...summary,
+      costIncludesTax: isWithTaxCost,
+      hasFinancialBreakdown,
+      linesWereEdited,
+      printedTotal: draft.headerPrintedTotal,
+    };
+  }, [
+    draft.lines,
+    draft.costMode,
+    draft.headerSubtotal,
+    draft.headerDiscountAmount,
+    draft.headerDiscountPct,
+    draft.headerTaxAmount,
+    draft.headerPrintedTotal,
+    draft.headerEditedManually,
+    draft.linesRemovedOrEdited,
+    effectiveTaxOrigin,
+    effectiveTaxRate,
+    confirmedNoTax,
+    anyLineEditedForCheck,
+  ]);
+
+  const effectiveReviewAlertsByLineKey = useMemo(() => {
+    const map = new Map<string, AiInvoiceScanReviewAlert[]>();
+    for (const ln of draft.lines) {
+      const list: AiInvoiceScanReviewAlert[] = Array.isArray(ln.reviewAlerts)
+        ? [...ln.reviewAlerts]
+        : [];
+      // Respaldo inmediato en cliente si el producto elegido pertenece a otro proveedor
+      if (ln.productId && draft.supplierId) {
+        const prod = productsById.get(ln.productId);
+        const prodSupplierId = prod?.supplierId || prod?.supplier?.id || null;
+        if (
+          prodSupplierId &&
+          prodSupplierId !== draft.supplierId &&
+          !list.some((a) => a.code === 'OTHER_SUPPLIER_PRODUCT')
+        ) {
+          const otherName =
+            prod?.supplier?.name ||
+            suppliers.find((s) => s.id === prodSupplierId)?.name ||
+            'otro proveedor';
+          list.unshift({
+            code: 'OTHER_SUPPLIER_PRODUCT',
+            severity: 'WARNING',
+            message: `Este producto pertenece a ${otherName}, no a ${selectedSupplierName || 'este proveedor'}.`,
+          });
+        }
+      }
+      map.set(ln.lineKey, list);
+    }
+    return map;
+  }, [draft.lines, draft.supplierId, productsById, suppliers, selectedSupplierName]);
+
+  const linesWithReviewAlerts = useMemo(
+    () =>
+      draft.lines
+        .map((ln) => ({
+          line: ln,
+          alerts: effectiveReviewAlertsByLineKey.get(ln.lineKey) || [],
+        }))
+        .filter((entry) => entry.alerts.length > 0),
+    [draft.lines, effectiveReviewAlertsByLineKey],
+  );
+
+  const hasUnapprovedBlockingAlerts = useMemo(
+    () =>
+      linesWithReviewAlerts.some(
+        ({ line, alerts }) =>
+          alerts.some((a) => BLOCKING_REVIEW_ALERT_CODES.has(String(a.code))) &&
+          !approvedAlertLines[line.lineKey],
+      ),
+    [linesWithReviewAlerts, approvedAlertLines],
+  );
+
+  const registerDisabledReason = useMemo(() => {
+    if (isRematching) return 'Actualizando sugerencias para el proveedor elegido…';
+    if (draft.lines.length === 0) return 'No quedan líneas para registrar.';
+    if (unresolvedCount > 0) {
+      return 'Asigná un producto a cada línea o quitala para registrar la compra.';
+    }
+    if (isTaxDecisionPending) {
+      return 'Elegí primero cómo cargar el IVA para registrar la compra.';
+    }
+    if (scanFinancials.hasFinancialBreakdown && scanFinancials.allTaxExemptWithTax) {
+      return 'La factura tiene IVA, pero todas las líneas están exentas.';
+    }
+    if (
+      scanFinancials.hasFinancialBreakdown &&
+      (header?.discountOrderWarning || scanFinancials.discountOrderSuspect) &&
+      !draft.headerEditedManually
+    ) {
+      return 'Revisá y corregí el descuento o el IVA antes de registrar.';
+    }
+    if (scanFinancials.hasFinancialBreakdown && scanFinancials.hasAnyMismatch) {
+      return 'Los totales no cuadran con la factura. Revisá las líneas o usá el total calculado.';
+    }
+    return null;
+  }, [
+    isRematching,
+    draft.lines.length,
+    unresolvedCount,
+    isTaxDecisionPending,
+    scanFinancials,
+    header?.discountOrderWarning,
+    draft.headerEditedManually,
+  ]);
 
   // Referencia de cuadre en vivo (391c + 402b, paridad con desktop 402a):
   // - Antes de elegir costo, las líneas muestran el costo impreso: si la factura es EXCLUDED se cuadra
@@ -1042,12 +1589,6 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       setHighlightedLineNumber((prev) => (prev === lineNumber ? null : prev));
     }, 2400);
   };
-
-  const productsById = useMemo(() => {
-    const map = new Map<string, PosProductItem>();
-    for (const p of products) map.set(p.id, p);
-    return map;
-  }, [products]);
 
   const filteredProductsForLine = useMemo(() => {
     const term = lineSearchQuery.trim().toLowerCase();
@@ -1205,39 +1746,55 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   }) => {
     const currentLine = draft.lines.find((ln) => ln.lineKey === params.lineKey);
     const keepUserPackaging = Boolean(currentLine?.packagingTouchedByUser);
+    const updatedLines = draft.lines.map((ln) =>
+      ln.lineKey === params.lineKey
+        ? {
+            ...ln,
+            matchStatus: 'MATCHED' as const,
+            productId: params.productId,
+            productName: params.productName,
+            productUnit: params.productUnit,
+            tracksBatches: params.tracksBatches,
+            manuallySelectedByUser: true,
+            reviewAlerts: [],
+            presentationId: null,
+            ...(keepUserPackaging
+              ? {
+                  packagingAlert: null,
+                }
+              : {
+                  presentationName: null,
+                  conversionFactor: 1,
+                  packagingLevels: [],
+                  packagingSaveMode: 'PURCHASE_ONLY' as const,
+                  packagingProposal: null,
+                  packagingAlert: null,
+                  packagingSuggestionDismissed: false,
+                  baseUnitLabel: null,
+                }),
+          }
+        : ln,
+    );
     onChangeDraft((prev) => ({
       ...prev,
-      lines: prev.lines.map((ln) =>
-        ln.lineKey === params.lineKey
-          ? {
-              ...ln,
-              matchStatus: 'MATCHED',
-              productId: params.productId,
-              productName: params.productName,
-              productUnit: params.productUnit,
-              tracksBatches: params.tracksBatches,
-              presentationId: null,
-              ...(keepUserPackaging
-                ? {
-                    packagingAlert: null,
-                  }
-                : {
-                    presentationName: null,
-                    conversionFactor: 1,
-                    packagingLevels: [],
-                    packagingSaveMode: 'PURCHASE_ONLY',
-                    packagingProposal: null,
-                    packagingAlert: null,
-                    packagingSuggestionDismissed: false,
-                    baseUnitLabel: null,
-                  }),
-            }
-          : ln,
-      ),
+      lines: prev.lines.map((ln) => {
+        const hit = updatedLines.find((u) => u.lineKey === ln.lineKey);
+        return hit || ln;
+      }),
     }));
+    setApprovedAlertLines((prev) => {
+      const next = { ...prev };
+      delete next[params.lineKey];
+      return next;
+    });
     setSearchingLineKey(null);
     setLineSearchQuery('');
     onClearError();
+
+    // 452c: Actualizar reviewAlerts del API (medida/proveedor) en segundo plano para la línea recién asignada
+    if (draft.supplierId) {
+      void runRematchForSupplier(draft.supplierId, updatedLines, { silent: true });
+    }
 
     // 401c: Si el usuario ya eligió una forma de compra antes de unir el producto, conservarla.
     // Si no la tocó, pedir propuesta al API y auto-aplicar solo si está confirmada.
@@ -1344,6 +1901,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     const safeQty = rawVal.trim() === '' || Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
     onChangeDraft((prev) => ({
       ...prev,
+      linesRemovedOrEdited: true,
       lines: prev.lines.map((ln) =>
         ln.lineKey === lineKey
           ? { ...ln, quantityInput: rawVal, quantity: safeQty, lineEditedForCheck: true }
@@ -1357,6 +1915,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
     const safeCost = rawVal.trim() === '' || Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
     onChangeDraft((prev) => ({
       ...prev,
+      linesRemovedOrEdited: true,
       lines: prev.lines.map((ln) =>
         ln.lineKey === lineKey
           ? {
@@ -1393,6 +1952,7 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
   const handleRemoveLine = (lineKey: string) => {
     onChangeDraft((prev) => ({
       ...prev,
+      linesRemovedOrEdited: true,
       lines: prev.lines.filter((ln) => ln.lineKey !== lineKey),
     }));
     if (searchingLineKey === lineKey) {
@@ -1412,14 +1972,42 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       promptTaxDecision();
       return;
     }
-    onOpenCreateProductForLine(line);
+    // 452c (HACER B.5): pasar el costo final neto (descuento de línea + general, con criterio de IVA elegido, dividido por factor)
+    const idx = draft.lines.findIndex((l) => l.lineKey === line.lineKey);
+    const computedLine = idx >= 0 ? scanFinancials.lines[idx] : null;
+    const finalBase =
+      computedLine && Number.isFinite(computedLine.finalBaseUnitCost) && computedLine.finalBaseUnitCost > 0
+        ? computedLine.finalBaseUnitCost
+        : undefined;
+    onOpenCreateProductForLine(line, finalBase);
+  };
+
+  const proceedAfterPrimaryConfirm = () => {
+    if (liveDuplicateInvoice) {
+      setDuplicateInvoiceConfirmOpen(true);
+      return;
+    }
+    onSubmit({ forceDuplicate: false });
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (duplicateProductConfirm || costModeConfirm || flaggedLinesConfirm) return;
+    if (
+      duplicateProductConfirm ||
+      costModeConfirm ||
+      flaggedLinesConfirm ||
+      useCalcTotalConfirm ||
+      reviewAlertsModalOpen ||
+      shortConfirmModalOpen ||
+      duplicateInvoiceConfirmOpen
+    ) {
+      return;
+    }
     if (isTaxDecisionPending) {
       promptTaxDecision();
+      return;
+    }
+    if (registerDisabledReason) {
       return;
     }
     if (flaggedLines.length > 0) {
@@ -1429,7 +2017,11 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
       setFlaggedLinesConfirm({ count: flaggedLines.length, hasMismatch });
       return;
     }
-    onSubmit();
+    if (linesWithReviewAlerts.length > 0) {
+      setReviewAlertsModalOpen(true);
+      return;
+    }
+    setShortConfirmModalOpen(true);
   };
 
   const activeLineNumbers = useMemo(
@@ -1646,6 +2238,112 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
             </div>
           )}
 
+          {/* 452c: Aviso informativo de pronto pago (nunca se aplica a los costos) */}
+          {header?.promptPaymentNotice && (
+            <div
+              data-testid="scan-prompt-payment-notice"
+              className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 flex items-start gap-2.5 text-xs text-blue-950 dark:text-blue-200"
+            >
+              <Info
+                size={18}
+                weight="fill"
+                className="text-blue-600 dark:text-blue-300 shrink-0 mt-0.5"
+              />
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-semibold break-words">
+                  Pronto pago detectado: {header.promptPaymentNotice}
+                </p>
+                <p className="text-blue-800 dark:text-blue-300">
+                  No se aplicó a los costos.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* 452c: Aviso de orden descuento/IVA (nunca adivinar; dejar corregir) */}
+          {(header?.discountOrderWarning || scanFinancials.discountOrderSuspect) && (
+            <div
+              data-testid="scan-discount-order-warning"
+              className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-200"
+            >
+              <div className="flex items-start gap-2 min-w-0">
+                <Warning
+                  size={18}
+                  weight="fill"
+                  className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                />
+                <span className="break-words">
+                  El descuento general o el IVA no coinciden con el orden esperado (descuento antes
+                  de IVA). Revisá y corregí los totales de la factura antes de registrar.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHeaderTotalsEditor(true)}
+                className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 cursor-pointer"
+              >
+                Corregir totales
+              </button>
+            </div>
+          )}
+
+          {/* 452c: Descuadre entre líneas / cálculo y total impreso de la factura */}
+          {scanFinancials.hasFinancialBreakdown && scanFinancials.hasAnyMismatch && (
+            <div
+              data-testid="scan-financial-mismatch-banner"
+              className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/45 border border-amber-300 dark:border-amber-700 space-y-2 text-xs text-amber-950 dark:text-amber-200"
+            >
+              <div className="flex items-start gap-2">
+                <Warning
+                  size={18}
+                  weight="fill"
+                  className="text-amber-600 dark:text-amber-300 shrink-0 mt-0.5"
+                />
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold break-words">
+                    Los montos no cuadran con el total impreso de la factura (calculado{' '}
+                    <span className="font-mono">
+                      {formatCurrency(scanFinancials.calculatedInvoiceTotal, displayCurrency)}
+                    </span>{' '}
+                    vs impreso{' '}
+                    <span className="font-mono">
+                      {formatCurrency(scanFinancials.invoiceTotal, displayCurrency)}
+                    </span>
+                    ).
+                  </p>
+                  <p className="text-amber-900 dark:text-amber-300">
+                    Puede haber cargos no contemplados (como flete) o un cambio en líneas, descuento
+                    o IVA. El total impreso no se cambia solo.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="scan-use-calculated-total-btn"
+                  onClick={() =>
+                    setUseCalcTotalConfirm({
+                      printedTotal: scanFinancials.invoiceTotal,
+                      calculatedTotal: scanFinancials.calculatedInvoiceTotal,
+                      calculatedSubtotal: scanFinancials.subtotal,
+                      calculatedTax: scanFinancials.taxAmount,
+                    })
+                  }
+                  className="min-h-[36px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Usar el total calculado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHeaderTotalsEditor((v) => !v)}
+                  className="min-h-[36px] px-3 rounded-lg border border-amber-400 dark:border-amber-700 bg-nx-surface hover:bg-amber-100/60 dark:hover:bg-amber-900/50 text-amber-950 dark:text-amber-100 text-xs font-semibold cursor-pointer"
+                >
+                  {showHeaderTotalsEditor ? 'Ocultar edición de totales' : 'Editar totales'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Warnings del API */}
           {warnings.map((w, idx) => (
             <div
@@ -1728,10 +2426,25 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                       </button>
                     </div>
                   )}
-                  <p className="text-xs text-amber-800 dark:text-amber-300">
-                    Sin proveedor no se guardan los códigos para la próxima vez.
+                  <p
+                    data-testid="scan-pick-supplier-first"
+                    className="text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5"
+                  >
+                    Elegí primero el proveedor para sugerirte solo sus productos y guardar los
+                    códigos para la próxima vez.
                   </p>
                 </div>
+              )}
+              {isRematching && (
+                <p
+                  data-testid="scan-rematching-indicator"
+                  className="text-xs text-blue-700 dark:text-blue-300 font-medium pt-1"
+                >
+                  Buscando sugerencias de {selectedSupplierName || 'este proveedor'}…
+                </p>
+              )}
+              {rematchError && (
+                <p className="text-xs text-amber-800 dark:text-amber-300 pt-1">{rematchError}</p>
               )}
             </div>
 
@@ -2346,7 +3059,18 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                               ({codeTag})
                                             </span>
                                           )}
+                                          {cand.supplierName && (
+                                            <span className="text-nx-ink-2 ml-1.5">
+                                              · {cand.supplierName}
+                                            </span>
+                                          )}
                                         </p>
+
+                                        {cand.matchReason && (
+                                          <p className="text-xs text-nx-ink-2 break-words">
+                                            {cand.matchReason}
+                                          </p>
+                                        )}
 
                                         {noteText && (
                                           <div
@@ -2413,6 +3137,132 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                               </div>
                             </div>
                           )}
+
+                          {/* 452c: Sin sugeridos del proveedor elegido + parecidos sin proveedor o de otros */}
+                          {(() => {
+                            const noSupCands = ln.noSupplierCandidates || [];
+                            const otherSupCands = ln.otherSupplierCandidates || [];
+                            const extraCount = noSupCands.length + otherSupCands.length;
+                            const isOtherOpen = Boolean(
+                              expandedOtherCandidatesByLine[ln.lineKey],
+                            );
+                            if (ln.candidates.length > 0 && extraCount === 0) return null;
+                            return (
+                              <div className="space-y-2">
+                                {draft.supplierId && ln.candidates.length === 0 && (
+                                  <p
+                                    data-testid={`scan-no-supplier-match-${ln.lineNumber}`}
+                                    className="text-xs text-nx-ink-2"
+                                  >
+                                    No hay productos parecidos de{' '}
+                                    <strong className="text-nx-ink">
+                                      {selectedSupplierName || 'este proveedor'}
+                                    </strong>
+                                    .
+                                  </p>
+                                )}
+
+                                {extraCount > 0 && (
+                                  <div className="space-y-2">
+                                    <button
+                                      type="button"
+                                      data-testid={`scan-toggle-other-candidates-${ln.lineNumber}`}
+                                      onClick={() =>
+                                        setExpandedOtherCandidatesByLine((prev) => ({
+                                          ...prev,
+                                          [ln.lineKey]: !prev[ln.lineKey],
+                                        }))
+                                      }
+                                      className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
+                                    >
+                                      {isOtherOpen
+                                        ? 'Ocultar parecidos sin proveedor o de otros'
+                                        : `Ver ${extraCount} parecidos sin proveedor o de otros`}
+                                    </button>
+
+                                    {isOtherOpen && (
+                                      <div
+                                        data-testid={`scan-other-candidates-panel-${ln.lineNumber}`}
+                                        className="p-2.5 rounded-xl border border-nx-border-strong bg-nx-surface-2/60 space-y-2"
+                                      >
+                                        {noSupCands.length > 0 && (
+                                          <div className="space-y-1.5">
+                                            <p className="text-xs font-semibold text-nx-ink-2">
+                                              Sin proveedor asignado
+                                            </p>
+                                            {noSupCands.map((cand) => (
+                                              <div
+                                                key={cand.productId}
+                                                className="p-2.5 rounded-lg border border-nx-border bg-nx-surface flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                              >
+                                                <div className="min-w-0">
+                                                  <p className="text-xs font-semibold text-nx-ink break-words">
+                                                    {cand.name}
+                                                  </p>
+                                                  <p className="text-xs text-nx-ink-2 break-words">
+                                                    {cand.matchReason ||
+                                                      cand.note ||
+                                                      'Sin proveedor asignado'}
+                                                  </p>
+                                                </div>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleConfirmCandidate(ln.lineKey, cand)
+                                                  }
+                                                  className="min-h-[36px] px-3 rounded-lg border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink shrink-0 cursor-pointer"
+                                                >
+                                                  Elegir este
+                                                </button>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        )}
+
+                                        {otherSupCands.length > 0 && (
+                                          <div className="space-y-1.5">
+                                            <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                                              De otros proveedores
+                                            </p>
+                                            {otherSupCands.map((cand) => (
+                                              <div
+                                                key={cand.productId}
+                                                className="p-2.5 rounded-lg border border-amber-300 dark:border-amber-800/70 bg-nx-surface flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                                              >
+                                                <div className="min-w-0">
+                                                  <p className="text-xs font-semibold text-nx-ink break-words">
+                                                    {cand.name}
+                                                  </p>
+                                                  <p className="text-xs text-amber-800 dark:text-amber-300 break-words">
+                                                    Proveedor:{' '}
+                                                    <strong>
+                                                      {cand.supplierName || 'Otro proveedor'}
+                                                    </strong>
+                                                    {cand.matchReason
+                                                      ? ` · ${cand.matchReason}`
+                                                      : ''}
+                                                  </p>
+                                                </div>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    handleConfirmCandidate(ln.lineKey, cand)
+                                                  }
+                                                  className="min-h-[36px] px-3 rounded-lg border border-amber-400 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-semibold text-amber-950 dark:text-amber-100 shrink-0 cursor-pointer"
+                                                >
+                                                  Elegir este
+                                                </button>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {/* Acciones para buscar o crear */}
                           <div className="flex flex-wrap items-center gap-2">
@@ -2513,6 +3363,11 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                                     <p className="text-xs text-nx-ink-2">
                                       {p.sku || p.barcode || 'Sin código'} · Existencia:{' '}
                                       {formatQuantity(p.stock || 0, p.unit || 'UND')}
+                                      {p.supplier?.name ? (
+                                        <span className="ml-1.5 font-medium text-nx-ink">
+                                          · Proveedor: {p.supplier.name}
+                                        </span>
+                                      ) : null}
                                     </p>
                                   </div>
                                   <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
@@ -2735,6 +3590,40 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                             En la factura: {formatCurrency(ln.printedUnitCost, displayCurrency)}
                           </p>
                         )}
+                        {/* 452c: Descuento por línea (precio lista, descuento, final) */}
+                        {((ln.lineDiscountPct != null && ln.lineDiscountPct > 0) ||
+                          (ln.lineDiscountAmount != null && ln.lineDiscountAmount > 0)) && (
+                          <p
+                            data-testid={`scan-line-discount-${ln.lineNumber}`}
+                            className="mt-1 text-xs text-emerald-800 dark:text-emerald-300 font-mono tabular-nums"
+                          >
+                            {ln.grossUnitCost != null
+                              ? `Lista ${formatCurrency(ln.grossUnitCost, displayCurrency)} · `
+                              : ''}
+                            Desc.{' '}
+                            {ln.lineDiscountPct != null && ln.lineDiscountPct > 0
+                              ? `−${round2(ln.lineDiscountPct)} %`
+                              : `−${formatCurrency(ln.lineDiscountAmount || 0, displayCurrency)}`}
+                          </p>
+                        )}
+                        {/* 452c: Costo final con descuento general repartido */}
+                        {(() => {
+                          if (scanFinancials.discountAmount <= 0) return null;
+                          const lineIdx = draft.lines.findIndex((x) => x.lineKey === ln.lineKey);
+                          const finLine = lineIdx >= 0 ? scanFinancials.lines[lineIdx] : null;
+                          if (!finLine || Math.abs(finLine.finalUnitCost - ln.unitCost) < 0.005) {
+                            return null;
+                          }
+                          return (
+                            <p
+                              data-testid={`scan-line-net-after-general-disc-${ln.lineNumber}`}
+                              className="mt-1 text-xs text-emerald-800 dark:text-emerald-300 font-mono tabular-nums"
+                            >
+                              Con desc. general:{' '}
+                              {formatCurrency(finLine.finalUnitCost, displayCurrency)}
+                            </p>
+                          );
+                        })()}
                       </div>
 
                       <div className="sm:text-right flex sm:flex-col items-center sm:items-end justify-between sm:justify-center">
@@ -2867,31 +3756,232 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
             </div>
           )}
         </div>
+
+        {/* 452c: Resumen financiero de la factura (Subtotal, Descuento, IVA, Total a pagar y Costo en inventario) */}
+        {draft.lines.length > 0 && (
+          <div
+            data-testid="scan-financial-summary-card"
+            className="p-3.5 sm:p-4 rounded-2xl border border-nx-border-strong bg-nx-surface-2/70 space-y-2.5 text-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-nx-ink">Totales de la factura</span>
+              <button
+                type="button"
+                data-testid="scan-toggle-totals-editor-btn"
+                onClick={() => setShowHeaderTotalsEditor((v) => !v)}
+                className="text-xs font-semibold text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
+              >
+                {showHeaderTotalsEditor ? 'Cerrar edición' : 'Editar totales de factura'}
+              </button>
+            </div>
+
+            {showHeaderTotalsEditor && (
+              <div
+                data-testid="scan-header-totals-editor"
+                className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1 pb-2 border-b border-nx-border"
+              >
+                <div>
+                  <label
+                    htmlFor="scan-fin-subtotal"
+                    className="block text-nx-ink-2 font-medium mb-1"
+                  >
+                    Subtotal (sin IVA)
+                  </label>
+                  <input
+                    id="scan-fin-subtotal"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={
+                      draft.headerSubtotal != null
+                        ? String(draft.headerSubtotal)
+                        : String(scanFinancials.subtotal)
+                    }
+                    onChange={(e) => {
+                      const n = parseFloat(e.target.value.replace(',', '.'));
+                      onChangeDraft((prev) => ({
+                        ...prev,
+                        headerSubtotal: Number.isFinite(n) && n >= 0 ? round2(n) : 0,
+                        headerEditedManually: true,
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-nx-ink"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="scan-fin-discount"
+                    className="block text-nx-ink-2 font-medium mb-1"
+                  >
+                    Descuento general
+                  </label>
+                  <input
+                    id="scan-fin-discount"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={String(draft.headerDiscountAmount)}
+                    onChange={(e) => {
+                      const n = parseFloat(e.target.value.replace(',', '.'));
+                      const safeDisc = Number.isFinite(n) && n >= 0 ? round2(n) : 0;
+                      onChangeDraft((prev) => ({
+                        ...prev,
+                        headerDiscountAmount: safeDisc,
+                        headerDiscountPct:
+                          safeDisc > 0 && scanFinancials.subtotal > 0
+                            ? round4((safeDisc / scanFinancials.subtotal) * 100)
+                            : null,
+                        headerEditedManually: true,
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-nx-ink"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="scan-fin-tax"
+                    className="block text-nx-ink-2 font-medium mb-1"
+                  >
+                    IVA
+                  </label>
+                  <input
+                    id="scan-fin-tax"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={String(draft.headerTaxAmount)}
+                    onChange={(e) => {
+                      const n = parseFloat(e.target.value.replace(',', '.'));
+                      onChangeDraft((prev) => ({
+                        ...prev,
+                        headerTaxAmount: Number.isFinite(n) && n >= 0 ? round2(n) : 0,
+                        headerEditedManually: true,
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:outline-none focus:border-nx-ink"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="scan-fin-total"
+                    className="block text-nx-ink-2 font-medium mb-1"
+                  >
+                    Total a pagar
+                  </label>
+                  <input
+                    id="scan-fin-total"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={
+                      draft.headerPrintedTotal != null
+                        ? String(draft.headerPrintedTotal)
+                        : String(scanFinancials.invoiceTotal)
+                    }
+                    onChange={(e) => {
+                      const n = parseFloat(e.target.value.replace(',', '.'));
+                      onChangeDraft((prev) => ({
+                        ...prev,
+                        headerPrintedTotal: Number.isFinite(n) && n >= 0 ? round2(n) : 0,
+                        headerEditedManually: true,
+                      }));
+                    }}
+                    className="w-full h-10 px-3 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono font-bold text-nx-ink focus:outline-none focus:border-nx-ink"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-nx-ink-2">Subtotal</span>
+                <span data-testid="scan-summary-subtotal" className="font-mono text-nx-ink">
+                  {formatCurrency(scanFinancials.subtotal, displayCurrency)}
+                </span>
+              </div>
+              {scanFinancials.discountAmount > 0 && (
+                <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300">
+                  <span>
+                    Descuento
+                    {scanFinancials.discountPct != null
+                      ? ` (${round2(scanFinancials.discountPct)} %)`
+                      : ''}
+                  </span>
+                  <span data-testid="scan-summary-discount" className="font-mono">
+                    −{formatCurrency(scanFinancials.discountAmount, displayCurrency)}
+                  </span>
+                </div>
+              )}
+              {scanFinancials.taxAmount > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-nx-ink-2">
+                    IVA
+                    {scanFinancials.taxRate != null
+                      ? ` (${round2(scanFinancials.taxRate * 100)} %)`
+                      : ''}
+                  </span>
+                  <span data-testid="scan-summary-tax" className="font-mono text-nx-ink">
+                    {formatCurrency(scanFinancials.taxAmount, displayCurrency)}
+                  </span>
+                </div>
+              )}
+              <div className="pt-1.5 border-t border-nx-border flex items-center justify-between">
+                <span className="font-bold text-nx-ink text-sm">Total a pagar</span>
+                <span
+                  data-testid="scan-summary-total-to-pay"
+                  className="font-mono font-bold text-nx-ink text-sm"
+                >
+                  {formatCurrency(scanFinancials.invoiceTotal, displayCurrency)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-nx-ink-2 pt-0.5">
+                <span>
+                  Costo que entra al inventario (
+                  {confirmedNoTax || effectiveTaxOrigin === 'NO_TAX'
+                    ? 'sin IVA'
+                    : scanFinancials.costIncludesTax
+                      ? 'con IVA'
+                      : 'sin IVA'}
+                  )
+                </span>
+                <span data-testid="scan-summary-inventory-cost" className="font-mono">
+                  {formatCurrency(scanFinancials.inventoryCostTotal, displayCurrency)}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Footer fijo: solo "Volver" y "Registrar compra" */}
       <div className="px-4 sm:px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
-          {unresolvedCount > 0 ? (
+          {registerDisabledReason ? (
             <p
-              data-testid="scan-footer-pending"
-              className="text-xs font-semibold text-red-700 dark:text-red-300"
+              data-testid={
+                unresolvedCount > 0
+                  ? 'scan-footer-pending'
+                  : isTaxDecisionPending
+                    ? 'scan-footer-tax-pending'
+                    : 'scan-footer-disabled-reason'
+              }
+              className={`text-xs font-semibold ${
+                unresolvedCount > 0
+                  ? 'text-red-700 dark:text-red-300'
+                  : 'text-amber-800 dark:text-amber-300'
+              }`}
             >
-              Asigná un producto a cada línea o quitala para registrar la compra.
-            </p>
-          ) : isTaxDecisionPending ? (
-            <p
-              data-testid="scan-footer-tax-pending"
-              className="text-xs font-semibold text-amber-800 dark:text-amber-300"
-            >
-              Elegí primero cómo cargar el IVA para registrar la compra.
+              {registerDisabledReason}
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-2 text-xs text-nx-ink-2">
               <span>
-                Total a registrar:{' '}
-                <strong className="font-mono text-nx-ink">
-                  {formatCurrency(linesSum, displayCurrency)}
+                Total a pagar:{' '}
+                <strong
+                  data-testid="scan-footer-total-to-pay"
+                  className="font-mono text-nx-ink"
+                >
+                  {formatCurrency(scanFinancials.invoiceTotal, displayCurrency)}
                 </strong>
               </span>
               <span
@@ -2901,8 +3991,8 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 {confirmedNoTax || effectiveTaxOrigin === 'NO_TAX'
                   ? 'Factura sin IVA'
                   : draft.costMode === 'WITH_TAX'
-                    ? 'Con IVA'
-                    : 'Sin IVA'}
+                    ? 'Costos con IVA'
+                    : 'Costos sin IVA'}
               </span>
             </div>
           )}
@@ -2922,7 +4012,15 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
           <button
             type="submit"
             data-testid="scan-review-register-btn"
-            disabled={isSubmitting || draft.lines.length === 0 || unresolvedCount > 0}
+            disabled={
+              isSubmitting ||
+              isRematching ||
+              draft.lines.length === 0 ||
+              unresolvedCount > 0 ||
+              Boolean(
+                registerDisabledReason && !isTaxDecisionPending,
+              )
+            }
             className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs transition-colors inline-flex items-center justify-center gap-2 shadow-2xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
@@ -3136,11 +4234,363 @@ export const InvoiceScanReview: React.FC<InvoiceScanReviewProps> = ({
                 data-testid="flagged-lines-confirm-submit-btn"
                 onClick={() => {
                   setFlaggedLinesConfirm(null);
-                  onSubmit();
+                  if (linesWithReviewAlerts.length > 0) {
+                    setReviewAlertsModalOpen(true);
+                  } else {
+                    setShortConfirmModalOpen(true);
+                  }
                 }}
                 className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold cursor-pointer"
               >
                 Registrar igual
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 452c: Confirmación explícita al tocar "Usar el total calculado" (muestra ambas cifras) */}
+      {useCalcTotalConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="use-calculated-total-confirm-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <Warning size={22} weight="fill" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    ¿Reemplazar el total impreso por el calculado?
+                  </h4>
+                  <p className="text-xs text-nx-ink-2">
+                    Revisá ambas cifras antes de confirmar. Si la factura incluye flete u otro
+                    cargo, no lo apliques automáticamente.
+                  </p>
+                </div>
+              </div>
+              <div className="p-3 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1.5 font-mono">
+                <div className="flex items-center justify-between">
+                  <span className="font-sans text-nx-ink-2">Total impreso en factura:</span>
+                  <span className="text-nx-ink font-semibold">
+                    {formatCurrency(useCalcTotalConfirm.printedTotal, displayCurrency)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="font-sans text-nx-ink-2">Total calculado con las líneas:</span>
+                  <span className="text-nx-ink font-bold">
+                    {formatCurrency(useCalcTotalConfirm.calculatedTotal, displayCurrency)}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setUseCalcTotalConfirm(null)}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-use-calculated-total-btn"
+                onClick={() => {
+                  const target = useCalcTotalConfirm;
+                  setUseCalcTotalConfirm(null);
+                  onChangeDraft((prev) => ({
+                    ...prev,
+                    headerSubtotal: target.calculatedSubtotal,
+                    headerTaxAmount: target.calculatedTax,
+                    headerPrintedTotal: target.calculatedTotal,
+                    headerEditedManually: true,
+                  }));
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Sí, usar el total calculado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 452c (HACER D.1 y D.2): Revisión de alertas antes de registrar */}
+      {reviewAlertsModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="scan-review-alerts-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-nx-border flex items-start justify-between gap-3 shrink-0">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <Warning size={22} weight="fill" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    Revisá {linesWithReviewAlerts.length}{' '}
+                    {linesWithReviewAlerts.length === 1 ? 'producto' : 'productos'} antes de
+                    registrar
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 mt-0.5">
+                    Confirmá si el producto elegido es correcto o cambialo antes de guardar.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Cerrar revisión"
+                onClick={() => setReviewAlertsModalOpen(false)}
+                className="w-9 h-9 rounded-xl hover:bg-nx-surface-2 flex items-center justify-center text-nx-ink-2 hover:text-nx-ink shrink-0 cursor-pointer"
+              >
+                <X size={18} weight="bold" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1 text-xs">
+              {linesWithReviewAlerts.map(({ line, alerts }) => {
+                const isBlocking = alerts.some((a) =>
+                  BLOCKING_REVIEW_ALERT_CODES.has(String(a.code)),
+                );
+                const isApproved = Boolean(approvedAlertLines[line.lineKey]);
+                return (
+                  <div
+                    key={line.lineKey}
+                    data-testid={`review-alert-item-${line.lineNumber}`}
+                    className={`p-3.5 rounded-xl border space-y-2 ${
+                      isApproved
+                        ? 'border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/25'
+                        : isBlocking
+                          ? 'border-amber-400 dark:border-amber-700 bg-amber-50/50 dark:bg-amber-950/30'
+                          : 'border-nx-border-strong bg-nx-surface-2/60'
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <p className="text-nx-ink-2">
+                        Factura (línea {line.lineNumber}):{' '}
+                        <strong className="text-nx-ink">{line.description}</strong>
+                      </p>
+                      <p className="text-nx-ink-2">
+                        Producto elegido:{' '}
+                        <strong className="text-nx-ink">{line.productName}</strong>
+                      </p>
+                    </div>
+                    <ul className="space-y-1">
+                      {alerts.map((al, aIdx) => (
+                        <li
+                          key={`${al.code}-${aIdx}`}
+                          className="text-amber-950 dark:text-amber-200 font-medium break-words"
+                        >
+                          • {al.message}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        data-testid={`review-alert-change-${line.lineNumber}`}
+                        onClick={() => {
+                          setReviewAlertsModalOpen(false);
+                          setSearchingLineKey(line.lineKey);
+                          setLineSearchQuery('');
+                          scrollToLineNumber(line.lineNumber);
+                        }}
+                        className="min-h-[38px] px-3.5 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink cursor-pointer"
+                      >
+                        Cambiar
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`review-alert-approve-${line.lineNumber}`}
+                        onClick={() =>
+                          setApprovedAlertLines((prev) => ({
+                            ...prev,
+                            [line.lineKey]: !prev[line.lineKey],
+                          }))
+                        }
+                        className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          isApproved
+                            ? 'bg-emerald-600 text-white'
+                            : 'border border-emerald-400 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                        }`}
+                      >
+                        <Check size={14} weight="bold" />
+                        <span>{isApproved ? 'Confirmado' : 'Es correcto'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-between gap-2 shrink-0">
+              <p className="text-xs text-nx-ink-2">
+                {hasUnapprovedBlockingAlerts
+                  ? 'Confirmá o cambiá las líneas marcadas antes de registrar.'
+                  : 'Listo para registrar la compra.'}
+              </p>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => setReviewAlertsModalOpen(false)}
+                  className="min-h-[42px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+                >
+                  Volver
+                </button>
+                <button
+                  type="button"
+                  data-testid="review-alerts-continue-btn"
+                  disabled={hasUnapprovedBlockingAlerts}
+                  onClick={() => {
+                    setReviewAlertsModalOpen(false);
+                    proceedAfterPrimaryConfirm();
+                  }}
+                  className="min-h-[42px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Registrar compra
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 452c (HACER D.3): Confirmación corta cuando no hay alertas */}
+      {shortConfirmModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="scan-short-confirm-modal"
+          className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-nx-border-strong shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
+                  <Truck size={22} weight="duotone" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    Confirmar registro de compra
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 mt-0.5">
+                    Revisá los datos principales antes de ingresar el stock.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-nx-surface-2 border border-nx-border space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-nx-ink-2">Proveedor:</span>
+                  <strong className="text-nx-ink text-right break-words">
+                    {selectedSupplierName || 'Sin proveedor'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-nx-ink-2">N.º de factura:</span>
+                  <strong className="font-mono text-nx-ink">
+                    {draft.invoiceNumber.trim() || 'Sin número'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-nx-ink-2">Productos:</span>
+                  <strong className="font-mono text-nx-ink">
+                    {draft.lines.length} {draft.lines.length === 1 ? 'línea' : 'líneas'}
+                  </strong>
+                </div>
+                <div className="pt-1.5 border-t border-nx-border flex items-center justify-between gap-2">
+                  <span className="font-bold text-nx-ink">Total a pagar:</span>
+                  <strong className="font-mono text-sm text-nx-ink">
+                    {formatCurrency(scanFinancials.invoiceTotal, displayCurrency)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShortConfirmModalOpen(false)}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+              >
+                Volver
+              </button>
+              <button
+                type="button"
+                data-testid="scan-short-confirm-submit-btn"
+                onClick={() => {
+                  setShortConfirmModalOpen(false);
+                  proceedAfterPrimaryConfirm();
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Confirmar y registrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 452c (HACER D.4 + OK #4): Confirmación aparte para factura repetida (solo así se envía force: true) */}
+      {duplicateInvoiceConfirmOpen && liveDuplicateInvoice && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          data-testid="scan-duplicate-invoice-confirm-modal"
+          className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="bg-nx-surface rounded-t-3xl sm:rounded-2xl border border-amber-400 dark:border-amber-700 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-5 space-y-3 text-xs">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <Warning size={22} weight="fill" />
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <h4 className="text-sm font-bold text-nx-ink">
+                    Esta factura ya está registrada
+                  </h4>
+                  <p className="text-xs text-nx-ink-2 leading-relaxed">
+                    Ya existe la factura{' '}
+                    <strong className="font-mono text-nx-ink">
+                      {liveDuplicateInvoice.invoiceNumber}
+                    </strong>{' '}
+                    de este proveedor ({formatManaguaDate(liveDuplicateInvoice.date)} ·{' '}
+                    <span className="font-mono font-semibold text-nx-ink">
+                      {formatCurrency(
+                        Number(liveDuplicateInvoice.total || 0),
+                        displayCurrency,
+                      )}
+                    </span>
+                    ). Si la registrás otra vez, el inventario se va a duplicar.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="px-5 py-3 bg-nx-surface-2 border-t border-nx-border flex flex-col-reverse sm:flex-row items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDuplicateInvoiceConfirmOpen(false)}
+                className="w-full sm:w-auto min-h-[44px] px-4 rounded-xl border border-nx-border-strong bg-nx-surface hover:bg-nx-surface-2 text-xs font-semibold text-nx-ink-2 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                data-testid="scan-duplicate-invoice-force-btn"
+                onClick={() => {
+                  setDuplicateInvoiceConfirmOpen(false);
+                  onSubmit({ forceDuplicate: true });
+                }}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Sí, registrar de todos modos
               </button>
             </div>
           </div>

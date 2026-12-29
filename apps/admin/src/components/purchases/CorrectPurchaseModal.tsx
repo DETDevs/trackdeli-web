@@ -60,6 +60,12 @@ import {
   PurchasePackagingEditor,
   PurchaseUnitButton,
 } from './PurchasePackagingEditor';
+import {
+  computePurchaseFinancialSummary,
+  hasPurchaseFinancialBreakdown,
+  normalizeTaxRateDecimal,
+  round2,
+} from '../../utils/purchaseFinancials';
 
 interface CorrectionDraftItem {
   key: string;
@@ -78,6 +84,11 @@ interface CorrectionDraftItem {
   unitCostInput: string;
   unitCost: number;
   unitCostEdited: boolean;
+  // 452c: preservar desglose por línea en compras con IVA o descuento
+  grossUnitCost?: number | null;
+  lineDiscountPct?: number | null;
+  lineDiscountAmount?: number | null;
+  taxExempt?: boolean;
   lotNumber: string;
   expiryDate: string;
   updatePrice: boolean;
@@ -206,6 +217,15 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
   const [items, setItems] = useState<CorrectionDraftItem[]>([]);
   const [expandedPkgKey, setExpandedPkgKey] = useState<string | null>(null);
 
+  // 452c: estado financiero solo para compras que ya tienen desglose de IVA o descuento
+  const [finCostIncludesTax, setFinCostIncludesTax] = useState<boolean>(false);
+  const [finTaxRate, setFinTaxRate] = useState<number | null>(null);
+  const [finDiscountAmountStr, setFinDiscountAmountStr] = useState('');
+  const [finTaxAmountStr, setFinTaxAmountStr] = useState('');
+  const [finTaxEditedManually, setFinTaxEditedManually] = useState(false);
+  const [finInvoiceTotalStr, setFinInvoiceTotalStr] = useState('');
+  const [finTotalEditedManually, setFinTotalEditedManually] = useState(false);
+
   // Search & quick-create submodals (reutilizando SupplierModal y ProductModal)
   const [productSearch, setProductSearch] = useState('');
   const [sessionSuppliers, setSessionSuppliers] = useState<PosSupplier[]>([]);
@@ -269,6 +289,13 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       setReason('');
       setProductSearch('');
       setExpandedPkgKey(null);
+      setFinCostIncludesTax(false);
+      setFinTaxRate(null);
+      setFinDiscountAmountStr('');
+      setFinTaxAmountStr('');
+      setFinTaxEditedManually(false);
+      setFinInvoiceTotalStr('');
+      setFinTotalEditedManually(false);
     }
   }, [isOpen]);
 
@@ -293,6 +320,32 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
     setShowSummaryConfirm(false);
     setDuplicateForceModalMsg(null);
     setNegativeStockModal(null);
+
+    const hasFin = hasPurchaseFinancialBreakdown(fetchedPurchase);
+    if (hasFin) {
+      const origTax = Number(fetchedPurchase.taxAmount ?? 0);
+      const origDisc = Number(fetchedPurchase.discountAmount ?? 0);
+      const origSub = Number(fetchedPurchase.subtotal ?? 0);
+      const origNetSub = Math.max(0, round2(origSub - origDisc));
+      const inferredRate =
+        normalizeTaxRateDecimal(fetchedPurchase.taxRate) ??
+        (origTax > 0 && origNetSub > 0 ? Math.round((origTax / origNetSub) * 10000) / 10000 : null);
+      setFinCostIncludesTax(Boolean(fetchedPurchase.costIncludesTax));
+      setFinTaxRate(inferredRate);
+      setFinDiscountAmountStr(origDisc > 0 ? origDisc.toFixed(2) : '0');
+      setFinTaxAmountStr(origTax > 0 ? origTax.toFixed(2) : '0');
+      setFinTaxEditedManually(false);
+      setFinInvoiceTotalStr(Number(fetchedPurchase.total ?? 0).toFixed(2));
+      setFinTotalEditedManually(false);
+    } else {
+      setFinCostIncludesTax(false);
+      setFinTaxRate(null);
+      setFinDiscountAmountStr('');
+      setFinTaxAmountStr('');
+      setFinTaxEditedManually(false);
+      setFinInvoiceTotalStr('');
+      setFinTotalEditedManually(false);
+    }
 
     const hydratedItems: CorrectionDraftItem[] = (fetchedPurchase.items || []).map(
       (it) => {
@@ -332,6 +385,10 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           unitCostInput: String(cost),
           unitCost: cost,
           unitCostEdited: false,
+          grossUnitCost: it.grossUnitCost != null ? Number(it.grossUnitCost) : null,
+          lineDiscountPct: it.lineDiscountPct != null ? Number(it.lineDiscountPct) : null,
+          lineDiscountAmount: it.lineDiscountAmount != null ? Number(it.lineDiscountAmount) : null,
+          taxExempt: Boolean(it.taxExempt),
           lotNumber: lot,
           expiryDate: exp,
           updatePrice: false,
@@ -408,17 +465,136 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
     [items],
   );
 
+  const hasOriginalFinancialBreakdown = useMemo(
+    () => hasPurchaseFinancialBreakdown(fetchedPurchase),
+    [fetchedPurchase],
+  );
+
+  const itemsChangedFromOriginal = useMemo(() => {
+    const added = items.some((it) => !it.originalItemId && !it.isRemoved);
+    const removed = items.some((it) => Boolean(it.originalItemId) && it.isRemoved);
+    const modified = items.some((it) => isItemModified(it));
+    return added || removed || modified;
+  }, [items]);
+
+  const financialPreview = useMemo(() => {
+    if (!hasOriginalFinancialBreakdown || !fetchedPurchase) return null;
+    const parsedDisc = Number(finDiscountAmountStr.replace(',', '.'));
+    const discountAmount =
+      finDiscountAmountStr.trim() !== '' && Number.isFinite(parsedDisc) && parsedDisc >= 0
+        ? round2(parsedDisc)
+        : 0;
+    const parsedTax = Number(finTaxAmountStr.replace(',', '.'));
+    const origTax = Number(fetchedPurchase.taxAmount ?? 0);
+    const origSub = Number(fetchedPurchase.subtotal ?? 0);
+    const origDisc = Number(fetchedPurchase.discountAmount ?? 0);
+    const origTotal = Number(fetchedPurchase.total ?? 0);
+
+    // Si el usuario no tocó líneas ni montos financieros, conservar exactamente las cifras originales de la compra
+    const parsedTotalManual = Number(finInvoiceTotalStr.replace(',', '.'));
+    const discUnchanged = Math.abs(discountAmount - origDisc) < 0.005;
+    if (!itemsChangedFromOriginal && !finTaxEditedManually && !finTotalEditedManually && discUnchanged) {
+      return computePurchaseFinancialSummary({
+        lines: activeItems.map((it) => ({
+          quantity: it.quantity,
+          unitCost: it.unitCost,
+          conversionFactor: it.conversionFactor,
+          taxExempt: Boolean(it.taxExempt),
+        })),
+        subtotal: origSub,
+        discountAmount: origDisc,
+        discountPct: fetchedPurchase.discountPct != null ? Number(fetchedPurchase.discountPct) : null,
+        taxAmount: origTax,
+        taxRate: finTaxRate,
+        invoiceTotal: origTotal,
+        costIncludesTax: finCostIncludesTax,
+        applyGeneralDiscountToItems: false,
+      });
+    }
+
+    // Recalcular base neta desde las líneas actuales (los unitCost guardados ya son netos del descuento general)
+    const rawLinesSum = round2(
+      activeItems.reduce((acc, it) => acc + round2(it.quantity * it.unitCost), 0),
+    );
+    const effectiveRate = finTaxRate ?? 0;
+    const taxableBaseExTax = round2(
+      activeItems.reduce((acc, it) => {
+        if (it.taxExempt) return acc;
+        const lineAmt = round2(it.quantity * it.unitCost);
+        if (finCostIncludesTax && effectiveRate > 0) {
+          return acc + round2(lineAmt / (1 + effectiveRate));
+        }
+        return acc + lineAmt;
+      }, 0),
+    );
+
+    const autoTax =
+      effectiveRate > 0
+        ? round2(taxableBaseExTax * effectiveRate)
+        : origTax > 0 && rawLinesSum > 0 && origTotal > 0
+          ? round2(origTax)
+          : 0;
+    const taxAmount =
+      finTaxEditedManually && finTaxAmountStr.trim() !== '' && Number.isFinite(parsedTax) && parsedTax >= 0
+        ? round2(parsedTax)
+        : autoTax;
+
+    const netSubtotalFromLines = finCostIncludesTax
+      ? round2(Math.max(0, rawLinesSum - taxAmount))
+      : rawLinesSum;
+    const subtotal = round2(netSubtotalFromLines + discountAmount);
+    const autoInvoiceTotal = round2(netSubtotalFromLines + taxAmount);
+    const invoiceTotal =
+      finTotalEditedManually &&
+      finInvoiceTotalStr.trim() !== '' &&
+      Number.isFinite(parsedTotalManual) &&
+      parsedTotalManual >= 0
+        ? round2(parsedTotalManual)
+        : autoInvoiceTotal;
+
+    return computePurchaseFinancialSummary({
+      lines: activeItems.map((it) => ({
+        quantity: it.quantity,
+        unitCost: it.unitCost,
+        conversionFactor: it.conversionFactor,
+        taxExempt: Boolean(it.taxExempt),
+      })),
+      subtotal,
+      discountAmount,
+      taxAmount,
+      taxRate: finTaxRate,
+      invoiceTotal,
+      costIncludesTax: finCostIncludesTax,
+      applyGeneralDiscountToItems: false,
+    });
+  }, [
+    hasOriginalFinancialBreakdown,
+    fetchedPurchase,
+    activeItems,
+    itemsChangedFromOriginal,
+    finDiscountAmountStr,
+    finTaxAmountStr,
+    finTaxEditedManually,
+    finInvoiceTotalStr,
+    finTotalEditedManually,
+    finTaxRate,
+    finCostIncludesTax,
+  ]);
+
   const totalBefore = Number(fetchedPurchase?.total ?? 0);
-  const totalAfter = useMemo(
-    () =>
+  const totalAfter = useMemo(() => {
+    if (hasOriginalFinancialBreakdown && financialPreview) {
+      return financialPreview.invoiceTotal;
+    }
+    return (
       Math.round(
         activeItems.reduce(
           (acc, it) => acc + Math.round(it.quantity * it.unitCost * 100) / 100,
           0,
         ) * 100,
-      ) / 100,
-    [activeItems],
-  );
+      ) / 100
+    );
+  }, [hasOriginalFinancialBreakdown, financialPreview, activeItems]);
   const totalDelta = Math.round((totalAfter - totalBefore) * 100) / 100;
 
   const diffSummary = useMemo(() => {
@@ -472,6 +648,31 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           after: notes.trim() || '—',
         });
       }
+      if (hasOriginalFinancialBreakdown && financialPreview) {
+        const origDisc = Number(fetchedPurchase.discountAmount ?? 0);
+        if (Math.abs(financialPreview.discountAmount - origDisc) >= 0.01) {
+          headerChanges.push({
+            label: 'Descuento general',
+            before: formatCurrency(origDisc, currency),
+            after: formatCurrency(financialPreview.discountAmount, currency),
+          });
+        }
+        const origTax = Number(fetchedPurchase.taxAmount ?? 0);
+        if (Math.abs(financialPreview.taxAmount - origTax) >= 0.01) {
+          headerChanges.push({
+            label: 'IVA',
+            before: formatCurrency(origTax, currency),
+            after: formatCurrency(financialPreview.taxAmount, currency),
+          });
+        }
+        if (Math.abs(financialPreview.invoiceTotal - Number(fetchedPurchase.total ?? 0)) >= 0.01) {
+          headerChanges.push({
+            label: 'Total a pagar',
+            before: formatCurrency(Number(fetchedPurchase.total ?? 0), currency),
+            after: formatCurrency(financialPreview.invoiceTotal, currency),
+          });
+        }
+      }
     }
 
     const added = items.filter((it) => !it.originalItemId && !it.isRemoved);
@@ -499,6 +700,9 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
     isCreditPurchase,
     notes,
     items,
+    hasOriginalFinancialBreakdown,
+    financialPreview,
+    currency,
   ]);
 
   if (!isOpen || !purchaseId) return null;
@@ -561,6 +765,27 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       return false;
     }
 
+    if (hasOriginalFinancialBreakdown && financialPreview) {
+      if (financialPreview.allTaxExemptWithTax) {
+        setErrorMsg(
+          'La compra indica IVA, pero todas las líneas están marcadas como exentas. Revisá el IVA antes de guardar.',
+        );
+        return false;
+      }
+      if (financialPreview.discountOrderSuspect) {
+        setErrorMsg(
+          'El descuento general o el IVA no coinciden con el cálculo esperado (descuento antes de IVA). Revisá los montos antes de guardar.',
+        );
+        return false;
+      }
+      if (financialPreview.hasAnyMismatch) {
+        setErrorMsg(
+          `Los totales de la factura no cuadran (calculado ${formatCurrency(financialPreview.calculatedInvoiceTotal, currency)} vs total ${formatCurrency(financialPreview.invoiceTotal, currency)}). Puede haber cargos no contemplados o un monto distinto en IVA/descuento; revisá antes de guardar.`,
+        );
+        return false;
+      }
+    }
+
     for (const it of activeItems) {
       if (!Number.isFinite(it.quantity) || it.quantity <= 0) {
         setErrorMsg(`La cantidad de "${it.productName}" debe ser mayor a 0.`);
@@ -615,6 +840,24 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
       notes: notes.trim() || null,
       ...(isCreditPurchase && dueDate ? { dueDate } : {}),
       ...(force ? { force: true } : {}),
+      // 452c: en compras con desglose enviar siempre los campos financieros con applyGeneralDiscountToItems: false
+      // (los costos guardados ya son netos del descuento general); en compras legadas sin desglose NO mandar nada.
+      ...(hasOriginalFinancialBreakdown && financialPreview
+        ? {
+            subtotal: financialPreview.subtotal,
+            discountAmount: financialPreview.discountAmount,
+            ...(financialPreview.discountPct != null
+              ? { discountPct: financialPreview.discountPct }
+              : {}),
+            taxAmount: financialPreview.taxAmount,
+            ...(financialPreview.taxRate != null
+              ? { taxRate: financialPreview.taxRate }
+              : {}),
+            invoiceTotal: financialPreview.invoiceTotal,
+            costIncludesTax: finCostIncludesTax,
+            applyGeneralDiscountToItems: false,
+          }
+        : {}),
       items: activeItems.map((it) => {
         const parsedNewPrice = Number(it.newPriceInput.replace(',', '.'));
         const orig = it.original;
@@ -673,6 +916,16 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
           quantity: Number(it.quantity),
           unitCost: Number(it.unitCost),
           ...(costChanged ? { unitCostEdited: true } : {}),
+          ...(hasOriginalFinancialBreakdown
+            ? {
+                ...(it.grossUnitCost != null ? { grossUnitCost: it.grossUnitCost } : {}),
+                ...(it.lineDiscountPct != null ? { lineDiscountPct: it.lineDiscountPct } : {}),
+                ...(it.lineDiscountAmount != null
+                  ? { lineDiscountAmount: it.lineDiscountAmount }
+                  : {}),
+                ...(it.taxExempt ? { taxExempt: true } : {}),
+              }
+            : {}),
           lotNumber: it.lotNumber.trim() || null,
           expiryDate: it.expiryDate || null,
           ...(it.updatePrice && Number.isFinite(parsedNewPrice)
@@ -1427,6 +1680,156 @@ export const CorrectPurchaseModal: React.FC<CorrectPurchaseModalProps> = ({
                       </div>
                     )}
                   </div>
+
+                  {/* 452c: Desglose de IVA y descuento para compras que tienen desglose */}
+                  {hasOriginalFinancialBreakdown && financialPreview && (
+                    <div
+                      data-testid="correct-purchase-financials-card"
+                      className="p-3.5 rounded-2xl bg-nx-surface-2 border border-nx-border-strong space-y-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-nx-ink">
+                          Desglose de factura (IVA y descuento)
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-nx-surface border border-nx-border text-nx-ink-2 font-medium">
+                          Costos en inventario: {finCostIncludesTax ? 'con IVA' : 'sin IVA'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="corr-fin-discount"
+                            className="block text-nx-ink-2 font-medium mb-1"
+                          >
+                            Descuento general (sin IVA)
+                          </label>
+                          <input
+                            id="corr-fin-discount"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={finDiscountAmountStr}
+                            onChange={(e) => {
+                              setFinDiscountAmountStr(e.target.value);
+                              setErrorMsg(null);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:border-purple-600 focus:outline-none min-h-[40px]"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="corr-fin-tax"
+                            className="block text-nx-ink-2 font-medium mb-1"
+                          >
+                            IVA
+                            {finTaxRate != null ? ` (${round2(finTaxRate * 100)} %)` : ''}
+                          </label>
+                          <input
+                            id="corr-fin-tax"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={
+                              finTaxEditedManually
+                                ? finTaxAmountStr
+                                : financialPreview.taxAmount.toFixed(2)
+                            }
+                            onChange={(e) => {
+                              setFinTaxAmountStr(e.target.value);
+                              setFinTaxEditedManually(true);
+                              setErrorMsg(null);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono text-nx-ink focus:border-purple-600 focus:outline-none min-h-[40px]"
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="corr-fin-total"
+                            className="block text-nx-ink-2 font-medium mb-1"
+                          >
+                            Total a pagar
+                          </label>
+                          <input
+                            id="corr-fin-total"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={
+                              finTotalEditedManually
+                                ? finInvoiceTotalStr
+                                : financialPreview.invoiceTotal.toFixed(2)
+                            }
+                            onChange={(e) => {
+                              setFinInvoiceTotalStr(e.target.value);
+                              setFinTotalEditedManually(true);
+                              setErrorMsg(null);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl border border-nx-border-strong bg-nx-surface text-xs font-mono font-bold text-nx-ink focus:border-purple-600 focus:outline-none min-h-[40px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-nx-border space-y-1">
+                        <div className="flex items-center justify-between font-mono">
+                          <span className="font-sans text-nx-ink-2">Subtotal</span>
+                          <span className="text-nx-ink">
+                            {formatCurrency(financialPreview.subtotal, currency)}
+                          </span>
+                        </div>
+                        {financialPreview.discountAmount > 0 && (
+                          <div className="flex items-center justify-between font-mono text-emerald-800 dark:text-emerald-300">
+                            <span className="font-sans">Descuento</span>
+                            <span>−{formatCurrency(financialPreview.discountAmount, currency)}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between font-mono">
+                          <span className="font-sans text-nx-ink-2">IVA</span>
+                          <span className="text-nx-ink">
+                            {formatCurrency(financialPreview.taxAmount, currency)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between font-mono font-bold text-nx-ink pt-1 border-t border-nx-border">
+                          <span className="font-sans">Total a pagar</span>
+                          <span>{formatCurrency(financialPreview.invoiceTotal, currency)}</span>
+                        </div>
+                        <div className="flex items-center justify-between font-mono text-nx-ink-2">
+                          <span className="font-sans">
+                            Costo que entra al inventario ({finCostIncludesTax ? 'con IVA' : 'sin IVA'})
+                          </span>
+                          <span>
+                            {formatCurrency(financialPreview.inventoryCostTotal, currency)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {financialPreview.hasAnyMismatch && (
+                        <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 space-y-1.5">
+                          <p className="font-semibold">
+                            Los totales no cuadran (calculado{' '}
+                            {formatCurrency(financialPreview.calculatedInvoiceTotal, currency)} vs{' '}
+                            {formatCurrency(financialPreview.invoiceTotal, currency)}). Puede haber
+                            cargos no contemplados o una diferencia en IVA o descuento.
+                          </p>
+                          {(finTotalEditedManually || finTaxEditedManually) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFinTaxEditedManually(false);
+                                setFinTotalEditedManually(false);
+                                setErrorMsg(null);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+                            >
+                              Restaurar totales calculados
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Motivo obligatorio */}
                   <div className="space-y-1.5">
